@@ -148,8 +148,7 @@ $$
 \begin{bmatrix}
 x_2 \\
 y_2
-\end{bmatrix}
-=
+\end{bmatrix} =
 \begin{bmatrix}
 a & b \\
 c & d
@@ -183,12 +182,10 @@ $$
 representa el sistema:
 
 $$
-\left\{
 \begin{array}{l}
 x_2 = a x_1 + b y_1 \\
 y_2 = c x_1 + d y_1
 \end{array}
-\right.
 $$
 
 Es decir, una matriz transforma un vector original en otro vector nuevo.
