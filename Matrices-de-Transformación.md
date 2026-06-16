@@ -1475,8 +1475,7 @@ f(p) =
 \begin{bmatrix}
 2 \\
 3
-\end{bmatrix}
-=
+\end{bmatrix} =
 \begin{bmatrix}
 2 \\
 3
@@ -1492,8 +1491,7 @@ A
 \begin{bmatrix}
 0 \\
 0
-\end{bmatrix}
-=
+\end{bmatrix} =
 \begin{bmatrix}
 0 \\
 0
@@ -1603,8 +1601,7 @@ p_2 =
 \begin{bmatrix}
 3 \\
 1
-\end{bmatrix}
-=
+\end{bmatrix} =
 \begin{bmatrix}
 4 \\
 3
@@ -1636,8 +1633,7 @@ p_3 =
 \begin{bmatrix}
 4 \\
 3
-\end{bmatrix}
-=
+\end{bmatrix} =
 \begin{bmatrix}
 8 \\
 6
