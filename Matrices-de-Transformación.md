@@ -964,8 +964,7 @@ $$
 X_2 \\
 Y_2 \\
 Z_2
-\end{bmatrix}
-=
+\end{bmatrix} =
 \begin{bmatrix}
 1 & 0 & 0 \\
 0 & 1 & 0 \\
@@ -1030,8 +1029,7 @@ P_2 =
 4 \\
 -1 \\
 2
-\end{bmatrix}
-=
+\end{bmatrix} =
 \begin{bmatrix}
 5 \\
 1 \\
@@ -1103,8 +1101,7 @@ $$
 X_2 \\
 Y_2 \\
 Z_2
-\end{bmatrix}
-=
+\end{bmatrix} =
 \begin{bmatrix}
 \cos(\alpha) & \sin(\alpha) & 0 \\
 -\sin(\alpha) & \cos(\alpha) & 0 \\
@@ -1268,8 +1265,7 @@ $$
 X_2 \\
 Y_2 \\
 Z_2
-\end{bmatrix}
-=
+\end{bmatrix} =
 \begin{bmatrix}
 a & 0 & 0 \\
 0 & b & 0 \\
