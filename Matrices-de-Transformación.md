@@ -3,16 +3,21 @@
 # Índice
 
 - [0. Introducción](#0-introducción)
+
 - [1. Multiplicación de matrices y transformaciones lineales](#1-multiplicación-de-matrices-y-transformaciones-lineales)
+
 - [2. Transformaciones básicas no homogéneas en 2D](#2-transformaciones-básicas-no-homogéneas-en-2d)
   - [2.1 Traslación en 2D](#21-traslación-en-2d)
   - [2.2 Rotación en 2D](#22-rotación-en-2d)
   - [2.3 Escalado en 2D](#23-escalado-en-2d)
+
 - [3. Transformaciones básicas no homogéneas en 3D](#3-transformaciones-básicas-no-homogéneas-en-3d)
   - [3.1 Traslación en 3D](#31-traslación-en-3d)
   - [3.2 Rotación en 3D](#32-rotación-en-3d)
   - [3.3 Escalado en 3D](#33-escalado-en-3d)
+
 - [4. Problema: no todas las transformaciones son lineales](#4-problema-no-todas-las-transformaciones-son-lineales)
+
 - [5. Coordenadas homogéneas y matrices homogéneas](#5-coordenadas-homogéneas-y-matrices-homogéneas)
   - [5.1 Coordenadas homogéneas en 2D](#51-coordenadas-homogéneas-en-2d)
   - [5.2 Coordenadas homogéneas en 3D](#52-coordenadas-homogéneas-en-3d)
@@ -21,11 +26,13 @@
   - [5.5 Matrices homogéneas en 2D](#55-matrices-homogéneas-en-2d)
   - [5.6 Matrices homogéneas en 3D](#56-matrices-homogéneas-en-3d)
   - [5.7 Concatenación de transformaciones homogéneas](#57-concatenación-de-transformaciones-homogéneas)
+
 - [6. Afinidades y homografías](#6-afinidades-y-homografías)
   - [6.1 Transformación euclídea o rígida](#61-transformación-euclídea-o-rígida)
   - [6.2 Transformación de similitud](#62-transformación-de-similitud)
   - [6.3 Transformación afín](#63-transformación-afín)
   - [6.4 Homografía](#64-homografía)
+
 - [7. Resumen final](#7-resumen-final)
 
 ---
