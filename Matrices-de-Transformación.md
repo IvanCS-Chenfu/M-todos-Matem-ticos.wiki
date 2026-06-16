@@ -1839,8 +1839,7 @@ $$
 \begin{bmatrix}
 4/2 \\
 6/2
-\end{bmatrix}
-=
+\end{bmatrix} =
 \begin{bmatrix}
 2 \\
 3
@@ -1859,8 +1858,7 @@ $$
 \begin{bmatrix}
 10/5 \\
 15/5
-\end{bmatrix}
-=
+\end{bmatrix} =
 \begin{bmatrix}
 2 \\
 3
@@ -2005,8 +2003,7 @@ $$
 2/2 \\
 4/2 \\
 6/2
-\end{bmatrix}
-=
+\end{bmatrix} =
 \begin{bmatrix}
 1 \\
 2 \\
@@ -2112,8 +2109,7 @@ $$
 x_2 \\
 y_2 \\
 1
-\end{bmatrix}
-=
+\end{bmatrix} =
 \begin{bmatrix}
 a & b & t_x \\
 c & d & t_y \\
