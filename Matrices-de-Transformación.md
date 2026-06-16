@@ -217,9 +217,7 @@ $$
 Entonces:
 
 $$
-p_2 =
-A p_1
-=
+p_2 = A p_1 =
 \begin{bmatrix}
 2 & -1 \\
 3 & 4
