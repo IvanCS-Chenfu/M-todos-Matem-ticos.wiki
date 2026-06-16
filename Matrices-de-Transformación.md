@@ -2290,8 +2290,7 @@ T
 x \\
 y \\
 1
-\end{bmatrix}
-=
+\end{bmatrix} =
 \begin{bmatrix}
 x + t_x \\
 y + t_y \\
@@ -2319,8 +2318,7 @@ T
 v_x \\
 v_y \\
 0
-\end{bmatrix}
-=
+\end{bmatrix} =
 \begin{bmatrix}
 v_x \\
 v_y \\
@@ -2378,8 +2376,7 @@ $$
 x_2 \\
 y_2 \\
 1
-\end{bmatrix}
-=
+\end{bmatrix} =
 \begin{bmatrix}
 a & b & t_x \\
 c & d & t_y \\
@@ -2435,8 +2432,7 @@ $$
 x_2 \\
 y_2 \\
 1
-\end{bmatrix}
-=
+\end{bmatrix} =
 \begin{bmatrix}
 1 & 0 & \Delta x \\
 0 & 1 & \Delta y \\
@@ -2481,8 +2477,7 @@ $$
 x_2 \\
 y_2 \\
 1
-\end{bmatrix}
-=
+\end{bmatrix} =
 \begin{bmatrix}
 \cos(\alpha) & \sin(\alpha) & 0 \\
 -\sin(\alpha) & \cos(\alpha) & 0 \\
@@ -2527,8 +2522,7 @@ $$
 x_2 \\
 y_2 \\
 1
-\end{bmatrix}
-=
+\end{bmatrix} =
 \begin{bmatrix}
 a & 0 & 0 \\
 0 & b & 0 \\
@@ -2608,8 +2602,7 @@ Rp =
 \begin{bmatrix}
 4 \\
 1
-\end{bmatrix}
-=
+\end{bmatrix} =
 \begin{bmatrix}
 -1 \\
 4
@@ -2628,8 +2621,7 @@ p_2 =
 \begin{bmatrix}
 3 \\
 2
-\end{bmatrix}
-=
+\end{bmatrix} =
 \begin{bmatrix}
 2 \\
 6
@@ -2790,8 +2782,7 @@ X_2 \\
 Y_2 \\
 Z_2 \\
 1
-\end{bmatrix}
-=
+\end{bmatrix} =
 \begin{bmatrix}
 r_{11} & r_{12} & r_{13} & t_x \\
 r_{21} & r_{22} & r_{23} & t_y \\
