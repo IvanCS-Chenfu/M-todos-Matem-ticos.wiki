@@ -3106,8 +3106,7 @@ H =
 1 & 0 & 3 \\
 0 & 1 & 1 \\
 0 & 0 & 1
-\end{bmatrix}
-=
+\end{bmatrix} =
 \begin{bmatrix}
 2 & 0 & 6 \\
 0 & 2 & 2 \\
@@ -3128,8 +3127,7 @@ p_2 =
 1 \\
 2 \\
 1
-\end{bmatrix}
-=
+\end{bmatrix} =
 \begin{bmatrix}
 8 \\
 6 \\
@@ -3342,8 +3340,7 @@ Hp =
 2 \\
 1 \\
 1
-\end{bmatrix}
-=
+\end{bmatrix} =
 \begin{bmatrix}
 3 \\
 -1 \\
@@ -3441,8 +3438,7 @@ $$
 x_2 \\
 y_2 \\
 1
-\end{bmatrix}
-=
+\end{bmatrix} =
 \begin{bmatrix}
 1 & k & 0 \\
 0 & 1 & 0 \\
@@ -3510,8 +3506,7 @@ Hp =
 1 \\
 3 \\
 1
-\end{bmatrix}
-=
+\end{bmatrix} =
 \begin{bmatrix}
 7 \\
 3 \\
@@ -3636,8 +3631,7 @@ $$
 x'_2 \\
 y'_2 \\
 w'_2
-\end{bmatrix}
-=
+\end{bmatrix} =
 \begin{bmatrix}
 h_{11} & h_{12} & h_{13} \\
 h_{21} & h_{22} & h_{23} \\
@@ -4026,8 +4020,7 @@ $$
 x_2 \\
 y_2 \\
 1
-\end{bmatrix}
-=
+\end{bmatrix} =
 \begin{bmatrix}
 a & b & t_x \\
 c & d & t_y \\
@@ -4048,8 +4041,7 @@ X_2 \\
 Y_2 \\
 Z_2 \\
 1
-\end{bmatrix}
-=
+\end{bmatrix} =
 \begin{bmatrix}
 R & t \\
 0 & 1
