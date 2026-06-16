@@ -388,13 +388,11 @@ $$
 \begin{bmatrix}
 x_2 \\
 y_2
-\end{bmatrix}
-=
+\end{bmatrix} =
 \begin{bmatrix}
 x_1 \\
 y_1
-\end{bmatrix}
-+
+\end{bmatrix} +
 \begin{bmatrix}
 \Delta x \\
 \Delta y
@@ -407,8 +405,7 @@ $$
 \begin{bmatrix}
 x_2 \\
 y_2
-\end{bmatrix}
-=
+\end{bmatrix} =
 \begin{bmatrix}
 1 & 0 \\
 0 & 1
@@ -416,8 +413,7 @@ y_2
 \begin{bmatrix}
 x_1 \\
 y_1
-\end{bmatrix}
-+
+\end{bmatrix} +
 \begin{bmatrix}
 \Delta x \\
 \Delta y
