@@ -1,1 +1,1 @@
-Welcome to the M-todos-Matem-ticos wiki!
+Welcome to the Métodos-Matemáticos wiki!
