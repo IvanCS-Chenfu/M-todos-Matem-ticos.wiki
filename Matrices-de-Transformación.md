@@ -479,13 +479,11 @@ p_2 =
 \begin{bmatrix}
 3 \\
 2
-\end{bmatrix}
-+
+\end{bmatrix} +
 \begin{bmatrix}
 5 \\
 -1
-\end{bmatrix}
-=
+\end{bmatrix} =
 \begin{bmatrix}
 8 \\
 1
@@ -518,8 +516,7 @@ $$
 \begin{bmatrix}
 x_2 \\
 y_2
-\end{bmatrix}
-=
+\end{bmatrix} =
 \begin{bmatrix}
 \cos(\alpha) & \sin(\alpha) \\
 -\sin(\alpha) & \cos(\alpha)
