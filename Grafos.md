@@ -53,8 +53,10 @@ Estos conceptos son útiles porque los grafos aparecerán tanto como estructuras
    - [1.2. Elementos básicos de un grafo](#1-2-elementos-basicos-de-un-grafo)
    - [1.3. Tipos de grafos](#1-3-tipos-de-grafos)
    - [1.4. Caminos, ciclos, conectividad y árboles](#1-4-caminos-ciclos-conectividad-y-arboles)
+
 2. [Representación computacional de grafos](#2-representacion-computacional-de-grafos)
    - [2.1. Cómo representar un grafo en un ordenador](#2-1-como-representar-un-grafo-en-un-ordenador)
+
 3. [Algoritmos fundamentales en grafos](#3-algoritmos-fundamentales-en-grafos)
    - [3.1. Búsqueda en anchura: BFS](#3-1-busqueda-en-anchura-bfs)
    - [3.2. Búsqueda en profundidad: DFS](#3-2-busqueda-en-profundidad-dfs)
@@ -66,12 +68,14 @@ Estos conceptos son útiles porque los grafos aparecerán tanto como estructuras
    - [3.8. Grafos dirigidos acíclicos y ordenamiento topológico](#3-8-grafos-dirigidos-aciclicos-y-ordenamiento-topologico)
    - [3.9. Flujo máximo y cortes mínimos](#3-9-flujo-maximo-y-cortes-minimos)
    - [3.10. Centralidad, PageRank y comunidades](#3-10-centralidad-pagerank-y-comunidades)
+
 4. [Grafos aplicados a robótica](#4-grafos-aplicados-a-robotica)
    - [4.1. Por qué los grafos son importantes en robótica](#4-1-por-que-los-grafos-son-importantes-en-robotica)
    - [4.2. Grafos para navegación](#4-2-grafos-para-navegacion)
    - [4.3. Grafos para planificación de movimiento](#4-3-grafos-para-planificacion-de-movimiento)
    - [4.4. Grafos para planificación de tareas](#4-4-grafos-para-planificacion-de-tareas)
    - [4.5. Grafos de conocimiento y grafos semánticos](#4-5-grafos-de-conocimiento-y-grafos-semanticos)
+
 5. [Matemáticas para optimización en grafos](#5-matematicas-para-optimizacion-en-grafos)
    - [5.1. De grafos normales a grafos de restricciones](#5-1-de-grafos-normales-a-grafos-de-restricciones)
    - [5.2. Variables, mediciones, predicciones y errores](#5-2-variables-mediciones-predicciones-y-errores)
@@ -80,6 +84,7 @@ Estos conceptos son útiles porque los grafos aparecerán tanto como estructuras
    - [5.5. Priors y anclaje del grafo](#5-5-priors-y-anclaje-del-grafo)
    - [5.6. Optimización no lineal](#5-6-optimizacion-no-lineal)
    - [5.7. Jacobianos y estructura dispersa](#5-7-jacobianos-y-estructura-dispersa)
+
 6. [Graph SLAM y SLAM basado en grafos](#6-graph-slam-y-slam-basado-en-grafos)
    - [6.1. Introducción a SLAM](#6-1-introduccion-a-slam)
    - [6.2. Pose Graph SLAM](#6-2-pose-graph-slam)
@@ -89,10 +94,12 @@ Estos conceptos son útiles porque los grafos aparecerán tanto como estructuras
    - [6.6. Asociación de datos](#6-6-asociacion-de-datos)
    - [6.7. Funciones robustas](#6-7-funciones-robustas)
    - [6.8. SLAM multi-robot](#6-8-slam-multi-robot)
+
 7. [Herramientas, ejercicios y proyecto final](#7-herramientas-ejercicios-y-proyecto-final)
    - [7.1. Librerías y herramientas de optimización de grafos](#7-1-librerias-y-herramientas-de-optimizacion-de-grafos)
    - [7.2. Ejemplos visuales y ejercicios básicos](#7-2-ejemplos-visuales-y-ejercicios-basicos)
    - [7.3. Proyecto final: Graph SLAM 2D guiado](#7-3-proyecto-final-graph-slam-2d-guiado)
+
 8. [Resumen, códigos y conexiones](#8-resumen-codigos-y-conexiones)
    - [8.1. Ideas principales](#8-1-ideas-principales)
    - [8.2. Tabla de códigos y demos](#8-2-tabla-de-codigos-y-demos)
