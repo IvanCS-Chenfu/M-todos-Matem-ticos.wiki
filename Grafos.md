@@ -422,7 +422,7 @@ flowchart LR
 
 ```mermaid
 flowchart LR
-    G[Grafos] --> A[1.1. Qué es un grafo]
+    SEC1["1. Fundamentos de grafos"] --> A[1.1. Qué es un grafo]
     A --> B[Nodos]
     A --> C[Aristas]
     A --> D[Relaciones]
@@ -437,7 +437,7 @@ flowchart LR
     F --> F1[Navegación y planificación]
     H --> H1[Optimización de restricciones]
 
-    click G "https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos" "Ir a la hoja Grafos"
+    click SEC1 "https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos" "Ir a la hoja Grafos"
     click A "https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos#1-1-que-es-un-grafo-y-por-que-es-util" "Ir a 1.1"
     click B "https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos#1-2-elementos-basicos-de-un-grafo" "Ir a 1.2"
     click E "https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos#3-algoritmos-fundamentales-en-grafos" "Ir a algoritmos"
