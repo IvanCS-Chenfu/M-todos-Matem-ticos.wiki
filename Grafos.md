@@ -112,24 +112,83 @@ Estos conceptos son útiles porque los grafos aparecerán tanto como estructuras
 flowchart LR
     G([Grafos])
 
-    subgraph SG2["2. Representación computacional de grafos"]
+    subgraph SG8["8. Resumen, códigos y conexiones"]
         direction LR
-        S2N["2. Representación computacional de grafos"]
-        S2_1["2.1. Cómo representar un grafo en un ordenador"]
-        S2N --> S2_1
+        S8N["8. Resumen, códigos y conexiones"]
+        S8_1["8.1. Ideas principales"]
+        S8N --> S8_1
+        S8_2["8.2. Tabla de códigos y demos"]
+        S8_1 --> S8_2
+        S8_3["8.3. Conexiones con otras páginas"]
+        S8_2 --> S8_3
+        S8_4["8.4. Posibles relaciones con otras disciplinas"]
+        S8_3 --> S8_4
     end
 
-    subgraph SG1["1. Fundamentos de grafos"]
+    subgraph SG7["7. Herramientas, ejercicios y proyecto final"]
         direction LR
-        S1N["1. Fundamentos de grafos"]
-        S1_1["1.1. Qué es un grafo y por qué es útil"]
-        S1N --> S1_1
-        S1_2["1.2. Elementos básicos de un grafo"]
-        S1_1 --> S1_2
-        S1_3["1.3. Tipos de grafos"]
-        S1_2 --> S1_3
-        S1_4["1.4. Caminos, ciclos, conectividad<br/>y árboles"]
-        S1_3 --> S1_4
+        S7N["7. Herramientas, ejercicios y proyecto final"]
+        S7_1["7.1. Librerías<br/>y herramientas de optimización de grafos"]
+        S7N --> S7_1
+        S7_2["7.2. Ejemplos visuales<br/>y ejercicios básicos"]
+        S7_1 --> S7_2
+        S7_3["7.3. Proyecto final:<br/>Graph SLAM 2D guiado"]
+        S7_2 --> S7_3
+    end
+
+    subgraph SG6["6. Graph SLAM y SLAM basado en grafos"]
+        direction LR
+        S6N["6. Graph SLAM y SLAM basado en grafos"]
+        S6_1["6.1. Introducción a SLAM"]
+        S6N --> S6_1
+        S6_2["6.2. Pose Graph SLAM"]
+        S6_1 --> S6_2
+        S6_3["6.3. Loop closure o cierre de bucle"]
+        S6_2 --> S6_3
+        S6_4["6.4. Landmarks en SLAM"]
+        S6_3 --> S6_4
+        S6_5["6.5. Error de observación pose-landmark"]
+        S6_4 --> S6_5
+        S6_6["6.6. Asociación de datos"]
+        S6_5 --> S6_6
+        S6_7["6.7. Funciones robustas"]
+        S6_6 --> S6_7
+        S6_8["6.8. SLAM multi-robot"]
+        S6_7 --> S6_8
+    end
+
+    subgraph SG5["5. Matemáticas para optimización en grafos"]
+        direction LR
+        S5N["5. Matemáticas para optimización en grafos"]
+        S5_1["5.1. De grafos normales a grafos de restricciones"]
+        S5N --> S5_1
+        S5_2["5.2. Variables, mediciones, predicciones<br/>y errores"]
+        S5_1 --> S5_2
+        S5_3["5.3. Funciones de coste<br/>y mínimos cuadrados"]
+        S5_2 --> S5_3
+        S5_4["5.4. Incertidumbre, covarianza<br/>y matriz de información"]
+        S5_3 --> S5_4
+        S5_5["5.5. Priors y anclaje del grafo"]
+        S5_4 --> S5_5
+        S5_6["5.6. Optimización no lineal"]
+        S5_5 --> S5_6
+        S5_7["5.7. Jacobianos y estructura dispersa"]
+        S5_6 --> S5_7
+    end
+
+    subgraph SG4["4. Grafos aplicados a robótica"]
+        direction LR
+        S4N["4. Grafos aplicados a robótica"]
+        S4_1["4.1. Por qué los grafos son importantes en robótica"]
+        S4N --> S4_1
+        S4_2["4.2. Grafos para navegación"]
+        S4_1 --> S4_2
+        S4_3["4.3. Grafos para planificación de movimiento"]
+        S4_2 --> S4_3
+        S4_4["4.4. Grafos para planificación de tareas"]
+        S4_3 --> S4_4
+        S4_5["4.5. Grafos de conocimiento<br/>y grafos semánticos"]
+        S4_4 --> S4_5
     end
 
     subgraph SG3["3. Algoritmos fundamentales en grafos"]
@@ -157,85 +216,24 @@ flowchart LR
         S3_9 --> S3_10
     end
 
-    subgraph SG4["4. Grafos aplicados a robótica"]
+    subgraph SG2["2. Representación computacional de grafos"]
         direction LR
-        S4N["4. Grafos aplicados a robótica"]
-        S4_1["4.1. Por qué los grafos son importantes en robótica"]
-        S4N --> S4_1
-        S4_2["4.2. Grafos para navegación"]
-        S4_1 --> S4_2
-        S4_3["4.3. Grafos para planificación de movimiento"]
-        S4_2 --> S4_3
-        S4_4["4.4. Grafos para planificación de tareas"]
-        S4_3 --> S4_4
-        S4_5["4.5. Grafos de conocimiento<br/>y grafos semánticos"]
-        S4_4 --> S4_5
+        S2N["2. Representación computacional de grafos"]
+        S2_1["2.1. Cómo representar un grafo en un ordenador"]
+        S2N --> S2_1
     end
 
-    subgraph SG5["5. Matemáticas para optimización en grafos"]
+    subgraph SG1["1. Fundamentos de grafos"]
         direction LR
-        S5N["5. Matemáticas para optimización en grafos"]
-        S5_1["5.1. De grafos normales a grafos de restricciones"]
-        S5N --> S5_1
-        S5_2["5.2. Variables, mediciones, predicciones<br/>y errores"]
-        S5_1 --> S5_2
-        S5_3["5.3. Funciones de coste<br/>y mínimos cuadrados"]
-        S5_2 --> S5_3
-        S5_4["5.4. Incertidumbre, covarianza<br/>y matriz de información"]
-        S5_3 --> S5_4
-        S5_5["5.5. Priors y anclaje del grafo"]
-        S5_4 --> S5_5
-        S5_6["5.6. Optimización no lineal"]
-        S5_5 --> S5_6
-        S5_7["5.7. Jacobianos y estructura dispersa"]
-        S5_6 --> S5_7
-    end
-    
-
-    subgraph SG6["6. Graph SLAM y SLAM basado en grafos"]
-        direction LR
-        S6N["6. Graph SLAM y SLAM basado en grafos"]
-        S6_1["6.1. Introducción a SLAM"]
-        S6N --> S6_1
-        S6_2["6.2. Pose Graph SLAM"]
-        S6_1 --> S6_2
-        S6_3["6.3. Loop closure o cierre de bucle"]
-        S6_2 --> S6_3
-        S6_4["6.4. Landmarks en SLAM"]
-        S6_3 --> S6_4
-        S6_5["6.5. Error de observación pose-landmark"]
-        S6_4 --> S6_5
-        S6_6["6.6. Asociación de datos"]
-        S6_5 --> S6_6
-        S6_7["6.7. Funciones robustas"]
-        S6_6 --> S6_7
-        S6_8["6.8. SLAM multi-robot"]
-        S6_7 --> S6_8
-    end
-
-    subgraph SG7["7. Herramientas, ejercicios y proyecto final"]
-        direction LR
-        S7N["7. Herramientas, ejercicios y proyecto final"]
-        S7_1["7.1. Librerías<br/>y herramientas de optimización de grafos"]
-        S7N --> S7_1
-        S7_2["7.2. Ejemplos visuales<br/>y ejercicios básicos"]
-        S7_1 --> S7_2
-        S7_3["7.3. Proyecto final:<br/>Graph SLAM 2D guiado"]
-        S7_2 --> S7_3
-    end
-    
-
-    subgraph SG8["8. Resumen, códigos y conexiones"]
-        direction LR
-        S8N["8. Resumen, códigos y conexiones"]
-        S8_1["8.1. Ideas principales"]
-        S8N --> S8_1
-        S8_2["8.2. Tabla de códigos y demos"]
-        S8_1 --> S8_2
-        S8_3["8.3. Conexiones con otras páginas"]
-        S8_2 --> S8_3
-        S8_4["8.4. Posibles relaciones con otras disciplinas"]
-        S8_3 --> S8_4
+        S1N["1. Fundamentos de grafos"]
+        S1_1["1.1. Qué es un grafo y por qué es útil"]
+        S1N --> S1_1
+        S1_2["1.2. Elementos básicos de un grafo"]
+        S1_1 --> S1_2
+        S1_3["1.3. Tipos de grafos"]
+        S1_2 --> S1_3
+        S1_4["1.4. Caminos, ciclos, conectividad<br/>y árboles"]
+        S1_3 --> S1_4
     end
 
     G --> S8N
