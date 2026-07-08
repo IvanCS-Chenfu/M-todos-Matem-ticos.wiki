@@ -124,7 +124,6 @@ flowchart LR
         S1_4["1.4. Caminos, ciclos, conectividad<br/>y árboles"]
         S1_3 --> S1_4
     end
-    G --> S1N
 
     subgraph SG2["2. Representación computacional de grafos"]
         direction LR
@@ -132,7 +131,6 @@ flowchart LR
         S2_1["2.1. Cómo representar un grafo en un ordenador"]
         S2N --> S2_1
     end
-    G --> S2N
 
     subgraph SG3["3. Algoritmos fundamentales en grafos"]
         direction LR
@@ -158,7 +156,6 @@ flowchart LR
         S3_10["3.10. Centralidad, PageRank<br/>y comunidades"]
         S3_9 --> S3_10
     end
-    G --> S3N
 
     subgraph SG4["4. Grafos aplicados a robótica"]
         direction LR
@@ -174,7 +171,6 @@ flowchart LR
         S4_5["4.5. Grafos de conocimiento<br/>y grafos semánticos"]
         S4_4 --> S4_5
     end
-    G --> S4N
 
     subgraph SG5["5. Matemáticas para optimización en grafos"]
         direction LR
@@ -194,7 +190,7 @@ flowchart LR
         S5_7["5.7. Jacobianos y estructura dispersa"]
         S5_6 --> S5_7
     end
-    G --> S5N
+    
 
     subgraph SG6["6. Graph SLAM y SLAM basado en grafos"]
         direction LR
@@ -216,7 +212,6 @@ flowchart LR
         S6_8["6.8. SLAM multi-robot"]
         S6_7 --> S6_8
     end
-    G --> S6N
 
     subgraph SG7["7. Herramientas, ejercicios y proyecto final"]
         direction LR
@@ -228,7 +223,7 @@ flowchart LR
         S7_3["7.3. Proyecto final:<br/>Graph SLAM 2D guiado"]
         S7_2 --> S7_3
     end
-    G --> S7N
+    
 
     subgraph SG8["8. Resumen, códigos y conexiones"]
         direction LR
@@ -242,7 +237,15 @@ flowchart LR
         S8_4["8.4. Posibles relaciones con otras disciplinas"]
         S8_3 --> S8_4
     end
+
     G --> S8N
+    G --> S7N
+    G --> S6N
+    G --> S5N
+    G --> S4N
+    G --> S3N
+    G --> S2N
+    G --> S1N
 
     classDef root fill:#f3f0ff,stroke:#6f42c1,stroke-width:2px;
     classDef section fill:#eef6ff,stroke:#0969da,stroke-width:1.5px;
