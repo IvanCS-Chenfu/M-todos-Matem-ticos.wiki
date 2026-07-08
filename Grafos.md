@@ -1,3 +1,5 @@
+<a id="grafos"></a>
+
 # Grafos
 
 > Hoja explicativa de la subwiki **Métodos Matemáticos** dedicada a la teoría de grafos, sus algoritmos fundamentales y su aplicación en robótica, navegación, planificación, optimización y Graph SLAM.
@@ -44,1295 +46,2119 @@ Estos conceptos son útiles porque los grafos aparecerán tanto como estructuras
 
 ---
 
-## 🧠 Mapa mental de la hoja
+## 📑 Índice
+
+1. [Fundamentos de grafos](#1-fundamentos-de-grafos)
+   - [1.1. Qué es un grafo y por qué es útil](#1-1-que-es-un-grafo-y-por-que-es-util)
+   - [1.2. Elementos básicos de un grafo](#1-2-elementos-basicos-de-un-grafo)
+   - [1.3. Tipos de grafos](#1-3-tipos-de-grafos)
+   - [1.4. Caminos, ciclos, conectividad y árboles](#1-4-caminos-ciclos-conectividad-y-arboles)
+2. [Representación computacional de grafos](#2-representacion-computacional-de-grafos)
+   - [2.1. Cómo representar un grafo en un ordenador](#2-1-como-representar-un-grafo-en-un-ordenador)
+3. [Algoritmos fundamentales en grafos](#3-algoritmos-fundamentales-en-grafos)
+   - [3.1. Búsqueda en anchura: BFS](#3-1-busqueda-en-anchura-bfs)
+   - [3.2. Búsqueda en profundidad: DFS](#3-2-busqueda-en-profundidad-dfs)
+   - [3.3. Caminos mínimos con Dijkstra](#3-3-caminos-minimos-con-dijkstra)
+   - [3.4. Caminos mínimos con A*](#3-4-caminos-minimos-con-a-star)
+   - [3.5. Otros algoritmos de caminos mínimos](#3-5-otros-algoritmos-de-caminos-minimos)
+   - [3.6. Árboles de expansión mínima: Prim y Kruskal](#3-6-arboles-de-expansion-minima-prim-y-kruskal)
+   - [3.7. Union-Find y componentes conectadas](#3-7-union-find-y-componentes-conectadas)
+   - [3.8. Grafos dirigidos acíclicos y ordenamiento topológico](#3-8-grafos-dirigidos-aciclicos-y-ordenamiento-topologico)
+   - [3.9. Flujo máximo y cortes mínimos](#3-9-flujo-maximo-y-cortes-minimos)
+   - [3.10. Centralidad, PageRank y comunidades](#3-10-centralidad-pagerank-y-comunidades)
+4. [Grafos aplicados a robótica](#4-grafos-aplicados-a-robotica)
+   - [4.1. Por qué los grafos son importantes en robótica](#4-1-por-que-los-grafos-son-importantes-en-robotica)
+   - [4.2. Grafos para navegación](#4-2-grafos-para-navegacion)
+   - [4.3. Grafos para planificación de movimiento](#4-3-grafos-para-planificacion-de-movimiento)
+   - [4.4. Grafos para planificación de tareas](#4-4-grafos-para-planificacion-de-tareas)
+   - [4.5. Grafos de conocimiento y grafos semánticos](#4-5-grafos-de-conocimiento-y-grafos-semanticos)
+5. [Matemáticas para optimización en grafos](#5-matematicas-para-optimizacion-en-grafos)
+   - [5.1. De grafos normales a grafos de restricciones](#5-1-de-grafos-normales-a-grafos-de-restricciones)
+   - [5.2. Variables, mediciones, predicciones y errores](#5-2-variables-mediciones-predicciones-y-errores)
+   - [5.3. Funciones de coste y mínimos cuadrados](#5-3-funciones-de-coste-y-minimos-cuadrados)
+   - [5.4. Incertidumbre, covarianza y matriz de información](#5-4-incertidumbre-covarianza-y-matriz-de-informacion)
+   - [5.5. Priors y anclaje del grafo](#5-5-priors-y-anclaje-del-grafo)
+   - [5.6. Optimización no lineal](#5-6-optimizacion-no-lineal)
+   - [5.7. Jacobianos y estructura dispersa](#5-7-jacobianos-y-estructura-dispersa)
+6. [Graph SLAM y SLAM basado en grafos](#6-graph-slam-y-slam-basado-en-grafos)
+   - [6.1. Introducción a SLAM](#6-1-introduccion-a-slam)
+   - [6.2. Pose Graph SLAM](#6-2-pose-graph-slam)
+   - [6.3. Loop closure o cierre de bucle](#6-3-loop-closure-o-cierre-de-bucle)
+   - [6.4. Landmarks en SLAM](#6-4-landmarks-en-slam)
+   - [6.5. Error de observación pose-landmark](#6-5-error-de-observacion-pose-landmark)
+   - [6.6. Asociación de datos](#6-6-asociacion-de-datos)
+   - [6.7. Funciones robustas](#6-7-funciones-robustas)
+   - [6.8. SLAM multi-robot](#6-8-slam-multi-robot)
+7. [Herramientas, ejercicios y proyecto final](#7-herramientas-ejercicios-y-proyecto-final)
+   - [7.1. Librerías y herramientas de optimización de grafos](#7-1-librerias-y-herramientas-de-optimizacion-de-grafos)
+   - [7.2. Ejemplos visuales y ejercicios básicos](#7-2-ejemplos-visuales-y-ejercicios-basicos)
+   - [7.3. Proyecto final: Graph SLAM 2D guiado](#7-3-proyecto-final-graph-slam-2d-guiado)
+8. [Resumen, códigos y conexiones](#8-resumen-codigos-y-conexiones)
+   - [8.1. Ideas principales](#8-1-ideas-principales)
+   - [8.2. Tabla de códigos y demos](#8-2-tabla-de-codigos-y-demos)
+   - [8.3. Conexiones con otras páginas](#8-3-conexiones-con-otras-paginas)
+   - [8.4. Posibles relaciones con otras disciplinas](#8-4-posibles-relaciones-con-otras-disciplinas)
+
+---
+
+## 🧠 Mapa mental general de la hoja
+
+> Este mapa está escrito con `flowchart LR` para que se lea de izquierda a derecha.  
+> Los nodos incluyen enlaces mediante `click`. Si GitHub Wiki bloquea los enlaces internos del Mermaid, usa el índice anterior como navegación principal.  
+> Para verlo mejor en GitHub, abre el diagrama con el botón de ampliar del visor Mermaid y usa zoom/desplazamiento.
 
 ```mermaid
-graph TD
-    A[Grafos] --> B[Fundamentos]
-    A --> C[Representación computacional]
-    A --> D[Algoritmos]
-    A --> E[Robótica]
-    A --> F[Optimización]
-    A --> G[Graph SLAM]
-    A --> H[Proyecto final]
+%%{init: {"flowchart": {"useMaxWidth": true, "htmlLabels": true, "curve": "basis"}, "theme": "default"}}%%
+flowchart LR
+    G([Grafos])
 
-    B --> B1[Nodos]
-    B --> B2[Aristas]
-    B --> B3[Tipos de grafos]
-    B --> B4[Caminos y ciclos]
+    subgraph SG1["1. Fundamentos de grafos"]
+        direction LR
+        S1N["1. Fundamentos de grafos"]
+        S1_1["1.1. Qué es un grafo y por qué es útil"]
+        S1N --> S1_1
+        S1_2["1.2. Elementos básicos de un grafo"]
+        S1_1 --> S1_2
+        S1_3["1.3. Tipos de grafos"]
+        S1_2 --> S1_3
+        S1_4["1.4. Caminos, ciclos, conectividad<br/>y árboles"]
+        S1_3 --> S1_4
+    end
+    G --> S1N
 
-    C --> C1[Lista de aristas]
-    C --> C2[Lista de adyacencia]
-    C --> C3[Matriz de adyacencia]
+    subgraph SG2["2. Representación computacional de grafos"]
+        direction LR
+        S2N["2. Representación computacional de grafos"]
+        S2_1["2.1. Cómo representar un grafo en un ordenador"]
+        S2N --> S2_1
+    end
+    G --> S2N
 
-    D --> D1[BFS]
-    D --> D2[DFS]
-    D --> D3[Dijkstra]
-    D --> D4[A*]
-    D --> D5[Kruskal y Prim]
-    D --> D6[Centralidad]
+    subgraph SG3["3. Algoritmos fundamentales en grafos"]
+        direction LR
+        S3N["3. Algoritmos fundamentales en grafos"]
+        S3_1["3.1. Búsqueda en anchura: BFS"]
+        S3N --> S3_1
+        S3_2["3.2. Búsqueda en profundidad: DFS"]
+        S3_1 --> S3_2
+        S3_3["3.3. Caminos mínimos con Dijkstra"]
+        S3_2 --> S3_3
+        S3_4["3.4. Caminos mínimos con A*"]
+        S3_3 --> S3_4
+        S3_5["3.5. Otros algoritmos de caminos mínimos"]
+        S3_4 --> S3_5
+        S3_6["3.6. Árboles de expansión mínima:<br/>Prim y Kruskal"]
+        S3_5 --> S3_6
+        S3_7["3.7. Union-Find<br/>y componentes conectadas"]
+        S3_6 --> S3_7
+        S3_8["3.8. Grafos dirigidos acíclicos<br/>y ordenamiento topológico"]
+        S3_7 --> S3_8
+        S3_9["3.9. Flujo máximo y cortes mínimos"]
+        S3_8 --> S3_9
+        S3_10["3.10. Centralidad, PageRank<br/>y comunidades"]
+        S3_9 --> S3_10
+    end
+    G --> S3N
 
-    E --> E1[Navegación]
-    E --> E2[Planificación de movimiento]
-    E --> E3[Planificación de tareas]
-    E --> E4[Grafos semánticos]
+    subgraph SG4["4. Grafos aplicados a robótica"]
+        direction LR
+        S4N["4. Grafos aplicados a robótica"]
+        S4_1["4.1. Por qué los grafos son importantes en robótica"]
+        S4N --> S4_1
+        S4_2["4.2. Grafos para navegación"]
+        S4_1 --> S4_2
+        S4_3["4.3. Grafos para planificación de movimiento"]
+        S4_2 --> S4_3
+        S4_4["4.4. Grafos para planificación de tareas"]
+        S4_3 --> S4_4
+        S4_5["4.5. Grafos de conocimiento<br/>y grafos semánticos"]
+        S4_4 --> S4_5
+    end
+    G --> S4N
 
-    F --> F1[Restricciones]
-    F --> F2[Errores]
-    F --> F3[Costes]
-    F --> F4[Incertidumbre]
-    F --> F5[Priors]
+    subgraph SG5["5. Matemáticas para optimización en grafos"]
+        direction LR
+        S5N["5. Matemáticas para optimización en grafos"]
+        S5_1["5.1. De grafos normales a grafos de restricciones"]
+        S5N --> S5_1
+        S5_2["5.2. Variables, mediciones, predicciones<br/>y errores"]
+        S5_1 --> S5_2
+        S5_3["5.3. Funciones de coste<br/>y mínimos cuadrados"]
+        S5_2 --> S5_3
+        S5_4["5.4. Incertidumbre, covarianza<br/>y matriz de información"]
+        S5_3 --> S5_4
+        S5_5["5.5. Priors y anclaje del grafo"]
+        S5_4 --> S5_5
+        S5_6["5.6. Optimización no lineal"]
+        S5_5 --> S5_6
+        S5_7["5.7. Jacobianos y estructura dispersa"]
+        S5_6 --> S5_7
+    end
+    G --> S5N
 
-    G --> G1[Pose Graph SLAM]
-    G --> G2[Loop closure]
-    G --> G3[Landmarks]
-    G --> G4[Asociación de datos]
-    G --> G5[Funciones robustas]
-    G --> G6[Multi-robot SLAM]
+    subgraph SG6["6. Graph SLAM y SLAM basado en grafos"]
+        direction LR
+        S6N["6. Graph SLAM y SLAM basado en grafos"]
+        S6_1["6.1. Introducción a SLAM"]
+        S6N --> S6_1
+        S6_2["6.2. Pose Graph SLAM"]
+        S6_1 --> S6_2
+        S6_3["6.3. Loop closure o cierre de bucle"]
+        S6_2 --> S6_3
+        S6_4["6.4. Landmarks en SLAM"]
+        S6_3 --> S6_4
+        S6_5["6.5. Error de observación pose-landmark"]
+        S6_4 --> S6_5
+        S6_6["6.6. Asociación de datos"]
+        S6_5 --> S6_6
+        S6_7["6.7. Funciones robustas"]
+        S6_6 --> S6_7
+        S6_8["6.8. SLAM multi-robot"]
+        S6_7 --> S6_8
+    end
+    G --> S6N
 
-    A --> I[ROS2]
-    A --> J[Gazebo]
-    A --> K[OpenCV]
-    A --> L[TFG]
-    A --> M[Robot Manipulador]
+    subgraph SG7["7. Herramientas, ejercicios y proyecto final"]
+        direction LR
+        S7N["7. Herramientas, ejercicios y proyecto final"]
+        S7_1["7.1. Librerías<br/>y herramientas de optimización de grafos"]
+        S7N --> S7_1
+        S7_2["7.2. Ejemplos visuales<br/>y ejercicios básicos"]
+        S7_1 --> S7_2
+        S7_3["7.3. Proyecto final:<br/>Graph SLAM 2D guiado"]
+        S7_2 --> S7_3
+    end
+    G --> S7N
+
+    subgraph SG8["8. Resumen, códigos y conexiones"]
+        direction LR
+        S8N["8. Resumen, códigos y conexiones"]
+        S8_1["8.1. Ideas principales"]
+        S8N --> S8_1
+        S8_2["8.2. Tabla de códigos y demos"]
+        S8_1 --> S8_2
+        S8_3["8.3. Conexiones con otras páginas"]
+        S8_2 --> S8_3
+        S8_4["8.4. Posibles relaciones con otras disciplinas"]
+        S8_3 --> S8_4
+    end
+    G --> S8N
+
+    classDef root fill:#f3f0ff,stroke:#6f42c1,stroke-width:2px;
+    classDef section fill:#eef6ff,stroke:#0969da,stroke-width:1.5px;
+    classDef item fill:#ffffff,stroke:#8c959f,stroke-width:1px;
+    class G root;
+    class S1N section;
+    class S1_1 item;
+    class S1_2 item;
+    class S1_3 item;
+    class S1_4 item;
+    class S2N section;
+    class S2_1 item;
+    class S3N section;
+    class S3_1 item;
+    class S3_2 item;
+    class S3_3 item;
+    class S3_4 item;
+    class S3_5 item;
+    class S3_6 item;
+    class S3_7 item;
+    class S3_8 item;
+    class S3_9 item;
+    class S3_10 item;
+    class S4N section;
+    class S4_1 item;
+    class S4_2 item;
+    class S4_3 item;
+    class S4_4 item;
+    class S4_5 item;
+    class S5N section;
+    class S5_1 item;
+    class S5_2 item;
+    class S5_3 item;
+    class S5_4 item;
+    class S5_5 item;
+    class S5_6 item;
+    class S5_7 item;
+    class S6N section;
+    class S6_1 item;
+    class S6_2 item;
+    class S6_3 item;
+    class S6_4 item;
+    class S6_5 item;
+    class S6_6 item;
+    class S6_7 item;
+    class S6_8 item;
+    class S7N section;
+    class S7_1 item;
+    class S7_2 item;
+    class S7_3 item;
+    class S8N section;
+    class S8_1 item;
+    class S8_2 item;
+    class S8_3 item;
+    class S8_4 item;
+    click G "#grafos" "Ir a Grafos"
+    click S1N "#1-fundamentos-de-grafos" "Ir a 1. Fundamentos de grafos"
+    click S1_1 "#1-1-que-es-un-grafo-y-por-que-es-util" "Ir a 1.1. Qué es un grafo y por qué es útil"
+    click S1_2 "#1-2-elementos-basicos-de-un-grafo" "Ir a 1.2. Elementos básicos de un grafo"
+    click S1_3 "#1-3-tipos-de-grafos" "Ir a 1.3. Tipos de grafos"
+    click S1_4 "#1-4-caminos-ciclos-conectividad-y-arboles" "Ir a 1.4. Caminos, ciclos, conectividad y árboles"
+    click S2N "#2-representacion-computacional-de-grafos" "Ir a 2. Representación computacional de grafos"
+    click S2_1 "#2-1-como-representar-un-grafo-en-un-ordenador" "Ir a 2.1. Cómo representar un grafo en un ordenador"
+    click S3N "#3-algoritmos-fundamentales-en-grafos" "Ir a 3. Algoritmos fundamentales en grafos"
+    click S3_1 "#3-1-busqueda-en-anchura-bfs" "Ir a 3.1. Búsqueda en anchura: BFS"
+    click S3_2 "#3-2-busqueda-en-profundidad-dfs" "Ir a 3.2. Búsqueda en profundidad: DFS"
+    click S3_3 "#3-3-caminos-minimos-con-dijkstra" "Ir a 3.3. Caminos mínimos con Dijkstra"
+    click S3_4 "#3-4-caminos-minimos-con-a-star" "Ir a 3.4. Caminos mínimos con A*"
+    click S3_5 "#3-5-otros-algoritmos-de-caminos-minimos" "Ir a 3.5. Otros algoritmos de caminos mínimos"
+    click S3_6 "#3-6-arboles-de-expansion-minima-prim-y-kruskal" "Ir a 3.6. Árboles de expansión mínima: Prim y Kruskal"
+    click S3_7 "#3-7-union-find-y-componentes-conectadas" "Ir a 3.7. Union-Find y componentes conectadas"
+    click S3_8 "#3-8-grafos-dirigidos-aciclicos-y-ordenamiento-topologico" "Ir a 3.8. Grafos dirigidos acíclicos y ordenamiento topológico"
+    click S3_9 "#3-9-flujo-maximo-y-cortes-minimos" "Ir a 3.9. Flujo máximo y cortes mínimos"
+    click S3_10 "#3-10-centralidad-pagerank-y-comunidades" "Ir a 3.10. Centralidad, PageRank y comunidades"
+    click S4N "#4-grafos-aplicados-a-robotica" "Ir a 4. Grafos aplicados a robótica"
+    click S4_1 "#4-1-por-que-los-grafos-son-importantes-en-robotica" "Ir a 4.1. Por qué los grafos son importantes en robótica"
+    click S4_2 "#4-2-grafos-para-navegacion" "Ir a 4.2. Grafos para navegación"
+    click S4_3 "#4-3-grafos-para-planificacion-de-movimiento" "Ir a 4.3. Grafos para planificación de movimiento"
+    click S4_4 "#4-4-grafos-para-planificacion-de-tareas" "Ir a 4.4. Grafos para planificación de tareas"
+    click S4_5 "#4-5-grafos-de-conocimiento-y-grafos-semanticos" "Ir a 4.5. Grafos de conocimiento y grafos semánticos"
+    click S5N "#5-matematicas-para-optimizacion-en-grafos" "Ir a 5. Matemáticas para optimización en grafos"
+    click S5_1 "#5-1-de-grafos-normales-a-grafos-de-restricciones" "Ir a 5.1. De grafos normales a grafos de restricciones"
+    click S5_2 "#5-2-variables-mediciones-predicciones-y-errores" "Ir a 5.2. Variables, mediciones, predicciones y errores"
+    click S5_3 "#5-3-funciones-de-coste-y-minimos-cuadrados" "Ir a 5.3. Funciones de coste y mínimos cuadrados"
+    click S5_4 "#5-4-incertidumbre-covarianza-y-matriz-de-informacion" "Ir a 5.4. Incertidumbre, covarianza y matriz de información"
+    click S5_5 "#5-5-priors-y-anclaje-del-grafo" "Ir a 5.5. Priors y anclaje del grafo"
+    click S5_6 "#5-6-optimizacion-no-lineal" "Ir a 5.6. Optimización no lineal"
+    click S5_7 "#5-7-jacobianos-y-estructura-dispersa" "Ir a 5.7. Jacobianos y estructura dispersa"
+    click S6N "#6-graph-slam-y-slam-basado-en-grafos" "Ir a 6. Graph SLAM y SLAM basado en grafos"
+    click S6_1 "#6-1-introduccion-a-slam" "Ir a 6.1. Introducción a SLAM"
+    click S6_2 "#6-2-pose-graph-slam" "Ir a 6.2. Pose Graph SLAM"
+    click S6_3 "#6-3-loop-closure-o-cierre-de-bucle" "Ir a 6.3. Loop closure o cierre de bucle"
+    click S6_4 "#6-4-landmarks-en-slam" "Ir a 6.4. Landmarks en SLAM"
+    click S6_5 "#6-5-error-de-observacion-pose-landmark" "Ir a 6.5. Error de observación pose-landmark"
+    click S6_6 "#6-6-asociacion-de-datos" "Ir a 6.6. Asociación de datos"
+    click S6_7 "#6-7-funciones-robustas" "Ir a 6.7. Funciones robustas"
+    click S6_8 "#6-8-slam-multi-robot" "Ir a 6.8. SLAM multi-robot"
+    click S7N "#7-herramientas-ejercicios-y-proyecto-final" "Ir a 7. Herramientas, ejercicios y proyecto final"
+    click S7_1 "#7-1-librerias-y-herramientas-de-optimizacion-de-grafos" "Ir a 7.1. Librerías y herramientas de optimización de grafos"
+    click S7_2 "#7-2-ejemplos-visuales-y-ejercicios-basicos" "Ir a 7.2. Ejemplos visuales y ejercicios básicos"
+    click S7_3 "#7-3-proyecto-final-graph-slam-2d-guiado" "Ir a 7.3. Proyecto final: Graph SLAM 2D guiado"
+    click S8N "#8-resumen-codigos-y-conexiones" "Ir a 8. Resumen, códigos y conexiones"
+    click S8_1 "#8-1-ideas-principales" "Ir a 8.1. Ideas principales"
+    click S8_2 "#8-2-tabla-de-codigos-y-demos" "Ir a 8.2. Tabla de códigos y demos"
+    click S8_3 "#8-3-conexiones-con-otras-paginas" "Ir a 8.3. Conexiones con otras páginas"
+    click S8_4 "#8-4-posibles-relaciones-con-otras-disciplinas" "Ir a 8.4. Posibles relaciones con otras disciplinas"
 ```
 
 ---
 
-## 📑 Índice
+## 🧩 Convención para los apartados
 
-1. [Fundamentos de grafos](#1-fundamentos-de-grafos)
-   - [1.1. Qué es un grafo y por qué es útil](#11-qué-es-un-grafo-y-por-qué-es-útil)
-   - [1.2. Elementos básicos de un grafo](#12-elementos-básicos-de-un-grafo)
-   - [1.3. Tipos de grafos](#13-tipos-de-grafos)
-   - [1.4. Caminos, ciclos, conectividad y árboles](#14-caminos-ciclos-conectividad-y-árboles)
-2. [Representación computacional de grafos](#2-representación-computacional-de-grafos)
-   - [2.1. Cómo representar un grafo en un ordenador](#21-cómo-representar-un-grafo-en-un-ordenador)
-3. [Algoritmos fundamentales en grafos](#3-algoritmos-fundamentales-en-grafos)
-   - [3.1. Búsqueda en anchura: BFS](#31-búsqueda-en-anchura-bfs)
-   - [3.2. Búsqueda en profundidad: DFS](#32-búsqueda-en-profundidad-dfs)
-   - [3.3. Caminos mínimos con Dijkstra](#33-caminos-mínimos-con-dijkstra)
-   - [3.4. Caminos mínimos con A*](#34-caminos-mínimos-con-a)
-   - [3.5. Otros algoritmos de caminos mínimos](#35-otros-algoritmos-de-caminos-mínimos)
-   - [3.6. Árboles de expansión mínima: Prim y Kruskal](#36-árboles-de-expansión-mínima-prim-y-kruskal)
-   - [3.7. Union-Find y componentes conectadas](#37-union-find-y-componentes-conectadas)
-   - [3.8. Grafos dirigidos acíclicos y ordenamiento topológico](#38-grafos-dirigidos-acíclicos-y-ordenamiento-topológico)
-   - [3.9. Flujo máximo y cortes mínimos](#39-flujo-máximo-y-cortes-mínimos)
-   - [3.10. Centralidad, PageRank y comunidades](#310-centralidad-pagerank-y-comunidades)
-4. [Grafos aplicados a robótica](#4-grafos-aplicados-a-robótica)
-   - [4.1. Por qué los grafos son importantes en robótica](#41-por-qué-los-grafos-son-importantes-en-robótica)
-   - [4.2. Grafos para navegación](#42-grafos-para-navegación)
-   - [4.3. Grafos para planificación de movimiento](#43-grafos-para-planificación-de-movimiento)
-   - [4.4. Grafos para planificación de tareas](#44-grafos-para-planificación-de-tareas)
-   - [4.5. Grafos de conocimiento y grafos semánticos](#45-grafos-de-conocimiento-y-grafos-semánticos)
-5. [Matemáticas para optimización en grafos](#5-matemáticas-para-optimización-en-grafos)
-   - [5.1. De grafos normales a grafos de restricciones](#51-de-grafos-normales-a-grafos-de-restricciones)
-   - [5.2. Variables, mediciones, predicciones y errores](#52-variables-mediciones-predicciones-y-errores)
-   - [5.3. Funciones de coste y mínimos cuadrados](#53-funciones-de-coste-y-mínimos-cuadrados)
-   - [5.4. Incertidumbre, covarianza y matriz de información](#54-incertidumbre-covarianza-y-matriz-de-información)
-   - [5.5. Priors y anclaje del grafo](#55-priors-y-anclaje-del-grafo)
-   - [5.6. Optimización no lineal](#56-optimización-no-lineal)
-   - [5.7. Jacobianos y estructura dispersa](#57-jacobianos-y-estructura-dispersa)
-6. [Graph SLAM y SLAM basado en grafos](#6-graph-slam-y-slam-basado-en-grafos)
-   - [6.1. Introducción a SLAM](#61-introducción-a-slam)
-   - [6.2. Pose Graph SLAM](#62-pose-graph-slam)
-   - [6.3. Loop closure o cierre de bucle](#63-loop-closure-o-cierre-de-bucle)
-   - [6.4. Landmarks en SLAM](#64-landmarks-en-slam)
-   - [6.5. Error de observación pose-landmark](#65-error-de-observación-pose-landmark)
-   - [6.6. Asociación de datos](#66-asociación-de-datos)
-   - [6.7. Funciones robustas](#67-funciones-robustas)
-   - [6.8. SLAM multi-robot](#68-slam-multi-robot)
-7. [Herramientas, ejercicios y proyecto final](#7-herramientas-ejercicios-y-proyecto-final)
-   - [7.1. Librerías y herramientas de optimización de grafos](#71-librerías-y-herramientas-de-optimización-de-grafos)
-   - [7.2. Ejemplos visuales y ejercicios básicos](#72-ejemplos-visuales-y-ejercicios-básicos)
-   - [7.3. Proyecto final: Graph SLAM 2D guiado](#73-proyecto-final-graph-slam-2d-guiado)
-8. [Resumen, códigos y conexiones](#8-resumen-códigos-y-conexiones)
-   - [8.1. Ideas principales](#81-ideas-principales)
-   - [8.2. Tabla de códigos y demos](#82-tabla-de-códigos-y-demos)
-   - [8.3. Posibles relaciones con otras disciplinas](#83-posibles-relaciones-con-otras-disciplinas)
-   - [8.4. Conexiones con otras páginas](#84-conexiones-con-otras-páginas)
-   - [8.5. Siguiente lectura recomendada](#85-siguiente-lectura-recomendada)
+Cada apartado seguirá esta estructura mínima mientras se va completando la hoja:
+
+- **Descripción breve:** qué se va a explicar.
+- **Código previsto:** script o demo que se realizará.
+- **GUI / resultado visual:** qué debería mostrar la ventana, figura o animación.
+- **Vídeo:** si conviene grabar una demo.
+- **Imágenes:** capturas o figuras para insertar en la wiki.
+- **Conexiones recomendadas:** enlaces internos o relaciones futuras con otras hojas.
 
 ---
 
+<a id="1-fundamentos-de-grafos"></a>
+
 # 1. Fundamentos de grafos
+
+Base conceptual de la hoja: qué es un grafo, qué elementos lo componen, qué tipos existen y cómo leer caminos, ciclos, conectividad y árboles.
+
+## Mapa del apartado
+
+```mermaid
+%%{init: {"flowchart": {"useMaxWidth": true, "htmlLabels": true, "curve": "basis"}, "theme": "default"}}%%
+flowchart LR
+    G([Grafos])
+    SEC1["1. Fundamentos de grafos"]
+    G --> SEC1
+    SEC1 --> SEC1_1["1.1. Qué es un grafo y por qué es útil"]
+    SEC1 --> SEC1_2["1.2. Elementos básicos de un grafo"]
+    SEC1 --> SEC1_3["1.3. Tipos de grafos"]
+    SEC1 --> SEC1_4["1.4. Caminos, ciclos, conectividad<br/>y árboles"]
+
+    classDef root fill:#f3f0ff,stroke:#6f42c1,stroke-width:2px;
+    classDef section fill:#eef6ff,stroke:#0969da,stroke-width:1.5px;
+    classDef item fill:#ffffff,stroke:#8c959f,stroke-width:1px;
+    class G root;
+    class SEC1 section;
+    class SEC1_1 item;
+    class SEC1_2 item;
+    class SEC1_3 item;
+    class SEC1_4 item;
+    click G "#grafos" "Ir a Grafos"
+    click SEC1 "#1-fundamentos-de-grafos" "Ir a 1. Fundamentos de grafos"
+    click SEC1_1 "#1-1-que-es-un-grafo-y-por-que-es-util" "Ir a 1.1. Qué es un grafo y por qué es útil"
+    click SEC1_2 "#1-2-elementos-basicos-de-un-grafo" "Ir a 1.2. Elementos básicos de un grafo"
+    click SEC1_3 "#1-3-tipos-de-grafos" "Ir a 1.3. Tipos de grafos"
+    click SEC1_4 "#1-4-caminos-ciclos-conectividad-y-arboles" "Ir a 1.4. Caminos, ciclos, conectividad y árboles"
+```
+
+<a id="1-1-que-es-un-grafo-y-por-que-es-util"></a>
 
 ## 1.1. Qué es un grafo y por qué es útil
 
-- **Descripción breve de lo que se va a hacer:**  
-  TODO: explicar qué es un grafo desde cero, entendiendo los nodos como entidades y las aristas como relaciones. Introducir la idea de que los grafos permiten convertir relaciones en problemas matemáticos analizables.
+- **Descripción breve:**  
+  Explicar desde cero que un grafo representa entidades mediante nodos y relaciones mediante aristas. El objetivo es entender que un grafo no es solo un dibujo, sino una estructura matemática sobre la que se pueden hacer cálculos.
 
 - **Código previsto:**  
   `01_crear_grafo_basico.py`
 
 - **Descripción breve del código:**  
-  TODO: crear un grafo sencillo de habitaciones de una casa, donde los nodos sean lugares y las aristas sean conexiones físicas entre ellos.
+  Crear un grafo simple de habitaciones de una casa: Entrada, Pasillo, Cocina, Salón y Habitación.
 
-- **GUI / resultado visual:**  
-  TODO: ventana con una figura del grafo dibujado, con nodos etiquetados y aristas simples.
+- **GUI / resultado visual esperado:**  
+  Figura estática con el grafo dibujado, nodos etiquetados y aristas como conexiones entre habitaciones.
 
 - **Vídeo:**  
-  TODO: vídeo corto de ejecución del script mostrando el grafo generado.
+  Sí, vídeo corto de la ejecución mostrando la generación del grafo.
 
 - **Imágenes:**  
-  TODO: imagen final del grafo básico.
+  Sí, imagen final del grafo básico.
 
-- **Posibles relaciones con otras disciplinas:**  
-  Robótica móvil, navegación, mapas topológicos, Graph SLAM, ROS2, Gazebo.
+- **Conexiones recomendadas:**  
+  Robótica móvil, navegación, mapas topológicos, Graph SLAM.
 
----
+- **Material pendiente:**  
+  - TODO: añadir explicación completa.
+  - TODO: añadir enlace al código real del repositorio.
+  - TODO: añadir imagen de resultado.
+  - TODO: añadir vídeo demostrativo si corresponde.
+
+<a id="1-2-elementos-basicos-de-un-grafo"></a>
 
 ## 1.2. Elementos básicos de un grafo
 
-- **Descripción breve de lo que se va a hacer:**  
-  TODO: explicar nodo, arista, vecino, grado, camino, ciclo, componente conexa y adyacencia.
+- **Descripción breve:**  
+  Definir nodo, arista, vecino, grado, camino, ciclo, componente conexa y adyacencia.
 
 - **Código previsto:**  
   `02_elementos_basicos_grafo.py`
 
 - **Descripción breve del código:**  
-  TODO: crear un grafo y resaltar un nodo concreto, sus vecinos y sus aristas incidentes.
+  Crear un grafo y resaltar un nodo concreto junto con sus vecinos y aristas incidentes.
 
-- **GUI / resultado visual:**  
-  TODO: figura con un nodo destacado, sus vecinos resaltados y una anotación con su grado.
+- **GUI / resultado visual esperado:**  
+  Figura con un nodo destacado, sus vecinos resaltados y una anotación con su grado.
 
 - **Vídeo:**  
-  TODO: opcional.
+  Opcional.
 
 - **Imágenes:**  
-  TODO: imagen con nodo, vecinos y grado.
+  Sí, imagen del grafo con nodo y vecinos resaltados.
 
-- **Posibles relaciones con otras disciplinas:**  
-  Programación, estructuras de datos, BFS, DFS, conectividad, análisis de redes.
+- **Conexiones recomendadas:**  
+  Representación computacional, BFS, DFS, conectividad.
 
----
+- **Material pendiente:**  
+  - TODO: añadir explicación completa.
+  - TODO: añadir enlace al código real del repositorio.
+  - TODO: añadir imagen de resultado.
+  - TODO: añadir vídeo demostrativo si corresponde.
+
+<a id="1-3-tipos-de-grafos"></a>
 
 ## 1.3. Tipos de grafos
 
-- **Descripción breve de lo que se va a hacer:**  
-  TODO: explicar grafos dirigidos, no dirigidos, ponderados, no ponderados, conexos, no conexos, cíclicos y acíclicos.
+- **Descripción breve:**  
+  Comparar grafos dirigidos, no dirigidos, ponderados, no ponderados, conexos, no conexos, cíclicos y acíclicos.
 
 - **Código previsto:**  
   `03_tipos_de_grafos.py`
 
 - **Descripción breve del código:**  
-  TODO: generar una figura comparativa con varios tipos de grafos.
+  Generar una figura comparativa con varios subgráficos, cada uno mostrando un tipo de grafo.
 
-- **GUI / resultado visual:**  
-  TODO: ventana con varios subgráficos: grafo no dirigido, dirigido, ponderado, cíclico, acíclico y no conexo.
+- **GUI / resultado visual esperado:**  
+  Ventana con paneles para grafo no dirigido, dirigido, ponderado, cíclico, acíclico y no conexo.
 
 - **Vídeo:**  
-  TODO: opcional.
+  Opcional.
 
 - **Imágenes:**  
-  TODO: imagen comparativa de tipos de grafos.
+  Sí, imagen comparativa de tipos de grafos.
 
-- **Posibles relaciones con otras disciplinas:**  
-  Planificación, control de tareas, dependencias, navegación, SLAM, redes.
+- **Conexiones recomendadas:**  
+  Dijkstra, A*, DAG, grafos de restricciones, SLAM.
 
----
+- **Material pendiente:**  
+  - TODO: añadir explicación completa.
+  - TODO: añadir enlace al código real del repositorio.
+  - TODO: añadir imagen de resultado.
+  - TODO: añadir vídeo demostrativo si corresponde.
+
+<a id="1-4-caminos-ciclos-conectividad-y-arboles"></a>
 
 ## 1.4. Caminos, ciclos, conectividad y árboles
 
-- **Descripción breve de lo que se va a hacer:**  
-  TODO: explicar caminos, ciclos, conectividad, componentes conexas, árboles y bosques.
+- **Descripción breve:**  
+  Explicar camino, ciclo, grafo conexo, componente conexa, árbol y bosque.
 
 - **Código previsto:**  
   `04_caminos_ciclos_arboles.py`
 
 - **Descripción breve del código:**  
-  TODO: crear tres grafos: uno con un camino resaltado, otro con un ciclo resaltado y otro que sea un árbol.
+  Crear tres grafos: uno con un camino resaltado, otro con un ciclo resaltado y otro que sea un árbol.
 
-- **GUI / resultado visual:**  
-  TODO: figura con tres paneles: camino, ciclo y árbol.
+- **GUI / resultado visual esperado:**  
+  Figura con tres paneles: camino resaltado, ciclo resaltado y árbol conectado sin ciclos.
 
 - **Vídeo:**  
-  TODO: opcional.
+  Opcional.
 
 - **Imágenes:**  
-  TODO: imagen comparativa.
+  Sí, imagen comparativa.
 
-- **Posibles relaciones con otras disciplinas:**  
-  DFS, detección de ciclos, árboles de expansión mínima, SLAM, planificación.
+- **Conexiones recomendadas:**  
+  DFS, detección de ciclos, árboles de expansión mínima, Graph SLAM.
+
+- **Material pendiente:**  
+  - TODO: añadir explicación completa.
+  - TODO: añadir enlace al código real del repositorio.
+  - TODO: añadir imagen de resultado.
+  - TODO: añadir vídeo demostrativo si corresponde.
 
 ---
 
+<a id="2-representacion-computacional-de-grafos"></a>
+
 # 2. Representación computacional de grafos
+
+Cómo pasar del dibujo conceptual de un grafo a estructuras de datos que pueda procesar un algoritmo.
+
+## Mapa del apartado
+
+```mermaid
+%%{init: {"flowchart": {"useMaxWidth": true, "htmlLabels": true, "curve": "basis"}, "theme": "default"}}%%
+flowchart LR
+    G([Grafos])
+    SEC2["2. Representación computacional de grafos"]
+    G --> SEC2
+    SEC2 --> SEC2_1["2.1. Cómo representar un grafo en un ordenador"]
+
+    classDef root fill:#f3f0ff,stroke:#6f42c1,stroke-width:2px;
+    classDef section fill:#eef6ff,stroke:#0969da,stroke-width:1.5px;
+    classDef item fill:#ffffff,stroke:#8c959f,stroke-width:1px;
+    class G root;
+    class SEC2 section;
+    class SEC2_1 item;
+    click G "#grafos" "Ir a Grafos"
+    click SEC2 "#2-representacion-computacional-de-grafos" "Ir a 2. Representación computacional de grafos"
+    click SEC2_1 "#2-1-como-representar-un-grafo-en-un-ordenador" "Ir a 2.1. Cómo representar un grafo en un ordenador"
+```
+
+<a id="2-1-como-representar-un-grafo-en-un-ordenador"></a>
 
 ## 2.1. Cómo representar un grafo en un ordenador
 
-- **Descripción breve de lo que se va a hacer:**  
-  TODO: explicar lista de aristas, lista de adyacencia, matriz de adyacencia, matriz ponderada y matriz de incidencia.
+- **Descripción breve:**  
+  Explicar lista de aristas, lista de adyacencia, matriz de adyacencia y matriz ponderada.
 
 - **Código previsto:**  
   `05_representaciones_grafo.py`
 
 - **Descripción breve del código:**  
-  TODO: crear un grafo pequeño y mostrar al mismo tiempo su dibujo, su lista de aristas, su lista de adyacencia y su matriz de adyacencia.
+  Crear un grafo pequeño y mostrar simultáneamente su dibujo, lista de aristas, lista de adyacencia y matriz de adyacencia.
 
-- **GUI / resultado visual:**  
-  TODO: figura dividida en zonas: grafo, lista de aristas, lista de adyacencia y matriz.
+- **GUI / resultado visual esperado:**  
+  Figura dividida en zonas: grafo dibujado, lista de aristas, lista de adyacencia y matriz.
 
 - **Vídeo:**  
-  TODO: recomendable.
+  Sí, recomendable.
 
 - **Imágenes:**  
-  TODO: imagen del grafo junto con sus representaciones internas.
+  Sí, imagen del grafo con sus representaciones internas.
 
-- **Posibles relaciones con otras disciplinas:**  
-  Programación, Python, NetworkX, matrices, algoritmos, ROS2, planificación.
+- **Conexiones recomendadas:**  
+  Python, NetworkX, matrices, BFS, DFS, Dijkstra.
+
+- **Material pendiente:**  
+  - TODO: añadir explicación completa.
+  - TODO: añadir enlace al código real del repositorio.
+  - TODO: añadir imagen de resultado.
+  - TODO: añadir vídeo demostrativo si corresponde.
 
 ---
 
+<a id="3-algoritmos-fundamentales-en-grafos"></a>
+
 # 3. Algoritmos fundamentales en grafos
+
+Algoritmos clásicos para recorrer grafos, encontrar caminos, conectar nodos, analizar dependencias, calcular flujos y medir importancia dentro de redes.
+
+## Mapa del apartado
+
+```mermaid
+%%{init: {"flowchart": {"useMaxWidth": true, "htmlLabels": true, "curve": "basis"}, "theme": "default"}}%%
+flowchart LR
+    G([Grafos])
+    SEC3["3. Algoritmos fundamentales en grafos"]
+    G --> SEC3
+    SEC3 --> SEC3_1["3.1. Búsqueda en anchura: BFS"]
+    SEC3 --> SEC3_2["3.2. Búsqueda en profundidad: DFS"]
+    SEC3 --> SEC3_3["3.3. Caminos mínimos con Dijkstra"]
+    SEC3 --> SEC3_4["3.4. Caminos mínimos con A*"]
+    SEC3 --> SEC3_5["3.5. Otros algoritmos de caminos mínimos"]
+    SEC3 --> SEC3_6["3.6. Árboles de expansión mínima:<br/>Prim<br/>y Kruskal"]
+    SEC3 --> SEC3_7["3.7. Union-Find y componentes conectadas"]
+    SEC3 --> SEC3_8["3.8. Grafos dirigidos acíclicos<br/>y ordenamiento topológico"]
+    SEC3 --> SEC3_9["3.9. Flujo máximo y cortes mínimos"]
+    SEC3 --> SEC3_10["3.10. Centralidad, PageRank y comunidades"]
+
+    classDef root fill:#f3f0ff,stroke:#6f42c1,stroke-width:2px;
+    classDef section fill:#eef6ff,stroke:#0969da,stroke-width:1.5px;
+    classDef item fill:#ffffff,stroke:#8c959f,stroke-width:1px;
+    class G root;
+    class SEC3 section;
+    class SEC3_1 item;
+    class SEC3_2 item;
+    class SEC3_3 item;
+    class SEC3_4 item;
+    class SEC3_5 item;
+    class SEC3_6 item;
+    class SEC3_7 item;
+    class SEC3_8 item;
+    class SEC3_9 item;
+    class SEC3_10 item;
+    click G "#grafos" "Ir a Grafos"
+    click SEC3 "#3-algoritmos-fundamentales-en-grafos" "Ir a 3. Algoritmos fundamentales en grafos"
+    click SEC3_1 "#3-1-busqueda-en-anchura-bfs" "Ir a 3.1. Búsqueda en anchura: BFS"
+    click SEC3_2 "#3-2-busqueda-en-profundidad-dfs" "Ir a 3.2. Búsqueda en profundidad: DFS"
+    click SEC3_3 "#3-3-caminos-minimos-con-dijkstra" "Ir a 3.3. Caminos mínimos con Dijkstra"
+    click SEC3_4 "#3-4-caminos-minimos-con-a-star" "Ir a 3.4. Caminos mínimos con A*"
+    click SEC3_5 "#3-5-otros-algoritmos-de-caminos-minimos" "Ir a 3.5. Otros algoritmos de caminos mínimos"
+    click SEC3_6 "#3-6-arboles-de-expansion-minima-prim-y-kruskal" "Ir a 3.6. Árboles de expansión mínima: Prim y Kruskal"
+    click SEC3_7 "#3-7-union-find-y-componentes-conectadas" "Ir a 3.7. Union-Find y componentes conectadas"
+    click SEC3_8 "#3-8-grafos-dirigidos-aciclicos-y-ordenamiento-topologico" "Ir a 3.8. Grafos dirigidos acíclicos y ordenamiento topológico"
+    click SEC3_9 "#3-9-flujo-maximo-y-cortes-minimos" "Ir a 3.9. Flujo máximo y cortes mínimos"
+    click SEC3_10 "#3-10-centralidad-pagerank-y-comunidades" "Ir a 3.10. Centralidad, PageRank y comunidades"
+```
+
+<a id="3-1-busqueda-en-anchura-bfs"></a>
 
 ## 3.1. Búsqueda en anchura: BFS
 
-- **Descripción breve de lo que se va a hacer:**  
-  TODO: explicar BFS como algoritmo que explora el grafo por niveles.
+- **Descripción breve:**  
+  Explicar BFS como exploración por niveles desde un nodo inicial.
 
 - **Código previsto:**  
   `06_bfs_animado.py`
 
 - **Descripción breve del código:**  
-  TODO: ejecutar BFS sobre un grafo pequeño y generar una animación paso a paso.
+  Ejecutar BFS sobre un grafo pequeño y generar una animación paso a paso.
 
-- **GUI / resultado visual:**  
-  TODO: ventana animada donde se colorean los nodos en el orden de visita y se muestra la cola actual.
+- **GUI / resultado visual esperado:**  
+  Animación donde se colorean los nodos según el orden de visita y se muestra la cola actual.
 
 - **Vídeo:**  
-  TODO: recomendable.
+  Sí, muy recomendable.
 
 - **Imágenes:**  
-  TODO: imagen final con el orden de visita.
+  Sí, imagen final con orden de visita.
 
-- **Posibles relaciones con otras disciplinas:**  
-  Navegación en mapas sin pesos, exploración, robots móviles, planificación básica.
+- **Conexiones recomendadas:**  
+  Exploración de mapas, navegación sin pesos, componentes conexas.
 
----
+- **Material pendiente:**  
+  - TODO: añadir explicación completa.
+  - TODO: añadir enlace al código real del repositorio.
+  - TODO: añadir imagen de resultado.
+  - TODO: añadir vídeo demostrativo si corresponde.
+
+<a id="3-2-busqueda-en-profundidad-dfs"></a>
 
 ## 3.2. Búsqueda en profundidad: DFS
 
-- **Descripción breve de lo que se va a hacer:**  
-  TODO: explicar DFS como algoritmo que avanza por un camino hasta el fondo antes de retroceder.
+- **Descripción breve:**  
+  Explicar DFS como exploración profunda con retroceso.
 
 - **Código previsto:**  
   `07_dfs_animado.py`
 
 - **Descripción breve del código:**  
-  TODO: ejecutar DFS sobre el mismo grafo de BFS para comparar ambos recorridos.
+  Ejecutar DFS sobre el mismo grafo de BFS para comparar recorridos.
 
-- **GUI / resultado visual:**  
-  TODO: animación con camino actual, nodos visitados y retrocesos.
+- **GUI / resultado visual esperado:**  
+  Animación con camino profundo resaltado y retrocesos visuales.
 
 - **Vídeo:**  
-  TODO: recomendable.
+  Sí, recomendable compararlo con BFS.
 
 - **Imágenes:**  
-  TODO: imagen final del recorrido DFS.
+  Sí, imagen final del árbol DFS.
 
-- **Posibles relaciones con otras disciplinas:**  
-  Detección de ciclos, backtracking, planificación de acciones, búsqueda en espacios de estados.
+- **Conexiones recomendadas:**  
+  Detección de ciclos, backtracking, planificación de estados.
 
----
+- **Material pendiente:**  
+  - TODO: añadir explicación completa.
+  - TODO: añadir enlace al código real del repositorio.
+  - TODO: añadir imagen de resultado.
+  - TODO: añadir vídeo demostrativo si corresponde.
+
+<a id="3-3-caminos-minimos-con-dijkstra"></a>
 
 ## 3.3. Caminos mínimos con Dijkstra
 
-- **Descripción breve de lo que se va a hacer:**  
-  TODO: explicar cómo Dijkstra encuentra caminos mínimos en grafos con pesos no negativos.
+- **Descripción breve:**  
+  Explicar cómo encontrar el camino de menor coste en grafos ponderados con pesos no negativos.
 
 - **Código previsto:**  
   `08_dijkstra_visual.py`
 
 - **Descripción breve del código:**  
-  TODO: crear un grafo ponderado y calcular el camino mínimo desde un origen hasta un destino.
+  Crear un grafo ponderado y calcular el camino mínimo entre origen y destino.
 
-- **GUI / resultado visual:**  
-  TODO: figura con grafo ponderado, pesos, camino mínimo resaltado y tabla de distancias.
+- **GUI / resultado visual esperado:**  
+  Figura con pesos en aristas, camino mínimo resaltado y tabla de distancias finales.
 
 - **Vídeo:**  
-  TODO: recomendable.
+  Sí, recomendable.
 
 - **Imágenes:**  
-  TODO: imagen del camino mínimo.
+  Sí, imagen del camino mínimo.
 
-- **Posibles relaciones con otras disciplinas:**  
-  Navegación robótica, mapas, rutas, logística, planificación con costes.
+- **Conexiones recomendadas:**  
+  Navegación robótica, planificación con costes, mapas topológicos.
 
----
+- **Material pendiente:**  
+  - TODO: añadir explicación completa.
+  - TODO: añadir enlace al código real del repositorio.
+  - TODO: añadir imagen de resultado.
+  - TODO: añadir vídeo demostrativo si corresponde.
+
+<a id="3-4-caminos-minimos-con-a-star"></a>
 
 ## 3.4. Caminos mínimos con A*
 
-- **Descripción breve de lo que se va a hacer:**  
-  TODO: explicar A* como búsqueda guiada por heurística.
+- **Descripción breve:**  
+  Explicar A* como búsqueda de caminos guiada por heurística.
 
 - **Código previsto:**  
   `09_astar_grid.py`
 
 - **Descripción breve del código:**  
-  TODO: crear un mapa de cuadrícula con obstáculos, inicio y objetivo; aplicar A* para encontrar una ruta.
+  Crear un grid con obstáculos, inicio y objetivo, y aplicar A*.
 
-- **GUI / resultado visual:**  
-  TODO: imagen tipo grid con inicio, objetivo, obstáculos, celdas exploradas y camino final.
+- **GUI / resultado visual esperado:**  
+  Mapa 2D con inicio, objetivo, obstáculos, celdas exploradas y camino final.
 
 - **Vídeo:**  
-  TODO: recomendable.
+  Sí, muy recomendable.
 
 - **Imágenes:**  
-  TODO: imagen del grid con la ruta encontrada.
+  Sí, imagen del grid con ruta.
 
-- **Interacción:**  
-  No necesaria en la primera versión. Opcional en el futuro: permitir colocar obstáculos.
+- **Conexiones recomendadas:**  
+  Robótica móvil, mapas de ocupación, ROS2 Nav2, Gazebo.
 
-- **Posibles relaciones con otras disciplinas:**  
-  ROS2 Nav2, Gazebo, navegación autónoma, robots móviles, planificación de rutas.
+- **Material pendiente:**  
+  - TODO: añadir explicación completa.
+  - TODO: añadir enlace al código real del repositorio.
+  - TODO: añadir imagen de resultado.
+  - TODO: añadir vídeo demostrativo si corresponde.
 
----
+<a id="3-5-otros-algoritmos-de-caminos-minimos"></a>
 
 ## 3.5. Otros algoritmos de caminos mínimos
 
-- **Descripción breve de lo que se va a hacer:**  
-  TODO: presentar Bellman-Ford y Floyd-Warshall como alternativas a Dijkstra y A*.
+- **Descripción breve:**  
+  Presentar Bellman-Ford y Floyd-Warshall como alternativas para pesos negativos o caminos mínimos entre todos los pares.
 
 - **Código previsto:**  
-  `10_bellman_ford_visual.py`
-
-- **Código adicional previsto:**  
-  `10_floyd_warshall_matriz.py`
+  `10_bellman_ford_visual.py` y `10_floyd_warshall_matriz.py`
 
 - **Descripción breve del código:**  
-  TODO: Bellman-Ford sobre grafo dirigido con pesos negativos; Floyd-Warshall mostrando matriz inicial y matriz final de distancias.
+  Una demo para Bellman-Ford con grafo dirigido y otra para Floyd-Warshall mostrando matrices inicial/final.
 
-- **GUI / resultado visual:**  
-  TODO: grafo dirigido con distancias finales y matrices de caminos mínimos.
+- **GUI / resultado visual esperado:**  
+  Grafo dirigido con distancias finales y matrices de distancias antes/después.
 
 - **Vídeo:**  
-  TODO: opcional.
+  Opcional.
 
 - **Imágenes:**  
-  TODO: imagen del grafo y de las matrices.
+  Sí, imágenes del grafo y matrices.
 
-- **Posibles relaciones con otras disciplinas:**  
-  Optimización, planificación global, análisis de redes, teoría de costes.
+- **Conexiones recomendadas:**  
+  Comparación de algoritmos, optimización, planificación global.
 
----
+- **Material pendiente:**  
+  - TODO: añadir explicación completa.
+  - TODO: añadir enlace al código real del repositorio.
+  - TODO: añadir imagen de resultado.
+  - TODO: añadir vídeo demostrativo si corresponde.
+
+<a id="3-6-arboles-de-expansion-minima-prim-y-kruskal"></a>
 
 ## 3.6. Árboles de expansión mínima: Prim y Kruskal
 
-- **Descripción breve de lo que se va a hacer:**  
-  TODO: explicar cómo conectar todos los nodos con coste mínimo y sin ciclos.
+- **Descripción breve:**  
+  Explicar cómo conectar todos los nodos con el menor coste total sin formar ciclos.
 
 - **Código previsto:**  
   `11_arbol_expansion_minima.py`
 
 - **Descripción breve del código:**  
-  TODO: crear un grafo ponderado y calcular su árbol de expansión mínima.
+  Crear un grafo ponderado y calcular su árbol de expansión mínima.
 
-- **GUI / resultado visual:**  
-  TODO: dos paneles: grafo original y árbol de expansión mínima.
+- **GUI / resultado visual esperado:**  
+  Dos paneles: grafo original y árbol de expansión mínima.
 
 - **Vídeo:**  
-  TODO: opcional.
+  Opcional.
 
 - **Imágenes:**  
-  TODO: imagen comparativa.
+  Sí, imagen comparativa.
 
-- **Posibles relaciones con otras disciplinas:**  
-  Diseño de redes, sensores distribuidos, mapas, telecomunicaciones, optimización.
+- **Conexiones recomendadas:**  
+  Union-Find, diseño de redes, conexión de sensores.
 
----
+- **Material pendiente:**  
+  - TODO: añadir explicación completa.
+  - TODO: añadir enlace al código real del repositorio.
+  - TODO: añadir imagen de resultado.
+  - TODO: añadir vídeo demostrativo si corresponde.
+
+<a id="3-7-union-find-y-componentes-conectadas"></a>
 
 ## 3.7. Union-Find y componentes conectadas
 
-- **Descripción breve de lo que se va a hacer:**  
-  TODO: explicar Union-Find como estructura para unir conjuntos y detectar componentes conectadas.
+- **Descripción breve:**  
+  Explicar componentes conectadas y cómo detectar si una arista forma ciclo.
 
 - **Código previsto:**  
   `12_union_find_componentes.py`
 
 - **Descripción breve del código:**  
-  TODO: crear un grafo con varias componentes y colorearlas por grupo.
+  Crear un grafo con varias componentes y colorearlas por grupos.
 
-- **GUI / resultado visual:**  
-  TODO: figura donde cada componente conexa aparece diferenciada y se muestra una lista de componentes.
+- **GUI / resultado visual esperado:**  
+  Figura con cada componente conexa diferenciada y una lista de conjuntos.
 
 - **Vídeo:**  
-  TODO: opcional.
+  Opcional.
 
 - **Imágenes:**  
-  TODO: imagen de componentes conectadas.
+  Sí, imagen de componentes conectadas.
 
-- **Posibles relaciones con otras disciplinas:**  
-  Kruskal, segmentación de mapas, fusión de grafos, multi-robot SLAM.
+- **Conexiones recomendadas:**  
+  Kruskal, fusión de grafos, multi-robot SLAM.
 
----
+- **Material pendiente:**  
+  - TODO: añadir explicación completa.
+  - TODO: añadir enlace al código real del repositorio.
+  - TODO: añadir imagen de resultado.
+  - TODO: añadir vídeo demostrativo si corresponde.
+
+<a id="3-8-grafos-dirigidos-aciclicos-y-ordenamiento-topologico"></a>
 
 ## 3.8. Grafos dirigidos acíclicos y ordenamiento topológico
 
-- **Descripción breve de lo que se va a hacer:**  
-  TODO: explicar DAGs y ordenamiento topológico para dependencias.
+- **Descripción breve:**  
+  Explicar DAGs y cómo ordenar tareas respetando dependencias.
 
 - **Código previsto:**  
   `13_orden_topologico.py`
 
 - **Descripción breve del código:**  
-  TODO: crear un grafo de tareas robóticas y calcular un orden válido.
+  Crear un grafo de tareas de un robot y calcular un orden válido de ejecución.
 
-- **GUI / resultado visual:**  
-  TODO: grafo dirigido de dependencias y lista ordenada de tareas.
+- **GUI / resultado visual esperado:**  
+  Grafo dirigido de dependencias y lista ordenada de tareas.
 
 - **Vídeo:**  
-  TODO: opcional.
+  Opcional.
 
 - **Imágenes:**  
-  TODO: imagen del grafo de tareas.
+  Sí, imagen del grafo de tareas.
 
-- **Posibles relaciones con otras disciplinas:**  
-  ROS2 Actions, automatización, planificación simbólica, robots industriales, N8N.
+- **Conexiones recomendadas:**  
+  ROS2 Actions, planificación simbólica, automatización.
 
----
+- **Material pendiente:**  
+  - TODO: añadir explicación completa.
+  - TODO: añadir enlace al código real del repositorio.
+  - TODO: añadir imagen de resultado.
+  - TODO: añadir vídeo demostrativo si corresponde.
+
+<a id="3-9-flujo-maximo-y-cortes-minimos"></a>
 
 ## 3.9. Flujo máximo y cortes mínimos
 
-- **Descripción breve de lo que se va a hacer:**  
-  TODO: explicar flujo máximo y corte mínimo como problemas de capacidad en redes.
+- **Descripción breve:**  
+  Explicar redes donde importa la capacidad máxima entre una fuente y un sumidero.
 
 - **Código previsto:**  
   `14_flujo_maximo.py`
 
 - **Descripción breve del código:**  
-  TODO: crear una red con fuente, sumidero y capacidades.
+  Crear una red con fuente, sumidero y capacidades en aristas.
 
-- **GUI / resultado visual:**  
-  TODO: figura con aristas etiquetadas como flujo/capacidad y valor de flujo máximo.
+- **GUI / resultado visual esperado:**  
+  Grafo dirigido con etiquetas `flujo/capacidad` y valor de flujo máximo.
 
 - **Vídeo:**  
-  TODO: opcional.
+  Opcional.
 
 - **Imágenes:**  
-  TODO: imagen de la red con flujo máximo.
+  Sí, imagen de red de flujo.
 
-- **Posibles relaciones con otras disciplinas:**  
-  Logística, redes de comunicación, tráfico, almacenes, coordinación multi-robot.
+- **Conexiones recomendadas:**  
+  Logística, tráfico, comunicación entre robots.
 
----
+- **Material pendiente:**  
+  - TODO: añadir explicación completa.
+  - TODO: añadir enlace al código real del repositorio.
+  - TODO: añadir imagen de resultado.
+  - TODO: añadir vídeo demostrativo si corresponde.
+
+<a id="3-10-centralidad-pagerank-y-comunidades"></a>
 
 ## 3.10. Centralidad, PageRank y comunidades
 
-- **Descripción breve de lo que se va a hacer:**  
-  TODO: explicar métricas de importancia de nodos y detección de comunidades.
+- **Descripción breve:**  
+  Explicar importancia de nodos y detección de grupos dentro de una red.
 
 - **Código previsto:**  
   `15_centralidad_comunidades.py`
 
 - **Descripción breve del código:**  
-  TODO: crear una red y calcular centralidad de grado, PageRank y comunidades.
+  Crear una red y calcular centralidad de grado, PageRank y comunidades.
 
-- **GUI / resultado visual:**  
-  TODO: figura con paneles para centralidad, PageRank y comunidades.
+- **GUI / resultado visual esperado:**  
+  Figura con paneles para grado, PageRank y comunidades coloreadas.
 
 - **Vídeo:**  
-  TODO: opcional.
+  Opcional.
 
 - **Imágenes:**  
-  TODO: imagen comparativa.
+  Sí, imagen comparativa.
 
-- **Posibles relaciones con otras disciplinas:**  
-  Mapas topológicos, análisis de redes, grafos semánticos, planificación de espacios.
+- **Conexiones recomendadas:**  
+  Mapas topológicos, grafos semánticos, análisis de redes.
+
+- **Material pendiente:**  
+  - TODO: añadir explicación completa.
+  - TODO: añadir enlace al código real del repositorio.
+  - TODO: añadir imagen de resultado.
+  - TODO: añadir vídeo demostrativo si corresponde.
 
 ---
 
+<a id="4-grafos-aplicados-a-robotica"></a>
+
 # 4. Grafos aplicados a robótica
+
+Uso de grafos para navegación, planificación de movimiento, planificación de tareas y representación semántica del entorno.
+
+## Mapa del apartado
+
+```mermaid
+%%{init: {"flowchart": {"useMaxWidth": true, "htmlLabels": true, "curve": "basis"}, "theme": "default"}}%%
+flowchart LR
+    G([Grafos])
+    SEC4["4. Grafos aplicados a robótica"]
+    G --> SEC4
+    SEC4 --> SEC4_1["4.1. Por qué los grafos son importantes en robótica"]
+    SEC4 --> SEC4_2["4.2. Grafos para navegación"]
+    SEC4 --> SEC4_3["4.3. Grafos para planificación de movimiento"]
+    SEC4 --> SEC4_4["4.4. Grafos para planificación de tareas"]
+    SEC4 --> SEC4_5["4.5. Grafos de conocimiento<br/>y grafos semánticos"]
+
+    classDef root fill:#f3f0ff,stroke:#6f42c1,stroke-width:2px;
+    classDef section fill:#eef6ff,stroke:#0969da,stroke-width:1.5px;
+    classDef item fill:#ffffff,stroke:#8c959f,stroke-width:1px;
+    class G root;
+    class SEC4 section;
+    class SEC4_1 item;
+    class SEC4_2 item;
+    class SEC4_3 item;
+    class SEC4_4 item;
+    class SEC4_5 item;
+    click G "#grafos" "Ir a Grafos"
+    click SEC4 "#4-grafos-aplicados-a-robotica" "Ir a 4. Grafos aplicados a robótica"
+    click SEC4_1 "#4-1-por-que-los-grafos-son-importantes-en-robotica" "Ir a 4.1. Por qué los grafos son importantes en robótica"
+    click SEC4_2 "#4-2-grafos-para-navegacion" "Ir a 4.2. Grafos para navegación"
+    click SEC4_3 "#4-3-grafos-para-planificacion-de-movimiento" "Ir a 4.3. Grafos para planificación de movimiento"
+    click SEC4_4 "#4-4-grafos-para-planificacion-de-tareas" "Ir a 4.4. Grafos para planificación de tareas"
+    click SEC4_5 "#4-5-grafos-de-conocimiento-y-grafos-semanticos" "Ir a 4.5. Grafos de conocimiento y grafos semánticos"
+```
+
+<a id="4-1-por-que-los-grafos-son-importantes-en-robotica"></a>
 
 ## 4.1. Por qué los grafos son importantes en robótica
 
-- **Descripción breve de lo que se va a hacer:**  
-  TODO: explicar usos generales de grafos en robótica: navegación, planificación, SLAM, tareas, conocimiento y multi-robot.
+- **Descripción breve:**  
+  Explicar los grafos como estructura común para navegación, planificación, percepción, SLAM, tareas y conocimiento.
 
 - **Código previsto:**  
   `16_grafos_en_robotica_resumen.py`
 
 - **Descripción breve del código:**  
-  TODO: generar una figura resumen con varios mini grafos representando distintos problemas robóticos.
+  Generar una figura resumen con mini grafos robóticos.
 
-- **GUI / resultado visual:**  
-  TODO: mapa conceptual visual con navegación, manipulación, SLAM, tareas y conocimiento semántico.
+- **GUI / resultado visual esperado:**  
+  Mapa visual con mini grafos: navegación, manipulación, SLAM, tareas y conocimiento.
 
 - **Vídeo:**  
-  TODO: no necesario.
+  No necesario.
 
 - **Imágenes:**  
-  TODO: imagen resumen.
+  Sí, imagen resumen.
 
-- **Posibles relaciones con otras disciplinas:**  
-  ROS2, Gazebo, OpenCV, Robot Manipulador, TFG, Control, Métodos Matemáticos.
+- **Conexiones recomendadas:**  
+  ROS2, Gazebo, OpenCV, Robot Manipulador, TFG.
 
----
+- **Material pendiente:**  
+  - TODO: añadir explicación completa.
+  - TODO: añadir enlace al código real del repositorio.
+  - TODO: añadir imagen de resultado.
+  - TODO: añadir vídeo demostrativo si corresponde.
+
+<a id="4-2-grafos-para-navegacion"></a>
 
 ## 4.2. Grafos para navegación
 
-- **Descripción breve de lo que se va a hacer:**  
-  TODO: explicar mapas topológicos y rutas en robots móviles.
+- **Descripción breve:**  
+  Representar lugares como nodos y caminos transitables como aristas.
 
 - **Código previsto:**  
   `17_navegacion_topologica.py`
 
 - **Descripción breve del código:**  
-  TODO: crear un mapa topológico de una casa o almacén y calcular una ruta.
+  Crear un mapa topológico de casa/almacén y calcular una ruta.
 
-- **GUI / resultado visual:**  
-  TODO: grafo de habitaciones o zonas con ruta resaltada.
+- **GUI / resultado visual esperado:**  
+  Grafo de habitaciones o zonas con una ruta resaltada.
 
 - **Vídeo:**  
-  TODO: recomendable.
+  Sí, recomendable.
 
 - **Imágenes:**  
-  TODO: imagen del mapa topológico.
+  Sí, imagen del mapa topológico.
 
-- **Posibles relaciones con otras disciplinas:**  
-  ROS2, Gazebo, Nav2, robots móviles, Dijkstra, A*.
+- **Conexiones recomendadas:**  
+  Dijkstra, A*, ROS2, Gazebo, Nav2.
 
----
+- **Material pendiente:**  
+  - TODO: añadir explicación completa.
+  - TODO: añadir enlace al código real del repositorio.
+  - TODO: añadir imagen de resultado.
+  - TODO: añadir vídeo demostrativo si corresponde.
+
+<a id="4-3-grafos-para-planificacion-de-movimiento"></a>
 
 ## 4.3. Grafos para planificación de movimiento
 
-- **Descripción breve de lo que se va a hacer:**  
-  TODO: explicar cómo representar configuraciones de robot como nodos y movimientos válidos como aristas.
+- **Descripción breve:**  
+  Representar configuraciones posibles como nodos y movimientos válidos como aristas.
 
 - **Código previsto:**  
-  `18_prm_robot_movil.py`
-
-- **Código adicional opcional:**  
-  `18_brazo_2d_configuraciones.py`
+  `18_prm_robot_movil.py` y opcional `18_brazo_2d_configuraciones.py`
 
 - **Descripción breve del código:**  
-  TODO: crear un roadmap probabilístico en 2D con obstáculos; opcionalmente mostrar configuraciones de un brazo planar.
+  Crear un PRM 2D con obstáculos o una demo de brazo planar con configuraciones.
 
-- **GUI / resultado visual:**  
-  TODO: espacio con obstáculos, nodos muestreados, aristas válidas y camino final.
+- **GUI / resultado visual esperado:**  
+  Roadmap con obstáculos, nodos, aristas válidas y camino final; opcionalmente brazo 2D en varias configuraciones.
 
 - **Vídeo:**  
-  TODO: recomendable.
+  Sí, especialmente si hay animación.
 
 - **Imágenes:**  
-  TODO: imagen del roadmap y camino.
+  Sí, imagen del roadmap o brazo.
 
-- **Posibles relaciones con otras disciplinas:**  
-  Robot Manipulador, cinemática, planificación de trayectorias, Gazebo, control.
+- **Conexiones recomendadas:**  
+  Robot Manipulador, cinemática, Gazebo, planificación de trayectorias.
 
----
+- **Material pendiente:**  
+  - TODO: añadir explicación completa.
+  - TODO: añadir enlace al código real del repositorio.
+  - TODO: añadir imagen de resultado.
+  - TODO: añadir vídeo demostrativo si corresponde.
+
+<a id="4-4-grafos-para-planificacion-de-tareas"></a>
 
 ## 4.4. Grafos para planificación de tareas
 
-- **Descripción breve de lo que se va a hacer:**  
-  TODO: explicar acciones, dependencias y secuencias de misión mediante grafos dirigidos.
+- **Descripción breve:**  
+  Representar acciones y dependencias de una misión robótica mediante un grafo dirigido.
 
 - **Código previsto:**  
   `19_planificacion_tareas_robot.py`
 
 - **Descripción breve del código:**  
-  TODO: crear un grafo de acciones para una misión robótica.
+  Crear un grafo de acciones: detectar, acercarse, agarrar, transportar y soltar.
 
-- **GUI / resultado visual:**  
-  TODO: grafo dirigido de acciones y lista de ejecución.
+- **GUI / resultado visual esperado:**  
+  Grafo de tareas y orden de ejecución.
 
 - **Vídeo:**  
-  TODO: opcional.
+  Opcional.
 
 - **Imágenes:**  
-  TODO: imagen del grafo de tareas.
+  Sí, imagen del grafo de tareas.
 
-- **Posibles relaciones con otras disciplinas:**  
-  ROS2 Actions, N8N, automatización, robots manipuladores, planificación simbólica.
+- **Conexiones recomendadas:**  
+  ROS2 Actions, planificación simbólica, automatización.
 
----
+- **Material pendiente:**  
+  - TODO: añadir explicación completa.
+  - TODO: añadir enlace al código real del repositorio.
+  - TODO: añadir imagen de resultado.
+  - TODO: añadir vídeo demostrativo si corresponde.
+
+<a id="4-5-grafos-de-conocimiento-y-grafos-semanticos"></a>
 
 ## 4.5. Grafos de conocimiento y grafos semánticos
 
-- **Descripción breve de lo que se va a hacer:**  
-  TODO: explicar cómo representar objetos, lugares y relaciones semánticas mediante grafos.
+- **Descripción breve:**  
+  Representar objetos, lugares y relaciones semánticas con un grafo.
 
 - **Código previsto:**  
   `20_grafo_conocimiento_robot.py`
 
 - **Descripción breve del código:**  
-  TODO: crear un grafo semántico con objetos, lugares y relaciones.
+  Crear un grafo con taza, mesa, cocina, robot y persona, usando relaciones etiquetadas.
 
-- **GUI / resultado visual:**  
-  TODO: grafo con nodos como `taza`, `mesa`, `cocina`, `robot`, `persona` y aristas etiquetadas.
+- **GUI / resultado visual esperado:**  
+  Grafo semántico con aristas etiquetadas como `está en`, `encima de`, `quiere` o `puede agarrar`.
 
 - **Vídeo:**  
-  TODO: opcional.
+  Opcional.
 
 - **Imágenes:**  
-  TODO: imagen del grafo semántico.
+  Sí, imagen del grafo semántico.
 
-- **Posibles relaciones con otras disciplinas:**  
-  OpenCV, percepción, IA, planificación de tareas, robots domésticos, grafos de conocimiento.
+- **Conexiones recomendadas:**  
+  OpenCV, percepción, IA, robots domésticos.
+
+- **Material pendiente:**  
+  - TODO: añadir explicación completa.
+  - TODO: añadir enlace al código real del repositorio.
+  - TODO: añadir imagen de resultado.
+  - TODO: añadir vídeo demostrativo si corresponde.
 
 ---
 
+<a id="5-matematicas-para-optimizacion-en-grafos"></a>
+
 # 5. Matemáticas para optimización en grafos
+
+Transición desde grafos de relaciones hacia grafos de restricciones usados en optimización y Graph SLAM.
+
+## Mapa del apartado
+
+```mermaid
+%%{init: {"flowchart": {"useMaxWidth": true, "htmlLabels": true, "curve": "basis"}, "theme": "default"}}%%
+flowchart LR
+    G([Grafos])
+    SEC5["5. Matemáticas para optimización en grafos"]
+    G --> SEC5
+    SEC5 --> SEC5_1["5.1. De grafos normales a grafos de restricciones"]
+    SEC5 --> SEC5_2["5.2. Variables, mediciones, predicciones<br/>y errores"]
+    SEC5 --> SEC5_3["5.3. Funciones de coste<br/>y mínimos cuadrados"]
+    SEC5 --> SEC5_4["5.4. Incertidumbre, covarianza<br/>y matriz de información"]
+    SEC5 --> SEC5_5["5.5. Priors y anclaje del grafo"]
+    SEC5 --> SEC5_6["5.6. Optimización no lineal"]
+    SEC5 --> SEC5_7["5.7. Jacobianos y estructura dispersa"]
+
+    classDef root fill:#f3f0ff,stroke:#6f42c1,stroke-width:2px;
+    classDef section fill:#eef6ff,stroke:#0969da,stroke-width:1.5px;
+    classDef item fill:#ffffff,stroke:#8c959f,stroke-width:1px;
+    class G root;
+    class SEC5 section;
+    class SEC5_1 item;
+    class SEC5_2 item;
+    class SEC5_3 item;
+    class SEC5_4 item;
+    class SEC5_5 item;
+    class SEC5_6 item;
+    class SEC5_7 item;
+    click G "#grafos" "Ir a Grafos"
+    click SEC5 "#5-matematicas-para-optimizacion-en-grafos" "Ir a 5. Matemáticas para optimización en grafos"
+    click SEC5_1 "#5-1-de-grafos-normales-a-grafos-de-restricciones" "Ir a 5.1. De grafos normales a grafos de restricciones"
+    click SEC5_2 "#5-2-variables-mediciones-predicciones-y-errores" "Ir a 5.2. Variables, mediciones, predicciones y errores"
+    click SEC5_3 "#5-3-funciones-de-coste-y-minimos-cuadrados" "Ir a 5.3. Funciones de coste y mínimos cuadrados"
+    click SEC5_4 "#5-4-incertidumbre-covarianza-y-matriz-de-informacion" "Ir a 5.4. Incertidumbre, covarianza y matriz de información"
+    click SEC5_5 "#5-5-priors-y-anclaje-del-grafo" "Ir a 5.5. Priors y anclaje del grafo"
+    click SEC5_6 "#5-6-optimizacion-no-lineal" "Ir a 5.6. Optimización no lineal"
+    click SEC5_7 "#5-7-jacobianos-y-estructura-dispersa" "Ir a 5.7. Jacobianos y estructura dispersa"
+```
+
+<a id="5-1-de-grafos-normales-a-grafos-de-restricciones"></a>
 
 ## 5.1. De grafos normales a grafos de restricciones
 
-- **Descripción breve de lo que se va a hacer:**  
-  TODO: explicar que en Graph SLAM una arista no solo conecta, sino que impone una restricción entre variables.
+- **Descripción breve:**  
+  Explicar que una arista puede imponer una restricción entre variables, no solo conectar nodos.
 
 - **Código previsto:**  
   `21_grafo_restricciones_basico.py`
 
 - **Descripción breve del código:**  
-  TODO: crear dos poses conectadas por una medición relativa y visualizar el error.
+  Crear dos poses conectadas por una medición relativa.
 
-- **GUI / resultado visual:**  
-  TODO: figura con poses, flecha de medición esperada, flecha de relación actual y error.
+- **GUI / resultado visual esperado:**  
+  Dos poses, flecha de medición esperada, flecha de relación actual y error.
 
 - **Vídeo:**  
-  TODO: recomendable.
+  Sí, recomendable.
 
 - **Imágenes:**  
-  TODO: imagen del grafo de restricciones.
+  Sí, imagen del grafo de restricciones.
 
-- **Posibles relaciones con otras disciplinas:**  
-  Graph SLAM, odometría, sensores, optimización, control, estimación.
+- **Conexiones recomendadas:**  
+  Pose Graph SLAM, sensores, odometría, optimización.
 
----
+- **Material pendiente:**  
+  - TODO: añadir explicación completa.
+  - TODO: añadir enlace al código real del repositorio.
+  - TODO: añadir imagen de resultado.
+  - TODO: añadir vídeo demostrativo si corresponde.
+
+<a id="5-2-variables-mediciones-predicciones-y-errores"></a>
 
 ## 5.2. Variables, mediciones, predicciones y errores
 
-- **Descripción breve de lo que se va a hacer:**  
-  TODO: explicar variable estimada, medición, predicción y error.
+- **Descripción breve:**  
+  Diferenciar variable estimada, medición del sensor, predicción del modelo y error.
 
 - **Código previsto:**  
   `22_medicion_prediccion_error.py`
 
 - **Descripción breve del código:**  
-  TODO: crear un ejemplo 2D con dos poses y una medición relativa.
+  Crear un ejemplo 2D con dos poses y una medición relativa.
 
-- **GUI / resultado visual:**  
-  TODO: figura mostrando medición, predicción y error.
+- **GUI / resultado visual esperado:**  
+  Figura con medición, predicción y error entre ambas.
 
 - **Vídeo:**  
-  TODO: recomendable.
+  Sí, muy útil.
 
 - **Imágenes:**  
-  TODO: imagen con flechas de medición, predicción y error.
+  Sí, imagen con flechas de medición/predicción/error.
 
-- **Posibles relaciones con otras disciplinas:**  
-  Mínimos cuadrados, filtros, estimación, sensores, SLAM, visión.
+- **Conexiones recomendadas:**  
+  Función de coste, mínimos cuadrados, SLAM.
 
----
+- **Material pendiente:**  
+  - TODO: añadir explicación completa.
+  - TODO: añadir enlace al código real del repositorio.
+  - TODO: añadir imagen de resultado.
+  - TODO: añadir vídeo demostrativo si corresponde.
+
+<a id="5-3-funciones-de-coste-y-minimos-cuadrados"></a>
 
 ## 5.3. Funciones de coste y mínimos cuadrados
 
-- **Descripción breve de lo que se va a hacer:**  
-  TODO: explicar que optimizar consiste en minimizar una función de coste construida a partir de errores.
+- **Descripción breve:**  
+  Explicar que optimizar es minimizar una función de coste basada en errores.
 
 - **Código previsto:**  
   `23_funcion_coste_minimos_cuadrados.py`
 
 - **Descripción breve del código:**  
-  TODO: dibujar una función de coste sencilla y marcar el mínimo.
+  Dibujar una función de coste simple y marcar el mínimo.
 
-- **GUI / resultado visual:**  
-  TODO: gráfica coste-variable con mínimo resaltado.
+- **GUI / resultado visual esperado:**  
+  Gráfica de coste frente a variable, con punto mínimo resaltado.
 
 - **Vídeo:**  
-  TODO: opcional.
+  Opcional.
 
 - **Imágenes:**  
-  TODO: gráfica de la función de coste.
+  Sí, gráfica de coste.
 
-- **Posibles relaciones con otras disciplinas:**  
-  Optimización, control, calibración, ajuste de modelos, Graph SLAM.
+- **Conexiones recomendadas:**  
+  Optimización no lineal, Graph SLAM, mínimos cuadrados ponderados.
 
----
+- **Material pendiente:**  
+  - TODO: añadir explicación completa.
+  - TODO: añadir enlace al código real del repositorio.
+  - TODO: añadir imagen de resultado.
+  - TODO: añadir vídeo demostrativo si corresponde.
+
+<a id="5-4-incertidumbre-covarianza-y-matriz-de-informacion"></a>
 
 ## 5.4. Incertidumbre, covarianza y matriz de información
 
-- **Descripción breve de lo que se va a hacer:**  
-  TODO: explicar incertidumbre, covarianza, matriz de información y peso de mediciones.
+- **Descripción breve:**  
+  Explicar incertidumbre, covarianza, información y peso de las mediciones.
 
 - **Código previsto:**  
   `24_incertidumbre_pesos.py`
 
 - **Descripción breve del código:**  
-  TODO: mostrar dos mediciones con distinta incertidumbre y peso.
+  Mostrar dos mediciones con distinta incertidumbre.
 
-- **GUI / resultado visual:**  
-  TODO: puntos medidos con círculos o elipses de incertidumbre y pesos asociados.
+- **GUI / resultado visual esperado:**  
+  Puntos medidos con círculos/elipses de incertidumbre y pesos asociados.
 
 - **Vídeo:**  
-  TODO: recomendable.
+  Sí, recomendable.
 
 - **Imágenes:**  
-  TODO: imagen de medición fiable y medición poco fiable.
+  Sí, imagen con medición fiable y poco fiable.
 
-- **Posibles relaciones con otras disciplinas:**  
-  Sensores, LiDAR, cámara, IMU, odometría, filtros probabilísticos, SLAM.
+- **Conexiones recomendadas:**  
+  Sensores, LiDAR, cámara, IMU, pesos de aristas en SLAM.
 
----
+- **Material pendiente:**  
+  - TODO: añadir explicación completa.
+  - TODO: añadir enlace al código real del repositorio.
+  - TODO: añadir imagen de resultado.
+  - TODO: añadir vídeo demostrativo si corresponde.
+
+<a id="5-5-priors-y-anclaje-del-grafo"></a>
 
 ## 5.5. Priors y anclaje del grafo
 
-- **Descripción breve de lo que se va a hacer:**  
-  TODO: explicar por qué un grafo relativo necesita un prior para anclarse al mundo.
+- **Descripción breve:**  
+  Explicar por qué un grafo con restricciones relativas necesita anclarse mediante un prior.
 
 - **Código previsto:**  
   `25_prior_anclaje_grafo.py`
 
 - **Descripción breve del código:**  
-  TODO: comparar un pequeño grafo de poses sin prior y con prior.
+  Comparar un grafo de poses sin prior y con prior en la primera pose.
 
-- **GUI / resultado visual:**  
-  TODO: dos paneles: grafo sin prior y grafo con primera pose anclada.
+- **GUI / resultado visual esperado:**  
+  Dos paneles: grafo flotante sin prior y grafo anclado con prior.
 
 - **Vídeo:**  
-  TODO: recomendable.
+  Sí, recomendable.
 
 - **Imágenes:**  
-  TODO: imagen comparativa.
+  Sí, imagen comparativa.
 
-- **Posibles relaciones con otras disciplinas:**  
-  SLAM, landmarks conocidos, GPS, sistemas de referencia, transformaciones.
+- **Conexiones recomendadas:**  
+  Pose Graph SLAM, origen del mapa, landmarks conocidos.
 
----
+- **Material pendiente:**  
+  - TODO: añadir explicación completa.
+  - TODO: añadir enlace al código real del repositorio.
+  - TODO: añadir imagen de resultado.
+  - TODO: añadir vídeo demostrativo si corresponde.
+
+<a id="5-6-optimizacion-no-lineal"></a>
 
 ## 5.6. Optimización no lineal
 
-- **Descripción breve de lo que se va a hacer:**  
-  TODO: explicar de forma intuitiva que muchos problemas de SLAM son no lineales y se resuelven iterativamente.
+- **Descripción breve:**  
+  Explicar de forma intuitiva que muchos problemas de SLAM son no lineales y se resuelven iterativamente.
 
 - **Código previsto:**  
   `26_optimizacion_iterativa.py`
 
 - **Descripción breve del código:**  
-  TODO: ajustar una curva a puntos con ruido y mostrar cómo baja el coste por iteración.
+  Ajustar una curva a puntos con ruido y mostrar cómo baja el coste por iteración.
 
-- **GUI / resultado visual:**  
-  TODO: puntos con ruido, curva inicial, curva final y coste por iteración.
+- **GUI / resultado visual esperado:**  
+  Puntos con ruido, curva inicial, curva final y gráfica de coste por iteración.
 
 - **Vídeo:**  
-  TODO: recomendable.
+  Sí, como animación sencilla.
 
 - **Imágenes:**  
-  TODO: imagen inicial/final y gráfica de coste.
+  Sí, imagen inicial/final y coste.
 
-- **Posibles relaciones con otras disciplinas:**  
-  Gauss-Newton, Levenberg-Marquardt, calibración, visión, control, SLAM.
+- **Conexiones recomendadas:**  
+  Gauss-Newton, Levenberg-Marquardt, Graph SLAM.
 
----
+- **Material pendiente:**  
+  - TODO: añadir explicación completa.
+  - TODO: añadir enlace al código real del repositorio.
+  - TODO: añadir imagen de resultado.
+  - TODO: añadir vídeo demostrativo si corresponde.
+
+<a id="5-7-jacobianos-y-estructura-dispersa"></a>
 
 ## 5.7. Jacobianos y estructura dispersa
 
-- **Descripción breve de lo que se va a hacer:**  
-  TODO: explicar que cada restricción afecta solo a algunas variables y que por eso las matrices de SLAM son dispersas.
+- **Descripción breve:**  
+  Explicar que cada restricción afecta a pocas variables y por eso las matrices de SLAM son dispersas.
 
 - **Código previsto:**  
   `27_matriz_dispersa_slam.py`
 
 - **Descripción breve del código:**  
-  TODO: crear un pose graph pequeño y mostrar la estructura de matriz dispersa asociada.
+  Crear un pose graph pequeño y mostrar la matriz dispersa asociada.
 
-- **GUI / resultado visual:**  
-  TODO: grafo de poses a la izquierda y matriz dispersa a la derecha.
+- **GUI / resultado visual esperado:**  
+  Grafo de poses a la izquierda y matriz dispersa a la derecha.
 
 - **Vídeo:**  
-  TODO: opcional.
+  Opcional.
 
 - **Imágenes:**  
-  TODO: imagen del grafo y matriz dispersa.
+  Sí, imagen grafo/matriz.
 
-- **Posibles relaciones con otras disciplinas:**  
-  Optimización a gran escala, álgebra lineal, GTSAM, g2o, Ceres, SLAM.
+- **Conexiones recomendadas:**  
+  Optimización de grafos, SLAM a gran escala, GTSAM, g2o, Ceres.
+
+- **Material pendiente:**  
+  - TODO: añadir explicación completa.
+  - TODO: añadir enlace al código real del repositorio.
+  - TODO: añadir imagen de resultado.
+  - TODO: añadir vídeo demostrativo si corresponde.
 
 ---
 
+<a id="6-graph-slam-y-slam-basado-en-grafos"></a>
+
 # 6. Graph SLAM y SLAM basado en grafos
+
+Aplicación principal avanzada: usar grafos para representar poses, mediciones, landmarks, cierres de bucle e incertidumbre en SLAM.
+
+## Mapa del apartado
+
+```mermaid
+%%{init: {"flowchart": {"useMaxWidth": true, "htmlLabels": true, "curve": "basis"}, "theme": "default"}}%%
+flowchart LR
+    G([Grafos])
+    SEC6["6. Graph SLAM y SLAM basado en grafos"]
+    G --> SEC6
+    SEC6 --> SEC6_1["6.1. Introducción a SLAM"]
+    SEC6 --> SEC6_2["6.2. Pose Graph SLAM"]
+    SEC6 --> SEC6_3["6.3. Loop closure o cierre de bucle"]
+    SEC6 --> SEC6_4["6.4. Landmarks en SLAM"]
+    SEC6 --> SEC6_5["6.5. Error de observación pose-landmark"]
+    SEC6 --> SEC6_6["6.6. Asociación de datos"]
+    SEC6 --> SEC6_7["6.7. Funciones robustas"]
+    SEC6 --> SEC6_8["6.8. SLAM multi-robot"]
+
+    classDef root fill:#f3f0ff,stroke:#6f42c1,stroke-width:2px;
+    classDef section fill:#eef6ff,stroke:#0969da,stroke-width:1.5px;
+    classDef item fill:#ffffff,stroke:#8c959f,stroke-width:1px;
+    class G root;
+    class SEC6 section;
+    class SEC6_1 item;
+    class SEC6_2 item;
+    class SEC6_3 item;
+    class SEC6_4 item;
+    class SEC6_5 item;
+    class SEC6_6 item;
+    class SEC6_7 item;
+    class SEC6_8 item;
+    click G "#grafos" "Ir a Grafos"
+    click SEC6 "#6-graph-slam-y-slam-basado-en-grafos" "Ir a 6. Graph SLAM y SLAM basado en grafos"
+    click SEC6_1 "#6-1-introduccion-a-slam" "Ir a 6.1. Introducción a SLAM"
+    click SEC6_2 "#6-2-pose-graph-slam" "Ir a 6.2. Pose Graph SLAM"
+    click SEC6_3 "#6-3-loop-closure-o-cierre-de-bucle" "Ir a 6.3. Loop closure o cierre de bucle"
+    click SEC6_4 "#6-4-landmarks-en-slam" "Ir a 6.4. Landmarks en SLAM"
+    click SEC6_5 "#6-5-error-de-observacion-pose-landmark" "Ir a 6.5. Error de observación pose-landmark"
+    click SEC6_6 "#6-6-asociacion-de-datos" "Ir a 6.6. Asociación de datos"
+    click SEC6_7 "#6-7-funciones-robustas" "Ir a 6.7. Funciones robustas"
+    click SEC6_8 "#6-8-slam-multi-robot" "Ir a 6.8. SLAM multi-robot"
+```
+
+<a id="6-1-introduccion-a-slam"></a>
 
 ## 6.1. Introducción a SLAM
 
-- **Descripción breve de lo que se va a hacer:**  
-  TODO: explicar localización y mapeado simultáneos, deriva y necesidad de corrección global.
+- **Descripción breve:**  
+  Explicar el problema de localización y mapeado simultáneo y la aparición de deriva.
 
 - **Código previsto:**  
   `28_slam_deriva_odometria.py`
 
 - **Descripción breve del código:**  
-  TODO: simular una trayectoria real y una trayectoria estimada con odometría ruidosa.
+  Simular trayectoria real y trayectoria estimada con odometría ruidosa.
 
-- **GUI / resultado visual:**  
-  TODO: figura comparando trayectoria real, trayectoria estimada y error acumulado.
+- **GUI / resultado visual esperado:**  
+  Figura comparando trayectoria real, estimada y error acumulado.
 
 - **Vídeo:**  
-  TODO: recomendable.
+  Sí, muy recomendable.
 
 - **Imágenes:**  
-  TODO: imagen de trayectoria real frente a odometría con deriva.
+  Sí, imagen real vs deriva.
 
-- **Posibles relaciones con otras disciplinas:**  
-  TFG, ORB-SLAM3, OpenCV, ROS2, Gazebo, visión, sensores.
+- **Conexiones recomendadas:**  
+  ORB-SLAM3, TFG, OpenCV, ROS2, Gazebo.
 
----
+- **Material pendiente:**  
+  - TODO: añadir explicación completa.
+  - TODO: añadir enlace al código real del repositorio.
+  - TODO: añadir imagen de resultado.
+  - TODO: añadir vídeo demostrativo si corresponde.
+
+<a id="6-2-pose-graph-slam"></a>
 
 ## 6.2. Pose Graph SLAM
 
-- **Descripción breve de lo que se va a hacer:**  
-  TODO: explicar que los vértices son poses y las aristas son mediciones relativas.
+- **Descripción breve:**  
+  Explicar poses como vértices y mediciones relativas como aristas.
 
 - **Código previsto:**  
   `29_pose_graph_slam_basico.py`
 
 - **Descripción breve del código:**  
-  TODO: crear un pose graph 2D con poses, odometría, prior y optimización sencilla.
+  Crear pose graph 2D con odometría, prior y optimización sencilla.
 
-- **GUI / resultado visual:**  
-  TODO: dos paneles: trayectoria antes y después de optimizar.
+- **GUI / resultado visual esperado:**  
+  Dos paneles: trayectoria antes y después de optimizar.
 
 - **Vídeo:**  
-  TODO: principal.
+  Sí, principal.
 
 - **Imágenes:**  
-  TODO: imagen antes/después.
+  Sí, imagen antes/después.
 
-- **Posibles relaciones con otras disciplinas:**  
-  Optimización, odometría, ROS2, ORB-SLAM3, Cartographer, RTAB-Map.
+- **Conexiones recomendadas:**  
+  Odometría, optimización, priors, loop closure.
 
----
+- **Material pendiente:**  
+  - TODO: añadir explicación completa.
+  - TODO: añadir enlace al código real del repositorio.
+  - TODO: añadir imagen de resultado.
+  - TODO: añadir vídeo demostrativo si corresponde.
+
+<a id="6-3-loop-closure-o-cierre-de-bucle"></a>
 
 ## 6.3. Loop closure o cierre de bucle
 
-- **Descripción breve de lo que se va a hacer:**  
-  TODO: explicar cómo reconocer un lugar ya visitado añade una restricción que corrige deriva.
+- **Descripción breve:**  
+  Explicar cómo reconocer un lugar ya visitado añade una restricción que corrige deriva.
 
 - **Código previsto:**  
   `30_loop_closure.py`
 
 - **Descripción breve del código:**  
-  TODO: simular una trayectoria cuadrada o circular que no cierra bien, añadir loop closure y optimizar.
+  Simular trayectoria cuadrada/circular que no cierra y corregirla con loop closure.
 
-- **GUI / resultado visual:**  
-  TODO: trayectoria con deriva, arista de loop closure y trayectoria corregida.
+- **GUI / resultado visual esperado:**  
+  Trayectoria con deriva, arista de loop closure y trayectoria corregida.
 
 - **Vídeo:**  
-  TODO: imprescindible.
+  Sí, imprescindible.
 
 - **Imágenes:**  
-  TODO: imagen antes/después del loop closure.
+  Sí, imagen antes/después.
 
-- **Posibles relaciones con otras disciplinas:**  
-  ORB-SLAM3, reconocimiento de lugares, OpenCV, matching, funciones robustas.
+- **Conexiones recomendadas:**  
+  ORB-SLAM3, reconocimiento de lugares, asociación de datos, robust kernels.
 
----
+- **Material pendiente:**  
+  - TODO: añadir explicación completa.
+  - TODO: añadir enlace al código real del repositorio.
+  - TODO: añadir imagen de resultado.
+  - TODO: añadir vídeo demostrativo si corresponde.
+
+<a id="6-4-landmarks-en-slam"></a>
 
 ## 6.4. Landmarks en SLAM
 
-- **Descripción breve de lo que se va a hacer:**  
-  TODO: explicar landmarks conocidos y desconocidos dentro de un grafo SLAM.
+- **Descripción breve:**  
+  Explicar landmarks conocidos y desconocidos en el grafo.
 
 - **Código previsto:**  
   `31_landmarks_slam.py`
 
 - **Descripción breve del código:**  
-  TODO: crear una trayectoria de robot con observaciones hacia varios landmarks.
+  Crear trayectoria con observaciones hacia varios landmarks.
 
-- **GUI / resultado visual:**  
-  TODO: poses del robot, landmarks y líneas de observación.
+- **GUI / resultado visual esperado:**  
+  Poses, landmarks y líneas de observación pose-landmark.
 
 - **Vídeo:**  
-  TODO: opcional/recomendable.
+  Opcional/recomendable.
 
 - **Imágenes:**  
-  TODO: imagen de poses observando landmarks.
+  Sí, imagen de observaciones.
 
-- **Posibles relaciones con otras disciplinas:**  
-  OpenCV, AprilTags, detección de características, balizas, mapas semánticos.
+- **Conexiones recomendadas:**  
+  OpenCV, AprilTags, características visuales, mapas semánticos.
 
----
+- **Material pendiente:**  
+  - TODO: añadir explicación completa.
+  - TODO: añadir enlace al código real del repositorio.
+  - TODO: añadir imagen de resultado.
+  - TODO: añadir vídeo demostrativo si corresponde.
+
+<a id="6-5-error-de-observacion-pose-landmark"></a>
 
 ## 6.5. Error de observación pose-landmark
 
-- **Descripción breve de lo que se va a hacer:**  
-  TODO: explicar cómo comparar una observación medida con una observación predicha.
+- **Descripción breve:**  
+  Explicar el error entre observación medida y observación predicha.
 
 - **Código previsto:**  
   `32_error_pose_landmark.py`
 
 - **Descripción breve del código:**  
-  TODO: crear una pose, un landmark y representar distancia/ángulo medidos frente a predichos.
+  Crear pose, landmark y representar distancia/ángulo medidos frente a predichos.
 
-- **GUI / resultado visual:**  
-  TODO: robot como flecha, landmark, distancia, ángulo y errores.
+- **GUI / resultado visual esperado:**  
+  Robot como flecha, landmark, distancia, ángulo y errores.
 
 - **Vídeo:**  
-  TODO: opcional.
+  Opcional.
 
 - **Imágenes:**  
-  TODO: imagen geométrica del error pose-landmark.
+  Sí, imagen geométrica.
 
-- **Posibles relaciones con otras disciplinas:**  
-  Geometría, visión, calibración, sensores, optimización, SLAM.
+- **Conexiones recomendadas:**  
+  Calibración, geometría, visión, optimización de landmarks.
 
----
+- **Material pendiente:**  
+  - TODO: añadir explicación completa.
+  - TODO: añadir enlace al código real del repositorio.
+  - TODO: añadir imagen de resultado.
+  - TODO: añadir vídeo demostrativo si corresponde.
+
+<a id="6-6-asociacion-de-datos"></a>
 
 ## 6.6. Asociación de datos
 
-- **Descripción breve de lo que se va a hacer:**  
-  TODO: explicar cómo decidir si una observación corresponde a un landmark o lugar ya visto.
+- **Descripción breve:**  
+  Explicar cómo decidir si una observación corresponde a un lugar o landmark ya visto.
 
 - **Código previsto:**  
   `33_asociacion_datos.py`
 
 - **Descripción breve del código:**  
-  TODO: simular landmarks conocidos y nuevas observaciones con ruido.
+  Simular landmarks conocidos y observaciones ruidosas.
 
-- **GUI / resultado visual:**  
-  TODO: asociaciones correctas, dudosas y falsas.
+- **GUI / resultado visual esperado:**  
+  Landmarks, observaciones y asociaciones correctas/dudosas/falsas.
 
 - **Vídeo:**  
-  TODO: recomendable.
+  Sí, recomendable.
 
 - **Imágenes:**  
-  TODO: imagen de asociaciones entre observaciones y landmarks.
+  Sí, imagen de asociaciones.
 
-- **Posibles relaciones con otras disciplinas:**  
-  OpenCV, matching, ICP, scan matching, ORB-SLAM3, loop closure.
+- **Conexiones recomendadas:**  
+  Loop closure, OpenCV, matching, ICP, scan matching.
 
----
+- **Material pendiente:**  
+  - TODO: añadir explicación completa.
+  - TODO: añadir enlace al código real del repositorio.
+  - TODO: añadir imagen de resultado.
+  - TODO: añadir vídeo demostrativo si corresponde.
+
+<a id="6-7-funciones-robustas"></a>
 
 ## 6.7. Funciones robustas
 
-- **Descripción breve de lo que se va a hacer:**  
-  TODO: explicar por qué una medición falsa puede deformar el mapa y cómo las funciones robustas reducen su efecto.
+- **Descripción breve:**  
+  Explicar cómo reducir el efecto de mediciones falsas o outliers.
 
 - **Código previsto:**  
   `34_funciones_robustas.py`
 
 - **Descripción breve del código:**  
-  TODO: comparar optimización normal con optimización robusta ante una arista falsa.
+  Comparar optimización normal con optimización robusta usando una arista falsa.
 
-- **GUI / resultado visual:**  
-  TODO: dos paneles: sin función robusta y con función robusta; gráfica de penalización.
+- **GUI / resultado visual esperado:**  
+  Dos paneles: sin robustez y con robustez; gráfica coste cuadrático vs robusto.
 
 - **Vídeo:**  
-  TODO: recomendable.
+  Sí, muy recomendable.
 
 - **Imágenes:**  
-  TODO: imagen comparativa y gráfica de coste robusto.
+  Sí, imagen comparativa y gráfica.
 
-- **Posibles relaciones con otras disciplinas:**  
-  Asociación de datos, loop closures falsos, SLAM real, estadística robusta.
+- **Conexiones recomendadas:**  
+  Loop closures falsos, asociación de datos, SLAM real.
 
----
+- **Material pendiente:**  
+  - TODO: añadir explicación completa.
+  - TODO: añadir enlace al código real del repositorio.
+  - TODO: añadir imagen de resultado.
+  - TODO: añadir vídeo demostrativo si corresponde.
+
+<a id="6-8-slam-multi-robot"></a>
 
 ## 6.8. SLAM multi-robot
 
-- **Descripción breve de lo que se va a hacer:**  
-  TODO: explicar cómo varios robots pueden fusionar grafos mediante restricciones entre poses de robots distintos.
+- **Descripción breve:**  
+  Explicar fusión de grafos de varios robots mediante restricciones entre robots.
 
 - **Código previsto:**  
   `35_multi_robot_slam.py`
 
 - **Descripción breve del código:**  
-  TODO: simular dos trayectorias independientes y alinearlas mediante inter-robot loop closures.
+  Simular dos trayectorias independientes y alinearlas con inter-robot loop closures.
 
-- **GUI / resultado visual:**  
-  TODO: mapas separados, detección de lugares comunes y mapas alineados.
+- **GUI / resultado visual esperado:**  
+  Tres fases: mapas separados, detección de lugares comunes y mapas alineados.
 
 - **Vídeo:**  
-  TODO: recomendable.
+  Sí, demo avanzada.
 
 - **Imágenes:**  
-  TODO: imagen antes/después de la fusión.
+  Sí, imagen antes/después.
 
-- **Posibles relaciones con otras disciplinas:**  
-  ROS2 multi-robot, comunicación, fusión de mapas, coordinación, transformaciones.
+- **Conexiones recomendadas:**  
+  Multi-robot, transformación entre mapas, ROS2, fusión de mapas.
+
+- **Material pendiente:**  
+  - TODO: añadir explicación completa.
+  - TODO: añadir enlace al código real del repositorio.
+  - TODO: añadir imagen de resultado.
+  - TODO: añadir vídeo demostrativo si corresponde.
 
 ---
+
+<a id="7-herramientas-ejercicios-y-proyecto-final"></a>
 
 # 7. Herramientas, ejercicios y proyecto final
 
+Cierre práctico de la hoja con herramientas reales, ejercicios visuales y un proyecto guiado de Graph SLAM 2D.
+
+## Mapa del apartado
+
+```mermaid
+%%{init: {"flowchart": {"useMaxWidth": true, "htmlLabels": true, "curve": "basis"}, "theme": "default"}}%%
+flowchart LR
+    G([Grafos])
+    SEC7["7. Herramientas, ejercicios y proyecto final"]
+    G --> SEC7
+    SEC7 --> SEC7_1["7.1. Librerías<br/>y herramientas de optimización de grafos"]
+    SEC7 --> SEC7_2["7.2. Ejemplos visuales<br/>y ejercicios básicos"]
+    SEC7 --> SEC7_3["7.3. Proyecto final: Graph SLAM 2D guiado"]
+
+    classDef root fill:#f3f0ff,stroke:#6f42c1,stroke-width:2px;
+    classDef section fill:#eef6ff,stroke:#0969da,stroke-width:1.5px;
+    classDef item fill:#ffffff,stroke:#8c959f,stroke-width:1px;
+    class G root;
+    class SEC7 section;
+    class SEC7_1 item;
+    class SEC7_2 item;
+    class SEC7_3 item;
+    click G "#grafos" "Ir a Grafos"
+    click SEC7 "#7-herramientas-ejercicios-y-proyecto-final" "Ir a 7. Herramientas, ejercicios y proyecto final"
+    click SEC7_1 "#7-1-librerias-y-herramientas-de-optimizacion-de-grafos" "Ir a 7.1. Librerías y herramientas de optimización de grafos"
+    click SEC7_2 "#7-2-ejemplos-visuales-y-ejercicios-basicos" "Ir a 7.2. Ejemplos visuales y ejercicios básicos"
+    click SEC7_3 "#7-3-proyecto-final-graph-slam-2d-guiado" "Ir a 7.3. Proyecto final: Graph SLAM 2D guiado"
+```
+
+<a id="7-1-librerias-y-herramientas-de-optimizacion-de-grafos"></a>
+
 ## 7.1. Librerías y herramientas de optimización de grafos
 
-- **Descripción breve de lo que se va a hacer:**  
-  TODO: presentar herramientas reales como g2o, GTSAM, Ceres, SciPy, ORB-SLAM3, Cartographer y RTAB-Map.
+- **Descripción breve:**  
+  Presentar g2o, GTSAM, Ceres, SciPy, ORB-SLAM3, Cartographer y RTAB-Map.
 
 - **Código previsto:**  
-  No obligatorio en la primera versión.
+  No obligatorio al principio
 
 - **Descripción breve del código:**  
-  TODO: si se añade más adelante, crear ejemplos mínimos con SciPy o GTSAM.
+  No hacer código complejo inicialmente; dejarlo como ampliación futura con `TODO`.
 
-- **GUI / resultado visual:**  
-  TODO: pipeline visual `Sensores → Grafo → Factores → Optimizador → Trayectoria corregida`.
+- **GUI / resultado visual esperado:**  
+  Pipeline visual: Sensores → Grafo → Factores → Optimizador → Trayectoria corregida.
 
 - **Vídeo:**  
-  TODO: no necesario en la primera versión.
+  No necesario inicialmente.
 
 - **Imágenes:**  
-  TODO: imagen/pipeline de herramientas.
+  Sí, imagen/pipeline.
 
-- **Posibles relaciones con otras disciplinas:**  
-  TFG, ORB-SLAM3, ROS2, OpenCV, Gazebo, optimización.
+- **Conexiones recomendadas:**  
+  TFG, ORB-SLAM3, ROS2, OpenCV, Gazebo.
 
----
+- **Material pendiente:**  
+  - TODO: añadir explicación completa.
+  - TODO: añadir enlace al código real del repositorio.
+  - TODO: añadir imagen de resultado.
+  - TODO: añadir vídeo demostrativo si corresponde.
+
+<a id="7-2-ejemplos-visuales-y-ejercicios-basicos"></a>
 
 ## 7.2. Ejemplos visuales y ejercicios básicos
 
-- **Descripción breve de lo que se va a hacer:**  
-  TODO: crear ejercicios de repaso visual para consolidar conceptos.
+- **Descripción breve:**  
+  Crear ejercicios visuales de repaso sobre grados, recorridos, caminos, ciclos y pose graphs.
 
 - **Código previsto:**  
   `37_laboratorio_ejercicios_grafos.py`
 
 - **Descripción breve del código:**  
-  TODO: generar varias imágenes de ejercicios resueltos.
+  Generar varias figuras de ejercicios resueltos.
 
-- **GUI / resultado visual:**  
-  TODO: figuras de grados, BFS, DFS, Dijkstra, ciclos y pose graph.
+- **GUI / resultado visual esperado:**  
+  Figuras de ejercicios con enunciado y solución visual.
 
 - **Vídeo:**  
-  TODO: opcional.
+  Opcional.
 
 - **Imágenes:**  
-  TODO: colección de imágenes de ejercicios.
+  Sí, varias imágenes de ejercicios.
 
-- **Posibles relaciones con otras disciplinas:**  
-  Docencia, repaso, ejercicios de programación, robótica básica.
+- **Conexiones recomendadas:**  
+  Todos los apartados anteriores.
 
----
+- **Material pendiente:**  
+  - TODO: añadir explicación completa.
+  - TODO: añadir enlace al código real del repositorio.
+  - TODO: añadir imagen de resultado.
+  - TODO: añadir vídeo demostrativo si corresponde.
+
+<a id="7-3-proyecto-final-graph-slam-2d-guiado"></a>
 
 ## 7.3. Proyecto final: Graph SLAM 2D guiado
 
-- **Descripción breve de lo que se va a hacer:**  
-  TODO: cerrar la hoja con un proyecto que conecte grafos, restricciones, errores, pesos, prior, loop closure y optimización.
+- **Descripción breve:**  
+  Integrar grafos, restricciones, errores, pesos, priors, loop closure y optimización.
 
 - **Código previsto:**  
   `38_proyecto_final_graph_slam_2d.py`
 
 - **Descripción breve del código:**  
-  TODO: crear trayectoria real, simular odometría con ruido, construir pose graph, añadir prior, añadir loop closure, optimizar y comparar resultados.
+  Crear trayectoria real, odometría ruidosa, pose graph, prior, loop closure, optimización y comparación final.
 
-- **GUI / resultado visual:**  
-  TODO: figura con trayectoria real, odometría con deriva, grafo de restricciones, trayectoria optimizada y coste por iteración.
+- **GUI / resultado visual esperado:**  
+  Figura con trayectoria real, odometría con deriva, grafo de restricciones, trayectoria optimizada y coste por iteración.
 
 - **Vídeo:**  
-  TODO: vídeo principal de cierre.
+  Sí, vídeo principal de cierre.
 
 - **Imágenes:**  
-  TODO: imagen final comparativa.
+  Sí, imagen final comparativa.
 
-- **Posibles relaciones con otras disciplinas:**  
-  TFG, ORB-SLAM3, ROS2, Gazebo, OpenCV, optimización, robótica móvil.
+- **Conexiones recomendadas:**  
+  Graph SLAM, TFG, ORB-SLAM3, OpenCV, ROS2, Gazebo.
+
+- **Material pendiente:**  
+  - TODO: añadir explicación completa.
+  - TODO: añadir enlace al código real del repositorio.
+  - TODO: añadir imagen de resultado.
+  - TODO: añadir vídeo demostrativo si corresponde.
 
 ---
+
+<a id="8-resumen-codigos-y-conexiones"></a>
 
 # 8. Resumen, códigos y conexiones
 
+Sección de repaso, tabla de recursos, conexiones internas y relaciones futuras con otras disciplinas.
+
+## Mapa del apartado
+
+```mermaid
+%%{init: {"flowchart": {"useMaxWidth": true, "htmlLabels": true, "curve": "basis"}, "theme": "default"}}%%
+flowchart LR
+    G([Grafos])
+    SEC8["8. Resumen, códigos y conexiones"]
+    G --> SEC8
+    SEC8 --> SEC8_1["8.1. Ideas principales"]
+    SEC8 --> SEC8_2["8.2. Tabla de códigos y demos"]
+    SEC8 --> SEC8_3["8.3. Conexiones con otras páginas"]
+    SEC8 --> SEC8_4["8.4. Posibles relaciones con otras disciplinas"]
+
+    classDef root fill:#f3f0ff,stroke:#6f42c1,stroke-width:2px;
+    classDef section fill:#eef6ff,stroke:#0969da,stroke-width:1.5px;
+    classDef item fill:#ffffff,stroke:#8c959f,stroke-width:1px;
+    class G root;
+    class SEC8 section;
+    class SEC8_1 item;
+    class SEC8_2 item;
+    class SEC8_3 item;
+    class SEC8_4 item;
+    click G "#grafos" "Ir a Grafos"
+    click SEC8 "#8-resumen-codigos-y-conexiones" "Ir a 8. Resumen, códigos y conexiones"
+    click SEC8_1 "#8-1-ideas-principales" "Ir a 8.1. Ideas principales"
+    click SEC8_2 "#8-2-tabla-de-codigos-y-demos" "Ir a 8.2. Tabla de códigos y demos"
+    click SEC8_3 "#8-3-conexiones-con-otras-paginas" "Ir a 8.3. Conexiones con otras páginas"
+    click SEC8_4 "#8-4-posibles-relaciones-con-otras-disciplinas" "Ir a 8.4. Posibles relaciones con otras disciplinas"
+```
+
+<a id="8-1-ideas-principales"></a>
+
 ## 8.1. Ideas principales
 
-- **Descripción breve de lo que se va a hacer:**  
-  TODO: resumir los conceptos esenciales de la hoja.
-
-- **Contenido previsto:**  
-  - Un grafo representa entidades y relaciones.
-  - Los algoritmos permiten recorrer, buscar, optimizar y analizar grafos.
-  - En robótica los grafos aparecen en navegación, planificación, percepción y SLAM.
-  - Graph SLAM usa grafos de restricciones.
-  - Las aristas pueden tener pesos relacionados con incertidumbre.
-  - Los loop closures corrigen deriva.
-  - Las funciones robustas ayudan contra mediciones falsas.
+- **Descripción breve:**  
+  Resumir las ideas clave de toda la hoja.
 
 - **Código previsto:**  
-  No.
+  No
 
-- **GUI / resultado visual:**  
-  TODO: opcional, mapa mental resumen.
+- **Descripción breve del código:**  
+  No aplica.
+
+- **GUI / resultado visual esperado:**  
+  Opcional: imagen resumen o mapa mental.
 
 - **Vídeo:**  
   No.
 
 - **Imágenes:**  
-  TODO: opcional.
+  Opcional.
 
----
+- **Conexiones recomendadas:**  
+  Toda la hoja.
+
+- **Material pendiente:**  
+  - TODO: añadir explicación completa.
+  - TODO: añadir enlace al código real del repositorio.
+  - TODO: añadir imagen de resultado.
+  - TODO: añadir vídeo demostrativo si corresponde.
+
+<a id="8-2-tabla-de-codigos-y-demos"></a>
 
 ## 8.2. Tabla de códigos y demos
 
-- **Descripción breve de lo que se va a hacer:**  
-  TODO: listar todos los scripts, su apartado, qué muestran, enlace al código, imagen y vídeo.
+- **Descripción breve:**  
+  Recopilar todos los scripts, imágenes y vídeos asociados a la hoja.
 
-| Apartado | Código | Qué muestra | Imagen | Vídeo | Estado |
-|---|---|---|---|---|---|
-| 1.1 | `01_crear_grafo_basico.py` | Grafo básico de habitaciones | TODO | TODO | 🔴 Pendiente |
-| 1.2 | `02_elementos_basicos_grafo.py` | Nodo, vecinos y grado | TODO | TODO | 🔴 Pendiente |
-| 1.3 | `03_tipos_de_grafos.py` | Tipos de grafos | TODO | TODO | 🔴 Pendiente |
-| 1.4 | `04_caminos_ciclos_arboles.py` | Caminos, ciclos y árboles | TODO | TODO | 🔴 Pendiente |
-| 2.1 | `05_representaciones_grafo.py` | Representaciones computacionales | TODO | TODO | 🔴 Pendiente |
-| 3.1 | `06_bfs_animado.py` | BFS animado | TODO | TODO | 🔴 Pendiente |
-| 3.2 | `07_dfs_animado.py` | DFS animado | TODO | TODO | 🔴 Pendiente |
-| 3.3 | `08_dijkstra_visual.py` | Dijkstra | TODO | TODO | 🔴 Pendiente |
-| 3.4 | `09_astar_grid.py` | A* en cuadrícula | TODO | TODO | 🔴 Pendiente |
-| 3.5 | `10_bellman_ford_visual.py` | Bellman-Ford | TODO | TODO | 🔴 Pendiente |
-| 3.5 | `10_floyd_warshall_matriz.py` | Floyd-Warshall | TODO | TODO | 🔴 Pendiente |
-| 3.6 | `11_arbol_expansion_minima.py` | Prim/Kruskal | TODO | TODO | 🔴 Pendiente |
-| 3.7 | `12_union_find_componentes.py` | Componentes conectadas | TODO | TODO | 🔴 Pendiente |
-| 3.8 | `13_orden_topologico.py` | DAG y orden topológico | TODO | TODO | 🔴 Pendiente |
-| 3.9 | `14_flujo_maximo.py` | Flujo máximo | TODO | TODO | 🔴 Pendiente |
-| 3.10 | `15_centralidad_comunidades.py` | Centralidad y comunidades | TODO | TODO | 🔴 Pendiente |
-| 4.1 | `16_grafos_en_robotica_resumen.py` | Resumen de grafos en robótica | TODO | TODO | 🔴 Pendiente |
-| 4.2 | `17_navegacion_topologica.py` | Navegación topológica | TODO | TODO | 🔴 Pendiente |
-| 4.3 | `18_prm_robot_movil.py` | PRM / planificación de movimiento | TODO | TODO | 🔴 Pendiente |
-| 4.3 | `18_brazo_2d_configuraciones.py` | Brazo planar 2D | TODO | TODO | 🔴 Pendiente |
-| 4.4 | `19_planificacion_tareas_robot.py` | Planificación de tareas | TODO | TODO | 🔴 Pendiente |
-| 4.5 | `20_grafo_conocimiento_robot.py` | Grafo semántico | TODO | TODO | 🔴 Pendiente |
-| 5.1 | `21_grafo_restricciones_basico.py` | Grafo de restricciones | TODO | TODO | 🔴 Pendiente |
-| 5.2 | `22_medicion_prediccion_error.py` | Medición, predicción y error | TODO | TODO | 🔴 Pendiente |
-| 5.3 | `23_funcion_coste_minimos_cuadrados.py` | Función de coste | TODO | TODO | 🔴 Pendiente |
-| 5.4 | `24_incertidumbre_pesos.py` | Incertidumbre y pesos | TODO | TODO | 🔴 Pendiente |
-| 5.5 | `25_prior_anclaje_grafo.py` | Prior y anclaje | TODO | TODO | 🔴 Pendiente |
-| 5.6 | `26_optimizacion_iterativa.py` | Optimización iterativa | TODO | TODO | 🔴 Pendiente |
-| 5.7 | `27_matriz_dispersa_slam.py` | Matriz dispersa | TODO | TODO | 🔴 Pendiente |
-| 6.1 | `28_slam_deriva_odometria.py` | Deriva en SLAM | TODO | TODO | 🔴 Pendiente |
-| 6.2 | `29_pose_graph_slam_basico.py` | Pose Graph SLAM básico | TODO | TODO | 🔴 Pendiente |
-| 6.3 | `30_loop_closure.py` | Loop closure | TODO | TODO | 🔴 Pendiente |
-| 6.4 | `31_landmarks_slam.py` | Landmarks | TODO | TODO | 🔴 Pendiente |
-| 6.5 | `32_error_pose_landmark.py` | Error pose-landmark | TODO | TODO | 🔴 Pendiente |
-| 6.6 | `33_asociacion_datos.py` | Asociación de datos | TODO | TODO | 🔴 Pendiente |
-| 6.7 | `34_funciones_robustas.py` | Funciones robustas | TODO | TODO | 🔴 Pendiente |
-| 6.8 | `35_multi_robot_slam.py` | SLAM multi-robot | TODO | TODO | 🔴 Pendiente |
-| 7.2 | `37_laboratorio_ejercicios_grafos.py` | Ejercicios visuales | TODO | TODO | 🔴 Pendiente |
-| 7.3 | `38_proyecto_final_graph_slam_2d.py` | Proyecto final Graph SLAM 2D | TODO | TODO | 🔴 Pendiente |
+- **Código previsto:**  
+  No es un script nuevo
+
+- **Descripción breve del código:**  
+  No aplica.
+
+- **GUI / resultado visual esperado:**  
+  No aplica.
+
+- **Vídeo:**  
+  Enlaces a vídeos si existen.
+
+- **Imágenes:**  
+  Enlaces a imágenes si existen.
+
+- **Conexiones recomendadas:**  
+  Repositorio de código y material visual.
+
+- **Material pendiente:**  
+  - TODO: añadir explicación completa.
+  - TODO: añadir enlace al código real del repositorio.
+  - TODO: añadir imagen de resultado.
+  - TODO: añadir vídeo demostrativo si corresponde.
+
+<a id="8-3-conexiones-con-otras-paginas"></a>
+
+## 8.3. Conexiones con otras páginas
+
+- **Descripción breve:**  
+  Enlazar esta hoja con páginas actuales o futuras dentro de la wiki.
+
+- **Código previsto:**  
+  No
+
+- **Descripción breve del código:**  
+  No aplica.
+
+- **GUI / resultado visual esperado:**  
+  Mini grafo final Mermaid.
+
+- **Vídeo:**  
+  No.
+
+- **Imágenes:**  
+  Opcional.
+
+- **Conexiones recomendadas:**  
+  Métodos Matemáticos, ROS2, Gazebo, OpenCV, TFG, Robot Manipulador.
+
+- **Material pendiente:**  
+  - TODO: añadir explicación completa.
+  - TODO: añadir enlace al código real del repositorio.
+  - TODO: añadir imagen de resultado.
+  - TODO: añadir vídeo demostrativo si corresponde.
+
+<a id="8-4-posibles-relaciones-con-otras-disciplinas"></a>
+
+## 8.4. Posibles relaciones con otras disciplinas
+
+- **Descripción breve:**  
+  Dejar preparada una sección para auditar y enlazar futuras disciplinas relacionadas con grafos.
+
+- **Código previsto:**  
+  No
+
+- **Descripción breve del código:**  
+  No aplica.
+
+- **GUI / resultado visual esperado:**  
+  Opcional: Mermaid de relaciones futuras.
+
+- **Vídeo:**  
+  No.
+
+- **Imágenes:**  
+  Opcional.
+
+- **Conexiones recomendadas:**  
+  Control, IA, planificación, visión 3D, automatización, multi-robot.
+
+- **Material pendiente:**  
+  - TODO: añadir explicación completa.
+  - TODO: añadir enlace al código real del repositorio.
+  - TODO: añadir imagen de resultado.
+  - TODO: añadir vídeo demostrativo si corresponde.
 
 ---
 
-## 8.3. Posibles relaciones con otras disciplinas
+<a id="tabla-global-codigos-y-demos"></a>
 
-- **Descripción breve de lo que se va a hacer:**  
-  TODO: usar esta sección como zona de planificación de enlaces futuros hacia otras hojas y subwikis.
+# Tabla global de códigos, imágenes y vídeos previstos
 
-| Disciplina / Subwiki | Relación con Grafos | Páginas futuras o existentes a enlazar |
-|---|---|---|
-| [[Métodos Matemáticos]] | Base matemática general de grafos, matrices, optimización y álgebra | [[Matrices]], [[Transformaciones]], [[Optimización]] |
-| [[ROS2]] | Comunicación, navegación, planificación, acciones, grafos de nodos | [[Nodos]], [[Publisher Subscriber]], [[Acciones]], [[Archivo Launch]] |
-| [[Gazebo]] | Simulación de robots, sensores, mapas y mundos donde aplicar planificación | [[URDF]], [[Actuadores y Sensores]], [[PX4 SITL]] |
-| [[OpenCV]] | SLAM visual, detección de características, matching, reconstrucción 3D | [[Calibración de la Cámara]], [[Reconstrucción 3D]], [[Keypoints]], [[Matching]] |
-| [[TFG]] | Aplicación integradora: dron, simulación, ROS2, Gazebo, visión y SLAM | [[Explicación]], [[ORB-SLAM3]] |
-| [[Robot Manipulador]] | Planificación de movimiento, cinemática, configuraciones y trayectorias | [[Modelo Cinemático Directo]], [[Modelo Cinemático Inverso]], [[Transformaciones]] |
-| [[Master]] | Control, sistemas mecatrónicos, sensores, tiempo real y optimización | [[Modelado y Control de Sistemas Mecatrónicos y Robots]], [[Sistemas de Control Inteligente]] |
-| [[ESP32]] | Sensores, IoT, redes de nodos, comunicación distribuida | [[Conexión MQTT]], [[ESP-NOW]], [[Obtener Datos ESP]] |
-| [[N8N]] | Automatización de flujos, DAGs, dependencias y workflows | [[Ejemplos de Flujos]], [[Utilización de APIs]] |
-| [[SurcontrolAcademy]] | Automatización industrial, sensores, actuadores, redes de procesos | TODO |
-| [[VHDL]] | Posible relación futura con aceleración hardware y grafos de dependencias | TODO |
+| Apartado | Código previsto | Qué muestra | Imagen | Vídeo |
+|---|---|---|---|---|
+| [1.1](#1-1-que-es-un-grafo-y-por-que-es-util) | `01_crear_grafo_basico.py` | Figura estática con el grafo dibujado, nodos etiquetados y aristas como conexiones entre habitaciones. | TODO | TODO |
+| [1.2](#1-2-elementos-basicos-de-un-grafo) | `02_elementos_basicos_grafo.py` | Figura con un nodo destacado, sus vecinos resaltados y una anotación con su grado. | TODO | TODO |
+| [1.3](#1-3-tipos-de-grafos) | `03_tipos_de_grafos.py` | Ventana con paneles para grafo no dirigido, dirigido, ponderado, cíclico, acíclico y no conexo. | TODO | TODO |
+| [1.4](#1-4-caminos-ciclos-conectividad-y-arboles) | `04_caminos_ciclos_arboles.py` | Figura con tres paneles: camino resaltado, ciclo resaltado y árbol conectado sin ciclos. | TODO | TODO |
+| [2.1](#2-1-como-representar-un-grafo-en-un-ordenador) | `05_representaciones_grafo.py` | Figura dividida en zonas: grafo dibujado, lista de aristas, lista de adyacencia y matriz. | TODO | TODO |
+| [3.1](#3-1-busqueda-en-anchura-bfs) | `06_bfs_animado.py` | Animación donde se colorean los nodos según el orden de visita y se muestra la cola actual. | TODO | TODO |
+| [3.2](#3-2-busqueda-en-profundidad-dfs) | `07_dfs_animado.py` | Animación con camino profundo resaltado y retrocesos visuales. | TODO | TODO |
+| [3.3](#3-3-caminos-minimos-con-dijkstra) | `08_dijkstra_visual.py` | Figura con pesos en aristas, camino mínimo resaltado y tabla de distancias finales. | TODO | TODO |
+| [3.4](#3-4-caminos-minimos-con-a-star) | `09_astar_grid.py` | Mapa 2D con inicio, objetivo, obstáculos, celdas exploradas y camino final. | TODO | TODO |
+| [3.5](#3-5-otros-algoritmos-de-caminos-minimos) | `10_bellman_ford_visual.py` y `10_floyd_warshall_matriz.py` | Grafo dirigido con distancias finales y matrices de distancias antes/después. | TODO | TODO |
+| [3.6](#3-6-arboles-de-expansion-minima-prim-y-kruskal) | `11_arbol_expansion_minima.py` | Dos paneles: grafo original y árbol de expansión mínima. | TODO | TODO |
+| [3.7](#3-7-union-find-y-componentes-conectadas) | `12_union_find_componentes.py` | Figura con cada componente conexa diferenciada y una lista de conjuntos. | TODO | TODO |
+| [3.8](#3-8-grafos-dirigidos-aciclicos-y-ordenamiento-topologico) | `13_orden_topologico.py` | Grafo dirigido de dependencias y lista ordenada de tareas. | TODO | TODO |
+| [3.9](#3-9-flujo-maximo-y-cortes-minimos) | `14_flujo_maximo.py` | Grafo dirigido con etiquetas `flujo/capacidad` y valor de flujo máximo. | TODO | TODO |
+| [3.10](#3-10-centralidad-pagerank-y-comunidades) | `15_centralidad_comunidades.py` | Figura con paneles para grado, PageRank y comunidades coloreadas. | TODO | TODO |
+| [4.1](#4-1-por-que-los-grafos-son-importantes-en-robotica) | `16_grafos_en_robotica_resumen.py` | Mapa visual con mini grafos: navegación, manipulación, SLAM, tareas y conocimiento. | TODO | TODO |
+| [4.2](#4-2-grafos-para-navegacion) | `17_navegacion_topologica.py` | Grafo de habitaciones o zonas con una ruta resaltada. | TODO | TODO |
+| [4.3](#4-3-grafos-para-planificacion-de-movimiento) | `18_prm_robot_movil.py` y opcional `18_brazo_2d_configuraciones.py` | Roadmap con obstáculos, nodos, aristas válidas y camino final; opcionalmente brazo 2D en varias configuraciones. | TODO | TODO |
+| [4.4](#4-4-grafos-para-planificacion-de-tareas) | `19_planificacion_tareas_robot.py` | Grafo de tareas y orden de ejecución. | TODO | TODO |
+| [4.5](#4-5-grafos-de-conocimiento-y-grafos-semanticos) | `20_grafo_conocimiento_robot.py` | Grafo semántico con aristas etiquetadas como `está en`, `encima de`, `quiere` o `puede agarrar`. | TODO | TODO |
+| [5.1](#5-1-de-grafos-normales-a-grafos-de-restricciones) | `21_grafo_restricciones_basico.py` | Dos poses, flecha de medición esperada, flecha de relación actual y error. | TODO | TODO |
+| [5.2](#5-2-variables-mediciones-predicciones-y-errores) | `22_medicion_prediccion_error.py` | Figura con medición, predicción y error entre ambas. | TODO | TODO |
+| [5.3](#5-3-funciones-de-coste-y-minimos-cuadrados) | `23_funcion_coste_minimos_cuadrados.py` | Gráfica de coste frente a variable, con punto mínimo resaltado. | TODO | TODO |
+| [5.4](#5-4-incertidumbre-covarianza-y-matriz-de-informacion) | `24_incertidumbre_pesos.py` | Puntos medidos con círculos/elipses de incertidumbre y pesos asociados. | TODO | TODO |
+| [5.5](#5-5-priors-y-anclaje-del-grafo) | `25_prior_anclaje_grafo.py` | Dos paneles: grafo flotante sin prior y grafo anclado con prior. | TODO | TODO |
+| [5.6](#5-6-optimizacion-no-lineal) | `26_optimizacion_iterativa.py` | Puntos con ruido, curva inicial, curva final y gráfica de coste por iteración. | TODO | TODO |
+| [5.7](#5-7-jacobianos-y-estructura-dispersa) | `27_matriz_dispersa_slam.py` | Grafo de poses a la izquierda y matriz dispersa a la derecha. | TODO | TODO |
+| [6.1](#6-1-introduccion-a-slam) | `28_slam_deriva_odometria.py` | Figura comparando trayectoria real, estimada y error acumulado. | TODO | TODO |
+| [6.2](#6-2-pose-graph-slam) | `29_pose_graph_slam_basico.py` | Dos paneles: trayectoria antes y después de optimizar. | TODO | TODO |
+| [6.3](#6-3-loop-closure-o-cierre-de-bucle) | `30_loop_closure.py` | Trayectoria con deriva, arista de loop closure y trayectoria corregida. | TODO | TODO |
+| [6.4](#6-4-landmarks-en-slam) | `31_landmarks_slam.py` | Poses, landmarks y líneas de observación pose-landmark. | TODO | TODO |
+| [6.5](#6-5-error-de-observacion-pose-landmark) | `32_error_pose_landmark.py` | Robot como flecha, landmark, distancia, ángulo y errores. | TODO | TODO |
+| [6.6](#6-6-asociacion-de-datos) | `33_asociacion_datos.py` | Landmarks, observaciones y asociaciones correctas/dudosas/falsas. | TODO | TODO |
+| [6.7](#6-7-funciones-robustas) | `34_funciones_robustas.py` | Dos paneles: sin robustez y con robustez; gráfica coste cuadrático vs robusto. | TODO | TODO |
+| [6.8](#6-8-slam-multi-robot) | `35_multi_robot_slam.py` | Tres fases: mapas separados, detección de lugares comunes y mapas alineados. | TODO | TODO |
+| [7.1](#7-1-librerias-y-herramientas-de-optimizacion-de-grafos) | No obligatorio al principio | Pipeline visual: Sensores → Grafo → Factores → Optimizador → Trayectoria corregida. | TODO | TODO |
+| [7.2](#7-2-ejemplos-visuales-y-ejercicios-basicos) | `37_laboratorio_ejercicios_grafos.py` | Figuras de ejercicios con enunciado y solución visual. | TODO | TODO |
+| [7.3](#7-3-proyecto-final-graph-slam-2d-guiado) | `38_proyecto_final_graph_slam_2d.py` | Figura con trayectoria real, odometría con deriva, grafo de restricciones, trayectoria optimizada y coste por iteración. | TODO | TODO |
+| [8.1](#8-1-ideas-principales) | No | Opcional: imagen resumen o mapa mental. | TODO | TODO |
+| [8.2](#8-2-tabla-de-codigos-y-demos) | No es un script nuevo | No aplica. | TODO | TODO |
+| [8.3](#8-3-conexiones-con-otras-paginas) | No | Mini grafo final Mermaid. | TODO | TODO |
+| [8.4](#8-4-posibles-relaciones-con-otras-disciplinas) | No | Opcional: Mermaid de relaciones futuras. | TODO | TODO |
 
 ---
 
-## 8.4. Conexiones con otras páginas
+<a id="posibles-relaciones-con-otras-disciplinas"></a>
 
-- **Descripción breve de lo que se va a hacer:**  
-  TODO: añadir enlaces cruzados definitivos cuando existan las páginas relacionadas.
+# Posibles relaciones con otras disciplinas
 
-| Página / Wiki | Relación | Estado |
-|---|---|---|
-| [[Métodos Matemáticos]] | Esta hoja pertenece a esa subwiki | TODO |
-| [[Optimización]] | Base para mínimos cuadrados y Graph SLAM | TODO |
-| [[Matrices]] | Representación matricial de grafos y optimización | TODO |
-| [[Transformaciones]] | Poses, SE(2), SE(3), landmarks y SLAM | TODO |
-| [[ROS2]] | Integración futura con nodos, navegación y SLAM | TODO |
-| [[Gazebo]] | Simulación de mapas y robots para demos | TODO |
-| [[OpenCV]] | SLAM visual, matching, detección de lugares | TODO |
-| [[ORB-SLAM3]] | Aplicación real de SLAM basado en grafos | TODO |
-| [[TFG]] | Proyecto donde pueden aplicarse estas ideas | TODO |
-| [[Robot Manipulador]] | Planificación de movimiento y grafos de configuración | TODO |
+Esta sección se deja preparada para enlazar la hoja de **Grafos** con otras subwikis o futuras hojas. La idea es que, cuando se cree o amplíe una página relacionada, se actualicen los enlaces cruzados en ambos sentidos.
 
----
+| Disciplina / Subwiki | Relación con grafos | Página futura o existente | Acción futura |
+|---|---|---|---|
+| Métodos Matemáticos | Álgebra lineal, matrices, optimización, derivadas, mínimos cuadrados y transformaciones. | [[Matrices]], [[Transformaciones]], [[Optimización]] | Enlazar esta hoja desde la Home de Métodos Matemáticos. |
+| ROS2 | Los grafos ayudan a entender arquitectura de nodos, topics, acciones, planificación y navegación. | [[Nodos]], [[Publisher Subscriber]], [[Acciones]] | Añadir Grafos como base conceptual para navegación y planificación. |
+| Gazebo | Los mapas, modelos, sensores y simulaciones pueden generar datos usados por algoritmos de grafos y SLAM. | [[URDF]], [[Actuadores y Sensores]], [[PX4 SITL]] | Enlazar demos de navegación y SLAM simuladas. |
+| OpenCV / Visión por Computador | Keypoints, matching, reconstrucción 3D, SLAM visual y asociación de datos se relacionan con grafos. | [[Calibración de la Cámara]], [[Reconstrucción 3D]], [[ORB-SLAM3]] | Conectar Graph SLAM con visión y landmarks. |
+| TFG | Proyecto integrador con dron, ROS2, Gazebo, percepción y SLAM. | [[TFG]], [[ORB-SLAM3]] | Añadir referencias a Graph SLAM, loop closure y optimización. |
+| Robot Manipulador | Planificación de movimiento, grafos de configuración, cinemática y tareas de manipulación. | [[Modelo Cinemático Directo]], [[Modelo Cinemático Inverso]], [[Transformaciones]] | Conectar PRM, planificación de tareas y grafos semánticos. |
+| Control | Optimización, grafos de estados, trayectorias y sistemas de decisión. | TODO | Crear enlaces cuando exista una hoja específica de control. |
+| IA / Machine Learning | Grafos de conocimiento, redes, embeddings de grafos, GNNs y razonamiento relacional. | TODO | Añadir como ampliación futura si se crea una disciplina de IA. |
+| Automatización / N8N | Flujos de trabajo como grafos dirigidos de acciones, dependencias y eventos. | [[N8N]], [[Ejemplos de Flujos]] | Relacionar DAGs y automatizaciones. |
+| ESP32 / IoT | Redes de sensores, comunicación entre dispositivos, rutas, topologías y flujos de datos. | [[ESP-NOW]], [[Conexión MQTT]], [[API-REST]] | Enlazar grafos de comunicación y redes de sensores. |
 
-## 8.5. Mini grafo final de conexiones
+## Grafo de relaciones futuras
 
 ```mermaid
-graph LR
-    A[Grafos] --> B[Métodos Matemáticos]
-    A --> C[Algoritmos]
-    A --> D[Robótica]
-    A --> E[Optimización]
-    A --> F[Graph SLAM]
-
-    B --> B1[Matrices]
-    B --> B2[Transformaciones]
-    B --> B3[Mínimos cuadrados]
-
-    C --> C1[BFS]
-    C --> C2[DFS]
-    C --> C3[Dijkstra]
-    C --> C4[A*]
-
-    D --> D1[ROS2]
-    D --> D2[Gazebo]
-    D --> D3[Robot Manipulador]
-    D --> D4[Navegación]
-
-    F --> F1[Loop closure]
-    F --> F2[Landmarks]
-    F --> F3[ORB-SLAM3]
-    F --> F4[TFG]
-
-    E --> E1[Costes]
-    E --> E2[Incertidumbre]
-    E --> E3[Funciones robustas]
+%%{init: {"flowchart": {"useMaxWidth": true, "htmlLabels": true, "curve": "basis"}, "theme": "default"}}%%
+flowchart LR
+    G[Grafos]
+    MM[Métodos Matemáticos]
+    ROS[ROS2]
+    GZ[Gazebo]
+    CV[OpenCV / Visión]
+    TFG[TFG]
+    RM[Robot Manipulador]
+    CTRL[Control]
+    IA[IA / ML]
+    N8N[N8N / Automatización]
+    ESP[ESP32 / IoT]
+    G --> MM
+    G --> ROS
+    G --> GZ
+    G --> CV
+    G --> TFG
+    G --> RM
+    G --> CTRL
+    G --> IA
+    G --> N8N
+    G --> ESP
+    MM --> O[Optimización]
+    CV --> SLAM[SLAM visual]
+    ROS --> NAV[Navegación]
+    GZ --> SIM[Simulación]
+    RM --> PLAN[Planificación]
+    TFG --> ORB[ORB-SLAM3]
+    classDef root fill:#f3f0ff,stroke:#6f42c1,stroke-width:2px;
+    classDef item fill:#ffffff,stroke:#8c959f,stroke-width:1px;
+    class G root;
+    click G "#grafos" "Volver a Grafos"
 ```
 
 ---
 
-## 8.6. Siguiente lectura recomendada
+# Mini grafo final de la hoja
 
-Después de esta hoja, se recomienda continuar con:
+```mermaid
+%%{init: {"flowchart": {"useMaxWidth": true, "htmlLabels": true, "curve": "basis"}, "theme": "default"}}%%
+flowchart LR
+    G[Grafos]
+    F[Fundamentos]
+    A[Algoritmos]
+    R[Robótica]
+    O[Optimización]
+    S[Graph SLAM]
+    P[Proyecto final]
 
-1. [[Optimización]]
-2. [[Matrices]]
-3. [[Transformaciones]]
-4. [[ROS2]]
-5. [[Gazebo]]
-6. [[OpenCV]]
-7. [[ORB-SLAM3]]
-8. [[TFG]]
-
-Si se quiere aplicar directamente en un proyecto:
-
-- [Proyecto final Graph SLAM 2D](TODO)
-- [Código del repositorio](TODO)
-- [Vídeo demostrativo](TODO)
-
----
-
-## 8.7. Checklist final de la hoja
-
-- [ ] Tiene explicación introductoria completa.
-- [ ] Tiene ficha rápida completada.
-- [ ] Tiene requisitos previos enlazados.
-- [ ] Tiene mapa mental Mermaid actualizado.
-- [ ] Tiene índice revisado.
-- [ ] Cada apartado tiene explicación detallada.
-- [ ] Cada código previsto existe en el repositorio o está marcado como TODO.
-- [ ] Cada imagen existe o está marcada como TODO.
-- [ ] Cada vídeo existe o está marcado como TODO.
-- [ ] Tiene aplicaciones en proyectos reales.
-- [ ] Tiene errores comunes.
-- [ ] Tiene resumen rápido.
-- [ ] Tiene conexiones con otras páginas.
-- [ ] Tiene sección de posibles relaciones con otras disciplinas.
-- [ ] Tiene mini grafo final.
-- [ ] No inventa enlaces.
-- [ ] Está lista para pegar en GitHub Wiki.
+    G --> F --> A --> R --> O --> S --> P
+    S --> LC[Loop Closure]
+    S --> LM[Landmarks]
+    S --> RB[Funciones robustas]
+    P --> DEMO[Demo Graph SLAM 2D]
+    click G "#grafos" "Ir a Grafos"
+    click F "#1-fundamentos-de-grafos" "Ir a Fundamentos"
+    click A "#3-algoritmos-fundamentales-en-grafos" "Ir a Algoritmos"
+    click R "#4-grafos-aplicados-a-robotica" "Ir a Robótica"
+    click O "#5-matematicas-para-optimizacion-en-grafos" "Ir a Optimización"
+    click S "#6-graph-slam-y-slam-basado-en-grafos" "Ir a Graph SLAM"
+    click P "#7-3-proyecto-final-graph-slam-2d-guiado" "Ir a Proyecto final"
+```
 
 ---
 
-## 8.8. Notas de mantenimiento
+# Checklist final de mantenimiento
 
-- Mantener los enlaces como `TODO` hasta que existan realmente.
-- No duplicar teoría que pertenezca mejor a otra hoja; enlazarla.
-- Si se crea una página nueva relacionada, actualizar esta hoja.
-- Si se añade código nuevo, actualizar la tabla de códigos y demos.
-- Si se graba un vídeo, añadirlo tanto en el apartado correspondiente como en la tabla final.
-- Si se añade esta hoja a la Home de Métodos Matemáticos, actualizar también su grafo Mermaid.
-- Si esta hoja se vuelve importante para el TFG u ORB-SLAM3, añadir enlace cruzado desde esas páginas.
+- [ ] Completar explicación teórica de cada apartado.
+- [ ] Añadir código real en el repositorio y sustituir `TODO` por enlaces.
+- [ ] Generar imágenes de resultado para cada código relevante.
+- [ ] Grabar vídeos o GIFs de las demos principales.
+- [ ] Actualizar la Home de Métodos Matemáticos enlazando esta hoja.
+- [ ] Actualizar páginas antiguas relacionadas cuando se añadan enlaces cruzados.
+- [ ] Revisar que los Mermaid se ven bien en GitHub Wiki.
+- [ ] Comprobar si los enlaces internos dentro de Mermaid funcionan en GitHub Wiki; si no funcionan, mantener el índice como navegación principal.
+- [ ] No inventar enlaces a repositorios, vídeos o imágenes.
+
+---
+
+# Notas para completar la hoja
+
+- Usar `TODO` cuando falte un enlace, una imagen, un vídeo o un resultado real.
+- Mantener los mapas Mermaid de izquierda a derecha usando `flowchart LR`.
+- Evitar mapas demasiado cargados dentro de cada apartado; usar el mapa general para visión global y los mapas de apartado para navegación local.
+- Si algún Mermaid queda demasiado ancho, GitHub permite abrir el visor del diagrama y usar zoom/desplazamiento.
+- Si los enlaces internos de Mermaid no funcionan, conservar los `click` como documentación de intención y usar el índice como navegación estable.
