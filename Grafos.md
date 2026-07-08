@@ -104,8 +104,9 @@ Estos conceptos son útiles porque los grafos aparecerán tanto como estructuras
 ## 🧠 Mapa mental general de la hoja
 
 > Este mapa está escrito con `flowchart LR` para que se lea de izquierda a derecha.  
-> Los nodos incluyen enlaces mediante `click`. Si GitHub Wiki bloquea los enlaces internos del Mermaid, usa el índice anterior como navegación principal.  
-> Para verlo mejor en GitHub, abre el diagrama con el botón de ampliar del visor Mermaid y usa zoom/desplazamiento.
+> Los nodos incluyen enlaces mediante `click` usando URLs absolutas hacia esta página. Esto evita que GitHub resuelva los enlaces dentro del visor interno de Mermaid (`viewscreen.githubusercontent.com`).  
+> Para verlo mejor en GitHub, abre el diagrama con el botón de ampliar del visor Mermaid y usa zoom/desplazamiento.  
+> Si copias esta hoja a otra URL o cambias el slug de la página, sustituye la base `https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos` en los enlaces `click`.
 
 ```mermaid
 %%{init: {"flowchart": {"useMaxWidth": true, "htmlLabels": true, "curve": "basis"}, "theme": "default"}}%%
@@ -299,57 +300,57 @@ flowchart LR
     class S8_2 item;
     class S8_3 item;
     class S8_4 item;
-    click G "#grafos" "Ir a Grafos"
-    click S1N "#1-fundamentos-de-grafos" "Ir a 1. Fundamentos de grafos"
-    click S1_1 "#1-1-que-es-un-grafo-y-por-que-es-util" "Ir a 1.1. Qué es un grafo y por qué es útil"
-    click S1_2 "#1-2-elementos-basicos-de-un-grafo" "Ir a 1.2. Elementos básicos de un grafo"
-    click S1_3 "#1-3-tipos-de-grafos" "Ir a 1.3. Tipos de grafos"
-    click S1_4 "#1-4-caminos-ciclos-conectividad-y-arboles" "Ir a 1.4. Caminos, ciclos, conectividad y árboles"
-    click S2N "#2-representacion-computacional-de-grafos" "Ir a 2. Representación computacional de grafos"
-    click S2_1 "#2-1-como-representar-un-grafo-en-un-ordenador" "Ir a 2.1. Cómo representar un grafo en un ordenador"
-    click S3N "#3-algoritmos-fundamentales-en-grafos" "Ir a 3. Algoritmos fundamentales en grafos"
-    click S3_1 "#3-1-busqueda-en-anchura-bfs" "Ir a 3.1. Búsqueda en anchura: BFS"
-    click S3_2 "#3-2-busqueda-en-profundidad-dfs" "Ir a 3.2. Búsqueda en profundidad: DFS"
-    click S3_3 "#3-3-caminos-minimos-con-dijkstra" "Ir a 3.3. Caminos mínimos con Dijkstra"
-    click S3_4 "#3-4-caminos-minimos-con-a-star" "Ir a 3.4. Caminos mínimos con A*"
-    click S3_5 "#3-5-otros-algoritmos-de-caminos-minimos" "Ir a 3.5. Otros algoritmos de caminos mínimos"
-    click S3_6 "#3-6-arboles-de-expansion-minima-prim-y-kruskal" "Ir a 3.6. Árboles de expansión mínima: Prim y Kruskal"
-    click S3_7 "#3-7-union-find-y-componentes-conectadas" "Ir a 3.7. Union-Find y componentes conectadas"
-    click S3_8 "#3-8-grafos-dirigidos-aciclicos-y-ordenamiento-topologico" "Ir a 3.8. Grafos dirigidos acíclicos y ordenamiento topológico"
-    click S3_9 "#3-9-flujo-maximo-y-cortes-minimos" "Ir a 3.9. Flujo máximo y cortes mínimos"
-    click S3_10 "#3-10-centralidad-pagerank-y-comunidades" "Ir a 3.10. Centralidad, PageRank y comunidades"
-    click S4N "#4-grafos-aplicados-a-robotica" "Ir a 4. Grafos aplicados a robótica"
-    click S4_1 "#4-1-por-que-los-grafos-son-importantes-en-robotica" "Ir a 4.1. Por qué los grafos son importantes en robótica"
-    click S4_2 "#4-2-grafos-para-navegacion" "Ir a 4.2. Grafos para navegación"
-    click S4_3 "#4-3-grafos-para-planificacion-de-movimiento" "Ir a 4.3. Grafos para planificación de movimiento"
-    click S4_4 "#4-4-grafos-para-planificacion-de-tareas" "Ir a 4.4. Grafos para planificación de tareas"
-    click S4_5 "#4-5-grafos-de-conocimiento-y-grafos-semanticos" "Ir a 4.5. Grafos de conocimiento y grafos semánticos"
-    click S5N "#5-matematicas-para-optimizacion-en-grafos" "Ir a 5. Matemáticas para optimización en grafos"
-    click S5_1 "#5-1-de-grafos-normales-a-grafos-de-restricciones" "Ir a 5.1. De grafos normales a grafos de restricciones"
-    click S5_2 "#5-2-variables-mediciones-predicciones-y-errores" "Ir a 5.2. Variables, mediciones, predicciones y errores"
-    click S5_3 "#5-3-funciones-de-coste-y-minimos-cuadrados" "Ir a 5.3. Funciones de coste y mínimos cuadrados"
-    click S5_4 "#5-4-incertidumbre-covarianza-y-matriz-de-informacion" "Ir a 5.4. Incertidumbre, covarianza y matriz de información"
-    click S5_5 "#5-5-priors-y-anclaje-del-grafo" "Ir a 5.5. Priors y anclaje del grafo"
-    click S5_6 "#5-6-optimizacion-no-lineal" "Ir a 5.6. Optimización no lineal"
-    click S5_7 "#5-7-jacobianos-y-estructura-dispersa" "Ir a 5.7. Jacobianos y estructura dispersa"
-    click S6N "#6-graph-slam-y-slam-basado-en-grafos" "Ir a 6. Graph SLAM y SLAM basado en grafos"
-    click S6_1 "#6-1-introduccion-a-slam" "Ir a 6.1. Introducción a SLAM"
-    click S6_2 "#6-2-pose-graph-slam" "Ir a 6.2. Pose Graph SLAM"
-    click S6_3 "#6-3-loop-closure-o-cierre-de-bucle" "Ir a 6.3. Loop closure o cierre de bucle"
-    click S6_4 "#6-4-landmarks-en-slam" "Ir a 6.4. Landmarks en SLAM"
-    click S6_5 "#6-5-error-de-observacion-pose-landmark" "Ir a 6.5. Error de observación pose-landmark"
-    click S6_6 "#6-6-asociacion-de-datos" "Ir a 6.6. Asociación de datos"
-    click S6_7 "#6-7-funciones-robustas" "Ir a 6.7. Funciones robustas"
-    click S6_8 "#6-8-slam-multi-robot" "Ir a 6.8. SLAM multi-robot"
-    click S7N "#7-herramientas-ejercicios-y-proyecto-final" "Ir a 7. Herramientas, ejercicios y proyecto final"
-    click S7_1 "#7-1-librerias-y-herramientas-de-optimizacion-de-grafos" "Ir a 7.1. Librerías y herramientas de optimización de grafos"
-    click S7_2 "#7-2-ejemplos-visuales-y-ejercicios-basicos" "Ir a 7.2. Ejemplos visuales y ejercicios básicos"
-    click S7_3 "#7-3-proyecto-final-graph-slam-2d-guiado" "Ir a 7.3. Proyecto final: Graph SLAM 2D guiado"
-    click S8N "#8-resumen-codigos-y-conexiones" "Ir a 8. Resumen, códigos y conexiones"
-    click S8_1 "#8-1-ideas-principales" "Ir a 8.1. Ideas principales"
-    click S8_2 "#8-2-tabla-de-codigos-y-demos" "Ir a 8.2. Tabla de códigos y demos"
-    click S8_3 "#8-3-conexiones-con-otras-paginas" "Ir a 8.3. Conexiones con otras páginas"
-    click S8_4 "#8-4-posibles-relaciones-con-otras-disciplinas" "Ir a 8.4. Posibles relaciones con otras disciplinas"
+    click G "https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos#grafos" "Ir a Grafos"
+    click S1N "https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos#1-fundamentos-de-grafos" "Ir a 1. Fundamentos de grafos"
+    click S1_1 "https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos#1-1-que-es-un-grafo-y-por-que-es-util" "Ir a 1.1. Qué es un grafo y por qué es útil"
+    click S1_2 "https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos#1-2-elementos-basicos-de-un-grafo" "Ir a 1.2. Elementos básicos de un grafo"
+    click S1_3 "https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos#1-3-tipos-de-grafos" "Ir a 1.3. Tipos de grafos"
+    click S1_4 "https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos#1-4-caminos-ciclos-conectividad-y-arboles" "Ir a 1.4. Caminos, ciclos, conectividad y árboles"
+    click S2N "https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos#2-representacion-computacional-de-grafos" "Ir a 2. Representación computacional de grafos"
+    click S2_1 "https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos#2-1-como-representar-un-grafo-en-un-ordenador" "Ir a 2.1. Cómo representar un grafo en un ordenador"
+    click S3N "https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos#3-algoritmos-fundamentales-en-grafos" "Ir a 3. Algoritmos fundamentales en grafos"
+    click S3_1 "https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos#3-1-busqueda-en-anchura-bfs" "Ir a 3.1. Búsqueda en anchura: BFS"
+    click S3_2 "https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos#3-2-busqueda-en-profundidad-dfs" "Ir a 3.2. Búsqueda en profundidad: DFS"
+    click S3_3 "https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos#3-3-caminos-minimos-con-dijkstra" "Ir a 3.3. Caminos mínimos con Dijkstra"
+    click S3_4 "https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos#3-4-caminos-minimos-con-a-star" "Ir a 3.4. Caminos mínimos con A*"
+    click S3_5 "https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos#3-5-otros-algoritmos-de-caminos-minimos" "Ir a 3.5. Otros algoritmos de caminos mínimos"
+    click S3_6 "https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos#3-6-arboles-de-expansion-minima-prim-y-kruskal" "Ir a 3.6. Árboles de expansión mínima: Prim y Kruskal"
+    click S3_7 "https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos#3-7-union-find-y-componentes-conectadas" "Ir a 3.7. Union-Find y componentes conectadas"
+    click S3_8 "https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos#3-8-grafos-dirigidos-aciclicos-y-ordenamiento-topologico" "Ir a 3.8. Grafos dirigidos acíclicos y ordenamiento topológico"
+    click S3_9 "https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos#3-9-flujo-maximo-y-cortes-minimos" "Ir a 3.9. Flujo máximo y cortes mínimos"
+    click S3_10 "https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos#3-10-centralidad-pagerank-y-comunidades" "Ir a 3.10. Centralidad, PageRank y comunidades"
+    click S4N "https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos#4-grafos-aplicados-a-robotica" "Ir a 4. Grafos aplicados a robótica"
+    click S4_1 "https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos#4-1-por-que-los-grafos-son-importantes-en-robotica" "Ir a 4.1. Por qué los grafos son importantes en robótica"
+    click S4_2 "https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos#4-2-grafos-para-navegacion" "Ir a 4.2. Grafos para navegación"
+    click S4_3 "https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos#4-3-grafos-para-planificacion-de-movimiento" "Ir a 4.3. Grafos para planificación de movimiento"
+    click S4_4 "https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos#4-4-grafos-para-planificacion-de-tareas" "Ir a 4.4. Grafos para planificación de tareas"
+    click S4_5 "https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos#4-5-grafos-de-conocimiento-y-grafos-semanticos" "Ir a 4.5. Grafos de conocimiento y grafos semánticos"
+    click S5N "https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos#5-matematicas-para-optimizacion-en-grafos" "Ir a 5. Matemáticas para optimización en grafos"
+    click S5_1 "https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos#5-1-de-grafos-normales-a-grafos-de-restricciones" "Ir a 5.1. De grafos normales a grafos de restricciones"
+    click S5_2 "https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos#5-2-variables-mediciones-predicciones-y-errores" "Ir a 5.2. Variables, mediciones, predicciones y errores"
+    click S5_3 "https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos#5-3-funciones-de-coste-y-minimos-cuadrados" "Ir a 5.3. Funciones de coste y mínimos cuadrados"
+    click S5_4 "https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos#5-4-incertidumbre-covarianza-y-matriz-de-informacion" "Ir a 5.4. Incertidumbre, covarianza y matriz de información"
+    click S5_5 "https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos#5-5-priors-y-anclaje-del-grafo" "Ir a 5.5. Priors y anclaje del grafo"
+    click S5_6 "https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos#5-6-optimizacion-no-lineal" "Ir a 5.6. Optimización no lineal"
+    click S5_7 "https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos#5-7-jacobianos-y-estructura-dispersa" "Ir a 5.7. Jacobianos y estructura dispersa"
+    click S6N "https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos#6-graph-slam-y-slam-basado-en-grafos" "Ir a 6. Graph SLAM y SLAM basado en grafos"
+    click S6_1 "https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos#6-1-introduccion-a-slam" "Ir a 6.1. Introducción a SLAM"
+    click S6_2 "https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos#6-2-pose-graph-slam" "Ir a 6.2. Pose Graph SLAM"
+    click S6_3 "https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos#6-3-loop-closure-o-cierre-de-bucle" "Ir a 6.3. Loop closure o cierre de bucle"
+    click S6_4 "https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos#6-4-landmarks-en-slam" "Ir a 6.4. Landmarks en SLAM"
+    click S6_5 "https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos#6-5-error-de-observacion-pose-landmark" "Ir a 6.5. Error de observación pose-landmark"
+    click S6_6 "https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos#6-6-asociacion-de-datos" "Ir a 6.6. Asociación de datos"
+    click S6_7 "https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos#6-7-funciones-robustas" "Ir a 6.7. Funciones robustas"
+    click S6_8 "https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos#6-8-slam-multi-robot" "Ir a 6.8. SLAM multi-robot"
+    click S7N "https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos#7-herramientas-ejercicios-y-proyecto-final" "Ir a 7. Herramientas, ejercicios y proyecto final"
+    click S7_1 "https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos#7-1-librerias-y-herramientas-de-optimizacion-de-grafos" "Ir a 7.1. Librerías y herramientas de optimización de grafos"
+    click S7_2 "https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos#7-2-ejemplos-visuales-y-ejercicios-basicos" "Ir a 7.2. Ejemplos visuales y ejercicios básicos"
+    click S7_3 "https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos#7-3-proyecto-final-graph-slam-2d-guiado" "Ir a 7.3. Proyecto final: Graph SLAM 2D guiado"
+    click S8N "https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos#8-resumen-codigos-y-conexiones" "Ir a 8. Resumen, códigos y conexiones"
+    click S8_1 "https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos#8-1-ideas-principales" "Ir a 8.1. Ideas principales"
+    click S8_2 "https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos#8-2-tabla-de-codigos-y-demos" "Ir a 8.2. Tabla de códigos y demos"
+    click S8_3 "https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos#8-3-conexiones-con-otras-paginas" "Ir a 8.3. Conexiones con otras páginas"
+    click S8_4 "https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos#8-4-posibles-relaciones-con-otras-disciplinas" "Ir a 8.4. Posibles relaciones con otras disciplinas"
 ```
 
 ---
@@ -395,12 +396,12 @@ flowchart LR
     class SEC1_2 item;
     class SEC1_3 item;
     class SEC1_4 item;
-    click G "#grafos" "Ir a Grafos"
-    click SEC1 "#1-fundamentos-de-grafos" "Ir a 1. Fundamentos de grafos"
-    click SEC1_1 "#1-1-que-es-un-grafo-y-por-que-es-util" "Ir a 1.1. Qué es un grafo y por qué es útil"
-    click SEC1_2 "#1-2-elementos-basicos-de-un-grafo" "Ir a 1.2. Elementos básicos de un grafo"
-    click SEC1_3 "#1-3-tipos-de-grafos" "Ir a 1.3. Tipos de grafos"
-    click SEC1_4 "#1-4-caminos-ciclos-conectividad-y-arboles" "Ir a 1.4. Caminos, ciclos, conectividad y árboles"
+    click G "https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos#grafos" "Ir a Grafos"
+    click SEC1 "https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos#1-fundamentos-de-grafos" "Ir a 1. Fundamentos de grafos"
+    click SEC1_1 "https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos#1-1-que-es-un-grafo-y-por-que-es-util" "Ir a 1.1. Qué es un grafo y por qué es útil"
+    click SEC1_2 "https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos#1-2-elementos-basicos-de-un-grafo" "Ir a 1.2. Elementos básicos de un grafo"
+    click SEC1_3 "https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos#1-3-tipos-de-grafos" "Ir a 1.3. Tipos de grafos"
+    click SEC1_4 "https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos#1-4-caminos-ciclos-conectividad-y-arboles" "Ir a 1.4. Caminos, ciclos, conectividad y árboles"
 ```
 
 <a id="1-1-que-es-un-grafo-y-por-que-es-util"></a>
@@ -551,9 +552,9 @@ flowchart LR
     class G root;
     class SEC2 section;
     class SEC2_1 item;
-    click G "#grafos" "Ir a Grafos"
-    click SEC2 "#2-representacion-computacional-de-grafos" "Ir a 2. Representación computacional de grafos"
-    click SEC2_1 "#2-1-como-representar-un-grafo-en-un-ordenador" "Ir a 2.1. Cómo representar un grafo en un ordenador"
+    click G "https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos#grafos" "Ir a Grafos"
+    click SEC2 "https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos#2-representacion-computacional-de-grafos" "Ir a 2. Representación computacional de grafos"
+    click SEC2_1 "https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos#2-1-como-representar-un-grafo-en-un-ordenador" "Ir a 2.1. Cómo representar un grafo en un ordenador"
 ```
 
 <a id="2-1-como-representar-un-grafo-en-un-ordenador"></a>
@@ -629,18 +630,18 @@ flowchart LR
     class SEC3_8 item;
     class SEC3_9 item;
     class SEC3_10 item;
-    click G "#grafos" "Ir a Grafos"
-    click SEC3 "#3-algoritmos-fundamentales-en-grafos" "Ir a 3. Algoritmos fundamentales en grafos"
-    click SEC3_1 "#3-1-busqueda-en-anchura-bfs" "Ir a 3.1. Búsqueda en anchura: BFS"
-    click SEC3_2 "#3-2-busqueda-en-profundidad-dfs" "Ir a 3.2. Búsqueda en profundidad: DFS"
-    click SEC3_3 "#3-3-caminos-minimos-con-dijkstra" "Ir a 3.3. Caminos mínimos con Dijkstra"
-    click SEC3_4 "#3-4-caminos-minimos-con-a-star" "Ir a 3.4. Caminos mínimos con A*"
-    click SEC3_5 "#3-5-otros-algoritmos-de-caminos-minimos" "Ir a 3.5. Otros algoritmos de caminos mínimos"
-    click SEC3_6 "#3-6-arboles-de-expansion-minima-prim-y-kruskal" "Ir a 3.6. Árboles de expansión mínima: Prim y Kruskal"
-    click SEC3_7 "#3-7-union-find-y-componentes-conectadas" "Ir a 3.7. Union-Find y componentes conectadas"
-    click SEC3_8 "#3-8-grafos-dirigidos-aciclicos-y-ordenamiento-topologico" "Ir a 3.8. Grafos dirigidos acíclicos y ordenamiento topológico"
-    click SEC3_9 "#3-9-flujo-maximo-y-cortes-minimos" "Ir a 3.9. Flujo máximo y cortes mínimos"
-    click SEC3_10 "#3-10-centralidad-pagerank-y-comunidades" "Ir a 3.10. Centralidad, PageRank y comunidades"
+    click G "https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos#grafos" "Ir a Grafos"
+    click SEC3 "https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos#3-algoritmos-fundamentales-en-grafos" "Ir a 3. Algoritmos fundamentales en grafos"
+    click SEC3_1 "https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos#3-1-busqueda-en-anchura-bfs" "Ir a 3.1. Búsqueda en anchura: BFS"
+    click SEC3_2 "https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos#3-2-busqueda-en-profundidad-dfs" "Ir a 3.2. Búsqueda en profundidad: DFS"
+    click SEC3_3 "https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos#3-3-caminos-minimos-con-dijkstra" "Ir a 3.3. Caminos mínimos con Dijkstra"
+    click SEC3_4 "https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos#3-4-caminos-minimos-con-a-star" "Ir a 3.4. Caminos mínimos con A*"
+    click SEC3_5 "https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos#3-5-otros-algoritmos-de-caminos-minimos" "Ir a 3.5. Otros algoritmos de caminos mínimos"
+    click SEC3_6 "https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos#3-6-arboles-de-expansion-minima-prim-y-kruskal" "Ir a 3.6. Árboles de expansión mínima: Prim y Kruskal"
+    click SEC3_7 "https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos#3-7-union-find-y-componentes-conectadas" "Ir a 3.7. Union-Find y componentes conectadas"
+    click SEC3_8 "https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos#3-8-grafos-dirigidos-aciclicos-y-ordenamiento-topologico" "Ir a 3.8. Grafos dirigidos acíclicos y ordenamiento topológico"
+    click SEC3_9 "https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos#3-9-flujo-maximo-y-cortes-minimos" "Ir a 3.9. Flujo máximo y cortes mínimos"
+    click SEC3_10 "https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos#3-10-centralidad-pagerank-y-comunidades" "Ir a 3.10. Centralidad, PageRank y comunidades"
 ```
 
 <a id="3-1-busqueda-en-anchura-bfs"></a>
@@ -985,13 +986,13 @@ flowchart LR
     class SEC4_3 item;
     class SEC4_4 item;
     class SEC4_5 item;
-    click G "#grafos" "Ir a Grafos"
-    click SEC4 "#4-grafos-aplicados-a-robotica" "Ir a 4. Grafos aplicados a robótica"
-    click SEC4_1 "#4-1-por-que-los-grafos-son-importantes-en-robotica" "Ir a 4.1. Por qué los grafos son importantes en robótica"
-    click SEC4_2 "#4-2-grafos-para-navegacion" "Ir a 4.2. Grafos para navegación"
-    click SEC4_3 "#4-3-grafos-para-planificacion-de-movimiento" "Ir a 4.3. Grafos para planificación de movimiento"
-    click SEC4_4 "#4-4-grafos-para-planificacion-de-tareas" "Ir a 4.4. Grafos para planificación de tareas"
-    click SEC4_5 "#4-5-grafos-de-conocimiento-y-grafos-semanticos" "Ir a 4.5. Grafos de conocimiento y grafos semánticos"
+    click G "https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos#grafos" "Ir a Grafos"
+    click SEC4 "https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos#4-grafos-aplicados-a-robotica" "Ir a 4. Grafos aplicados a robótica"
+    click SEC4_1 "https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos#4-1-por-que-los-grafos-son-importantes-en-robotica" "Ir a 4.1. Por qué los grafos son importantes en robótica"
+    click SEC4_2 "https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos#4-2-grafos-para-navegacion" "Ir a 4.2. Grafos para navegación"
+    click SEC4_3 "https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos#4-3-grafos-para-planificacion-de-movimiento" "Ir a 4.3. Grafos para planificación de movimiento"
+    click SEC4_4 "https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos#4-4-grafos-para-planificacion-de-tareas" "Ir a 4.4. Grafos para planificación de tareas"
+    click SEC4_5 "https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos#4-5-grafos-de-conocimiento-y-grafos-semanticos" "Ir a 4.5. Grafos de conocimiento y grafos semánticos"
 ```
 
 <a id="4-1-por-que-los-grafos-son-importantes-en-robotica"></a>
@@ -1185,15 +1186,15 @@ flowchart LR
     class SEC5_5 item;
     class SEC5_6 item;
     class SEC5_7 item;
-    click G "#grafos" "Ir a Grafos"
-    click SEC5 "#5-matematicas-para-optimizacion-en-grafos" "Ir a 5. Matemáticas para optimización en grafos"
-    click SEC5_1 "#5-1-de-grafos-normales-a-grafos-de-restricciones" "Ir a 5.1. De grafos normales a grafos de restricciones"
-    click SEC5_2 "#5-2-variables-mediciones-predicciones-y-errores" "Ir a 5.2. Variables, mediciones, predicciones y errores"
-    click SEC5_3 "#5-3-funciones-de-coste-y-minimos-cuadrados" "Ir a 5.3. Funciones de coste y mínimos cuadrados"
-    click SEC5_4 "#5-4-incertidumbre-covarianza-y-matriz-de-informacion" "Ir a 5.4. Incertidumbre, covarianza y matriz de información"
-    click SEC5_5 "#5-5-priors-y-anclaje-del-grafo" "Ir a 5.5. Priors y anclaje del grafo"
-    click SEC5_6 "#5-6-optimizacion-no-lineal" "Ir a 5.6. Optimización no lineal"
-    click SEC5_7 "#5-7-jacobianos-y-estructura-dispersa" "Ir a 5.7. Jacobianos y estructura dispersa"
+    click G "https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos#grafos" "Ir a Grafos"
+    click SEC5 "https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos#5-matematicas-para-optimizacion-en-grafos" "Ir a 5. Matemáticas para optimización en grafos"
+    click SEC5_1 "https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos#5-1-de-grafos-normales-a-grafos-de-restricciones" "Ir a 5.1. De grafos normales a grafos de restricciones"
+    click SEC5_2 "https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos#5-2-variables-mediciones-predicciones-y-errores" "Ir a 5.2. Variables, mediciones, predicciones y errores"
+    click SEC5_3 "https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos#5-3-funciones-de-coste-y-minimos-cuadrados" "Ir a 5.3. Funciones de coste y mínimos cuadrados"
+    click SEC5_4 "https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos#5-4-incertidumbre-covarianza-y-matriz-de-informacion" "Ir a 5.4. Incertidumbre, covarianza y matriz de información"
+    click SEC5_5 "https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos#5-5-priors-y-anclaje-del-grafo" "Ir a 5.5. Priors y anclaje del grafo"
+    click SEC5_6 "https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos#5-6-optimizacion-no-lineal" "Ir a 5.6. Optimización no lineal"
+    click SEC5_7 "https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos#5-7-jacobianos-y-estructura-dispersa" "Ir a 5.7. Jacobianos y estructura dispersa"
 ```
 
 <a id="5-1-de-grafos-normales-a-grafos-de-restricciones"></a>
@@ -1451,16 +1452,16 @@ flowchart LR
     class SEC6_6 item;
     class SEC6_7 item;
     class SEC6_8 item;
-    click G "#grafos" "Ir a Grafos"
-    click SEC6 "#6-graph-slam-y-slam-basado-en-grafos" "Ir a 6. Graph SLAM y SLAM basado en grafos"
-    click SEC6_1 "#6-1-introduccion-a-slam" "Ir a 6.1. Introducción a SLAM"
-    click SEC6_2 "#6-2-pose-graph-slam" "Ir a 6.2. Pose Graph SLAM"
-    click SEC6_3 "#6-3-loop-closure-o-cierre-de-bucle" "Ir a 6.3. Loop closure o cierre de bucle"
-    click SEC6_4 "#6-4-landmarks-en-slam" "Ir a 6.4. Landmarks en SLAM"
-    click SEC6_5 "#6-5-error-de-observacion-pose-landmark" "Ir a 6.5. Error de observación pose-landmark"
-    click SEC6_6 "#6-6-asociacion-de-datos" "Ir a 6.6. Asociación de datos"
-    click SEC6_7 "#6-7-funciones-robustas" "Ir a 6.7. Funciones robustas"
-    click SEC6_8 "#6-8-slam-multi-robot" "Ir a 6.8. SLAM multi-robot"
+    click G "https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos#grafos" "Ir a Grafos"
+    click SEC6 "https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos#6-graph-slam-y-slam-basado-en-grafos" "Ir a 6. Graph SLAM y SLAM basado en grafos"
+    click SEC6_1 "https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos#6-1-introduccion-a-slam" "Ir a 6.1. Introducción a SLAM"
+    click SEC6_2 "https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos#6-2-pose-graph-slam" "Ir a 6.2. Pose Graph SLAM"
+    click SEC6_3 "https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos#6-3-loop-closure-o-cierre-de-bucle" "Ir a 6.3. Loop closure o cierre de bucle"
+    click SEC6_4 "https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos#6-4-landmarks-en-slam" "Ir a 6.4. Landmarks en SLAM"
+    click SEC6_5 "https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos#6-5-error-de-observacion-pose-landmark" "Ir a 6.5. Error de observación pose-landmark"
+    click SEC6_6 "https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos#6-6-asociacion-de-datos" "Ir a 6.6. Asociación de datos"
+    click SEC6_7 "https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos#6-7-funciones-robustas" "Ir a 6.7. Funciones robustas"
+    click SEC6_8 "https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos#6-8-slam-multi-robot" "Ir a 6.8. SLAM multi-robot"
 ```
 
 <a id="6-1-introduccion-a-slam"></a>
@@ -1739,11 +1740,11 @@ flowchart LR
     class SEC7_1 item;
     class SEC7_2 item;
     class SEC7_3 item;
-    click G "#grafos" "Ir a Grafos"
-    click SEC7 "#7-herramientas-ejercicios-y-proyecto-final" "Ir a 7. Herramientas, ejercicios y proyecto final"
-    click SEC7_1 "#7-1-librerias-y-herramientas-de-optimizacion-de-grafos" "Ir a 7.1. Librerías y herramientas de optimización de grafos"
-    click SEC7_2 "#7-2-ejemplos-visuales-y-ejercicios-basicos" "Ir a 7.2. Ejemplos visuales y ejercicios básicos"
-    click SEC7_3 "#7-3-proyecto-final-graph-slam-2d-guiado" "Ir a 7.3. Proyecto final: Graph SLAM 2D guiado"
+    click G "https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos#grafos" "Ir a Grafos"
+    click SEC7 "https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos#7-herramientas-ejercicios-y-proyecto-final" "Ir a 7. Herramientas, ejercicios y proyecto final"
+    click SEC7_1 "https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos#7-1-librerias-y-herramientas-de-optimizacion-de-grafos" "Ir a 7.1. Librerías y herramientas de optimización de grafos"
+    click SEC7_2 "https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos#7-2-ejemplos-visuales-y-ejercicios-basicos" "Ir a 7.2. Ejemplos visuales y ejercicios básicos"
+    click SEC7_3 "https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos#7-3-proyecto-final-graph-slam-2d-guiado" "Ir a 7.3. Proyecto final: Graph SLAM 2D guiado"
 ```
 
 <a id="7-1-librerias-y-herramientas-de-optimizacion-de-grafos"></a>
@@ -1869,12 +1870,12 @@ flowchart LR
     class SEC8_2 item;
     class SEC8_3 item;
     class SEC8_4 item;
-    click G "#grafos" "Ir a Grafos"
-    click SEC8 "#8-resumen-codigos-y-conexiones" "Ir a 8. Resumen, códigos y conexiones"
-    click SEC8_1 "#8-1-ideas-principales" "Ir a 8.1. Ideas principales"
-    click SEC8_2 "#8-2-tabla-de-codigos-y-demos" "Ir a 8.2. Tabla de códigos y demos"
-    click SEC8_3 "#8-3-conexiones-con-otras-paginas" "Ir a 8.3. Conexiones con otras páginas"
-    click SEC8_4 "#8-4-posibles-relaciones-con-otras-disciplinas" "Ir a 8.4. Posibles relaciones con otras disciplinas"
+    click G "https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos#grafos" "Ir a Grafos"
+    click SEC8 "https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos#8-resumen-codigos-y-conexiones" "Ir a 8. Resumen, códigos y conexiones"
+    click SEC8_1 "https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos#8-1-ideas-principales" "Ir a 8.1. Ideas principales"
+    click SEC8_2 "https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos#8-2-tabla-de-codigos-y-demos" "Ir a 8.2. Tabla de códigos y demos"
+    click SEC8_3 "https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos#8-3-conexiones-con-otras-paginas" "Ir a 8.3. Conexiones con otras páginas"
+    click SEC8_4 "https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos#8-4-posibles-relaciones-con-otras-disciplinas" "Ir a 8.4. Posibles relaciones con otras disciplinas"
 ```
 
 <a id="8-1-ideas-principales"></a>
@@ -2108,7 +2109,7 @@ flowchart LR
     classDef root fill:#f3f0ff,stroke:#6f42c1,stroke-width:2px;
     classDef item fill:#ffffff,stroke:#8c959f,stroke-width:1px;
     class G root;
-    click G "#grafos" "Volver a Grafos"
+    click G "https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos#grafos" "Volver a Grafos"
 ```
 
 ---
@@ -2131,13 +2132,13 @@ flowchart LR
     S --> LM[Landmarks]
     S --> RB[Funciones robustas]
     P --> DEMO[Demo Graph SLAM 2D]
-    click G "#grafos" "Ir a Grafos"
-    click F "#1-fundamentos-de-grafos" "Ir a Fundamentos"
-    click A "#3-algoritmos-fundamentales-en-grafos" "Ir a Algoritmos"
-    click R "#4-grafos-aplicados-a-robotica" "Ir a Robótica"
-    click O "#5-matematicas-para-optimizacion-en-grafos" "Ir a Optimización"
-    click S "#6-graph-slam-y-slam-basado-en-grafos" "Ir a Graph SLAM"
-    click P "#7-3-proyecto-final-graph-slam-2d-guiado" "Ir a Proyecto final"
+    click G "https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos#grafos" "Ir a Grafos"
+    click F "https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos#1-fundamentos-de-grafos" "Ir a Fundamentos"
+    click A "https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos#3-algoritmos-fundamentales-en-grafos" "Ir a Algoritmos"
+    click R "https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos#4-grafos-aplicados-a-robotica" "Ir a Robótica"
+    click O "https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos#5-matematicas-para-optimizacion-en-grafos" "Ir a Optimización"
+    click S "https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos#6-graph-slam-y-slam-basado-en-grafos" "Ir a Graph SLAM"
+    click P "https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos#7-3-proyecto-final-graph-slam-2d-guiado" "Ir a Proyecto final"
 ```
 
 ---
@@ -2162,4 +2163,4 @@ flowchart LR
 - Mantener los mapas Mermaid de izquierda a derecha usando `flowchart LR`.
 - Evitar mapas demasiado cargados dentro de cada apartado; usar el mapa general para visión global y los mapas de apartado para navegación local.
 - Si algún Mermaid queda demasiado ancho, GitHub permite abrir el visor del diagrama y usar zoom/desplazamiento.
-- Si los enlaces internos de Mermaid no funcionan, conservar los `click` como documentación de intención y usar el índice como navegación estable.
+- Los enlaces Mermaid usan URLs absolutas hacia `https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos`. Si cambias el nombre de la página, actualiza esa base en todos los `click`.
