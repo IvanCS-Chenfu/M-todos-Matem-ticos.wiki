@@ -1,3 +1,4 @@
 - [Métodos Matemáticos](https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki)
    - [Matrices de Transformación](https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Matrices-de-Transformaci%C3%B3n)
+   - [Grafos](https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos)
 - [Home](https://github.com/IvanCS-Chenfu/IvanCS-Chenfu/wiki)
