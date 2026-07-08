@@ -414,32 +414,598 @@ flowchart LR
 
 ## 1.1. Qué es un grafo y por qué es útil
 
-- **Descripción breve:**  
-  Explicar desde cero que un grafo representa entidades mediante nodos y relaciones mediante aristas. El objetivo es entender que un grafo no es solo un dibujo, sino una estructura matemática sobre la que se pueden hacer cálculos.
+> Un **grafo** es una estructura matemática que permite representar **entidades** y **relaciones** entre entidades. Su utilidad no está solo en dibujar conexiones, sino en poder aplicar algoritmos, razonamiento y optimización sobre esas conexiones.
 
-- **Código previsto:**  
-  `01_crear_grafo_basico.py`
+---
 
-- **Descripción breve del código:**  
-  Crear un grafo simple de habitaciones de una casa: Entrada, Pasillo, Cocina, Salón y Habitación.
+### Mapa del apartado
 
-- **GUI / resultado visual esperado:**  
-  Figura estática con el grafo dibujado, nodos etiquetados y aristas como conexiones entre habitaciones.
+```mermaid
+flowchart LR
+    G[Grafos] --> A[1.1. Qué es un grafo]
+    A --> B[Nodos]
+    A --> C[Aristas]
+    A --> D[Relaciones]
+    A --> E[Algoritmos]
+    A --> F[Robótica]
+    A --> H[Graph SLAM]
 
-- **Vídeo:**  
-  Sí, vídeo corto de la ejecución mostrando la generación del grafo.
+    B --> B1[Entidades]
+    C --> C1[Conexiones]
+    D --> D1[Dependencias]
+    E --> E1[Cálculo sobre relaciones]
+    F --> F1[Navegación y planificación]
+    H --> H1[Optimización de restricciones]
 
-- **Imágenes:**  
-  Sí, imagen final del grafo básico.
+    click G "https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos" "Ir a la hoja Grafos"
+    click A "https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos#1-1-que-es-un-grafo-y-por-que-es-util" "Ir a 1.1"
+    click B "https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos#1-2-elementos-basicos-de-un-grafo" "Ir a 1.2"
+    click E "https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos#3-algoritmos-fundamentales-en-grafos" "Ir a algoritmos"
+    click F "https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos#4-grafos-aplicados-a-robotica" "Ir a grafos aplicados a robótica"
+    click H "https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos#6-graph-slam-y-slam-basado-en-grafos" "Ir a Graph SLAM"
+```
 
-- **Conexiones recomendadas:**  
-  Robótica móvil, navegación, mapas topológicos, Graph SLAM.
+---
 
-- **Material pendiente:**  
-  - TODO: añadir explicación completa.
-  - TODO: añadir enlace al código real del repositorio.
-  - TODO: añadir imagen de resultado.
-  - TODO: añadir vídeo demostrativo si corresponde.
+### Objetivo del apartado
+
+El objetivo de este apartado es entender la idea más básica y más importante de toda la hoja:
+
+> **Un grafo sirve para representar cosas conectadas entre sí y poder razonar matemáticamente sobre esas conexiones.**
+
+En este primer apartado todavía no nos interesa entrar en algoritmos, fórmulas avanzadas ni optimización. Lo importante es construir una intuición sólida:
+
+- qué representa un nodo,
+- qué representa una arista,
+- por qué un grafo puede modelar problemas reales,
+- por qué los grafos son útiles en informática, robótica, visión, planificación y SLAM,
+- y por qué un grafo es más que un simple dibujo.
+
+---
+
+### 1.1.1. Idea intuitiva de grafo
+
+Un grafo puede imaginarse como un conjunto de **puntos** unidos por **líneas**.
+
+- Los puntos se llaman **nodos** o **vértices**.
+- Las líneas se llaman **aristas**.
+
+De forma muy simple:
+
+```text
+Nodo   = una entidad, cosa, lugar, estado o variable
+Arista = una relación, conexión, transición o restricción
+```
+
+Por ejemplo, si queremos representar varias habitaciones de una casa, cada habitación puede ser un nodo:
+
+```text
+Entrada
+Pasillo
+Cocina
+Salón
+Habitación
+```
+
+Y cada conexión física entre habitaciones puede ser una arista:
+
+```text
+Entrada --- Pasillo --- Cocina
+              |
+            Salón
+              |
+          Habitación
+```
+
+En este caso, el grafo representa la **conectividad** de la casa. No está dibujando necesariamente la geometría exacta de las habitaciones, sino qué zonas están conectadas entre sí.
+
+> **Idea clave:**  
+> Un grafo simplifica un sistema real quedándose con lo importante: las entidades y sus relaciones.
+
+---
+
+### 1.1.2. Definición básica
+
+Matemáticamente, un grafo suele representarse como:
+
+```math
+G = (V, E)
+```
+
+Donde:
+
+- `G` es el grafo.
+- `V` es el conjunto de vértices o nodos.
+- `E` es el conjunto de aristas o conexiones.
+
+Por ejemplo:
+
+```math
+V = \{Entrada, Pasillo, Cocina, Salón, Habitación\}
+```
+
+```math
+E = \{(Entrada, Pasillo), (Pasillo, Cocina), (Pasillo, Salón), (Salón, Habitación)\}
+```
+
+Esto significa que el grafo tiene cinco nodos y cuatro relaciones directas.
+
+La misma información puede verse como dibujo, como lista o como estructura matemática. Esa es una idea fundamental: el dibujo ayuda a entender, pero el grafo existe como estructura de datos y como objeto matemático.
+
+---
+
+### 1.1.3. Qué puede representar un nodo
+
+Un nodo puede representar muchas cosas distintas según el problema.
+
+| Contexto | Qué puede representar un nodo |
+|---|---|
+| Red social | Una persona |
+| Mapa de carreteras | Una ciudad o cruce |
+| Web | Una página web |
+| Robótica móvil | Una posición o una habitación |
+| Manipulador robótico | Una configuración articular |
+| Planificación | Una acción o un estado |
+| Visión por computador | Un objeto o característica visual |
+| SLAM | Una pose del robot o un landmark |
+| Grafos de conocimiento | Un concepto, objeto o lugar |
+
+Lo importante no es el nombre del nodo, sino qué papel cumple dentro del problema.
+
+Por ejemplo, en navegación robótica:
+
+```text
+Nodo = lugar del mapa
+```
+
+Pero en Pose Graph SLAM:
+
+```text
+Nodo = pose del robot en un instante concreto
+```
+
+Y en un grafo semántico:
+
+```text
+Nodo = objeto, lugar o concepto
+```
+
+> **Idea clave:**  
+> Un nodo no tiene significado universal. Su significado depende del problema que estamos modelando.
+
+---
+
+### 1.1.4. Qué puede representar una arista
+
+Una arista representa una relación entre dos nodos.
+
+Esa relación puede tener muchos significados distintos.
+
+| Contexto | Qué puede representar una arista |
+|---|---|
+| Red social | Amistad o seguimiento |
+| Mapa | Carretera, pasillo o conexión física |
+| Web | Enlace entre páginas |
+| Planificación | Dependencia entre tareas |
+| Robótica móvil | Camino transitable entre lugares |
+| Manipulador | Movimiento posible entre configuraciones |
+| SLAM | Medición relativa entre poses |
+| Grafo semántico | Relación de significado entre objetos |
+
+Ejemplos:
+
+```text
+A --- B
+```
+
+Puede significar:
+
+- A está conectado con B.
+- Se puede ir de A a B.
+- A depende de B.
+- A observa a B.
+- A tiene una medición relativa con B.
+- A está relacionado semánticamente con B.
+
+En grafos más avanzados, las aristas pueden tener información adicional:
+
+- peso,
+- dirección,
+- coste,
+- distancia,
+- tiempo,
+- incertidumbre,
+- probabilidad,
+- tipo de relación,
+- confianza de una medición.
+
+Por eso, una arista no siempre es simplemente una línea. En muchas aplicaciones, una arista contiene información matemática muy importante.
+
+---
+
+### 1.1.5. Un grafo no es solo un dibujo
+
+Es habitual empezar pensando que un grafo es un dibujo de puntos y líneas. Esa intuición es útil, pero incompleta.
+
+Un grafo es útil porque permite responder preguntas.
+
+Por ejemplo, dado este grafo:
+
+```text
+Entrada --- Pasillo --- Cocina
+              |
+            Salón
+              |
+          Habitación
+```
+
+Podemos preguntarnos:
+
+- ¿Existe un camino desde la entrada hasta la cocina?
+- ¿Cuál es la ruta más corta hasta la habitación?
+- ¿Qué nodo conecta más zonas de la casa?
+- ¿Qué pasa si el pasillo queda bloqueado?
+- ¿Hay alguna zona desconectada?
+- ¿Qué ruta debería seguir un robot?
+
+Estas preguntas ya no son solo visuales. Son preguntas que se pueden resolver con algoritmos.
+
+Por eso, una idea importante de esta hoja será:
+
+> **Un grafo convierte un problema de relaciones en un problema calculable.**
+
+---
+
+### 1.1.6. Ejemplos sencillos de grafos en problemas reales
+
+#### Ejemplo 1: red social
+
+En una red social:
+
+```text
+Nodo   = persona
+Arista = relación de amistad o seguimiento
+```
+
+Un grafo permite estudiar:
+
+- quién está conectado con quién,
+- qué personas son más influyentes,
+- qué comunidades existen,
+- qué usuarios hacen de puente entre grupos.
+
+---
+
+#### Ejemplo 2: mapa de ciudades
+
+En un mapa de ciudades:
+
+```text
+Nodo   = ciudad
+Arista = carretera
+Peso   = distancia, tiempo o coste
+```
+
+Con este grafo se pueden calcular rutas:
+
+- camino más corto,
+- camino más rápido,
+- camino más barato,
+- ruta evitando carreteras bloqueadas.
+
+---
+
+#### Ejemplo 3: dependencias entre tareas
+
+En planificación:
+
+```text
+Nodo   = tarea
+Arista = dependencia
+```
+
+Ejemplo:
+
+```text
+Comprar piezas --> Montar robot --> Cablear --> Programar --> Probar
+```
+
+Este tipo de grafo permite saber en qué orden deben hacerse las tareas.
+
+---
+
+#### Ejemplo 4: navegación de un robot
+
+En robótica móvil:
+
+```text
+Nodo   = lugar del entorno
+Arista = camino transitable
+Peso   = distancia, tiempo, riesgo o energía
+```
+
+Ejemplo:
+
+```text
+Base de carga --- Pasillo --- Laboratorio
+                      |
+                   Almacén
+```
+
+Un robot podría usar este grafo para decidir cómo ir desde la base de carga hasta el laboratorio.
+
+---
+
+#### Ejemplo 5: Graph SLAM
+
+En Graph SLAM:
+
+```text
+Nodo   = pose del robot
+Arista = medición relativa entre poses
+Peso   = confianza de la medición
+```
+
+Ejemplo:
+
+```text
+x1 --- x2 --- x3 --- x4
+```
+
+Cada `x_i` representa una pose del robot en un instante. Cada arista representa una medición, por ejemplo odometría, scan matching o una restricción de loop closure.
+
+Aquí el grafo no solo sirve para buscar caminos. Sirve para **optimizar** la trayectoria estimada del robot.
+
+---
+
+### 1.1.7. Por qué los grafos son importantes en matemáticas e informática
+
+Los grafos son importantes porque aparecen en muchísimos problemas donde hay relaciones.
+
+Algunos ejemplos:
+
+- redes de transporte,
+- redes eléctricas,
+- redes sociales,
+- internet,
+- planificación de proyectos,
+- inteligencia artificial,
+- robótica,
+- visión por computador,
+- optimización,
+- sistemas distribuidos,
+- bases de conocimiento,
+- navegación,
+- SLAM.
+
+La ventaja de estudiar grafos es que muchos problemas distintos pueden resolverse con ideas parecidas.
+
+Por ejemplo:
+
+| Pregunta | Algoritmo o concepto relacionado |
+|---|---|
+| ¿Puedo llegar de A a B? | BFS, DFS, conectividad |
+| ¿Cuál es el camino más corto? | Dijkstra, A* |
+| ¿Hay ciclos? | DFS, detección de ciclos |
+| ¿Qué tareas van antes que otras? | Ordenamiento topológico |
+| ¿Qué nodo es más importante? | Centralidad, PageRank |
+| ¿Cómo conecto todo con coste mínimo? | Prim, Kruskal |
+| ¿Cómo ajusto mediciones contradictorias? | Optimización de grafos |
+| ¿Cómo corrijo la deriva de un robot? | Graph SLAM |
+
+Esto hace que los grafos sean una herramienta transversal: aprender grafos ayuda a entender muchas otras disciplinas.
+
+---
+
+### 1.1.8. Por qué los grafos son importantes en robótica
+
+En robótica, los grafos son especialmente útiles porque un robot necesita razonar sobre:
+
+- espacios,
+- rutas,
+- sensores,
+- acciones,
+- objetos,
+- mapas,
+- incertidumbre,
+- movimientos posibles,
+- relaciones entre observaciones,
+- restricciones entre poses.
+
+Por ejemplo:
+
+| Problema robótico | Uso de grafos |
+|---|---|
+| Navegación | Lugares conectados por caminos |
+| Planificación de movimiento | Configuraciones conectadas por movimientos válidos |
+| Planificación de tareas | Acciones conectadas por dependencias |
+| Percepción | Objetos conectados por relaciones espaciales |
+| SLAM | Poses conectadas por mediciones relativas |
+| Multi-robot | Grafos de varios robots conectados por lugares comunes |
+
+La idea más importante para esta hoja es que los grafos nos permitirán ir desde algo muy básico:
+
+```text
+A está conectado con B
+```
+
+hasta algo mucho más avanzado:
+
+```text
+La pose x_j debería cumplir una medición relativa respecto a la pose x_i,
+con cierta incertidumbre, y el optimizador debe ajustar todo el grafo.
+```
+
+Esa evolución conceptual es la que llevará desde los fundamentos de grafos hasta Graph SLAM.
+
+---
+
+### 1.1.9. Relación con Graph SLAM
+
+Aunque ahora estemos en un apartado introductorio, conviene adelantar la conexión con SLAM.
+
+En Graph SLAM, un grafo puede representar la trayectoria de un robot.
+
+```text
+x1 --- x2 --- x3 --- x4 --- x5
+```
+
+Donde:
+
+- `x1`, `x2`, `x3`, etc. son poses del robot.
+- Las aristas son mediciones relativas.
+- Un prior puede fijar el origen del mapa.
+- Un loop closure añade una arista entre una pose actual y una pose antigua.
+- El optimizador mueve los nodos para reducir el error total.
+
+De forma intuitiva:
+
+```text
+Vértices = poses que quiero estimar
+Aristas  = restricciones que quiero cumplir
+Optimizar = mover las poses hasta que las restricciones encajen lo mejor posible
+```
+
+Por tanto, Graph SLAM no deja de ser una aplicación avanzada de una idea básica:
+
+> Representar entidades y relaciones mediante un grafo.
+
+---
+
+### 1.1.10. Código previsto del apartado
+
+**`01_crear_grafo_basico.py`: se hará más adelante cuando se cree el código del apartado.**
+
+La idea del código será crear un grafo sencillo en Python usando una librería como `networkx` y visualizarlo con `matplotlib`.
+
+El ejemplo previsto será un grafo de habitaciones:
+
+```text
+Entrada --- Pasillo --- Cocina
+              |
+            Salón
+              |
+          Habitación
+```
+
+El objetivo del código será mostrar cómo una situación real se convierte en:
+
+- nodos,
+- aristas,
+- dibujo del grafo,
+- estructura matemática.
+
+---
+
+### 1.1.11. Resultado visual previsto
+
+**Imagen del resultado visual: se hará más adelante cuando se cree el código del apartado.**
+
+La imagen deberá mostrar:
+
+- los nodos del grafo,
+- sus nombres,
+- las aristas entre ellos,
+- una distribución visual clara,
+- un título indicando que es un grafo básico.
+
+Ruta futura sugerida:
+
+```markdown
+![Grafo básico de habitaciones](TODO-ruta-imagen-grafo-basico.png)
+```
+
+---
+
+### 1.1.12. Vídeo previsto
+
+**Vídeo `01_crear_grafo_basico`: se hará más adelante cuando se cree el código del apartado.**
+
+El vídeo debería mostrar:
+
+1. ejecución del script,
+2. aparición de la ventana visual,
+3. explicación breve de qué nodos y aristas se han creado,
+4. cierre de la ventana o guardado de la imagen.
+
+Ruta futura sugerida:
+
+```markdown
+[![Demo grafo básico](TODO-miniatura-video.png)](TODO-enlace-video)
+```
+
+---
+
+### 1.1.13. Ideas importantes del apartado
+
+- Un grafo representa entidades y relaciones.
+- Las entidades se representan mediante nodos.
+- Las relaciones se representan mediante aristas.
+- Un grafo puede representar problemas muy distintos.
+- La utilidad de un grafo está en que permite aplicar algoritmos.
+- En robótica, los grafos sirven para navegación, planificación, percepción y SLAM.
+- En Graph SLAM, los nodos suelen ser poses y las aristas suelen ser restricciones.
+
+---
+
+### 1.1.14. Errores comunes
+
+| Error | Explicación |
+|---|---|
+| Pensar que un grafo es solo un dibujo | El dibujo es solo una representación visual. El grafo es una estructura matemática y computacional. |
+| Creer que todos los grafos representan mapas | Los grafos pueden representar redes sociales, tareas, sensores, conocimiento, poses, landmarks y muchas otras cosas. |
+| Confundir nodo con posición física | A veces un nodo es una posición, pero también puede ser una persona, tarea, objeto, estado o variable. |
+| Confundir arista con camino físico | Una arista puede ser una carretera, pero también una dependencia, una medición, una relación semántica o una restricción. |
+| Pensar que todas las aristas son iguales | Las aristas pueden tener dirección, peso, incertidumbre, coste o tipo de relación. |
+
+---
+
+### 1.1.15. Mini resumen
+
+Un grafo es una forma de representar elementos conectados entre sí. Los elementos se llaman nodos y las conexiones se llaman aristas.
+
+La potencia de los grafos está en que permiten transformar problemas reales en estructuras sobre las que se pueden aplicar algoritmos.
+
+En robótica, esta idea aparece constantemente: un robot puede usar grafos para navegar, planificar movimientos, ordenar tareas, representar conocimiento, fusionar mapas o corregir su trayectoria mediante Graph SLAM.
+
+---
+
+### 1.1.16. Conexiones con otros apartados
+
+| Apartado | Relación |
+|---|---|
+| [1.2. Elementos básicos de un grafo](#1-2-elementos-basicos-de-un-grafo) | Profundiza en nodos, aristas, grados, vecinos y caminos. |
+| [1.3. Tipos de grafos](#1-3-tipos-de-grafos) | Explica las variantes de grafos: dirigidos, ponderados, conexos, cíclicos, etc. |
+| [2.1. Cómo representar un grafo en un ordenador](#2-1-como-representar-un-grafo-en-un-ordenador) | Muestra cómo guardar un grafo como estructura de datos. |
+| [3. Algoritmos fundamentales en grafos](#3-algoritmos-fundamentales-en-grafos) | Explica los algoritmos que dan utilidad práctica a los grafos. |
+| [4. Grafos aplicados a robótica](#4-grafos-aplicados-a-robotica) | Conecta los grafos con problemas robóticos reales. |
+| [6. Graph SLAM y SLAM basado en grafos](#6-graph-slam-y-slam-basado-en-grafos) | Aplica los grafos a optimización de trayectorias y mapas. |
+
+---
+
+### 1.1.17. Posibles relaciones con otras disciplinas
+
+| Disciplina / Wiki | Relación futura |
+|---|---|
+| [[ROS2]] | Los sistemas robóticos en ROS2 pueden representarse como grafos de nodos, topics, servicios y acciones. |
+| [[Gazebo]] | Los entornos simulados pueden convertirse en grafos de navegación, sensores y modelos conectados. |
+| [[OpenCV]] | La visión por computador usa grafos en matching, SLAM visual, reconstrucción y relaciones entre objetos. |
+| [[Robot Manipulador]] | La planificación de movimiento puede representarse como grafos de configuraciones articulares. |
+| [[TFG]] | El proyecto de dron puede conectar grafos, SLAM, navegación, ROS2, Gazebo y visión. |
+| [[Métodos Matemáticos]] | Los grafos se apoyan en matrices, optimización, álgebra y estructuras discretas. |
+| [[N8N]] | Los flujos de automatización pueden interpretarse como grafos dirigidos de acciones y dependencias. |
+| [[ESP32]] | Redes de sensores, comunicación IoT y dispositivos conectados pueden modelarse mediante grafos. |
+
+---
+
+### 1.1.18. Siguiente lectura recomendada
+
+Después de este apartado, lo más natural es continuar con:
+
+1. [1.2. Elementos básicos de un grafo](#1-2-elementos-basicos-de-un-grafo)
+2. [1.3. Tipos de grafos](#1-3-tipos-de-grafos)
+3. [2.1. Cómo representar un grafo en un ordenador](#2-1-como-representar-un-grafo-en-un-ordenador)
+
 
 <a id="1-2-elementos-basicos-de-un-grafo"></a>
 
