@@ -31,16 +31,16 @@
 
 Te recomiendo haber leído o tener presentes estos conceptos:
 
-- [[Métodos Matemáticos]]
-- [[Matrices]]
-- [[Transformaciones]]
-- [[Optimización]]
-- [[ROS2]]
-- [[Gazebo]]
-- [[OpenCV]]
-- [[Robot Manipulador]]
-- [[TFG]]
-- [[ORB-SLAM3]]
+- [Métodos Matemáticos]()
+- [Matrices]()
+- [Transformaciones]()
+- [Optimización]()
+- [ROS2]()
+- [Gazebo]()
+- [OpenCV]()
+- [Robot Manipulador]()
+- [TFG]()
+- [ORB-SLAM3]()
 
 Estos conceptos son útiles porque los grafos aparecerán tanto como estructuras matemáticas abstractas como en problemas reales de robótica: rutas, planificación, mapas, percepción, SLAM y optimización.
 
