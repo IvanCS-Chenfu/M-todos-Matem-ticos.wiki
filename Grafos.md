@@ -112,6 +112,13 @@ Estos conceptos son útiles porque los grafos aparecerán tanto como estructuras
 flowchart LR
     G([Grafos])
 
+    subgraph SG2["2. Representación computacional de grafos"]
+        direction LR
+        S2N["2. Representación computacional de grafos"]
+        S2_1["2.1. Cómo representar un grafo en un ordenador"]
+        S2N --> S2_1
+    end
+
     subgraph SG1["1. Fundamentos de grafos"]
         direction LR
         S1N["1. Fundamentos de grafos"]
@@ -123,13 +130,6 @@ flowchart LR
         S1_2 --> S1_3
         S1_4["1.4. Caminos, ciclos, conectividad<br/>y árboles"]
         S1_3 --> S1_4
-    end
-
-    subgraph SG2["2. Representación computacional de grafos"]
-        direction LR
-        S2N["2. Representación computacional de grafos"]
-        S2_1["2.1. Cómo representar un grafo en un ordenador"]
-        S2N --> S2_1
     end
 
     subgraph SG3["3. Algoritmos fundamentales en grafos"]
