@@ -1063,32 +1063,697 @@ Después de este apartado, lo más natural es continuar con:
 
 ## 1.2. Elementos básicos de un grafo
 
-- **Descripción breve:**  
-  Definir nodo, arista, vecino, grado, camino, ciclo, componente conexa y adyacencia.
+En el apartado anterior se introdujo la idea general de grafo como una forma de representar **entidades** y **relaciones**. En este apartado se estudian los elementos básicos que permiten leer, construir y analizar un grafo con precisión.
 
-- **Código previsto:**  
-  `02_elementos_basicos_grafo.py`
+El objetivo no es todavía aplicar algoritmos complejos, sino aprender el vocabulario mínimo necesario para poder entender después BFS, DFS, Dijkstra, A*, árboles, mapas topológicos y Graph SLAM.
 
-- **Descripción breve del código:**  
-  Crear un grafo y resaltar un nodo concreto junto con sus vecinos y aristas incidentes.
+---
 
-- **GUI / resultado visual esperado:**  
-  Figura con un nodo destacado, sus vecinos resaltados y una anotación con su grado.
+### Mapa del apartado
 
-- **Vídeo:**  
-  Opcional.
+```mermaid
+flowchart LR
+    A[1. Fundamentos de grafos] --> B[1.2. Elementos básicos]
 
-- **Imágenes:**  
-  Sí, imagen del grafo con nodo y vecinos resaltados.
+    B --> C[Nodos]
+    B --> D[Aristas]
+    B --> E[Adyacencia]
+    B --> F[Grado]
+    B --> G[Caminos]
+    B --> H[Ciclos]
+    B --> I[Componentes]
+    B --> J[Ejemplo visual]
 
-- **Conexiones recomendadas:**  
-  Representación computacional, BFS, DFS, conectividad.
+    click A "https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos#1-fundamentos-de-grafos" "Ir a 1. Fundamentos de grafos"
+    click B "https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos#1-2-elementos-basicos-de-un-grafo" "Ir a 1.2. Elementos básicos de un grafo"
+    click C "https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos#1-2-4-vertices-o-nodos" "Ir a vértices o nodos"
+    click D "https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos#1-2-5-aristas" "Ir a aristas"
+    click E "https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos#1-2-6-adyacencia-vecindad-e-incidencia" "Ir a adyacencia, vecindad e incidencia"
+    click F "https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos#1-2-7-grado-de-un-nodo" "Ir a grado de un nodo"
+    click G "https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos#1-2-8-caminos-y-longitud-de-camino" "Ir a caminos"
+    click H "https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos#1-2-9-introduccion-a-ciclos-componentes-y-conectividad" "Ir a ciclos, componentes y conectividad"
+    click I "https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos#1-2-9-introduccion-a-ciclos-componentes-y-conectividad" "Ir a ciclos, componentes y conectividad"
+    click J "https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos#1-2-10-ejemplo-conceptual" "Ir al ejemplo conceptual"
+```
 
-- **Material pendiente:**  
-  - TODO: añadir explicación completa.
-  - TODO: añadir enlace al código real del repositorio.
-  - TODO: añadir imagen de resultado.
-  - TODO: añadir vídeo demostrativo si corresponde.
+---
+
+### 1.2.1. Objetivo del apartado
+
+En este apartado se pretende aprender a **leer un grafo**.
+
+Leer un grafo significa ser capaz de responder preguntas como:
+
+- ¿Cuáles son los nodos?
+- ¿Cuáles son las aristas?
+- ¿Qué nodos están conectados?
+- ¿Cuántas conexiones tiene un nodo?
+- ¿Existe un camino entre dos nodos?
+- ¿Hay algún ciclo?
+- ¿El grafo está conectado o tiene partes separadas?
+
+Estas preguntas parecen sencillas, pero son la base de casi todos los algoritmos posteriores.
+
+Por ejemplo, antes de aplicar Dijkstra o A*, hay que saber qué nodos existen y qué aristas los conectan. Antes de detectar comunidades, hay que conocer las conexiones. Antes de optimizar un grafo de SLAM, hay que saber qué variables hay y qué restricciones las relacionan.
+
+> **Idea clave:**  
+> Para poder aplicar algoritmos sobre un grafo, primero hay que entender sus elementos básicos.
+
+---
+
+### 1.2.2. Idea intuitiva
+
+Un grafo puede verse como un conjunto de **cosas conectadas entre sí**.
+
+Por ejemplo:
+
+```text
+A ---- B ---- C
+      |
+      D
+```
+
+En este dibujo:
+
+- `A`, `B`, `C` y `D` son nodos.
+- Las líneas son aristas.
+- `B` está conectado con `A`, `C` y `D`.
+- `A` no está conectado directamente con `C`, pero sí existe un camino de `A` a `C` pasando por `B`.
+
+Aunque el dibujo sea simple, ya aparecen muchos conceptos importantes:
+
+| Concepto | Ejemplo en el grafo |
+|---|---|
+| Nodo | `A`, `B`, `C`, `D` |
+| Arista | `A-B`, `B-C`, `B-D` |
+| Vecino de `B` | `A`, `C`, `D` |
+| Grado de `B` | `3` |
+| Camino de `A` a `C` | `A → B → C` |
+| Nodo central | `B`, porque conecta varias partes |
+
+Este tipo de lectura será muy importante en robótica. Si los nodos fueran habitaciones, `B` podría ser un pasillo central. Si los nodos fueran poses de un robot, `B` podría ser una pose intermedia. Si los nodos fueran tareas, `B` podría ser una acción necesaria antes de continuar.
+
+---
+
+### 1.2.3. Definición formal de un grafo
+
+Formalmente, un grafo se suele escribir como:
+
+```math
+G = (V, E)
+```
+
+Donde:
+
+- `G` es el grafo.
+- `V` es el conjunto de vértices o nodos.
+- `E` es el conjunto de aristas.
+
+Por ejemplo:
+
+```math
+V = \{A, B, C, D\}
+```
+
+```math
+E = \{(A,B), (B,C), (B,D)\}
+```
+
+Esto significa que el grafo tiene cuatro nodos y tres conexiones.
+
+También puede escribirse de manera más cercana a programación:
+
+```text
+Nodos:
+A, B, C, D
+
+Aristas:
+A -- B
+B -- C
+B -- D
+```
+
+La definición `G = (V, E)` es muy importante porque separa claramente dos ideas:
+
+| Parte | Significado | Pregunta que responde |
+|---|---|---|
+| `V` | Qué elementos existen | ¿Qué cosas forman parte del sistema? |
+| `E` | Qué relaciones existen | ¿Qué cosas están conectadas entre sí? |
+
+En apartados posteriores, esta definición se ampliará para incluir pesos, direcciones, incertidumbre, restricciones y funciones de coste.
+
+---
+
+### 1.2.4. Vértices o nodos
+
+Los **vértices** o **nodos** son los elementos básicos del grafo.
+
+Un nodo puede representar muchas cosas distintas según el problema:
+
+| Contexto | Qué puede representar un nodo |
+|---|---|
+| Red social | Una persona |
+| Mapa de carreteras | Una ciudad o cruce |
+| Web | Una página |
+| Robótica móvil | Una posición o lugar |
+| Robot manipulador | Una configuración articular |
+| Planificación de tareas | Una acción o estado |
+| Visión por computador | Un objeto, punto o característica |
+| Graph SLAM | Una pose del robot o un landmark |
+
+Por eso, un nodo no tiene un significado único. Su significado depende del modelo que se esté construyendo.
+
+Por ejemplo, en un mapa topológico de una casa:
+
+```text
+Entrada, Pasillo, Cocina, Salón, Habitación
+```
+
+cada nodo representa un lugar.
+
+En Pose Graph SLAM:
+
+```text
+x1, x2, x3, x4
+```
+
+cada nodo puede representar una pose del robot en un instante determinado.
+
+En 2D, una pose puede escribirse como:
+
+```math
+x_i = [x, y, \theta]
+```
+
+donde:
+
+- `x` es la posición horizontal.
+- `y` es la posición vertical.
+- `θ` es la orientación.
+
+> **Idea clave:**  
+> Un nodo es una variable, entidad, estado, lugar, objeto o concepto que queremos representar dentro del grafo.
+
+---
+
+### 1.2.5. Aristas
+
+Las **aristas** son las conexiones entre nodos.
+
+Si los nodos son entidades, las aristas representan relaciones entre esas entidades.
+
+Ejemplo:
+
+```text
+A ---- B
+```
+
+Aquí existe una arista entre `A` y `B`.
+
+Según el contexto, una arista puede representar cosas muy distintas:
+
+| Contexto | Qué puede representar una arista |
+|---|---|
+| Red social | Amistad o seguimiento |
+| Mapa de carreteras | Carretera entre dos ciudades |
+| Navegación robótica | Camino transitable entre dos lugares |
+| Planificación | Transición entre estados |
+| Tareas | Dependencia entre acciones |
+| Visión | Relación espacial entre objetos |
+| Graph SLAM | Medición relativa entre poses |
+
+Por ejemplo, en navegación robótica:
+
+```text
+Pasillo ---- Cocina
+```
+
+puede significar que el robot puede moverse desde el pasillo hasta la cocina.
+
+En Pose Graph SLAM:
+
+```text
+x1 ---- x2
+```
+
+puede significar que hay una medición de odometría que relaciona la pose `x1` con la pose `x2`.
+
+La diferencia es importante:
+
+- En un grafo normal, una arista puede significar simplemente “hay conexión”.
+- En un grafo de restricciones, una arista puede significar “estas dos variables deberían cumplir una relación medida”.
+
+Esto será fundamental cuando se estudie Graph SLAM.
+
+> **Idea clave:**  
+> Una arista no es solo una línea: representa una relación, conexión, transición, coste, dependencia o medición entre nodos.
+
+---
+
+### 1.2.6. Adyacencia, vecindad e incidencia
+
+Dos nodos son **adyacentes** si están conectados directamente por una arista.
+
+Ejemplo:
+
+```text
+A ---- B ---- C
+```
+
+En este grafo:
+
+- `A` y `B` son adyacentes.
+- `B` y `C` son adyacentes.
+- `A` y `C` no son adyacentes directamente.
+
+Sin embargo, aunque `A` y `C` no sean adyacentes, sí están conectados mediante un camino:
+
+```text
+A → B → C
+```
+
+La **vecindad** de un nodo es el conjunto de nodos conectados directamente con él.
+
+Por ejemplo:
+
+```text
+A ---- B ---- C
+      |
+      D
+```
+
+La vecindad de `B` es:
+
+```math
+N(B) = \{A, C, D\}
+```
+
+La vecindad de `A` es:
+
+```math
+N(A) = \{B\}
+```
+
+Una arista es **incidente** a un nodo si toca ese nodo.
+
+En el mismo ejemplo, las aristas incidentes a `B` son:
+
+```text
+A-B
+B-C
+B-D
+```
+
+Estos conceptos permiten describir localmente cómo se conecta un nodo con su entorno.
+
+| Concepto | Significado |
+|---|---|
+| Adyacencia | Dos nodos están conectados directamente |
+| Vecindad | Conjunto de vecinos directos de un nodo |
+| Incidencia | Relación entre una arista y el nodo que toca |
+
+> **Aplicación en robótica:**  
+> En un mapa topológico, la vecindad de un nodo indica a qué lugares puede moverse el robot directamente desde su posición actual.
+
+---
+
+### 1.2.7. Grado de un nodo
+
+El **grado** de un nodo es el número de aristas que inciden sobre él.
+
+En un grafo no dirigido, el grado indica cuántos vecinos directos tiene un nodo.
+
+Ejemplo:
+
+```text
+A ---- B ---- C
+      |
+      D
+```
+
+El nodo `B` tiene tres conexiones:
+
+```text
+B-A
+B-C
+B-D
+```
+
+Por tanto:
+
+```math
+grado(B) = 3
+```
+
+El nodo `A` solo tiene una conexión:
+
+```math
+grado(A) = 1
+```
+
+El grado puede dar información importante sobre el papel de un nodo dentro del grafo.
+
+| Tipo de nodo | Interpretación |
+|---|---|
+| Grado 0 | Nodo aislado |
+| Grado 1 | Nodo hoja o extremo |
+| Grado alto | Nodo muy conectado |
+| Grado muy alto | Posible nodo central o crítico |
+
+En un mapa de habitaciones, un nodo con grado alto podría ser un pasillo principal. En una red de comunicaciones, podría ser un router importante. En un grafo social, podría ser una persona muy conectada.
+
+En grafos dirigidos aparecen dos conceptos adicionales:
+
+| Concepto | Significado |
+|---|---|
+| Grado de entrada | Número de aristas que llegan al nodo |
+| Grado de salida | Número de aristas que salen del nodo |
+
+Ejemplo:
+
+```text
+A ---> B ---> C
+      ↑
+      D
+```
+
+Para el nodo `B`:
+
+- Entran aristas desde `A` y `D`.
+- Sale una arista hacia `C`.
+
+Por tanto:
+
+```math
+grado\_entrada(B) = 2
+```
+
+```math
+grado\_salida(B) = 1
+```
+
+> **Idea clave:**  
+> El grado de un nodo mide cuántas conexiones directas tiene. Es una de las primeras formas de medir la importancia local de un nodo.
+
+---
+
+### 1.2.8. Caminos y longitud de camino
+
+Un **camino** es una secuencia de nodos conectados mediante aristas.
+
+Ejemplo:
+
+```text
+A ---- B ---- C ---- D
+```
+
+Un camino desde `A` hasta `D` es:
+
+```text
+A → B → C → D
+```
+
+La **longitud del camino** puede medirse de varias formas.
+
+En un grafo no ponderado, normalmente se mide por el número de aristas recorridas.
+
+En el ejemplo anterior:
+
+```text
+A → B → C → D
+```
+
+tiene longitud `3`, porque usa tres aristas:
+
+```text
+A-B
+B-C
+C-D
+```
+
+En un grafo ponderado, la longitud puede ser la suma de los pesos.
+
+Ejemplo:
+
+```text
+A --2-- B --5-- C --1-- D
+```
+
+La longitud del camino `A → B → C → D` sería:
+
+```math
+2 + 5 + 1 = 8
+```
+
+Esto es muy importante en navegación robótica. Un robot no solo quiere saber si puede llegar a un lugar, sino cuánto cuesta llegar.
+
+El coste puede representar:
+
+- distancia,
+- tiempo,
+- energía,
+- riesgo,
+- cercanía a obstáculos,
+- dificultad del terreno,
+- incertidumbre,
+- penalización de una zona.
+
+Por eso, los caminos son la base de algoritmos como BFS, Dijkstra y A*.
+
+> **Idea clave:**  
+> Un camino indica una forma de llegar de un nodo a otro siguiendo aristas. Si las aristas tienen pesos, el camino tiene un coste acumulado.
+
+---
+
+### 1.2.9. Introducción a ciclos, componentes y conectividad
+
+Aunque estos conceptos se estudiarán con más detalle en el apartado `1.4`, conviene introducirlos aquí porque forman parte del vocabulario básico.
+
+#### Ciclo
+
+Un **ciclo** aparece cuando se puede salir de un nodo y volver a él siguiendo aristas sin repetir exactamente el mismo recorrido de ida y vuelta.
+
+Ejemplo:
+
+```text
+A ---- B
+|      |
+D ---- C
+```
+
+Aquí existe un ciclo:
+
+```text
+A → B → C → D → A
+```
+
+Los ciclos son importantes porque pueden representar rutas alternativas, redundancia o bucles.
+
+En SLAM, una idea relacionada es el **loop closure**, cuando el robot reconoce un lugar ya visitado y añade una restricción entre una pose actual y una pose antigua.
+
+#### Componente conexa
+
+Una **componente conexa** es un grupo de nodos conectados entre sí.
+
+Ejemplo:
+
+```text
+A ---- B ---- C      D ---- E
+```
+
+Aquí hay dos componentes:
+
+```text
+Componente 1: A, B, C
+Componente 2: D, E
+```
+
+No existe ningún camino entre `A` y `D`, porque pertenecen a componentes distintas.
+
+#### Conectividad
+
+Un grafo es **conexo** si existe un camino entre cualquier par de nodos.
+
+El grafo:
+
+```text
+A ---- B ---- C
+```
+
+es conexo.
+
+El grafo:
+
+```text
+A ---- B      C ---- D
+```
+
+no es conexo.
+
+> **Aplicación en robótica:**  
+> Si un mapa topológico no es conexo, significa que hay zonas a las que el robot no puede llegar desde su posición actual.
+
+---
+
+### 1.2.10. Ejemplo conceptual
+
+Supongamos el siguiente grafo de una casa:
+
+```text
+Entrada ---- Pasillo ---- Cocina
+               |
+             Salón ---- Habitación
+```
+
+Podemos interpretarlo así:
+
+| Elemento | Interpretación |
+|---|---|
+| `Entrada` | Lugar de acceso a la casa |
+| `Pasillo` | Zona central de conexión |
+| `Cocina` | Habitación conectada al pasillo |
+| `Salón` | Zona conectada al pasillo y a la habitación |
+| `Habitación` | Lugar accesible desde el salón |
+
+Las aristas serían:
+
+```text
+Entrada -- Pasillo
+Pasillo -- Cocina
+Pasillo -- Salón
+Salón -- Habitación
+```
+
+Ahora podemos hacer preguntas sobre el grafo:
+
+| Pregunta | Respuesta |
+|---|---|
+| ¿Cuál es el grado de `Pasillo`? | `3` |
+| ¿Cuáles son los vecinos de `Salón`? | `Pasillo`, `Habitación` |
+| ¿Existe camino de `Entrada` a `Cocina`? | Sí: `Entrada → Pasillo → Cocina` |
+| ¿Existe camino de `Cocina` a `Habitación`? | Sí: `Cocina → Pasillo → Salón → Habitación` |
+| ¿Qué nodo parece más central? | `Pasillo` |
+
+Esta lectura es muy parecida a lo que haría un robot al usar un mapa topológico.
+
+Si el robot está en `Entrada` y quiere ir a `Habitación`, necesita encontrar un camino válido:
+
+```text
+Entrada → Pasillo → Salón → Habitación
+```
+
+Más adelante, si cada arista tiene un coste, el robot podrá calcular no solo un camino posible, sino el mejor camino según una métrica.
+
+---
+
+### 1.2.11. Código del apartado
+
+`02_elementos_basicos_grafo.py`: se hará más adelante cuando se cree el código del apartado.
+
+La idea del código será construir un grafo sencillo y mostrar visualmente algunos de sus elementos básicos:
+
+- nodos,
+- aristas,
+- nodo seleccionado,
+- vecinos del nodo seleccionado,
+- aristas incidentes,
+- grado del nodo.
+
+En este apartado todavía no se incluye código real porque primero se está desarrollando la explicación teórica.
+
+---
+
+### 1.2.12. Resultado visual
+
+`02_elementos_basicos_grafo.py`: se hará más adelante cuando se cree el código del apartado.
+
+El resultado visual previsto será una imagen donde se muestre un grafo sencillo con un nodo destacado. Alrededor de ese nodo se resaltarán sus vecinos y sus aristas incidentes.
+
+La imagen servirá para entender de forma visual conceptos como:
+
+- vecindad,
+- grado,
+- arista incidente,
+- nodo central,
+- conexión local.
+
+---
+
+### 1.2.13. Vídeo demostrativo
+
+`02_elementos_basicos_grafo.py`: se hará más adelante cuando se cree el código del apartado.
+
+Si finalmente se decide hacer vídeo para este apartado, la demo podría mostrar la ejecución del script y la imagen generada. No es un vídeo imprescindible, porque este apartado puede entenderse bien con una imagen estática.
+
+---
+
+### 1.2.14. Errores comunes
+
+| Error | Explicación |
+|---|---|
+| Pensar que un nodo siempre representa un lugar físico | Un nodo puede representar una persona, una pose, una tarea, un objeto, un estado o una variable. |
+| Pensar que una arista siempre representa una distancia | Una arista puede representar cualquier relación: conexión, transición, dependencia, coste o medición. |
+| Confundir adyacencia con conectividad | Dos nodos son adyacentes si están conectados directamente. Pueden estar conectados mediante un camino sin ser adyacentes. |
+| Confundir grado con distancia | El grado cuenta conexiones directas de un nodo. La distancia o longitud de camino mide cómo llegar de un nodo a otro. |
+| Pensar que todos los grafos están conectados | Un grafo puede tener varias componentes separadas. |
+| Pensar que el dibujo determina el grafo | La posición visual de los nodos no importa tanto como las conexiones reales entre ellos. |
+
+---
+
+### 1.2.15. Resumen rápido
+
+- Un grafo se define como `G = (V, E)`.
+- `V` es el conjunto de vértices o nodos.
+- `E` es el conjunto de aristas.
+- Los nodos representan entidades, variables, estados, poses, lugares u objetos.
+- Las aristas representan relaciones, conexiones, transiciones, restricciones o mediciones.
+- Dos nodos son adyacentes si están unidos directamente por una arista.
+- La vecindad de un nodo es el conjunto de nodos conectados directamente a él.
+- El grado de un nodo es el número de conexiones directas que tiene.
+- Un camino es una secuencia de nodos conectados por aristas.
+- Una componente conexa es un grupo de nodos conectados entre sí.
+- Estos conceptos son la base para algoritmos como BFS, DFS, Dijkstra, A* y Graph SLAM.
+
+---
+
+### 1.2.16. Conexiones con otras páginas
+
+| Página / Wiki | Relación |
+|---|---|
+| [1.1. Qué es un grafo y por qué es útil](https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos#1-1-que-es-un-grafo-y-por-que-es-util) | Introduce la idea general de grafo como entidades y relaciones. |
+| [1.3. Tipos de grafos](https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos#1-3-tipos-de-grafos) | Usa estos elementos básicos para clasificar grafos dirigidos, ponderados, cíclicos, etc. |
+| [1.4. Caminos, ciclos, conectividad y árboles](https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos#1-4-caminos-ciclos-conectividad-y-arboles) | Profundiza en caminos, ciclos, conectividad y árboles. |
+| [2.1. Cómo representar un grafo en un ordenador](https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos#2-1-como-representar-un-grafo-en-un-ordenador) | Explica cómo guardar nodos y aristas en estructuras de datos. |
+| [3.1. Búsqueda en anchura: BFS](https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos#3-1-busqueda-en-anchura-bfs) | Usa vecinos y adyacencia para explorar el grafo por niveles. |
+| [3.2. Búsqueda en profundidad: DFS](https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos#3-2-busqueda-en-profundidad-dfs) | Usa caminos y adyacencia para explorar ramas en profundidad. |
+| [6.2. Pose Graph SLAM](https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos#6-2-pose-graph-slam) | Usa nodos como poses y aristas como mediciones relativas. |
+
+---
+
+### 1.2.17. Posibles relaciones con otras disciplinas
+
+| Disciplina | Relación con este apartado |
+|---|---|
+| ROS2 | Los nodos de ROS2 no son nodos de un grafo matemático, pero el sistema completo de comunicaciones puede representarse como un grafo de nodos y topics. |
+| Gazebo | Un entorno simulado puede convertirse en un grafo de zonas transitables, sensores, modelos o frames. |
+| OpenCV / Visión por computador | Los objetos, características o correspondencias entre imágenes pueden modelarse como nodos y relaciones. |
+| Robot Manipulador | Las configuraciones articulares pueden verse como nodos y los movimientos válidos como aristas. |
+| TFG / Dron | Las poses del dron, mediciones de sensores y mapas pueden representarse mediante grafos. |
+| Métodos Matemáticos | Los conceptos de nodo, arista, grado y camino son la base para aplicar álgebra, matrices, optimización y teoría de grafos. |
+| SLAM | Las poses y landmarks se modelan como vértices, mientras que la odometría y observaciones se modelan como aristas o factores. |
+
+---
+
+### 1.2.18. Siguiente lectura recomendada
+
+Después de entender los elementos básicos de un grafo, el siguiente paso natural es estudiar los tipos de grafos.
+
+Lecturas recomendadas:
+
+1. [1.3. Tipos de grafos](https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos#1-3-tipos-de-grafos)
+2. [1.4. Caminos, ciclos, conectividad y árboles](https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos#1-4-caminos-ciclos-conectividad-y-arboles)
+3. [2.1. Cómo representar un grafo en un ordenador](https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos#2-1-como-representar-un-grafo-en-un-ordenador)
+
 
 <a id="1-3-tipos-de-grafos"></a>
 
