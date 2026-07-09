@@ -1086,8 +1086,8 @@ flowchart LR
 
     click A "https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos#1-fundamentos-de-grafos" "Ir a 1. Fundamentos de grafos"
     click B "https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos#1-2-elementos-basicos-de-un-grafo" "Ir a 1.2. Elementos básicos de un grafo"
-    click C "https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos#1-2-4-Vértices-o-nodos" "Ir a vértices o nodos"
-    click D "https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos#1-2-5-Aristas" "Ir a aristas"
+    click C "https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos#1-2-4-vértices-o-nodos" "Ir a vértices o nodos"
+    click D "https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos#125-aristas" "Ir a aristas"
     click E "https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos#1-2-6-adyacencia-vecindad-e-incidencia" "Ir a adyacencia, vecindad e incidencia"
     click F "https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos#1-2-7-grado-de-un-nodo" "Ir a grado de un nodo"
     click G "https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos#1-2-8-caminos-y-longitud-de-camino" "Ir a caminos"
