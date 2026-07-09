@@ -874,69 +874,121 @@ Por tanto, Graph SLAM no deja de ser una aplicación avanzada de una idea básic
 
 ### 1.1.10. Código previsto del apartado
 
-**`01_crear_grafo_basico.py`: se hará más adelante cuando se cree el código del apartado.**
+El código de este apartado se encuentra en el repositorio:
 
-La idea del código será crear un grafo sencillo en Python usando una librería como `networkx` y visualizarlo con `matplotlib`.
+- [`01_crear_grafo_basico.py`](https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/blob/main/Grafos/01_fundamentos/01_crear_grafo_basico.py)
 
-El ejemplo previsto será un grafo de habitaciones:
+En este primer ejemplo, el objetivo del script no es resolver todavía ningún algoritmo de grafos. La idea es mostrar únicamente cómo se crea un grafo básico en Python usando `networkx`.
 
-```text
-Entrada --- Pasillo --- Cocina
-              |
-            Salón
-              |
-          Habitación
+La parte importante del código es la función `crear_grafo_basico()`, donde se definen los nodos y las aristas:
+
+```python
+def crear_grafo_basico():
+    """
+    Crea un grafo básico no dirigido.
+
+    En este ejemplo:
+    - Los nodos representan lugares de una casa.
+    - Las aristas representan conexiones entre esos lugares.
+    """
+
+    grafo = nx.Graph()
+
+    grafo.add_nodes_from([
+        "Entrada",
+        "Pasillo",
+        "Cocina",
+        "Salón",
+        "Habitación",
+    ])
+
+    grafo.add_edges_from([
+        ("Entrada", "Pasillo"),
+        ("Pasillo", "Cocina"),
+        ("Pasillo", "Salón"),
+        ("Salón", "Habitación"),
+    ])
+
+    return grafo
 ```
 
-El objetivo del código será mostrar cómo una situación real se convierte en:
+La instrucción:
 
-- nodos,
-- aristas,
-- dibujo del grafo,
-- estructura matemática.
+```python
+grafo = nx.Graph()
+```
+
+crea un grafo **no dirigido**. Esto significa que las conexiones no tienen sentido obligatorio. Si existe una conexión entre `Entrada` y `Pasillo`, se interpreta que también se puede ir de `Pasillo` a `Entrada`.
+
+Después, con:
+
+```python
+grafo.add_nodes_from([...])
+```
+
+se añaden los vértices del grafo. En este caso, cada vértice representa un lugar de una casa.
+
+Finalmente, con:
+
+```python
+grafo.add_edges_from([...])
+```
+
+se añaden las aristas. Cada arista representa una relación de conexión entre dos lugares.
+
+Por ejemplo:
+
+```python
+("Entrada", "Pasillo")
+```
+
+significa que existe una conexión entre la entrada y el pasillo.
+
+La idea principal de este código es ver que un grafo se puede construir de forma muy directa:
+
+1. Se crea el grafo.
+2. Se añaden los nodos.
+3. Se añaden las aristas.
+4. Se devuelve el grafo para poder visualizarlo o usarlo en algoritmos posteriores.
+
+> **Idea clave:**  
+> Crear un grafo consiste en definir qué entidades existen y qué relaciones hay entre ellas.
 
 ---
 
 ### 1.1.11. Resultado visual previsto
 
-**Imagen del resultado visual: se hará más adelante cuando se cree el código del apartado.**
+La imagen generada por el código se encuentra en el repositorio:
 
-La imagen deberá mostrar:
+- [`01_crear_grafo_basico.png`](https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/blob/main/Grafos/assets/01_fundamentos/01_crear_grafo_basico.png)
 
-- los nodos del grafo,
-- sus nombres,
-- las aristas entre ellos,
-- una distribución visual clara,
-- un título indicando que es un grafo básico.
+![Grafo básico de lugares conectados de una casa](https://raw.githubusercontent.com/IvanCS-Chenfu/M-todos-Matem-ticos/main/Grafos/assets/01_fundamentos/01_crear_grafo_basico.png)
 
-Ruta futura sugerida:
+En la imagen se observa un grafo sencillo donde cada nodo representa una zona de una casa:
 
-```markdown
-![Grafo básico de habitaciones](TODO-ruta-imagen-grafo-basico.png)
+- `Entrada`
+- `Pasillo`
+- `Cocina`
+- `Salón`
+- `Habitación`
+
+Las aristas indican qué zonas están conectadas directamente entre sí. Por ejemplo, `Entrada` está conectada con `Pasillo`, y `Pasillo` actúa como una zona intermedia que conecta con `Cocina` y `Salón`.
+
+Este ejemplo permite interpretar visualmente la idea básica de grafo:
+
+```text
+nodos   = lugares de la casa
+aristas = conexiones entre lugares
 ```
+
+Aunque el ejemplo es muy simple, la misma estructura puede ampliarse para representar problemas más complejos, como mapas topológicos de un robot móvil, redes de transporte, dependencias entre tareas o poses conectadas en un problema de SLAM.
+
+> **Idea clave:**  
+> El dibujo del grafo ayuda a visualizar las relaciones, pero lo importante es que esas relaciones ya están guardadas en una estructura matemática y computacional sobre la que luego podremos aplicar algoritmos.
 
 ---
 
-### 1.1.12. Vídeo previsto
-
-**Vídeo `01_crear_grafo_basico`: se hará más adelante cuando se cree el código del apartado.**
-
-El vídeo debería mostrar:
-
-1. ejecución del script,
-2. aparición de la ventana visual,
-3. explicación breve de qué nodos y aristas se han creado,
-4. cierre de la ventana o guardado de la imagen.
-
-Ruta futura sugerida:
-
-```markdown
-[![Demo grafo básico](TODO-miniatura-video.png)](TODO-enlace-video)
-```
-
----
-
-### 1.1.13. Ideas importantes del apartado
+### 1.1.12. Ideas importantes del apartado
 
 - Un grafo representa entidades y relaciones.
 - Las entidades se representan mediante nodos.
@@ -948,7 +1000,7 @@ Ruta futura sugerida:
 
 ---
 
-### 1.1.14. Errores comunes
+### 1.1.13. Errores comunes
 
 | Error | Explicación |
 |---|---|
@@ -960,7 +1012,7 @@ Ruta futura sugerida:
 
 ---
 
-### 1.1.15. Mini resumen
+### 1.1.14. Mini resumen
 
 Un grafo es una forma de representar elementos conectados entre sí. Los elementos se llaman nodos y las conexiones se llaman aristas.
 
@@ -970,7 +1022,7 @@ En robótica, esta idea aparece constantemente: un robot puede usar grafos para 
 
 ---
 
-### 1.1.16. Conexiones con otros apartados
+### 1.1.15. Conexiones con otros apartados
 
 | Apartado | Relación |
 |---|---|
