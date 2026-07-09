@@ -1091,8 +1091,8 @@ flowchart LR
     click E "https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos#126-adyacencia-vecindad-e-incidencia" "Ir a adyacencia, vecindad e incidencia"
     click F "https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos#127-grado-de-un-nodo" "Ir a grado de un nodo"
     click G "https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos#128-caminos-y-longitud-de-camino" "Ir a caminos"
-    click H "https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos#129-introduccion-a-ciclos-componentes-y-conectividad" "Ir a ciclos, componentes y conectividad"
-    click I "https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos#129-introduccion-a-ciclos-componentes-y-conectividad" "Ir a ciclos, componentes y conectividad"
+    click H "https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos#129-introducción-a-ciclos-componentes-y-conectividad" "Ir a ciclos, componentes y conectividad"
+    click I "https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos#129-introducción-a-ciclos-componentes-y-conectividad" "Ir a ciclos, componentes y conectividad"
     click J "https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos#1210-ejemplo-conceptual" "Ir al ejemplo conceptual"
 ```
 
