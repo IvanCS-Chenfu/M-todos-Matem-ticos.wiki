@@ -1852,7 +1852,7 @@ Este resultado visual permite identificar rápidamente varios elementos básicos
 
 ### 1.2.13. Vídeo demostrativo
 
-El vídeo de demostración está guardado en el repositorio:
+El vídeo de demostración está guardado en el repositorio: [Ver vídeo en el repositorio](https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/blob/main/Grafos/assets/01_fundamentos/02_elementos_basicos_grafo.webm).
 
 [02_elementos_basicos_grafo.webm](https://github.com/user-attachments/assets/eed9bf64-9afb-4a58-9801-f8146c2ef9ad)
 
