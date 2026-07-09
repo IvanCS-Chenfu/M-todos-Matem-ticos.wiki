@@ -1650,7 +1650,7 @@ Más adelante, si cada arista tiene un coste, el robot podrá calcular no solo u
 
 El código asociado a este apartado está en el siguiente archivo del repositorio:
 
-- [Ver `02_elementos_basicos_grafo.py`](https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/blob/main/Grafos/01_fundamentos/02_elementos_basicos_grafo.py)
+- Ver [`02_elementos_basicos_grafo.py`](https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/blob/main/Grafos/01_fundamentos/02_elementos_basicos_grafo.py)
 
 En este apartado solo nos interesa el script que **crea el grafo** y **calcula sus datos básicos**. La parte de visualización se realiza mediante una clase auxiliar reutilizable, pero no se analiza aquí para mantener el foco en los conceptos del apartado.
 
@@ -1831,8 +1831,6 @@ El criterio usado es importante:
 
 La ejecución del script genera una imagen del grafo y la guarda en el repositorio:
 
-- [Ver imagen en el repositorio](https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/blob/main/Grafos/assets/01_fundamentos/02_elementos_basicos_grafo.png)
-
 ![Grafo con vértices, aristas, pesos y direcciones](https://raw.githubusercontent.com/IvanCS-Chenfu/M-todos-Matem-ticos/main/Grafos/assets/01_fundamentos/02_elementos_basicos_grafo.png)
 
 En la imagen se observa un grafo formado por lugares de una casa: `Entrada`, `Pasillo`, `Cocina`, `Salón`, `Habitación` y `Terraza`.
@@ -1856,13 +1854,7 @@ Este resultado visual permite identificar rápidamente varios elementos básicos
 
 El vídeo de demostración está guardado en el repositorio:
 
-- [Ver vídeo en el repositorio](https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/blob/main/Grafos/assets/01_fundamentos/02_elementos_basicos_grafo.webm)
-
-<video src="https://raw.githubusercontent.com/IvanCS-Chenfu/M-todos-Matem-ticos/main/Grafos/assets/01_fundamentos/02_elementos_basicos_grafo.webm" controls width="900"></video>
-
-Si GitHub Wiki no muestra el reproductor de vídeo correctamente, se puede abrir directamente desde este enlace:
-
-[Descargar o ver `02_elementos_basicos_grafo.webm`](https://raw.githubusercontent.com/IvanCS-Chenfu/M-todos-Matem-ticos/main/Grafos/assets/01_fundamentos/02_elementos_basicos_grafo.webm)
+[02_elementos_basicos_grafo.webm](https://github.com/user-attachments/assets/eed9bf64-9afb-4a58-9801-f8146c2ef9ad)
 
 En el vídeo se muestra la ejecución del script. Primero aparece la información calculada por terminal, donde se listan los datos de los vértices y de las aristas.
 
