@@ -1648,44 +1648,259 @@ Más adelante, si cada arista tiene un coste, el robot podrá calcular no solo u
 
 ### 1.2.11. Código del apartado
 
-`02_elementos_basicos_grafo.py`: se hará más adelante cuando se cree el código del apartado.
+El código asociado a este apartado está en el siguiente archivo del repositorio:
 
-La idea del código será construir un grafo sencillo y mostrar visualmente algunos de sus elementos básicos:
+- [Ver `02_elementos_basicos_grafo.py`](https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/blob/main/Grafos/01_fundamentos/02_elementos_basicos_grafo.py)
 
-- nodos,
-- aristas,
-- nodo seleccionado,
-- vecinos del nodo seleccionado,
-- aristas incidentes,
-- grado del nodo.
+En este apartado solo nos interesa el script que **crea el grafo** y **calcula sus datos básicos**. La parte de visualización se realiza mediante una clase auxiliar reutilizable, pero no se analiza aquí para mantener el foco en los conceptos del apartado.
 
-En este apartado todavía no se incluye código real porque primero se está desarrollando la explicación teórica.
+El ejemplo usa un grafo mixto didáctico. Como `NetworkX` no tiene un tipo específico de grafo mixto con aristas dirigidas y no dirigidas en el mismo objeto, se usa `nx.MultiDiGraph()` y se añade a cada arista un atributo propio llamado `directed`.
+
+```python
+def crear_grafo_elementos_basicos():
+    """
+    Crea un grafo mixto para estudiar los elementos básicos de un grafo.
+
+    En este ejemplo:
+    - Los nodos representan lugares de una casa.
+    - Algunas aristas son no dirigidas, como conexiones físicas entre habitaciones.
+    - Algunas aristas son dirigidas, como relaciones con sentido concreto.
+    - Todas las aristas tienen un peso asociado.
+
+    Importante:
+    NetworkX no tiene un tipo de grafo mixto directo.
+    Por eso usamos nx.MultiDiGraph y añadimos un atributo "directed" a cada arista.
+    """
+
+    grafo = nx.MultiDiGraph()
+
+    grafo.add_nodes_from([
+        "Entrada",
+        "Pasillo",
+        "Cocina",
+        "Salón",
+        "Habitación",
+        "Terraza",
+    ])
+
+    # Aristas no dirigidas.
+    # Representan conexiones físicas que pueden recorrerse en ambos sentidos.
+    grafo.add_edge(
+        "Entrada",
+        "Pasillo",
+        directed=False,
+        weight=2,
+    )
+
+    grafo.add_edge(
+        "Pasillo",
+        "Salón",
+        directed=False,
+        weight=3,
+    )
+
+    grafo.add_edge(
+        "Salón",
+        "Habitación",
+        directed=False,
+        weight=4,
+    )
+
+    # Aristas dirigidas.
+    # Representan relaciones con sentido.
+    grafo.add_edge(
+        "Pasillo",
+        "Cocina",
+        directed=True,
+        weight=5,
+    )
+
+    grafo.add_edge(
+        "Cocina",
+        "Terraza",
+        directed=True,
+        weight=1,
+    )
+
+    grafo.add_edge(
+        "Terraza",
+        "Salón",
+        directed=True,
+        weight=6,
+    )
+
+    return grafo
+```
+
+La función anterior crea los vértices y las aristas del grafo. Cada vértice representa un lugar y cada arista representa una relación entre dos lugares.
+
+En este ejemplo hay dos tipos de aristas:
+
+| Tipo de arista | Ejemplo | Interpretación |
+|---|---|---|
+| No dirigida | `Entrada -- Pasillo` | Se puede entender como una conexión física en ambos sentidos. |
+| Dirigida | `Pasillo → Cocina` | La relación tiene un sentido concreto. |
+
+Además, cada arista tiene un peso mediante el atributo `weight`. En este ejemplo el peso puede interpretarse como coste, distancia, dificultad o cualquier valor numérico asociado a la relación.
+
+Después de crear el grafo, se calcula información importante sobre sus vértices y aristas:
+
+```python
+def calcular_datos_importantes(grafo):
+    """
+    Calcula información básica de los vértices y aristas del grafo.
+
+    Para cada vértice calcula:
+    - vecinos,
+    - grado total,
+    - grado de entrada,
+    - grado de salida.
+
+    Criterio usado:
+    - El grado total cuenta todas las aristas incidentes.
+    - El grado de entrada solo cuenta aristas dirigidas que llegan al nodo.
+    - El grado de salida solo cuenta aristas dirigidas que salen del nodo.
+    - Las aristas no dirigidas cuentan para el grado total, pero no para
+      el grado de entrada ni para el grado de salida.
+    """
+
+    datos_vertices = {}
+
+    for nodo in grafo.nodes():
+        datos_vertices[nodo] = {
+            "vecinos": set(),
+            "grado_total": 0,
+            "grado_entrada": 0,
+            "grado_salida": 0,
+        }
+
+    datos_aristas = {}
+
+    for origen, destino, key, datos in grafo.edges(keys=True, data=True):
+        directed = datos.get("directed", True)
+        weight = datos.get("weight", None)
+
+        # Toda arista conecta ambos nodos a nivel de vecindad general.
+        datos_vertices[origen]["vecinos"].add(destino)
+        datos_vertices[destino]["vecinos"].add(origen)
+
+        # Toda arista cuenta como incidente para ambos nodos.
+        datos_vertices[origen]["grado_total"] += 1
+        datos_vertices[destino]["grado_total"] += 1
+
+        if directed:
+            datos_vertices[origen]["grado_salida"] += 1
+            datos_vertices[destino]["grado_entrada"] += 1
+
+        datos_aristas[(origen, destino, key)] = {
+            "origen": origen,
+            "destino": destino,
+            "dirigida": directed,
+            "peso": weight,
+        }
+
+    # Convertimos los conjuntos de vecinos en listas ordenadas para que
+    # sean más fáciles de imprimir y mostrar.
+    for nodo in datos_vertices:
+        datos_vertices[nodo]["vecinos"] = sorted(datos_vertices[nodo]["vecinos"])
+
+    return {
+        "vertices": datos_vertices,
+        "aristas": datos_aristas,
+    }
+```
+
+Esta función recorre todas las aristas del grafo y calcula los datos principales de cada vértice.
+
+El criterio usado es importante:
+
+| Concepto | Cómo se calcula en este ejemplo |
+|---|---|
+| Vecinos | Todos los nodos conectados por alguna arista. |
+| Grado total | Número total de aristas incidentes al vértice. |
+| Grado de entrada | Número de aristas dirigidas que llegan al vértice. |
+| Grado de salida | Número de aristas dirigidas que salen del vértice. |
+| Peso | Valor numérico asociado a una arista. |
+
+> **Idea clave:**  
+> El código convierte las definiciones teóricas del apartado en datos calculables. Un vértice deja de ser solo un punto dibujado y pasa a tener propiedades como vecinos, grado total, grado de entrada y grado de salida.
 
 ---
 
 ### 1.2.12. Resultado visual
 
-`02_elementos_basicos_grafo.py`: se hará más adelante cuando se cree el código del apartado.
+La ejecución del script genera una imagen del grafo y la guarda en el repositorio:
 
-El resultado visual previsto será una imagen donde se muestre un grafo sencillo con un nodo destacado. Alrededor de ese nodo se resaltarán sus vecinos y sus aristas incidentes.
+- [Ver imagen en el repositorio](https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/blob/main/Grafos/assets/01_fundamentos/02_elementos_basicos_grafo.png)
 
-La imagen servirá para entender de forma visual conceptos como:
+![Grafo con vértices, aristas, pesos y direcciones](https://raw.githubusercontent.com/IvanCS-Chenfu/M-todos-Matem-ticos/main/Grafos/assets/01_fundamentos/02_elementos_basicos_grafo.png)
 
-- vecindad,
-- grado,
-- arista incidente,
-- nodo central,
-- conexión local.
+En la imagen se observa un grafo formado por lugares de una casa: `Entrada`, `Pasillo`, `Cocina`, `Salón`, `Habitación` y `Terraza`.
+
+Las aristas representan relaciones entre esos lugares. Algunas aparecen como líneas sin flecha, indicando relaciones no dirigidas, y otras aparecen con flecha, indicando relaciones dirigidas. Sobre cada arista aparece su peso mediante una etiqueta del tipo `w=2`, `w=3`, `w=5`, etc.
+
+Este resultado visual permite identificar rápidamente varios elementos básicos:
+
+- los **vértices**, representados como nodos con nombre;
+- las **aristas**, representadas como conexiones entre nodos;
+- la **dirección** de algunas aristas, representada mediante flechas;
+- el **peso** de cada arista, mostrado sobre la conexión;
+- la **vecindad** entre nodos, observando qué vértices están conectados.
+
+> **Idea clave:**  
+> El grafo dibujado es una representación visual de una estructura matemática. Lo importante no es solo la imagen, sino que el programa puede calcular propiedades del grafo a partir de sus vértices y aristas.
 
 ---
 
 ### 1.2.13. Vídeo demostrativo
 
-`02_elementos_basicos_grafo.py`: se hará más adelante cuando se cree el código del apartado.
+El vídeo de demostración está guardado en el repositorio:
 
-Si finalmente se decide hacer vídeo para este apartado, la demo podría mostrar la ejecución del script y la imagen generada. No es un vídeo imprescindible, porque este apartado puede entenderse bien con una imagen estática.
+- [Ver vídeo en el repositorio](https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/blob/main/Grafos/assets/01_fundamentos/02_elementos_basicos_grafo.webm)
 
----
+<video src="https://raw.githubusercontent.com/IvanCS-Chenfu/M-todos-Matem-ticos/main/Grafos/assets/01_fundamentos/02_elementos_basicos_grafo.webm" controls width="900"></video>
+
+Si GitHub Wiki no muestra el reproductor de vídeo correctamente, se puede abrir directamente desde este enlace:
+
+[Descargar o ver `02_elementos_basicos_grafo.webm`](https://raw.githubusercontent.com/IvanCS-Chenfu/M-todos-Matem-ticos/main/Grafos/assets/01_fundamentos/02_elementos_basicos_grafo.webm)
+
+En el vídeo se muestra la ejecución del script. Primero aparece la información calculada por terminal, donde se listan los datos de los vértices y de las aristas.
+
+La salida de terminal permite comprobar que el programa ha calculado correctamente:
+
+- los vecinos de cada vértice;
+- el grado total;
+- el grado de entrada;
+- el grado de salida;
+- el tipo de cada arista;
+- el peso asociado a cada arista.
+
+Ejemplo de la información que aparece por terminal:
+
+```text
+=== Información de vértices ===
+
+Vértice: Terraza
+  Vecinos: Cocina, Salón
+  Grado total: 2
+  Grado de entrada: 1
+  Grado de salida: 1
+
+=== Información de aristas ===
+  Entrada -> Pasillo | tipo: no dirigida | peso: 2
+  Pasillo -> Salón | tipo: no dirigida | peso: 3
+  Pasillo -> Cocina | tipo: dirigida | peso: 5
+  Cocina -> Terraza | tipo: dirigida | peso: 1
+  Salón -> Habitación | tipo: no dirigida | peso: 4
+  Terraza -> Salón | tipo: dirigida | peso: 6
+```
+
+Después se muestra la ventana visual del grafo. Al pasar el ratón por encima de un vértice, aparece una pequeña caja de información con sus datos principales: vecinos, grado total, grado de entrada y grado de salida.
+
+Al pasar el ratón por encima de una arista, aparece información sobre esa conexión: si es dirigida o no dirigida, cuál es su origen, cuál es su destino y cuál es su peso.
+
+> **Idea clave:**  
+> El vídeo conecta la parte computacional con la parte visual: la terminal muestra los valores calculados y la ventana del grafo permite entender esos valores de forma intuitiva.
 
 ### 1.2.14. Errores comunes
 
