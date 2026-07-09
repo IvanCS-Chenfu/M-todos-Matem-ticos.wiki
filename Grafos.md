@@ -1966,32 +1966,815 @@ Lecturas recomendadas:
 
 ## 1.3. Tipos de grafos
 
-- **Descripción breve:**  
-  Comparar grafos dirigidos, no dirigidos, ponderados, no ponderados, conexos, no conexos, cíclicos y acíclicos.
+En los apartados anteriores se explicó qué es un grafo y cuáles son sus elementos básicos: vértices, aristas, vecinos, grados y caminos. Ahora vamos a clasificar los grafos según las propiedades de sus aristas y de su estructura.
 
-- **Código previsto:**  
-  `03_tipos_de_grafos.py`
+Esta clasificación es importante porque **no todos los grafos se analizan igual**. Un algoritmo que funciona sobre un grafo sin pesos puede no ser adecuado para un grafo ponderado. Un grafo dirigido representa relaciones distintas a un grafo no dirigido. Un grafo con ciclos permite comportamientos que un grafo acíclico no permite.
 
-- **Descripción breve del código:**  
-  Generar una figura comparativa con varios subgráficos, cada uno mostrando un tipo de grafo.
+En robótica, esta diferencia es fundamental. Un mapa de habitaciones puede representarse como un grafo no dirigido, una secuencia de tareas como un grafo dirigido, una red de caminos con distancias como un grafo ponderado y un problema de Graph SLAM como un grafo de restricciones.
 
-- **GUI / resultado visual esperado:**  
-  Ventana con paneles para grafo no dirigido, dirigido, ponderado, cíclico, acíclico y no conexo.
+---
 
-- **Vídeo:**  
-  Opcional.
+### Mapa del apartado
 
-- **Imágenes:**  
-  Sí, imagen comparativa de tipos de grafos.
+```mermaid
+flowchart LR
+    A[1. Fundamentos de grafos] --> B[1.3. Tipos de grafos]
 
-- **Conexiones recomendadas:**  
-  Dijkstra, A*, DAG, grafos de restricciones, SLAM.
+    B --> C[No dirigidos]
+    B --> D[Dirigidos]
+    B --> E[No ponderados]
+    B --> F[Ponderados]
+    B --> G[Conexos]
+    B --> H[No conexos]
+    B --> I[Cíclicos]
+    B --> J[Acíclicos]
+    B --> K[Resumen comparativo]
+    B --> L[Ejemplo visual]
 
-- **Material pendiente:**  
-  - TODO: añadir explicación completa.
-  - TODO: añadir enlace al código real del repositorio.
-  - TODO: añadir imagen de resultado.
-  - TODO: añadir vídeo demostrativo si corresponde.
+    click A "https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos#1-fundamentos-de-grafos" "Ir a 1. Fundamentos de grafos"
+    click B "https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos#13-tipos-de-grafos" "Ir a 1.3. Tipos de grafos"
+    click C "https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos#134-grafos-no-dirigidos" "Ir a grafos no dirigidos"
+    click D "https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos#135-grafos-dirigidos" "Ir a grafos dirigidos"
+    click E "https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos#136-grafos-no-ponderados" "Ir a grafos no ponderados"
+    click F "https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos#137-grafos-ponderados" "Ir a grafos ponderados"
+    click G "https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos#138-grafos-conexos" "Ir a grafos conexos"
+    click H "https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos#139-grafos-no-conexos" "Ir a grafos no conexos"
+    click I "https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos#1310-grafos-cíclicos" "Ir a grafos cíclicos"
+    click J "https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos#1311-grafos-acíclicos" "Ir a grafos acíclicos"
+    click K "https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos#1312-comparativa-rápida-de-tipos-de-grafos" "Ir a la comparativa"
+    click L "https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos#1315-resultado-visual-del-apartado" "Ir al resultado visual"
+```
+
+---
+
+### 1.3.1. Objetivo del apartado
+
+El objetivo de este apartado es aprender a identificar los principales tipos de grafos y entender qué significa cada uno.
+
+En concreto, se estudiarán los siguientes tipos:
+
+- grafos no dirigidos,
+- grafos dirigidos,
+- grafos no ponderados,
+- grafos ponderados,
+- grafos conexos,
+- grafos no conexos,
+- grafos cíclicos,
+- grafos acíclicos.
+
+La idea no es memorizar nombres, sino entender qué cambia en el problema cuando cambia el tipo de grafo.
+
+Por ejemplo:
+
+- Si un grafo tiene pesos, podemos hablar de coste, distancia o tiempo.
+- Si un grafo tiene dirección, no siempre se puede volver por donde se ha venido.
+- Si un grafo no es conexo, puede haber zonas imposibles de alcanzar.
+- Si un grafo tiene ciclos, puede haber bucles, rutas alternativas o cierres de trayectoria.
+- Si un grafo es acíclico, puede representar dependencias ordenadas.
+
+> **Idea clave:**  
+> El tipo de grafo determina qué preguntas podemos hacer y qué algoritmos podemos aplicar.
+
+---
+
+### 1.3.2. Idea intuitiva
+
+Un mismo conjunto de nodos puede representar problemas muy distintos dependiendo de cómo sean sus aristas.
+
+Supongamos que tenemos tres lugares:
+
+```text
+A, B, C
+```
+
+Si los conectamos así:
+
+```text
+A ---- B ---- C
+```
+
+podemos interpretarlo como caminos de doble sentido.
+
+Pero si los conectamos así:
+
+```text
+A ---> B ---> C
+```
+
+entonces aparece una dirección: se puede avanzar de `A` a `B` y de `B` a `C`, pero no necesariamente volver.
+
+Si añadimos pesos:
+
+```text
+A --2-- B --5-- C
+```
+
+ahora las aristas tienen coste. No solo importa si existe conexión, sino cuánto cuesta usarla.
+
+Y si cerramos el camino:
+
+```text
+A ---- B
+ \    /
+   C
+```
+
+aparece un ciclo.
+
+Estos pequeños cambios modifican completamente el análisis del grafo.
+
+---
+
+### 1.3.3. Criterios principales de clasificación
+
+Los grafos se pueden clasificar de muchas maneras, pero en esta introducción nos centraremos en cuatro criterios principales.
+
+| Criterio | Pregunta que responde | Tipos principales |
+|---|---|---|
+| Dirección | ¿Las aristas tienen sentido? | Dirigido / no dirigido |
+| Peso | ¿Las aristas tienen coste? | Ponderado / no ponderado |
+| Conectividad | ¿Todos los nodos están comunicados? | Conexo / no conexo |
+| Ciclos | ¿Se puede volver al punto inicial siguiendo aristas? | Cíclico / acíclico |
+
+Estos criterios pueden combinarse.
+
+Por ejemplo, un grafo puede ser:
+
+- dirigido y ponderado,
+- no dirigido y conexo,
+- dirigido, ponderado y acíclico,
+- no dirigido, no ponderado y con ciclos.
+
+Por tanto, cuando se describe un grafo conviene indicar varias propiedades, no solo una.
+
+---
+
+### 1.3.4. Grafos no dirigidos
+
+Un **grafo no dirigido** es un grafo cuyas aristas no tienen orientación.
+
+Si existe una arista entre `A` y `B`, la relación se entiende en ambos sentidos:
+
+```text
+A ---- B
+```
+
+Esto significa que `A` está conectado con `B` y `B` está conectado con `A`.
+
+Formalmente, una arista no dirigida puede escribirse como:
+
+```math
+\{A, B\}
+```
+
+o simplemente:
+
+```math
+(A, B)
+```
+
+cuando el contexto deja claro que no hay dirección.
+
+Ejemplos reales de grafos no dirigidos:
+
+| Contexto | Nodo | Arista no dirigida |
+|---|---|---|
+| Red social | Persona | Amistad mutua |
+| Mapa de habitaciones | Habitación | Paso entre dos habitaciones |
+| Red de carreteras | Ciudad | Carretera de doble sentido |
+| Robot móvil | Lugar | Camino transitable en ambos sentidos |
+| Electrónica | Componente o punto | Conexión física bidireccional |
+
+En robótica móvil, un mapa topológico simple suele poder modelarse como un grafo no dirigido si el robot puede moverse en ambos sentidos entre dos lugares.
+
+Ejemplo:
+
+```text
+Entrada ---- Pasillo ---- Cocina
+              |
+            Salón
+```
+
+Aquí, si el robot puede ir de `Entrada` a `Pasillo`, también puede volver de `Pasillo` a `Entrada`.
+
+> **Idea clave:**  
+> En un grafo no dirigido, la relación entre dos nodos es simétrica.
+
+---
+
+### 1.3.5. Grafos dirigidos
+
+Un **grafo dirigido** es un grafo cuyas aristas tienen orientación.
+
+Una arista dirigida se representa con una flecha:
+
+```text
+A ---> B
+```
+
+Esto significa que existe una conexión de `A` hacia `B`, pero no necesariamente de `B` hacia `A`.
+
+Formalmente, una arista dirigida suele escribirse como un par ordenado:
+
+```math
+(A, B)
+```
+
+En este caso, el orden importa:
+
+```math
+(A, B) \neq (B, A)
+```
+
+Ejemplos reales de grafos dirigidos:
+
+| Contexto | Nodo | Arista dirigida |
+|---|---|---|
+| Web | Página | Enlace hacia otra página |
+| Tareas | Acción | Dependencia temporal |
+| Robótica | Estado | Transición hacia otro estado |
+| Automatización | Evento | Activación de una acción |
+| Planificación | Subtarea | Debe ejecutarse antes que otra |
+
+Ejemplo de planificación:
+
+```text
+Detectar objeto ---> Acercarse ---> Agarrar ---> Transportar ---> Soltar
+```
+
+Aquí no tendría sentido invertir cualquier flecha. El robot no puede soltar el objeto antes de agarrarlo.
+
+En un grafo dirigido aparecen dos conceptos importantes:
+
+| Concepto | Significado |
+|---|---|
+| Grado de entrada | Número de aristas que llegan a un nodo |
+| Grado de salida | Número de aristas que salen de un nodo |
+
+Por ejemplo:
+
+```text
+A ---> B ---> C
+```
+
+El nodo `B` tiene:
+
+- grado de entrada `1`, porque recibe una arista desde `A`,
+- grado de salida `1`, porque envía una arista hacia `C`.
+
+> **Idea clave:**  
+> En un grafo dirigido, las relaciones tienen sentido y no siempre se pueden recorrer al revés.
+
+---
+
+### 1.3.6. Grafos no ponderados
+
+Un **grafo no ponderado** es un grafo cuyas aristas no tienen un valor numérico asociado.
+
+En este tipo de grafo solo importa si existe o no existe una conexión.
+
+Ejemplo:
+
+```text
+A ---- B ---- C
+```
+
+La arista entre `A` y `B` no tiene coste explícito. Se considera simplemente que `A` está conectado con `B`.
+
+Este modelo es útil cuando todas las conexiones se consideran equivalentes.
+
+Ejemplos:
+
+| Contexto | Interpretación de una arista no ponderada |
+|---|---|
+| Red social simple | Dos personas están conectadas |
+| Grafo de dependencias | Una tarea depende de otra |
+| Mapa conceptual | Dos conceptos están relacionados |
+| Grafo de estados | Una transición es posible |
+| Exploración básica | Una celda es alcanzable desde otra |
+
+En grafos no ponderados, el coste de un camino suele medirse por el número de aristas.
+
+Por ejemplo:
+
+```text
+A ---- B ---- C ---- D
+```
+
+El camino de `A` a `D` tiene longitud `3`, porque atraviesa tres aristas.
+
+Esto es precisamente lo que aprovecha BFS: en un grafo no ponderado, BFS encuentra caminos con el menor número de pasos.
+
+> **Idea clave:**  
+> En un grafo no ponderado, todas las aristas se tratan como si costaran lo mismo.
+
+---
+
+### 1.3.7. Grafos ponderados
+
+Un **grafo ponderado** es un grafo en el que cada arista tiene un valor asociado, llamado normalmente **peso**.
+
+Ejemplo:
+
+```text
+A --2-- B --5-- C
+```
+
+Aquí la arista `A-B` tiene peso `2`, mientras que la arista `B-C` tiene peso `5`.
+
+El peso puede representar muchas cosas:
+
+| Contexto | Qué puede representar el peso |
+|---|---|
+| Mapa de carreteras | Distancia |
+| Navegación robótica | Coste de moverse |
+| Robot móvil | Tiempo estimado |
+| Dron | Energía consumida |
+| Red de comunicación | Latencia |
+| Sensor | Incertidumbre o confianza |
+| SLAM | Peso de una restricción |
+
+En robótica, los pesos son especialmente importantes porque no todos los caminos son igual de buenos.
+
+Por ejemplo, un robot puede tener dos rutas posibles hacia una habitación:
+
+```text
+Ruta A: corta pero estrecha
+Ruta B: más larga pero segura
+```
+
+El peso de una arista puede incluir distancia, riesgo, tiempo, energía o proximidad a obstáculos.
+
+Esto permite resolver problemas de navegación más realistas.
+
+En Graph SLAM, el peso de una arista suele estar relacionado con la confianza de una medición. Una medición fiable tiene más peso y una medición incierta tiene menos peso.
+
+> **Idea clave:**  
+> En un grafo ponderado, no solo importa si dos nodos están conectados, sino cuánto cuesta o cuánto pesa esa conexión.
+
+---
+
+### 1.3.8. Grafos conexos
+
+Un **grafo conexo** es un grafo en el que existe al menos un camino entre cualquier par de nodos.
+
+Ejemplo:
+
+```text
+A ---- B ---- C
+      |
+      D
+```
+
+En este grafo se puede llegar desde cualquier nodo a cualquier otro.
+
+Por ejemplo:
+
+- de `A` a `C`: `A → B → C`,
+- de `D` a `A`: `D → B → A`,
+- de `C` a `D`: `C → B → D`.
+
+La conectividad es muy importante en navegación.
+
+Si un mapa topológico es conexo, significa que el robot puede llegar de cualquier zona representada a cualquier otra zona, al menos desde el punto de vista del grafo.
+
+En un almacén robotizado, por ejemplo, un grafo conexo indicaría que todos los pasillos, estanterías y zonas de carga están comunicados.
+
+> **Idea clave:**  
+> Un grafo conexo no tiene partes aisladas.
+
+---
+
+### 1.3.9. Grafos no conexos
+
+Un **grafo no conexo** es un grafo que tiene al menos dos partes separadas sin camino entre ellas.
+
+Ejemplo:
+
+```text
+A ---- B       C ---- D
+```
+
+Aquí existen dos grupos:
+
+```text
+{A, B}
+```
+
+```text
+{C, D}
+```
+
+No existe ningún camino que permita ir de `A` a `C`.
+
+A cada una de estas partes se le llama **componente conexa**.
+
+En robótica, un grafo no conexo puede significar varias cosas:
+
+| Situación | Interpretación |
+|---|---|
+| Mapa incompleto | El robot todavía no ha descubierto una conexión |
+| Obstáculo bloqueando paso | Dos zonas han quedado separadas |
+| Multi-robot SLAM | Cada robot tiene inicialmente su propio grafo |
+| Error de percepción | Falta una arista que debería existir |
+| Zonas inaccesibles | Hay áreas que el robot no puede alcanzar |
+
+En SLAM multi-robot, es normal empezar con varios grafos no conectados. Cuando dos robots reconocen el mismo lugar, se añade una restricción entre ambos grafos y pueden pasar a formar un grafo conjunto.
+
+> **Idea clave:**  
+> Un grafo no conexo tiene varias partes separadas, llamadas componentes conexas.
+
+---
+
+### 1.3.10. Grafos cíclicos
+
+Un **grafo cíclico** es un grafo que contiene al menos un ciclo.
+
+Un ciclo es un camino que empieza y termina en el mismo nodo sin repetir aristas innecesariamente.
+
+Ejemplo:
+
+```text
+A ---- B
+|      |
+D ---- C
+```
+
+En este grafo existe el ciclo:
+
+```text
+A → B → C → D → A
+```
+
+Los ciclos pueden tener muchas interpretaciones.
+
+| Contexto | Qué puede representar un ciclo |
+|---|---|
+| Red de transporte | Ruta circular |
+| Navegación | Posibilidad de volver al punto inicial |
+| Programación | Dependencia circular |
+| Robótica móvil | Recorrido que vuelve a un lugar anterior |
+| SLAM | Cierre de bucle o loop closure |
+
+En robótica, los ciclos son especialmente interesantes porque pueden indicar que existe una ruta alternativa.
+
+Por ejemplo, si un robot puede ir de una habitación a otra por dos caminos distintos, el grafo puede contener ciclos.
+
+En Graph SLAM, un ciclo en el grafo de poses puede aparecer cuando el robot vuelve a observar una zona ya visitada. Esto es la base del concepto de **loop closure**, que permite corregir la deriva acumulada.
+
+> **Idea clave:**  
+> Un ciclo permite salir de un nodo y volver a él siguiendo una secuencia de aristas.
+
+---
+
+### 1.3.11. Grafos acíclicos
+
+Un **grafo acíclico** es un grafo que no contiene ciclos.
+
+Ejemplo:
+
+```text
+A ---- B ---- C
+      |
+      D
+```
+
+Este grafo no tiene ningún camino cerrado que vuelva al punto inicial.
+
+Un caso especialmente importante es el **grafo dirigido acíclico**, conocido como **DAG**:
+
+```text
+DAG = Directed Acyclic Graph
+```
+
+Los DAGs son muy útiles para representar dependencias.
+
+Ejemplo:
+
+```text
+Comprar piezas ---> Montar robot ---> Cablear ---> Probar
+```
+
+Aquí no hay ciclos porque las tareas tienen un orden lógico. No se puede volver desde `Probar` a `Comprar piezas` como parte de la dependencia.
+
+Si apareciera un ciclo como este:
+
+```text
+A depende de B
+B depende de C
+C depende de A
+```
+
+habría una contradicción: ninguna tarea podría empezar sin que otra anterior se hubiera completado.
+
+En robótica, los grafos acíclicos aparecen en planificación de tareas, secuencias de montaje, pipelines de procesamiento y dependencias de ejecución.
+
+> **Idea clave:**  
+> Un grafo acíclico no permite volver al punto inicial mediante una secuencia cerrada de aristas.
+
+---
+
+### 1.3.12. Comparativa rápida de tipos de grafos
+
+La siguiente tabla resume las diferencias principales entre los tipos de grafos estudiados.
+
+| Tipo de grafo | Qué significa | Ejemplo de uso |
+|---|---|---|
+| No dirigido | Las aristas no tienen sentido | Habitaciones conectadas por puertas |
+| Dirigido | Las aristas tienen sentido | Tareas que deben ejecutarse en orden |
+| No ponderado | Todas las aristas valen igual | Exploración básica con BFS |
+| Ponderado | Las aristas tienen coste o peso | Rutas con distancia, tiempo o riesgo |
+| Conexo | Todos los nodos están comunicados | Mapa totalmente navegable |
+| No conexo | Hay partes separadas | Mapas separados o zonas inaccesibles |
+| Cíclico | Existe al menos un ciclo | Rutas alternativas o loop closure |
+| Acíclico | No existen ciclos | Dependencias o planes de tareas |
+
+También es importante recordar que estas propiedades se pueden combinar.
+
+Por ejemplo:
+
+```text
+Un grafo de navegación puede ser no dirigido, ponderado, conexo y cíclico.
+```
+
+Mientras que:
+
+```text
+Un grafo de tareas puede ser dirigido, no ponderado y acíclico.
+```
+
+Y un grafo de SLAM puede ser:
+
+```text
+un grafo de restricciones, normalmente ponderado, con ciclos cuando aparecen loop closures.
+```
+
+---
+
+### 1.3.13. Ejemplo conceptual
+
+Supongamos que queremos representar distintas situaciones robóticas mediante grafos.
+
+#### Caso 1: mapa topológico simple
+
+```text
+Entrada ---- Pasillo ---- Cocina
+              |
+            Salón
+```
+
+Este grafo podría ser:
+
+- no dirigido,
+- no ponderado o ponderado,
+- conexo,
+- acíclico si no hay rutas alternativas.
+
+#### Caso 2: misión de un robot manipulador
+
+```text
+Detectar objeto ---> Acercarse ---> Agarrar ---> Transportar ---> Soltar
+```
+
+Este grafo es:
+
+- dirigido,
+- normalmente no ponderado,
+- acíclico,
+- útil para representar dependencias.
+
+#### Caso 3: navegación con costes
+
+```text
+A --2-- B --4-- C
+ \             /
+  ----8--------
+```
+
+Este grafo es:
+
+- no dirigido,
+- ponderado,
+- conexo,
+- cíclico.
+
+Aquí puede aplicarse Dijkstra o A* para encontrar el camino de menor coste.
+
+#### Caso 4: Graph SLAM con loop closure
+
+```text
+x1 ---- x2 ---- x3 ---- x4
+|                         |
++------ loop closure ------+
+```
+
+Este grafo es:
+
+- un grafo de restricciones,
+- ponderado mediante incertidumbre,
+- cíclico por el loop closure,
+- usado para optimizar poses.
+
+Este ejemplo muestra por qué no basta con decir “esto es un grafo”. Hay que decir qué tipo de grafo es y qué representa.
+
+---
+
+### 1.3.14. Código del apartado
+
+`03_tipos_de_grafos.py`: se hará más adelante cuando se cree el código del apartado.
+
+La idea del script será crear varios grafos sencillos y mostrarlos de forma comparativa:
+
+- grafo no dirigido,
+- grafo dirigido,
+- grafo no ponderado,
+- grafo ponderado,
+- grafo conexo,
+- grafo no conexo,
+- grafo cíclico,
+- grafo acíclico.
+
+El objetivo del código será reforzar visualmente las diferencias entre tipos de grafos.
+
+---
+
+### 1.3.15. Resultado visual del apartado
+
+`03_tipos_de_grafos.py`: se hará más adelante cuando se cree el código del apartado.
+
+La imagen esperada será una figura comparativa con varios paneles. Cada panel mostrará un tipo de grafo distinto.
+
+Ejemplo de organización esperada:
+
+```text
++----------------+----------------+----------------+
+| No dirigido    | Dirigido       | Ponderado      |
++----------------+----------------+----------------+
+| No ponderado   | Conexo         | No conexo      |
++----------------+----------------+----------------+
+| Cíclico        | Acíclico       | Comparativa    |
++----------------+----------------+----------------+
+```
+
+Esta imagen se añadirá a la wiki cuando se genere y se suba al repositorio.
+
+---
+
+### 1.3.16. Vídeo o demostración
+
+`03_tipos_de_grafos.py`: se hará más adelante cuando se cree el código del apartado.
+
+En principio, este apartado no necesita una demostración interactiva compleja. Si se genera un vídeo, bastará con mostrar la ejecución del script y la figura comparativa final.
+
+También puede sustituirse el vídeo por una imagen estática si la visualización es suficientemente clara.
+
+---
+
+### 1.3.17. Aplicación en robótica
+
+Los tipos de grafos aparecen constantemente en robótica.
+
+| Problema robótico | Tipo de grafo habitual | Motivo |
+|---|---|---|
+| Mapa topológico | No dirigido o dirigido | Representa lugares conectados |
+| Navegación con costes | Ponderado | Las rutas tienen distancia, tiempo o riesgo |
+| Planificación de tareas | Dirigido y acíclico | Las acciones tienen dependencias |
+| Movimiento de un robot | Ponderado | Cada movimiento puede tener coste |
+| Graph SLAM | Grafo de restricciones ponderado | Las aristas tienen incertidumbre |
+| Multi-robot SLAM | Inicialmente no conexo | Cada robot puede tener su propio grafo |
+| Loop closure | Cíclico | El robot vuelve a un lugar ya visitado |
+
+Por ejemplo, en una casa, el grafo de habitaciones podría ser no dirigido y ponderado si cada arista representa la distancia entre habitaciones.
+
+En cambio, una misión como:
+
+```text
+buscar objeto → agarrar objeto → transportarlo → soltarlo
+```
+
+sería naturalmente un grafo dirigido, porque las acciones deben ocurrir en un orden concreto.
+
+En Graph SLAM, el grafo se vuelve cíclico cuando aparece un cierre de bucle. Ese ciclo no es un error: al contrario, puede ser una fuente de información muy valiosa para corregir la deriva.
+
+---
+
+### 1.3.18. Relación con Graph SLAM
+
+En Graph SLAM no se trabaja con cualquier grafo genérico, sino con un tipo especial de grafo: un **grafo de restricciones**.
+
+En ese grafo:
+
+- los nodos suelen ser poses del robot,
+- las aristas son mediciones relativas,
+- las aristas tienen incertidumbre,
+- los pesos indican la confianza de las mediciones,
+- los loop closures añaden ciclos,
+- los priors anclan el grafo al sistema de referencia.
+
+Por tanto, Graph SLAM combina varias ideas de este apartado:
+
+| Propiedad | Cómo aparece en Graph SLAM |
+|---|---|
+| Grafo ponderado | Las restricciones tienen peso o matriz de información |
+| Grafo cíclico | Los loop closures crean ciclos |
+| Grafo conexo | Las poses deben estar conectadas por restricciones |
+| Grafo no conexo | Puede aparecer antes de fusionar mapas multi-robot |
+| Dirección | Las mediciones relativas pueden tener un sentido de observación |
+
+Por ejemplo:
+
+```text
+x1 ---- x2 ---- x3 ---- x4
+|                         |
++------ loop closure ------+
+```
+
+La arista de loop closure convierte la trayectoria en un ciclo y permite que el optimizador reparta el error acumulado.
+
+> **Idea clave:**  
+> Entender los tipos de grafos ayuda a entender por qué Graph SLAM es un problema de optimización sobre una red de restricciones.
+
+---
+
+### 1.3.19. Errores comunes
+
+| Error | Explicación | Corrección |
+|---|---|---|
+| Pensar que todos los grafos son iguales | Las propiedades del grafo cambian el análisis | Identificar dirección, pesos, ciclos y conectividad |
+| Confundir grafo dirigido con no dirigido | En un grafo dirigido no siempre se puede volver | Mirar si las aristas tienen flecha |
+| Ignorar los pesos | En grafos ponderados el camino más corto no siempre tiene menos aristas | Sumar los costes de las aristas |
+| Pensar que un grafo no conexo está mal | Puede representar mapas separados o zonas no descubiertas | Analizar sus componentes conexas |
+| Considerar siempre malos los ciclos | En SLAM, un ciclo puede ser un loop closure útil | Interpretar el ciclo según el contexto |
+| Usar BFS en un grafo ponderado esperando coste mínimo | BFS minimiza número de aristas, no pesos | Usar Dijkstra o A* |
+| Usar orden topológico en un grafo con ciclos | El orden topológico requiere un DAG | Comprobar antes si hay ciclos |
+
+---
+
+### 1.3.20. Resumen rápido
+
+- Un grafo puede clasificarse según la dirección de sus aristas, sus pesos, su conectividad y la presencia de ciclos.
+- En un grafo no dirigido, las aristas no tienen orientación.
+- En un grafo dirigido, las aristas tienen sentido.
+- En un grafo no ponderado, todas las conexiones se consideran equivalentes.
+- En un grafo ponderado, las aristas tienen coste, distancia, tiempo, riesgo o confianza.
+- Un grafo conexo permite llegar de cualquier nodo a cualquier otro.
+- Un grafo no conexo tiene varias componentes separadas.
+- Un grafo cíclico contiene al menos un ciclo.
+- Un grafo acíclico no contiene ciclos.
+- En robótica, los grafos ponderados son útiles para navegación.
+- En planificación de tareas, suelen aparecer grafos dirigidos acíclicos.
+- En Graph SLAM, los pesos representan confianza y los ciclos pueden aparecer por loop closures.
+
+---
+
+### 1.3.21. Conexiones con otras páginas
+
+| Página / Wiki | Relación |
+|---|---|
+| [[Grafos#12-elementos-básicos-de-un-grafo]] | Los tipos de grafos se basan en nodos, aristas, grados y caminos |
+| [[Grafos#14-caminos-ciclos-conectividad-y-árboles]] | Profundiza en ciclos, conectividad y árboles |
+| [[Grafos#31-búsqueda-en-anchura-bfs]] | BFS se aplica sobre grafos no ponderados |
+| [[Grafos#33-caminos-mínimos-con-dijkstra]] | Dijkstra se aplica sobre grafos ponderados con pesos no negativos |
+| [[Grafos#34-caminos-mínimos-con-a]] | A* usa pesos y heurística para buscar rutas |
+| [[Grafos#38-grafos-dirigidos-acíclicos-y-ordenamiento-topológico]] | Los DAGs se usan para dependencias y planificación |
+| [[Grafos#63-loop-closure-o-cierre-de-bucle]] | Los ciclos en SLAM se relacionan con cierres de bucle |
+| [[ROS2]] | La planificación de tareas y navegación puede representarse con grafos |
+| [[Gazebo]] | Los mapas simulados pueden discretizarse como grafos |
+| [[OpenCV]] | Las relaciones entre características visuales pueden formar grafos |
+| [[TFG]] | SLAM, navegación y percepción usan distintos tipos de grafos |
+
+---
+
+### 1.3.22. Posibles relaciones con otras disciplinas
+
+| Disciplina | Relación con los tipos de grafos |
+|---|---|
+| ROS2 | Los flujos entre nodos pueden representarse como grafos dirigidos |
+| Gazebo | Los entornos simulados pueden convertirse en grafos de navegación |
+| OpenCV | Las correspondencias visuales pueden analizarse como relaciones entre nodos |
+| Robot Manipulador | Las configuraciones del robot pueden formar grafos de movimiento |
+| Control | Los estados y transiciones pueden modelarse como grafos dirigidos |
+| N8N | Los workflows son grafos dirigidos de acciones y dependencias |
+| ESP32 / IoT | Las redes de sensores pueden representarse como grafos de comunicación |
+| TFG | El SLAM visual, la navegación y la simulación combinan varios tipos de grafos |
+
+---
+
+### 1.3.23. Siguiente lectura recomendada
+
+Después de entender los tipos de grafos, el siguiente paso natural es estudiar:
+
+1. [[Grafos#14-caminos-ciclos-conectividad-y-árboles]]  
+   Para profundizar en caminos, ciclos, conectividad, árboles y componentes.
+
+2. [[Grafos#21-cómo-representar-un-grafo-en-un-ordenador]]  
+   Para aprender cómo se guardan estos grafos en memoria mediante listas y matrices.
+
+3. [[Grafos#31-búsqueda-en-anchura-bfs]]  
+   Para empezar a aplicar algoritmos sobre grafos no ponderados.
+
+4. [[Grafos#33-caminos-mínimos-con-dijkstra]]  
+   Para trabajar con grafos ponderados y costes.
 
 <a id="1-4-caminos-ciclos-conectividad-y-arboles"></a>
 
