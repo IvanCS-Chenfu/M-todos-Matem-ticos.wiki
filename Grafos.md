@@ -1035,7 +1035,7 @@ En robótica, esta idea aparece constantemente: un robot puede usar grafos para 
 
 ---
 
-### 1.1.17. Posibles relaciones con otras disciplinas
+### 1.1.16. Posibles relaciones con otras disciplinas
 
 | Disciplina / Wiki | Relación futura |
 |---|---|
@@ -1050,7 +1050,7 @@ En robótica, esta idea aparece constantemente: un robot puede usar grafos para 
 
 ---
 
-### 1.1.18. Siguiente lectura recomendada
+### 1.1.17. Siguiente lectura recomendada
 
 Después de este apartado, lo más natural es continuar con:
 
