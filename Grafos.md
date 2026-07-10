@@ -3004,34 +3004,644 @@ Lecturas recomendadas:
 
 ## 1.4. Caminos, ciclos, conectividad y árboles
 
-- **Descripción breve:**  
-  Explicar camino, ciclo, grafo conexo, componente conexa, árbol y bosque.
+En los apartados anteriores hemos visto qué es un grafo, cuáles son sus elementos básicos y qué tipos principales de grafos existen. Ahora vamos a estudiar algunas de las estructuras internas más importantes que pueden aparecer dentro de un grafo: **caminos**, **ciclos**, **conectividad** y **árboles**.
 
-- **Código previsto:**  
-  `04_caminos_ciclos_arboles.py`
+Estos conceptos son fundamentales porque permiten responder preguntas como:
 
-- **Descripción breve del código:**  
-  Crear tres grafos: uno con un camino resaltado, otro con un ciclo resaltado y otro que sea un árbol.
+- ¿se puede llegar desde un nodo hasta otro?
+- ¿qué secuencia de nodos conecta dos puntos?
+- ¿existen bucles dentro del grafo?
+- ¿el grafo está formado por una sola pieza o por varias partes separadas?
+- ¿el grafo conecta todos los nodos sin ciclos?
 
-- **GUI / resultado visual esperado:**  
-  Figura con tres paneles: camino resaltado, ciclo resaltado y árbol conectado sin ciclos.
-
-- **Vídeo:**  
-  Opcional.
-
-- **Imágenes:**  
-  Sí, imagen comparativa.
-
-- **Conexiones recomendadas:**  
-  DFS, detección de ciclos, árboles de expansión mínima, Graph SLAM.
-
-- **Material pendiente:**  
-  - TODO: añadir explicación completa.
-  - TODO: añadir enlace al código real del repositorio.
-  - TODO: añadir imagen de resultado.
-  - TODO: añadir vídeo demostrativo si corresponde.
+En robótica, estas preguntas aparecen constantemente. Un robot necesita saber si puede ir desde una habitación hasta otra, si una ruta vuelve a un lugar ya visitado, si un mapa está dividido en zonas desconectadas o si una estructura de navegación tiene redundancia.
 
 ---
+
+### Mapa del apartado
+
+```mermaid
+flowchart LR
+    A[1. Fundamentos de grafos] --> B[1.4. Caminos, ciclos, conectividad y árboles]
+
+    B --> C[Caminos]
+    B --> D[Longitud de un camino]
+    B --> E[Caminos simples]
+    B --> F[Ciclos]
+    B --> G[Conectividad]
+    B --> H[Componentes conexas]
+    B --> I[Árboles]
+    B --> J[Bosques]
+    B --> K[Aplicación en robótica]
+    B --> L[Relación con Graph SLAM]
+    B --> M[Ejemplo visual]
+
+    click A "https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos#1-fundamentos-de-grafos" "Ir a 1. Fundamentos de grafos"
+    click B "https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos#14-caminos-ciclos-conectividad-y-árboles" "Ir a 1.4. Caminos, ciclos, conectividad y árboles"
+    click C "https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos#144-qué-es-un-camino" "Ir a caminos"
+    click D "https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos#145-longitud-de-un-camino" "Ir a longitud de un camino"
+    click E "https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos#146-caminos-simples-y-caminos-no-simples" "Ir a caminos simples"
+    click F "https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos#147-qué-es-un-ciclo" "Ir a ciclos"
+    click G "https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos#149-conectividad" "Ir a conectividad"
+    click H "https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos#1410-componentes-conexas" "Ir a componentes conexas"
+    click I "https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos#1411-árboles" "Ir a árboles"
+    click J "https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos#1412-bosques" "Ir a bosques"
+    click K "https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos#1417-aplicación-en-robótica" "Ir a aplicación en robótica"
+    click L "https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos#1418-relación-con-graph-slam" "Ir a relación con Graph SLAM"
+    click M "https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos#1415-resultado-visual-del-apartado" "Ir al resultado visual"
+```
+
+---
+
+### 1.4.1. Objetivo del apartado
+
+El objetivo de este apartado es entender cómo se organiza internamente un grafo.
+
+Hasta ahora hemos visto un grafo como un conjunto de nodos y aristas. Sin embargo, cuando empezamos a recorrerlo aparecen estructuras más interesantes:
+
+- un **camino** conecta un nodo con otro mediante una secuencia de aristas;
+- un **ciclo** permite volver al nodo de partida;
+- la **conectividad** indica si todo el grafo está unido o si tiene partes separadas;
+- un **árbol** conecta nodos sin formar ciclos;
+- un **bosque** es un conjunto de árboles separados.
+
+Estos conceptos son la base de muchos algoritmos posteriores, especialmente BFS, DFS, Dijkstra, A*, Kruskal y los algoritmos de detección de ciclos.
+
+> **Idea clave:**  
+> Un grafo no solo tiene nodos y aristas: también contiene estructuras internas que determinan cómo se puede recorrer, analizar y optimizar.
+
+---
+
+### 1.4.2. Idea intuitiva
+
+Imagina que tienes un mapa de habitaciones:
+
+```text
+Entrada ---- Pasillo ---- Cocina
+                |
+              Salón
+                |
+           Habitación
+```
+
+Un camino desde `Entrada` hasta `Habitación` sería:
+
+```text
+Entrada → Pasillo → Salón → Habitación
+```
+
+Si además hubiera una conexión desde `Habitación` de vuelta a `Entrada`, podríamos formar un ciclo.
+
+```text
+Entrada ---- Pasillo ---- Salón ---- Habitación
+   |                                      |
+   +--------------------------------------+
+```
+
+En ese caso, el robot podría salir de `Entrada`, recorrer varias zonas y volver al mismo punto por otro camino.
+
+Ahora imagina que hay otra zona separada:
+
+```text
+Garaje ---- Taller
+```
+
+Si esa zona no está conectada con el resto del mapa, el grafo no sería conexo. El robot no podría llegar desde `Entrada` hasta `Garaje` usando las aristas existentes.
+
+Por último, si el grafo conecta todos los nodos pero no tiene ningún ciclo, se comporta como un árbol.
+
+---
+
+### 1.4.3. Por qué estos conceptos son importantes
+
+Los caminos, ciclos, componentes y árboles aparecen en casi cualquier problema real modelado con grafos.
+
+| Concepto | Pregunta que responde | Ejemplo |
+|---|---|---|
+| Camino | ¿Puedo llegar de un nodo a otro? | Ruta entre dos habitaciones |
+| Longitud | ¿Cuánto cuesta llegar? | Número de pasos o distancia total |
+| Ciclo | ¿Puedo volver al mismo punto? | Robot que reconoce un lugar visitado |
+| Conectividad | ¿Todo el grafo está unido? | Mapa navegable completo o dividido |
+| Componente conexa | ¿Qué nodos pertenecen a la misma zona? | Islas separadas dentro de un mapa |
+| Árbol | ¿Puedo conectar todo sin ciclos? | Estructura mínima de conexión |
+| Bosque | ¿Hay varios árboles separados? | Varias zonas desconectadas |
+
+En los próximos algoritmos, estos conceptos no serán solo definiciones: serán condiciones necesarias para saber qué algoritmo usar y cómo interpretar su resultado.
+
+---
+
+### 1.4.4. Qué es un camino
+
+Un **camino** es una secuencia de nodos conectados por aristas.
+
+Si tenemos el grafo:
+
+```text
+A ---- B ---- C ---- D
+```
+
+un camino desde `A` hasta `D` es:
+
+```text
+A → B → C → D
+```
+
+Formalmente, un camino puede escribirse como una secuencia:
+
+```math
+v_0, v_1, v_2, ..., v_k
+```
+
+donde cada par consecutivo está conectado por una arista:
+
+```math
+(v_i, v_{i+1}) \in E
+```
+
+En un grafo no dirigido, se puede recorrer una arista en ambos sentidos. En un grafo dirigido, solo se puede recorrer respetando la dirección de la arista.
+
+> **Idea clave:**  
+> Un camino es una forma de desplazarse por el grafo siguiendo aristas válidas.
+
+---
+
+### 1.4.5. Longitud de un camino
+
+La **longitud de un camino** puede medirse de varias maneras.
+
+En un grafo no ponderado, la longitud suele ser el número de aristas recorridas.
+
+Por ejemplo:
+
+```text
+A ---- B ---- C ---- D
+```
+
+El camino:
+
+```text
+A → B → C → D
+```
+
+tiene longitud `3`, porque atraviesa tres aristas:
+
+```text
+A-B, B-C, C-D
+```
+
+En un grafo ponderado, la longitud puede ser la suma de los pesos de las aristas.
+
+```text
+A --2-- B --5-- C --1-- D
+```
+
+La longitud del camino `A → B → C → D` sería:
+
+```math
+2 + 5 + 1 = 8
+```
+
+En robótica, esta longitud puede representar:
+
+- distancia recorrida,
+- tiempo de desplazamiento,
+- consumo de batería,
+- riesgo,
+- penalización por pasar cerca de obstáculos,
+- coste de una acción.
+
+---
+
+### 1.4.6. Caminos simples y caminos no simples
+
+Un **camino simple** es un camino que no repite nodos.
+
+Ejemplo:
+
+```text
+A → B → C → D
+```
+
+Si ningún nodo aparece dos veces, el camino es simple.
+
+Un **camino no simple** puede repetir nodos.
+
+Ejemplo:
+
+```text
+A → B → C → B → D
+```
+
+Aquí el nodo `B` aparece dos veces, por lo que el camino no es simple.
+
+Los caminos simples son especialmente importantes cuando queremos evitar recorridos redundantes o bucles innecesarios.
+
+> **Aplicación en robótica:**  
+> En navegación, normalmente se busca una ruta eficiente y se intenta evitar pasar varias veces por el mismo lugar si no es necesario.
+
+---
+
+### 1.4.7. Qué es un ciclo
+
+Un **ciclo** es un camino que empieza y termina en el mismo nodo, sin repetir otros nodos intermedios.
+
+Ejemplo:
+
+```text
+A ---- B
+|      |
+D ---- C
+```
+
+Un ciclo posible es:
+
+```text
+A → B → C → D → A
+```
+
+El ciclo indica que existe una vuelta cerrada dentro del grafo.
+
+Los ciclos son muy importantes porque introducen redundancia. Si existe un ciclo, puede haber más de una forma de llegar a un mismo lugar.
+
+En robótica, un ciclo puede representar:
+
+- una ruta circular dentro de un mapa,
+- un robot que vuelve a una zona ya visitada,
+- una trayectoria cerrada,
+- un cierre de bucle en SLAM,
+- una restricción adicional dentro de un grafo de poses.
+
+---
+
+### 1.4.8. Ciclos buenos y ciclos problemáticos
+
+Los ciclos no son siempre buenos ni siempre malos. Depende del contexto.
+
+| Contexto | Interpretación del ciclo |
+|---|---|
+| Navegación | Puede ofrecer rutas alternativas |
+| Redes de comunicación | Puede aportar redundancia |
+| Dependencias de tareas | Puede ser un error lógico |
+| Graph SLAM | Puede ayudar a corregir deriva si representa un loop closure correcto |
+| Asociación de datos incorrecta | Puede deformar el grafo si el ciclo es falso |
+
+Por ejemplo, en un grafo de tareas, un ciclo puede ser problemático:
+
+```text
+A depende de B
+B depende de C
+C depende de A
+```
+
+En ese caso no hay forma de decidir qué tarea va primero.
+
+Pero en un mapa de navegación, un ciclo puede ser positivo porque permite caminos alternativos si una ruta queda bloqueada.
+
+---
+
+### 1.4.9. Conectividad
+
+Un grafo es **conexo** si existe un camino entre cualquier par de nodos.
+
+Ejemplo de grafo conexo:
+
+```text
+A ---- B ---- C
+      |
+      D
+```
+
+Desde cualquier nodo se puede llegar a cualquier otro siguiendo aristas.
+
+Por ejemplo:
+
+- de `A` a `D`: `A → B → D`,
+- de `C` a `A`: `C → B → A`,
+- de `D` a `C`: `D → B → C`.
+
+Un grafo no conexo tiene al menos dos partes separadas.
+
+```text
+A ---- B      C ---- D
+```
+
+Aquí no hay ningún camino entre `A` y `C`.
+
+> **Idea clave:**  
+> La conectividad indica si el grafo está formado por una sola pieza o por varias partes separadas.
+
+---
+
+### 1.4.10. Componentes conexas
+
+Una **componente conexa** es una parte del grafo donde todos los nodos están conectados entre sí.
+
+Ejemplo:
+
+```text
+A ---- B ---- C      D ---- E      F
+```
+
+Este grafo tiene tres componentes conexas:
+
+```text
+Componente 1: {A, B, C}
+Componente 2: {D, E}
+Componente 3: {F}
+```
+
+El nodo `F` está solo, por lo que forma una componente de un único nodo.
+
+En robótica, las componentes conexas pueden aparecer cuando:
+
+- un mapa tiene zonas inaccesibles,
+- una puerta está cerrada,
+- un obstáculo divide el entorno,
+- varios robots tienen mapas separados,
+- todavía no se ha encontrado una conexión entre dos regiones.
+
+---
+
+### 1.4.11. Árboles
+
+Un **árbol** es un grafo que cumple dos propiedades:
+
+1. Es conexo.
+2. No tiene ciclos.
+
+Ejemplo:
+
+```text
+      A
+     / \
+    B   C
+       / \
+      D   E
+```
+
+Todos los nodos están conectados, pero no hay ninguna forma de salir de un nodo y volver a él siguiendo un ciclo.
+
+Los árboles son importantes porque representan una forma mínima de conectar nodos.
+
+Si un grafo tiene `n` nodos y es un árbol, entonces tiene exactamente:
+
+```math
+n - 1
+```
+
+aristas.
+
+Por ejemplo, un árbol con `5` nodos tiene `4` aristas.
+
+> **Idea clave:**  
+> Un árbol conecta todos los nodos sin redundancia.
+
+---
+
+### 1.4.12. Bosques
+
+Un **bosque** es un conjunto de árboles desconectados.
+
+Ejemplo:
+
+```text
+A ---- B ---- C      D ---- E
+```
+
+Este grafo no es un árbol porque no es conexo. Sin embargo, cada componente es un árbol. Por eso el grafo completo es un bosque.
+
+En otras palabras:
+
+```text
+Bosque = varios árboles separados
+```
+
+Los bosques aparecen cuando hay varias estructuras conectadas internamente pero separadas entre sí.
+
+En robótica multi-robot, cada robot puede tener inicialmente su propio árbol o grafo local, y más adelante esos grafos pueden conectarse mediante restricciones entre robots.
+
+---
+
+### 1.4.13. Comparativa rápida
+
+| Concepto | Tiene que estar conectado | Puede tener ciclos | Idea principal |
+|---|---:|---:|---|
+| Camino | No necesariamente todo el grafo | Puede formar parte de un ciclo | Secuencia de nodos conectados |
+| Ciclo | Solo necesita una vuelta cerrada | Sí | Camino que vuelve al inicio |
+| Grafo conexo | Sí | Puede tener o no | Todos los nodos se alcanzan entre sí |
+| Componente conexa | Sí, dentro de esa componente | Puede tener o no | Parte conectada del grafo |
+| Árbol | Sí | No | Conecta todo sin ciclos |
+| Bosque | No globalmente | No dentro de cada árbol | Conjunto de árboles separados |
+
+Esta tabla sirve para separar conceptos que a veces se confunden. Un árbol no es simplemente un grafo con forma de árbol visual; formalmente debe ser conexo y acíclico.
+
+---
+
+### 1.4.14. Ejemplo conceptual
+
+Supongamos este grafo:
+
+```text
+A ---- B ---- C
+|      |
+D ---- E      F
+```
+
+Podemos identificar varias cosas:
+
+- `A → B → C` es un camino.
+- `A → B → E → D → A` es un ciclo.
+- `F` está desconectado del resto si no tiene aristas.
+- `{A, B, C, D, E}` sería una componente conexa.
+- `{F}` sería otra componente conexa.
+- El subgrafo formado por `A-B-C` sin ciclos podría ser parte de un árbol.
+
+La clave es aprender a mirar un mismo grafo desde varias preguntas distintas.
+
+```text
+¿Hay camino?
+¿Hay ciclo?
+¿Todo está conectado?
+¿Hay componentes separadas?
+¿Es un árbol?
+```
+
+---
+
+### 1.4.15. Código del apartado
+
+`04_caminos_ciclos_arboles.py`: se hará más adelante cuando se cree el código del apartado.
+
+La idea del script será crear varios grafos sencillos para visualizar:
+
+- un grafo con un camino resaltado,
+- un grafo con un ciclo resaltado,
+- un grafo conexo,
+- un grafo no conexo con componentes separadas,
+- un árbol,
+- un bosque.
+
+El código deberá centrarse en construir los grafos y calcular los conceptos básicos. La visualización se hará mediante la clase común del repositorio, igual que en los apartados anteriores.
+
+---
+
+### 1.4.16. Resultado visual del apartado
+
+`04_caminos_ciclos_arboles.py`: se hará más adelante cuando se cree el código del apartado.
+
+La imagen esperada debería mostrar varios paneles comparativos. Por ejemplo:
+
+- un camino resaltado entre dos nodos,
+- un ciclo resaltado,
+- componentes conexas separadas,
+- un árbol,
+- un bosque.
+
+La finalidad del resultado visual será que el lector pueda distinguir de un vistazo qué diferencia hay entre camino, ciclo, conectividad y árbol.
+
+---
+
+### 1.4.17. Vídeo o demostración
+
+`04_caminos_ciclos_arboles.py`: se hará más adelante si finalmente se decide grabar una demostración del apartado.
+
+En este apartado el vídeo es opcional. Si se graba, podría mostrar:
+
+- cómo se ejecuta el script,
+- cómo aparece la figura comparativa,
+- cómo se resaltan camino, ciclo y árbol,
+- cómo se identifican componentes conexas.
+
+Si no se graba vídeo, la imagen comparativa será suficiente para explicar el concepto.
+
+---
+
+### 1.4.18. Aplicación en robótica
+
+Estos conceptos aparecen de forma natural en robótica móvil, manipulación, planificación de tareas y SLAM.
+
+| Concepto | Aplicación robótica |
+|---|---|
+| Camino | Ruta entre dos lugares del mapa |
+| Longitud de camino | Distancia, tiempo o energía necesaria para moverse |
+| Ciclo | Ruta alternativa o vuelta a un lugar ya visitado |
+| Conectividad | Saber si todas las zonas del mapa son alcanzables |
+| Componente conexa | Zona separada por obstáculos o puertas cerradas |
+| Árbol | Estructura mínima de exploración o búsqueda |
+| Bosque | Varias regiones separadas del entorno |
+
+Ejemplo en navegación:
+
+```text
+Entrada ---- Pasillo ---- Cocina
+                |
+              Salón
+```
+
+Si el robot está en `Entrada` y quiere ir a `Cocina`, necesita encontrar un camino. Si el grafo no es conexo y `Cocina` está en otra componente, el robot no podrá llegar sin una nueva conexión.
+
+Ejemplo en exploración:
+
+Un robot puede construir inicialmente un árbol de exploración: cada nueva posición descubierta se conecta con la posición anterior. Más adelante, si reconoce un lugar ya visitado, aparece un ciclo.
+
+---
+
+### 1.4.19. Relación con Graph SLAM
+
+En Graph SLAM, los conceptos de camino, ciclo y conectividad tienen una interpretación muy importante.
+
+Un pose graph inicial construido solo con odometría suele parecerse a una cadena:
+
+```text
+x1 ---- x2 ---- x3 ---- x4 ---- x5
+```
+
+Aquí hay un camino claro desde `x1` hasta `x5`, pero no hay ciclos.
+
+Cuando el robot vuelve a reconocer un lugar anterior, se añade una arista de cierre de bucle:
+
+```text
+x1 ---- x2 ---- x3 ---- x4 ---- x5
+|                              |
++---------- loop closure -------+
+```
+
+Esa nueva arista crea un ciclo dentro del grafo. Este ciclo es muy útil porque introduce una restricción adicional que permite repartir el error acumulado de la odometría.
+
+La conectividad también es esencial. Si el grafo de poses tiene varias componentes desconectadas, no existe una relación suficiente entre todas las poses. En SLAM multi-robot, cada robot puede tener su propio grafo separado hasta que se detecta una coincidencia entre mapas.
+
+> **Idea clave:**  
+> En Graph SLAM, los ciclos no son solo una propiedad teórica: pueden representar cierres de bucle que corrigen deriva.
+
+---
+
+### 1.4.20. Errores comunes
+
+| Error | Explicación |
+|---|---|
+| Confundir camino con arista | Una arista conecta dos nodos directamente; un camino puede usar varias aristas |
+| Pensar que todo ciclo es malo | En navegación o SLAM, los ciclos pueden aportar información útil |
+| Confundir grafo conexo con grafo completo | Un grafo conexo solo exige que haya caminos entre nodos; no exige que todos estén conectados directamente |
+| Pensar que un árbol es cualquier grafo con forma jerárquica | Formalmente debe ser conexo y no tener ciclos |
+| Olvidar los nodos aislados | Un nodo sin aristas también forma una componente conexa |
+| Confundir bosque con árbol | Un bosque tiene varias componentes, cada una de ellas con estructura de árbol |
+
+---
+
+### 1.4.21. Resumen rápido
+
+- Un **camino** es una secuencia de nodos conectados por aristas.
+- La **longitud** de un camino puede ser el número de aristas o la suma de pesos.
+- Un **camino simple** no repite nodos.
+- Un **ciclo** es un camino que empieza y termina en el mismo nodo.
+- Un grafo es **conexo** si existe un camino entre cualquier par de nodos.
+- Una **componente conexa** es una parte conectada del grafo.
+- Un **árbol** es un grafo conexo y sin ciclos.
+- Un **bosque** es un conjunto de árboles desconectados.
+- En robótica, estos conceptos ayudan a entender rutas, mapas, exploración y conectividad.
+- En Graph SLAM, los ciclos pueden representar loop closures que ayudan a corregir deriva.
+
+---
+
+### 1.4.22. Conexiones con otras páginas
+
+| Página / apartado | Relación |
+|---|---|
+| [1.1. Qué es un grafo y por qué es útil](https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos#11-qué-es-un-grafo-y-por-qué-es-útil) | Introduce la idea general de vértices y aristas |
+| [1.2. Elementos básicos de un grafo](https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos#12-elementos-básicos-de-un-grafo) | Define vértices, aristas, vecinos y grados |
+| [1.3. Tipos de grafos](https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos#13-tipos-de-grafos) | Clasifica grafos según dirección, pesos, ciclos y conectividad |
+| [3.1. Búsqueda en anchura: BFS](https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos#31-búsqueda-en-anchura-bfs) | Usa caminos y niveles para recorrer el grafo |
+| [3.2. Búsqueda en profundidad: DFS](https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos#32-búsqueda-en-profundidad-dfs) | Permite detectar ciclos y explorar caminos |
+| [3.6. Árboles de expansión mínima: Prim y Kruskal](https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos#36-árboles-de-expansión-mínima-prim-y-kruskal) | Usa árboles para conectar todos los nodos con coste mínimo |
+| [6.3. Loop closure o cierre de bucle](https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos#63-loop-closure-o-cierre-de-bucle) | Relaciona ciclos con corrección de deriva en SLAM |
+
+---
+
+### 1.4.23. Posibles relaciones con otras disciplinas
+
+| Disciplina | Relación con caminos, ciclos, conectividad y árboles |
+|---|---|
+| ROS2 | Los nodos y conexiones de un sistema pueden analizarse como grafos de comunicación |
+| Gazebo | Los mundos simulados pueden convertirse en mapas topológicos navegables |
+| OpenCV / Visión | La asociación de características entre imágenes puede generar grafos de correspondencias |
+| SLAM | Los ciclos representan cierres de bucle y las componentes indican submapas conectados o separados |
+| Control | Los árboles de decisión y grafos de estados pueden representar estrategias de control |
+| Robot Manipulador | La planificación puede construir árboles de configuraciones válidas |
+| N8N / Automatización | Los flujos de trabajo suelen ser grafos dirigidos de tareas |
+| ESP32 / IoT | Una red de dispositivos puede analizarse mediante conectividad y caminos |
+
+---
+
+### 1.4.24. Siguiente lectura recomendada
+
+Después de este apartado, la siguiente lectura recomendada es:
+
+1. [2.1. Cómo representar un grafo en un ordenador](https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos#21-cómo-representar-un-grafo-en-un-ordenador)
+2. [3.1. Búsqueda en anchura: BFS](https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos#31-búsqueda-en-anchura-bfs)
+3. [3.2. Búsqueda en profundidad: DFS](https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos#32-búsqueda-en-profundidad-dfs)
+4. [3.6. Árboles de expansión mínima: Prim y Kruskal](https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos#36-árboles-de-expansión-mínima-prim-y-kruskal)
+
+Estas lecturas continúan directamente desde los conceptos de caminos, ciclos y árboles hacia su uso algorítmico.
 
 <a id="2-representacion-computacional-de-grafos"></a>
 
