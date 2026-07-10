@@ -3439,84 +3439,249 @@ Esta tabla sirve para separar conceptos que a veces se confunden. Un árbol no e
 
 ### 1.4.14. Ejemplo conceptual
 
-Supongamos este grafo:
+El código de este apartado está en el repositorio dentro de la carpeta de fundamentos de grafos:
 
-```text
-A ---- B ---- C
-|      |
-D ---- E      F
+- [04_caminos_ciclos_conectividad_y_arboles.py](https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/blob/main/Grafos/01_fundamentos/04_caminos_ciclos_conectividad_y_arboles.py)
+
+Este script construye un grafo didáctico pensado para mostrar, en una única figura, varios conceptos importantes: caminos, ciclos, árboles, bosque, componentes conexas y vértices aislados.
+
+La parte principal del código es la función que crea el grafo:
+
+```python
+
+def crear_grafo_caminos_ciclos_conectividad_y_arboles():
+    """
+    Crea un grafo grande y didáctico para ilustrar:
+    - caminos,
+    - ciclos,
+    - árboles,
+    - bosque,
+    - conectividad,
+    - componentes no conexas,
+    - vértices aislados.
+
+    Estructura general:
+    1. Componente principal conexa:
+       - ciclo superior de 6 nodos,
+       - dos subárboles unidos al ciclo.
+
+    2. Dos árboles desconectados entre sí:
+       - árbol 1,
+       - árbol 2.
+       Juntos forman un bosque.
+
+    3. Dos vértices aislados:
+       - cada uno es una componente separada,
+       - ayudan a mostrar que el grafo completo no es conexo.
+    """
+
+    grafo = nx.Graph()
+
+    # --- Ciclo principal superior ---
+    grafo.add_edges_from([
+        ("A", "B"),
+        ("B", "C"),
+        ("C", "D"),
+        ("D", "E"),
+        ("E", "F"),
+        ("F", "A"),
+    ])
+
+    # --- Subárbol izquierdo unido al ciclo ---
+    grafo.add_edges_from([
+        ("F", "G"),
+        ("G", "H"),
+        ("G", "I"),
+    ])
+
+    # --- Subárbol derecho unido al ciclo ---
+    grafo.add_edges_from([
+        ("E", "J"),
+        ("J", "K"),
+        ("J", "L"),
+    ])
+
+    # --- Árbol desconectado 1 ---
+    grafo.add_edges_from([
+        ("M", "N"),
+        ("M", "O"),
+        ("O", "P"),
+    ])
+
+    # --- Árbol desconectado 2 ---
+    grafo.add_edges_from([
+        ("Q", "R"),
+        ("Q", "S"),
+    ])
+
+    # --- Vértices aislados ---
+    grafo.add_node("T")
+    grafo.add_node("U")
+
+    return grafo
 ```
 
-Podemos identificar varias cosas:
+El grafo se crea como un `nx.Graph()`, es decir, como un grafo no dirigido. Después se añaden diferentes grupos de aristas para representar estructuras distintas:
 
-- `A → B → C` es un camino.
-- `A → B → E → D → A` es un ciclo.
-- `F` está desconectado del resto si no tiene aristas.
-- `{A, B, C, D, E}` sería una componente conexa.
-- `{F}` sería otra componente conexa.
-- El subgrafo formado por `A-B-C` sin ciclos podría ser parte de un árbol.
+| Parte del grafo | Qué representa |
+|---|---|
+| `A-B-C-D-E-F-A` | Ciclo principal |
+| `F-G-H` y `F-G-I` | Subárbol unido al ciclo por el nodo `F` |
+| `E-J-K` y `E-J-L` | Subárbol unido al ciclo por el nodo `E` |
+| `M-N-O-P` | Árbol desconectado 1 |
+| `Q-R-S` | Árbol desconectado 2 |
+| `T` y `U` | Vértices aislados |
 
-La clave es aprender a mirar un mismo grafo desde varias preguntas distintas.
+También se define una función que calcula qué elementos se quieren destacar visualmente:
 
-```text
-¿Hay camino?
-¿Hay ciclo?
-¿Todo está conectado?
-¿Hay componentes separadas?
-¿Es un árbol?
+```python
+
+def calcular_elementos_destacados(grafo):
+    """
+    Define las estructuras que se quieren destacar en la visualización.
+    """
+
+    ciclo = [("A", "B"), ("B", "C"), ("C", "D"), ("D", "E"), ("E", "F"), ("F", "A")]
+
+    camino_destacado = ["H", "G", "F", "A", "B", "C", "D", "E", "J", "L"]
+
+    cajas = [
+        {
+            "nodes": ["A", "B", "C", "D", "E", "F"],
+            "label": "Ciclo",
+            "color": "tab:blue",
+            "pad_x": 0.8,
+            "pad_y": 0.7,
+        },
+        {
+            "nodes": ["G", "H", "I"],
+            "label": "Subárbol unido al ciclo",
+            "color": "tab:green",
+            "pad_x": 0.7,
+            "pad_y": 0.7,
+        },
+        {
+            "nodes": ["J", "K", "L"],
+            "label": "Subárbol unido al ciclo",
+            "color": "tab:green",
+            "pad_x": 0.7,
+            "pad_y": 0.7,
+        },
+        {
+            "nodes": ["M", "N", "O", "P"],
+            "label": "Árbol 1",
+            "color": "tab:orange",
+            "pad_x": 0.8,
+            "pad_y": 0.8,
+        },
+        {
+            "nodes": ["Q", "R", "S"],
+            "label": "Árbol 2",
+            "color": "tab:orange",
+            "pad_x": 0.8,
+            "pad_y": 0.8,
+        },
+        {
+            "nodes": ["T"],
+            "label": "Vértice aislado",
+            "color": "tab:red",
+            "pad_x": 0.7,
+            "pad_y": 0.7,
+        },
+        {
+            "nodes": ["U"],
+            "label": "Vértice aislado",
+            "color": "tab:red",
+            "pad_x": 0.7,
+            "pad_y": 0.7,
+        },
+    ]
+
+    componentes = list(nx.connected_components(grafo))
+    num_componentes = len(componentes)
+
+    notas = [
+        "El camino resaltado en rojo conecta dos hojas del componente principal.",
+        "La parte superior contiene un ciclo.",
+        "Los nodos M-N-O-P forman un árbol y Q-R-S forman otro árbol.",
+        "Árbol 1 y Árbol 2 forman un bosque porque están desconectados entre sí.",
+        f"El grafo completo no es conexo: tiene {num_componentes} componentes conexas.",
+        "T y U son vértices aislados.",
+    ]
+
+    return {
+        "cycle_edges": ciclo,
+        "highlighted_path": camino_destacado,
+        "structure_boxes": cajas,
+        "notes": notas,
+    }
 ```
 
----
+Esta función no modifica el grafo, sino que define qué partes se van a interpretar como ciclo, camino, árboles, bosque o vértices aislados. Además, calcula el número de componentes conexas usando:
 
-### 1.4.15. Código del apartado
+```python
+componentes = list(nx.connected_components(grafo))
+```
 
-`04_caminos_ciclos_arboles.py`: se hará más adelante cuando se cree el código del apartado.
-
-La idea del script será crear varios grafos sencillos para visualizar:
-
-- un grafo con un camino resaltado,
-- un grafo con un ciclo resaltado,
-- un grafo conexo,
-- un grafo no conexo con componentes separadas,
-- un árbol,
-- un bosque.
-
-El código deberá centrarse en construir los grafos y calcular los conceptos básicos. La visualización se hará mediante la clase común del repositorio, igual que en los apartados anteriores.
+Esa línea es importante porque permite comprobar matemáticamente que el grafo completo **no es conexo**.
 
 ---
 
 ### 1.4.16. Resultado visual del apartado
 
-`04_caminos_ciclos_arboles.py`: se hará más adelante cuando se cree el código del apartado.
+La imagen generada por el script se guarda en el repositorio en:
 
-La imagen esperada debería mostrar varios paneles comparativos. Por ejemplo:
+- [04_caminos_ciclos_conectividad_y_arboles.png](https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/blob/main/Grafos/assets/01_fundamentos/04_caminos_ciclos_conectividad_y_arboles.png)
 
-- un camino resaltado entre dos nodos,
-- un ciclo resaltado,
-- componentes conexas separadas,
-- un árbol,
-- un bosque.
+![Caminos, ciclos, conectividad y árboles](https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/blob/main/Grafos/assets/01_fundamentos/04_caminos_ciclos_conectividad_y_arboles.png?raw=true)
 
-La finalidad del resultado visual será que el lector pueda distinguir de un vistazo qué diferencia hay entre camino, ciclo, conectividad y árbol.
+En la figura se observa un grafo diseñado para reunir varios conceptos en una sola visualización:
 
----
+- La parte superior, formada por los nodos `A`, `B`, `C`, `D`, `E` y `F`, contiene un **ciclo**.
+- Desde ese ciclo salen dos **subárboles**, uno por la izquierda a través de `F-G-H-I` y otro por la derecha a través de `E-J-K-L`.
+- El camino resaltado en rojo va desde `H` hasta `L`, pasando por parte del subárbol izquierdo, el ciclo superior y el subárbol derecho.
+- Los nodos `M`, `N`, `O` y `P` forman un árbol separado del componente principal.
+- Los nodos `Q`, `R` y `S` forman otro árbol separado.
+- Los nodos `T` y `U` son vértices aislados.
 
-### 1.4.17. Vídeo o demostración
+El resultado de terminal muestra explícitamente las componentes conexas detectadas:
 
-`04_caminos_ciclos_arboles.py`: se hará más adelante si finalmente se decide grabar una demostración del apartado.
+```text
+Componentes conexas:
+  Componente 1: ['A', 'B', 'C', 'D', 'E', 'F', 'G', 'H', 'I', 'J', 'K', 'L']
+  Componente 2: ['M', 'N', 'O', 'P']
+  Componente 3: ['Q', 'R', 'S']
+  Componente 4: ['T']
+  Componente 5: ['U']
+```
 
-En este apartado el vídeo es opcional. Si se graba, podría mostrar:
+Esto confirma que el grafo completo **no es conexo**, porque no existe un camino entre cualquier par de nodos. Por ejemplo, no hay forma de ir desde `A` hasta `M`, ni desde `Q` hasta `U`, siguiendo aristas del grafo.
 
-- cómo se ejecuta el script,
-- cómo aparece la figura comparativa,
-- cómo se resaltan camino, ciclo y árbol,
-- cómo se identifican componentes conexas.
+La terminal también muestra el camino destacado:
 
-Si no se graba vídeo, la imagen comparativa será suficiente para explicar el concepto.
+```text
+Camino destacado:
+  H -> G -> F -> A -> B -> C -> D -> E -> J -> L
+```
 
----
+Este camino empieza en una hoja del subárbol izquierdo (`H`), entra en el ciclo por `F`, recorre parte del ciclo superior y sale hacia el subárbol derecho hasta `L`.
 
-### 1.4.18. Aplicación en robótica
+Finalmente, se muestra el ciclo destacado:
+
+```text
+Ciclo destacado:
+  A-B | B-C | C-D | D-E | E-F | F-A
+```
+
+Este ciclo indica que se puede salir de `A`, recorrer una secuencia de aristas y volver de nuevo a `A` sin repetir aristas dentro del ciclo:
+
+```text
+A -> B -> C -> D -> E -> F -> A
+```
+
+> En este apartado no se añadirá vídeo demostrativo. La imagen y la salida por terminal son suficientes para mostrar los conceptos principales de caminos, ciclos, conectividad, árboles, bosque y vértices aislados.
+
+### 1.4.17. Aplicación en robótica
 
 Estos conceptos aparecen de forma natural en robótica móvil, manipulación, planificación de tareas y SLAM.
 
@@ -3546,7 +3711,7 @@ Un robot puede construir inicialmente un árbol de exploración: cada nueva posi
 
 ---
 
-### 1.4.19. Relación con Graph SLAM
+### 1.4.18. Relación con Graph SLAM
 
 En Graph SLAM, los conceptos de camino, ciclo y conectividad tienen una interpretación muy importante.
 
@@ -3575,7 +3740,7 @@ La conectividad también es esencial. Si el grafo de poses tiene varias componen
 
 ---
 
-### 1.4.20. Errores comunes
+### 1.4.19. Errores comunes
 
 | Error | Explicación |
 |---|---|
@@ -3588,7 +3753,7 @@ La conectividad también es esencial. Si el grafo de poses tiene varias componen
 
 ---
 
-### 1.4.21. Resumen rápido
+### 1.4.20. Resumen rápido
 
 - Un **camino** es una secuencia de nodos conectados por aristas.
 - La **longitud** de un camino puede ser el número de aristas o la suma de pesos.
@@ -3603,7 +3768,7 @@ La conectividad también es esencial. Si el grafo de poses tiene varias componen
 
 ---
 
-### 1.4.22. Conexiones con otras páginas
+### 1.4.21. Conexiones con otras páginas
 
 | Página / apartado | Relación |
 |---|---|
@@ -3617,7 +3782,7 @@ La conectividad también es esencial. Si el grafo de poses tiene varias componen
 
 ---
 
-### 1.4.23. Posibles relaciones con otras disciplinas
+### 1.4.22. Posibles relaciones con otras disciplinas
 
 | Disciplina | Relación con caminos, ciclos, conectividad y árboles |
 |---|---|
@@ -3632,7 +3797,7 @@ La conectividad también es esencial. Si el grafo de poses tiene varias componen
 
 ---
 
-### 1.4.24. Siguiente lectura recomendada
+### 1.4.23. Siguiente lectura recomendada
 
 Después de este apartado, la siguiente lectura recomendada es:
 
