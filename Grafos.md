@@ -2946,20 +2946,19 @@ La arista de loop closure convierte la trayectoria en un ciclo y permite que el 
 
 | Página / Wiki | Relación |
 |---|---|
-| [[Grafos#12-elementos-básicos-de-un-grafo]] | Los tipos de grafos se basan en nodos, aristas, grados y caminos |
-| [[Grafos#14-caminos-ciclos-conectividad-y-árboles]] | Profundiza en ciclos, conectividad y árboles |
-| [[Grafos#31-búsqueda-en-anchura-bfs]] | BFS se aplica sobre grafos no ponderados |
-| [[Grafos#33-caminos-mínimos-con-dijkstra]] | Dijkstra se aplica sobre grafos ponderados con pesos no negativos |
-| [[Grafos#34-caminos-mínimos-con-a]] | A* usa pesos y heurística para buscar rutas |
-| [[Grafos#38-grafos-dirigidos-acíclicos-y-ordenamiento-topológico]] | Los DAGs se usan para dependencias y planificación |
-| [[Grafos#63-loop-closure-o-cierre-de-bucle]] | Los ciclos en SLAM se relacionan con cierres de bucle |
-| [[ROS2]] | La planificación de tareas y navegación puede representarse con grafos |
-| [[Gazebo]] | Los mapas simulados pueden discretizarse como grafos |
-| [[OpenCV]] | Las relaciones entre características visuales pueden formar grafos |
-| [[TFG]] | SLAM, navegación y percepción usan distintos tipos de grafos |
+| [1.2. Elementos básicos de un grafo](https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos#12-elementos-básicos-de-un-grafo) | Los tipos de grafos se basan en nodos, aristas, grados, vecinos y caminos. |
+| [1.4. Caminos, ciclos, conectividad y árboles](https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos#14-caminos-ciclos-conectividad-y-árboles) | Profundiza en ciclos, conectividad, componentes conexas, árboles y estructuras internas del grafo. |
+| [3.1. Búsqueda en anchura: BFS](https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos#31-búsqueda-en-anchura-bfs) | BFS se aplica especialmente sobre grafos no ponderados cuando se quiere minimizar el número de aristas recorridas. |
+| [3.3. Caminos mínimos con Dijkstra](https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos#33-caminos-mínimos-con-dijkstra) | Dijkstra se aplica sobre grafos ponderados con pesos no negativos para encontrar rutas de coste mínimo. |
+| [3.4. Caminos mínimos con A*](https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos#34-caminos-mínimos-con-a) | A* usa grafos ponderados y una heurística para buscar caminos de forma más dirigida hacia un objetivo. |
+| [3.8. Grafos dirigidos acíclicos y ordenamiento topológico](https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos#38-grafos-dirigidos-acíclicos-y-ordenamiento-topológico) | Los DAGs son grafos dirigidos acíclicos y se usan para representar dependencias y planificación de tareas. |
+| [6.3. Loop closure o cierre de bucle](https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos#63-loop-closure-o-cierre-de-bucle) | Los ciclos en Graph SLAM pueden aparecer cuando el robot reconoce un lugar ya visitado y añade una arista de cierre de bucle. |
+| [[ROS2]] | La comunicación entre nodos, la navegación y la planificación pueden interpretarse mediante grafos dirigidos o grafos de tareas. |
+| [[Gazebo]] | Los entornos simulados pueden discretizarse como grafos de navegación o mapas topológicos. |
+| [[OpenCV]] | Las correspondencias entre características visuales pueden formar grafos de relaciones entre puntos, imágenes u observaciones. |
+| [[TFG]] | SLAM, navegación, percepción y simulación combinan distintos tipos de grafos en un proyecto robótico completo. |
 
 ---
-
 ### 1.3.21. Posibles relaciones con otras disciplinas
 
 | Disciplina | Relación con los tipos de grafos |
@@ -2977,19 +2976,29 @@ La arista de loop closure convierte la trayectoria en un ciclo y permite que el 
 
 ### 1.3.22. Siguiente lectura recomendada
 
-Después de entender los tipos de grafos, el siguiente paso natural es estudiar:
+Después de entender los tipos de grafos, el siguiente paso natural es estudiar cómo se organizan internamente sus caminos, ciclos y componentes.
 
-1. [[Grafos#14-caminos-ciclos-conectividad-y-árboles]]  
-   Para profundizar en caminos, ciclos, conectividad, árboles y componentes.
+Lecturas recomendadas:
 
-2. [[Grafos#21-cómo-representar-un-grafo-en-un-ordenador]]  
-   Para aprender cómo se guardan estos grafos en memoria mediante listas y matrices.
+1. [1.4. Caminos, ciclos, conectividad y árboles](https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos#14-caminos-ciclos-conectividad-y-árboles)  
+   Para profundizar en caminos, ciclos, conectividad, componentes conexas, árboles y bosques.
 
-3. [[Grafos#31-búsqueda-en-anchura-bfs]]  
+2. [2.1. Cómo representar un grafo en un ordenador](https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos#21-cómo-representar-un-grafo-en-un-ordenador)  
+   Para aprender cómo se guardan los grafos en memoria mediante listas de aristas, listas de adyacencia y matrices.
+
+3. [3.1. Búsqueda en anchura: BFS](https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos#31-búsqueda-en-anchura-bfs)  
    Para empezar a aplicar algoritmos sobre grafos no ponderados.
 
-4. [[Grafos#33-caminos-mínimos-con-dijkstra]]  
-   Para trabajar con grafos ponderados y costes.
+4. [3.3. Caminos mínimos con Dijkstra](https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos#33-caminos-mínimos-con-dijkstra)  
+   Para trabajar con grafos ponderados y rutas de coste mínimo.
+
+5. [3.8. Grafos dirigidos acíclicos y ordenamiento topológico](https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos#38-grafos-dirigidos-acíclicos-y-ordenamiento-topológico)  
+   Para estudiar grafos dirigidos acíclicos, dependencias y planificación de tareas.
+
+> **Idea de continuidad:**  
+> Este apartado clasifica los grafos. Los siguientes apartados explican cómo analizarlos, representarlos en código y aplicar algoritmos sobre ellos.
+
+---
 
 <a id="1-4-caminos-ciclos-conectividad-y-arboles"></a>
 
