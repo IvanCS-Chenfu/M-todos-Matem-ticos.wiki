@@ -7042,89 +7042,522 @@ Una regla práctica:
 
 ### 3.2.27. Código del apartado
 
-`02_busqueda_profundidad_dfs.py`: se hará más adelante cuando se cree el código del apartado.
+El código completo del ejemplo se encuentra en:
 
-La idea prevista para el código será:
+- [Ver `02_busqueda_profundidad_dfs.py` en el repositorio](https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/blob/main/Grafos/03_algoritmos/02_busqueda_profundidad_dfs.py)
 
-- reutilizar el mismo grafo utilizado en el ejemplo de BFS;
-- elegir `A` como vértice inicial;
-- ejecutar DFS paso a paso;
-- registrar el orden de descubrimiento;
-- registrar el orden de finalización;
-- mantener una pila visible;
-- mostrar el camino activo;
-- registrar los retrocesos;
-- construir el árbol DFS;
-- diferenciar aristas del árbol y aristas que no pertenecen a él;
-- guardar una imagen del estado final;
-- preparar los estados necesarios para una animación.
-
-El código se guardará previsiblemente en:
+El script está guardado en:
 
 ```text
 Grafos/03_algoritmos/02_busqueda_profundidad_dfs.py
 ```
 
-Solo el script del apartado realizará el cálculo del recorrido. La clase de animación se reutilizará únicamente para mostrar los estados producidos por el algoritmo.
+El ejemplo ejecuta DFS de forma recursiva y registra los estados intermedios necesarios para estudiar:
+
+- el orden de descubrimiento;
+- el orden de finalización;
+- la profundidad de cada vértice;
+- el camino activo;
+- los padres del árbol DFS;
+- las aristas del árbol de recorrido;
+- las aristas que permiten identificar ciclos;
+- los avances y retrocesos del algoritmo.
+
+En este apartado solo se muestra el código que calcula DFS y prepara sus resultados. La representación visual se realiza por separado.
+
+#### Normalización de aristas no dirigidas
+
+Como el ejemplo utiliza un grafo no dirigido, las aristas `(A, B)` y `(B, A)` representan la misma conexión.
+
+```python
+def normalizar_arista(origen, destino):
+    """
+    Normaliza una arista de un grafo no dirigido.
+    """
+
+    return frozenset((origen, destino))
+```
+
+El uso de `frozenset` permite comparar una arista sin depender del orden de sus extremos.
+
+Por ejemplo:
+
+```python
+normalizar_arista("A", "B") == normalizar_arista("B", "A")
+```
+
+produce:
+
+```text
+True
+```
+
+Esto evita clasificar dos veces una misma arista cuando DFS la examina desde ambos vértices.
+
+#### Registro de un estado de DFS
+
+La función `crear_estado_dfs()` guarda una copia del estado actual del algoritmo:
+
+```python
+def crear_estado_dfs(
+    current,
+    discovered,
+    finished,
+    stack,
+    depths,
+    discovery_times,
+    finish_times,
+    tree_edges,
+    cycle_edges,
+    message,
+    active_edge=None,
+    edge_kind=None,
+):
+    """
+    Crea una copia independiente del estado actual de DFS.
+
+    Las copias evitan que los estados antiguos cambien cuando el algoritmo
+    modifica sus conjuntos, listas y diccionarios.
+    """
+
+    return {
+        "current": current,
+        "discovered": set(discovered),
+        "finished": set(finished),
+        "stack": list(stack),
+        "depths": dict(depths),
+        "discovery_times": dict(discovery_times),
+        "finish_times": dict(finish_times),
+        "tree_edges": list(tree_edges),
+        "cycle_edges": list(cycle_edges),
+        "active_edge": active_edge,
+        "edge_kind": edge_kind,
+        "message": message,
+    }
+```
+
+Cada estado contiene:
+
+| Campo | Información |
+|---|---|
+| `current` | Vértice considerado en el paso actual |
+| `discovered` | Vértices descubiertos |
+| `finished` | Vértices completamente finalizados |
+| `stack` | Pila de llamadas o camino activo |
+| `depths` | Profundidad de cada vértice en el árbol DFS |
+| `discovery_times` | Tiempo en el que se descubre cada vértice |
+| `finish_times` | Tiempo en el que termina su exploración |
+| `tree_edges` | Aristas utilizadas para descubrir vértices |
+| `cycle_edges` | Aristas asociadas a ciclos |
+| `active_edge` | Arista examinada en el paso actual |
+| `edge_kind` | Tipo de operación realizada sobre la arista |
+| `message` | Explicación breve del estado |
+
+Las estructuras se copian expresamente. Si se guardasen directamente las referencias originales, todos los estados podrían terminar mostrando únicamente la situación final del algoritmo.
+
+#### Ejecución de DFS paso a paso
+
+La función principal es `ejecutar_dfs_por_pasos()`:
+
+```python
+def ejecutar_dfs_por_pasos(grafo, vertice_inicial):
+    """
+    Ejecuta DFS de forma recursiva y registra todos sus estados.
+
+    La pila de llamadas se representa explícitamente mediante
+    ``camino_activo``. Cada vez que se descubre un vértice:
+
+    - se añade al final de la pila,
+    - se registra su profundidad,
+    - se asigna un tiempo de descubrimiento.
+
+    Cuando todos sus vecinos ya han sido examinados:
+
+    - se asigna un tiempo de finalización,
+    - se elimina de la pila,
+    - se produce el retroceso hacia su padre.
+
+    El orden de los vecinos se fija alfabéticamente para que la ejecución
+    sea determinista y fácil de comparar.
+    """
+
+    if vertice_inicial not in grafo:
+        raise ValueError(
+            f"El vértice inicial {vertice_inicial!r} no existe en el grafo."
+        )
+
+    descubiertos = set()
+    finalizados = set()
+    camino_activo = []
+
+    profundidades = {}
+    padres = {}
+
+    tiempos_descubrimiento = {}
+    tiempos_finalizacion = {}
+
+    aristas_arbol = []
+    aristas_ciclo = []
+
+    aristas_no_arbol_clasificadas = set()
+
+    orden_descubrimiento = []
+    orden_finalizacion = []
+    estados = []
+
+    reloj = 0
+
+    def guardar_estado(
+        actual,
+        mensaje,
+        arista_activa=None,
+        tipo_arista=None,
+    ):
+        estados.append(
+            crear_estado_dfs(
+                current=actual,
+                discovered=descubiertos,
+                finished=finalizados,
+                stack=camino_activo,
+                depths=profundidades,
+                discovery_times=tiempos_descubrimiento,
+                finish_times=tiempos_finalizacion,
+                tree_edges=aristas_arbol,
+                cycle_edges=aristas_ciclo,
+                active_edge=arista_activa,
+                edge_kind=tipo_arista,
+                message=mensaje,
+            )
+        )
+
+    def visitar(actual, padre, profundidad):
+        nonlocal reloj
+
+        descubiertos.add(actual)
+        camino_activo.append(actual)
+
+        padres[actual] = padre
+        profundidades[actual] = profundidad
+
+        reloj += 1
+        tiempos_descubrimiento[actual] = reloj
+        orden_descubrimiento.append(actual)
+
+        guardar_estado(
+            actual=actual,
+            mensaje=(
+                f"Se descubre {actual}: profundidad {profundidad}, "
+                f"tiempo de descubrimiento {reloj}."
+            ),
+        )
+
+        for vecino in sorted(grafo.neighbors(actual)):
+            # En un grafo no dirigido, la conexión directa con el padre
+            # no debe interpretarse como un ciclo.
+            if vecino == padre:
+                continue
+
+            arista_normalizada = normalizar_arista(actual, vecino)
+
+            if vecino not in descubiertos:
+                aristas_arbol.append((actual, vecino))
+
+                guardar_estado(
+                    actual=actual,
+                    arista_activa=(actual, vecino),
+                    tipo_arista="tree",
+                    mensaje=(
+                        f"{vecino} no estaba descubierto. "
+                        f"DFS avanza desde {actual} hacia {vecino}."
+                    ),
+                )
+
+                visitar(
+                    actual=vecino,
+                    padre=actual,
+                    profundidad=profundidad + 1,
+                )
+
+                # El retroceso ya queda registrado dentro de la llamada hija.
+                continue
+
+            # Evita clasificar dos veces una misma arista no dirigida.
+            if (
+                arista_normalizada
+                in aristas_no_arbol_clasificadas
+            ):
+                continue
+
+            aristas_no_arbol_clasificadas.add(arista_normalizada)
+
+            if vecino in camino_activo:
+                aristas_ciclo.append((actual, vecino))
+
+                guardar_estado(
+                    actual=actual,
+                    arista_activa=(actual, vecino),
+                    tipo_arista="cycle",
+                    mensaje=(
+                        f"La arista {actual}-{vecino} llega a un antecesor "
+                        "que todavía está activo: se identifica un ciclo."
+                    ),
+                )
+            else:
+                guardar_estado(
+                    actual=actual,
+                    arista_activa=(actual, vecino),
+                    tipo_arista="visited",
+                    mensaje=(
+                        f"{vecino} ya había finalizado. "
+                        "La arista no pertenece al árbol DFS."
+                    ),
+                )
+
+        reloj += 1
+        tiempos_finalizacion[actual] = reloj
+        finalizados.add(actual)
+        orden_finalizacion.append(actual)
+
+        guardar_estado(
+            actual=actual,
+            mensaje=(
+                f"{actual} queda finalizado en el tiempo {reloj}: "
+                "ya no tiene vecinos pendientes."
+            ),
+        )
+
+        camino_activo.pop()
+
+        if padre is not None:
+            guardar_estado(
+                actual=padre,
+                arista_activa=(actual, padre),
+                tipo_arista="backtrack",
+                mensaje=(
+                    f"Retroceso desde {actual} hasta {padre}. "
+                    f"La cima de la pila vuelve a ser {padre}."
+                ),
+            )
+
+    padres[vertice_inicial] = None
+
+    # Estado inicial: la pila todavía está vacía.
+    guardar_estado(
+        actual=None,
+        mensaje=(
+            f"DFS comenzará en {vertice_inicial}. "
+            "La pila está inicialmente vacía."
+        ),
+    )
+
+    visitar(
+        actual=vertice_inicial,
+        padre=None,
+        profundidad=0,
+    )
+
+    guardar_estado(
+        actual=None,
+        mensaje=(
+            "DFS ha terminado: la pila está vacía y todos los vértices "
+            "alcanzables han sido finalizados."
+        ),
+    )
+
+    return {
+        "states": estados,
+        "discovery_order": orden_descubrimiento,
+        "finish_order": orden_finalizacion,
+        "depths": profundidades,
+        "parents": padres,
+        "discovery_times": tiempos_descubrimiento,
+        "finish_times": tiempos_finalizacion,
+        "tree_edges": aristas_arbol,
+        "cycle_edges": aristas_ciclo,
+    }
+```
+
+La función interna `visitar()` contiene el comportamiento principal de DFS.
+
+Cuando se entra en un vértice:
+
+```python
+descubiertos.add(actual)
+camino_activo.append(actual)
+```
+
+el vértice queda marcado como descubierto y se añade a la cima de la pila.
+
+A continuación se registran su padre, su profundidad y su tiempo de descubrimiento:
+
+```python
+padres[actual] = padre
+profundidades[actual] = profundidad
+
+reloj += 1
+tiempos_descubrimiento[actual] = reloj
+```
+
+Los vecinos se examinan en orden alfabético:
+
+```python
+for vecino in sorted(grafo.neighbors(actual)):
+```
+
+Este orden no forma parte obligatoria de DFS, pero hace que la ejecución sea determinista.
+
+Cuando aparece un vecino nuevo, se incorpora la arista al árbol DFS y se realiza una llamada recursiva:
+
+```python
+if vecino not in descubiertos:
+    aristas_arbol.append((actual, vecino))
+
+    visitar(
+        actual=vecino,
+        padre=actual,
+        profundidad=profundidad + 1,
+    )
+```
+
+La llamada recursiva hace que el algoritmo continúe profundizando por esa rama antes de examinar otra alternativa del vértice actual.
+
+Cuando una arista conduce a un antecesor que todavía pertenece al camino activo:
+
+```python
+if vecino in camino_activo:
+    aristas_ciclo.append((actual, vecino))
+```
+
+se identifica una conexión que forma parte de un ciclo.
+
+Cuando ya no quedan vecinos pendientes, el vértice se finaliza:
+
+```python
+reloj += 1
+tiempos_finalizacion[actual] = reloj
+finalizados.add(actual)
+orden_finalizacion.append(actual)
+```
+
+Después se elimina de la pila:
+
+```python
+camino_activo.pop()
+```
+
+y la ejecución regresa a su padre. Este es el retroceso característico de DFS.
+
+La función devuelve:
+
+- los estados necesarios para estudiar la ejecución paso a paso;
+- el orden de descubrimiento;
+- el orden de finalización;
+- la profundidad de cada vértice;
+- los padres del árbol DFS;
+- los tiempos de descubrimiento y finalización;
+- las aristas del árbol DFS;
+- las aristas asociadas a ciclos.
+
+> **Idea clave:**  
+> DFS no se limita a producir un orden de visita. También genera una estructura de padres, profundidades, tiempos y retrocesos que describe cómo se exploró el grafo.
 
 ---
 
-### 3.2.28. Resultado visual previsto
+### 3.2.28. Resultado visual
 
-`02_busqueda_profundidad_dfs.py`: se hará más adelante cuando se cree el código del apartado.
+La imagen final generada por el script se encuentra en:
 
-La imagen final debería mostrar:
+- [Ver `02_busqueda_profundidad_dfs.png` en el repositorio](https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/blob/main/Grafos/assets/03_algoritmos/02_busqueda_profundidad_dfs.png)
 
-- el grafo completo;
-- el vértice inicial;
-- todos los vértices visitados;
-- el orden o tiempo de descubrimiento;
-- el orden o tiempo de finalización;
-- las aristas del árbol DFS;
-- las aristas originales que no pertenecen al árbol;
-- la pila vacía al terminar;
-- el estado final de cada vértice.
+![Estado final de la búsqueda en profundidad DFS](https://raw.githubusercontent.com/IvanCS-Chenfu/M-todos-Matem-ticos/main/Grafos/assets/03_algoritmos/02_busqueda_profundidad_dfs.png)
 
-También sería útil distinguir visualmente:
+La imagen representa el estado final de DFS iniciado en `A`.
+
+Los veinte vértices aparecen descubiertos y finalizados. Sobre cada uno se muestra una etiqueta con el formato:
 
 ```text
-Arista de árbol
-Arista ajena al árbol DFS
-Raíz
-Padres e hijos
+p<profundidad> · <descubrimiento>/<finalización>
 ```
 
-Para facilitar la comparación, conviene usar el mismo grafo y las mismas posiciones que en BFS. Así se podrá observar que dos recorridos sobre el mismo grafo producen árboles distintos.
+Por ejemplo:
+
+```text
+p3 · 4/5
+```
+
+indica que el vértice se encuentra a profundidad `3` dentro del árbol DFS, fue descubierto en el instante `4` y terminó de procesarse en el instante `5`.
+
+Las aristas verdes forman el árbol DFS. Son las conexiones utilizadas para descubrir por primera vez cada vértice.
+
+Las aristas moradas son conexiones del grafo original que no pertenecen al árbol DFS y que permiten identificar ciclos durante el recorrido.
+
+La profundidad alcanzada por algunos vértices es considerablemente mayor que su distancia mínima respecto a `A`. Esto muestra una diferencia importante respecto a BFS: DFS profundiza por una rama y no intenta organizar el grafo por distancias mínimas.
+
+En la parte inferior aparece:
+
+```text
+Pila vacía
+```
+
+porque la imagen corresponde al final del algoritmo. Todos los vértices alcanzables han sido finalizados y ya no queda ninguna llamada activa.
+
+> **Interpretación:**  
+> La imagen final conserva el resultado estructural de DFS, pero los avances y retrocesos solo se comprenden completamente observando la animación.
 
 ---
 
 ### 3.2.29. Vídeo o demostración visual
 
-`02_busqueda_profundidad_dfs.py`: se hará más adelante cuando se cree el código del apartado.
+[02_busqueda_profundidad_dfs.webm](https://github.com/user-attachments/assets/2b48b640-3365-4005-b5de-540e99830b17)
 
-La animación prevista debería mostrar:
+El vídeo muestra la ejecución completa del algoritmo desde la pila vacía inicial hasta la finalización de todos los vértices.
 
-1. la inserción del vértice inicial en la pila;
-2. la selección de un vecino no visitado;
-3. el crecimiento del camino activo;
-4. la aparición del nivel o profundidad de cada vértice;
-5. el marcado de las aristas del árbol DFS;
-6. la llegada a una hoja o a un nodo sin alternativas;
-7. el retroceso hasta el último vértice con vecinos pendientes;
-8. la exploración de una nueva rama;
-9. la finalización de cada vértice;
-10. el vaciado final de la pila.
+Durante la animación se observa:
 
-La pila debería aparecer en la parte inferior para comparar visualmente:
+1. el descubrimiento del vértice inicial `A`;
+2. la incorporación de `A` a la pila LIFO;
+3. el avance hacia el primer vecino no descubierto;
+4. el crecimiento progresivo del camino activo;
+5. la asignación de una profundidad y un tiempo de descubrimiento;
+6. la incorporación de aristas al árbol DFS;
+7. la detección de conexiones hacia vértices ya descubiertos;
+8. la identificación de aristas relacionadas con ciclos;
+9. la finalización de los vértices sin vecinos pendientes;
+10. el retroceso hacia el padre anterior;
+11. la exploración de nuevas ramas;
+12. el vaciado final de la pila.
+
+La pila situada en la parte inferior representa el camino activo:
 
 ```text
-BFS: cola FIFO
-DFS: pila LIFO
+Base → raíz del recorrido
+Cima → vértice actual
 ```
 
-El vídeo será especialmente útil para observar los retrocesos, porque una imagen final no muestra por sí sola el orden temporal de avance y retorno.
+Cuando DFS avanza, la pila crece por la derecha. Cuando llega a un vértice sin alternativas, ese vértice finaliza, sale de la pila y el algoritmo retrocede.
 
----
+Los cambios de color permiten distinguir:
+
+- vértices todavía no descubiertos;
+- vértices activos dentro de la pila;
+- el vértice actual;
+- vértices ya finalizados;
+- aristas del árbol DFS;
+- aristas asociadas a ciclos.
+
+Los tiempos de descubrimiento aparecen cuando se alcanza por primera vez cada vértice. Los tiempos de finalización aparecen cuando todos sus vecinos han sido examinados.
+
+Al finalizar el vídeo:
+
+- los veinte vértices están descubiertos;
+- los veinte vértices están finalizados;
+- la pila está vacía;
+- el árbol DFS está completo;
+- las aristas de ciclo permanecen diferenciadas;
+- cada vértice conserva su profundidad y sus tiempos.
+
+> **Idea visual principal:**  
+> La animación permite ver DFS como una sucesión de descensos y retrocesos: el algoritmo profundiza por una rama, vuelve sobre sus pasos y continúa desde la última decisión pendiente.
 
 ### 3.2.30. Relación con Graph SLAM
 
