@@ -4419,52 +4419,334 @@ Por eso, en Graph SLAM no se suelen usar matrices densas completas, sino estruct
 
 ### 2.1.15. Código previsto del apartado
 
-`05_representaciones_grafo.py`: se hará más adelante cuando se cree el código del apartado.
+El código de este apartado está en el repositorio:
 
-La idea del código será crear un grafo pequeño y mostrar, en una misma figura:
+- [01_representaciones_grafo.py](https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/blob/main/Grafos/02_representacion_computacional/01_representaciones_grafo.py)
 
-- el dibujo del grafo;
-- la lista de aristas;
-- la lista de adyacencia;
-- la matriz de adyacencia;
-- la matriz ponderada, si se añaden pesos.
+Este script crea **el mismo grafo** usando distintas representaciones computacionales. La idea importante no es dibujar grafos distintos, sino comprobar que una misma estructura matemática puede almacenarse de varias formas diferentes.
 
-El objetivo no será implementar un algoritmo complejo, sino visualizar que un mismo grafo puede representarse de varias maneras distintas.
+En este ejemplo se parte siempre de los mismos nodos y de las mismas aristas ponderadas:
+
+```python
+
+def obtener_nodos():
+    """
+    Devuelve los nodos del grafo en un orden fijo.
+
+    Mantener un orden fijo es importante para que las matrices sean
+    fáciles de leer.
+    """
+
+    return ["A", "B", "C", "D", "E"]
+
+
+def obtener_aristas_ponderadas():
+    """
+    Devuelve las aristas ponderadas del grafo.
+
+    Cada tupla tiene la forma:
+
+        (origen, destino, peso)
+
+    El grafo será no dirigido.
+    """
+
+    return [
+        ("A", "B", 2),
+        ("A", "C", 4),
+        ("B", "D", 3),
+        ("C", "D", 1),
+        ("C", "E", 5),
+        ("D", "E", 2),
+    ]
+```
+
+A partir de esa información común, el script reconstruye el grafo de varias maneras.
+
+### Crear el grafo desde una lista de aristas
+
+La lista de aristas es una de las formas más directas de construir un grafo: se indican explícitamente las conexiones entre nodos y, en este caso, el peso de cada conexión.
+
+```python
+
+def crear_grafo_desde_lista_de_aristas():
+    """
+    Crea el grafo usando una lista de aristas ponderadas.
+
+    Esta es una de las formas más directas de construir un grafo.
+    """
+
+    grafo = nx.Graph()
+    grafo.add_nodes_from(obtener_nodos())
+    grafo.add_weighted_edges_from(obtener_aristas_ponderadas())
+
+    return grafo
+```
+
+### Crear el grafo desde una lista de adyacencia
+
+La lista de adyacencia organiza la información desde el punto de vista de cada nodo: para cada nodo se indican sus vecinos y el peso de cada conexión.
+
+```python
+
+def crear_grafo_desde_lista_de_adyacencia():
+    """
+    Crea el mismo grafo usando una lista/diccionario de adyacencia.
+
+    Cada nodo guarda sus vecinos y el peso de la conexión.
+    """
+
+    lista_adyacencia = {
+        "A": {"B": 2, "C": 4},
+        "B": {"A": 2, "D": 3},
+        "C": {"A": 4, "D": 1, "E": 5},
+        "D": {"B": 3, "C": 1, "E": 2},
+        "E": {"C": 5, "D": 2},
+    }
+
+    grafo = nx.Graph()
+    grafo.add_nodes_from(obtener_nodos())
+
+    for nodo, vecinos in lista_adyacencia.items():
+        for vecino, peso in vecinos.items():
+            grafo.add_edge(nodo, vecino, weight=peso)
+
+    return grafo
+```
+
+### Crear el grafo desde una matriz ponderada
+
+La matriz ponderada almacena las conexiones en forma de tabla. Si hay una arista entre dos nodos, se guarda su peso. Si no hay conexión directa, se usa `0`.
+
+```python
+
+def crear_matriz_ponderada():
+    """
+    Crea la matriz ponderada del grafo.
+
+    Un 0 indica que no hay arista directa entre dos nodos.
+    Un valor distinto de 0 indica el peso de la arista.
+    """
+
+    nodos = obtener_nodos()
+    indice = {nodo: i for i, nodo in enumerate(nodos)}
+
+    matriz = np.zeros((len(nodos), len(nodos)), dtype=int)
+
+    for origen, destino, peso in obtener_aristas_ponderadas():
+        i = indice[origen]
+        j = indice[destino]
+
+        matriz[i, j] = peso
+        matriz[j, i] = peso
+
+    return matriz
+
+
+def crear_grafo_desde_matriz_ponderada():
+    """
+    Crea el mismo grafo a partir de una matriz ponderada.
+    """
+
+    nodos = obtener_nodos()
+    matriz = crear_matriz_ponderada()
+
+    grafo = nx.Graph()
+    grafo.add_nodes_from(nodos)
+
+    for i, origen in enumerate(nodos):
+        for j, destino in enumerate(nodos):
+            peso = matriz[i, j]
+
+            if j > i and peso != 0:
+                grafo.add_edge(origen, destino, weight=int(peso))
+
+    return grafo
+```
+
+### Crear el grafo desde una matriz de incidencia
+
+La matriz de incidencia relaciona nodos con aristas. Cada columna representa una arista y cada fila representa un nodo. En un grafo no dirigido, una columna tendrá dos unos: uno para cada nodo extremo de la arista.
+
+```python
+
+def crear_matriz_incidencia():
+    """
+    Crea la matriz de incidencia del grafo.
+
+    En un grafo no dirigido:
+    - cada columna representa una arista,
+    - cada fila representa un nodo,
+    - aparece un 1 si el nodo pertenece a esa arista.
+    """
+
+    nodos = obtener_nodos()
+    aristas = obtener_aristas_ponderadas()
+
+    indice_nodos = {nodo: i for i, nodo in enumerate(nodos)}
+
+    matriz = np.zeros((len(nodos), len(aristas)), dtype=int)
+
+    for j, (origen, destino, _) in enumerate(aristas):
+        matriz[indice_nodos[origen], j] = 1
+        matriz[indice_nodos[destino], j] = 1
+
+    return matriz
+
+
+def crear_grafo_desde_matriz_incidencia():
+    """
+    Crea el mismo grafo a partir de una matriz de incidencia.
+
+    Para reconstruir los pesos, usamos la lista de aristas original como
+    referencia. En un caso real, los pesos podrían almacenarse en una lista
+    adicional asociada a cada columna de la matriz de incidencia.
+    """
+
+    nodos = obtener_nodos()
+    aristas = obtener_aristas_ponderadas()
+    matriz_incidencia = crear_matriz_incidencia()
+
+    grafo = nx.Graph()
+    grafo.add_nodes_from(nodos)
+
+    for columna in range(matriz_incidencia.shape[1]):
+        filas_con_uno = np.where(matriz_incidencia[:, columna] == 1)[0]
+
+        if len(filas_con_uno) != 2:
+            continue
+
+        origen = nodos[filas_con_uno[0]]
+        destino = nodos[filas_con_uno[1]]
+        peso = aristas[columna][2]
+
+        grafo.add_edge(origen, destino, weight=peso)
+
+    return grafo
+```
+
+### Comprobar que todos los grafos son equivalentes
+
+Aunque se hayan creado desde estructuras de datos distintas, el resultado debe ser el mismo: mismos nodos, mismas aristas y mismos pesos.
+
+```python
+
+def comprobar_grafos_equivalentes(grafos):
+    """
+    Comprueba que todos los grafos generados tienen los mismos nodos,
+    las mismas aristas y los mismos pesos.
+    """
+
+    grafo_referencia = grafos[0]
+
+    for grafo in grafos[1:]:
+        if set(grafo.nodes()) != set(grafo_referencia.nodes()):
+            return False
+
+        for origen, destino, datos in grafo_referencia.edges(data=True):
+            if not grafo.has_edge(origen, destino):
+                return False
+
+            peso_referencia = datos["weight"]
+            peso_actual = grafo[origen][destino]["weight"]
+
+            if peso_referencia != peso_actual:
+                return False
+
+    return True
+```
+
+La idea fundamental del código es esta:
+
+```text
+Distintas representaciones internas
+        ↓
+Misma información estructural
+        ↓
+Mismo grafo resultante
+```
 
 ---
 
 ### 2.1.16. Resultado visual previsto
 
-`05_representaciones_grafo.py`: se hará más adelante cuando se cree el código del apartado.
+La ejecución del script genera la siguiente imagen:
 
-La imagen esperada tendrá una estructura parecida a:
+![Representaciones computacionales de un mismo grafo](https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/blob/main/Grafos/assets/02_representacion_computacional/01_representaciones_grafo.png?raw=true)
+
+En la imagen se muestra el **mismo grafo** construido desde cuatro representaciones diferentes:
+
+1. **Lista de aristas**: se indican directamente las conexiones y sus pesos.
+2. **Lista de adyacencia**: cada nodo almacena sus vecinos.
+3. **Matriz ponderada**: una tabla guarda el peso entre pares de nodos.
+4. **Matriz de incidencia**: una tabla relaciona nodos con aristas.
+
+Lo importante es que los cuatro dibujos superiores son equivalentes. Cambia la forma de guardar la información, pero no cambia el grafo que representa esa información.
+
+### Salida por terminal
+
+El script también imprime por terminal un resumen de las representaciones generadas:
 
 ```text
-+----------------------+---------------------------+
-|                      | Lista de aristas          |
-|   Grafo dibujado     | Lista de adyacencia       |
-|                      | Matriz de adyacencia      |
-+----------------------+---------------------------+
+=== Representación computacional de grafos ===
+Número de nodos: 5
+Número de aristas: 6
+¿Todos los grafos generados son equivalentes?: True
+
+--- Lista de aristas ---
+Lista de aristas:
+(A, B, peso=2)
+(A, C, peso=4)
+(B, D, peso=3)
+(C, D, peso=1)
+(C, E, peso=5)
+(D, E, peso=2)
+
+--- Lista de adyacencia ---
+Lista de adyacencia:
+A: B(2), C(4)
+B: A(2), D(3)
+C: A(4), D(1), E(5)
+D: B(3), C(1), E(2)
+E: C(5), D(2)
+
+--- Matriz ponderada ---
+Matriz ponderada:
+      A   B   C   D   E
+  A   0   2   4   0   0
+  B   2   0   0   3   0
+  C   4   0   0   1   5
+  D   0   3   1   0   2
+  E   0   0   5   2   0
+
+--- Matriz de incidencia ---
+Matriz de incidencia:
+     e1  e2  e3  e4  e5  e6
+  A   1   1   0   0   0   0
+  B   1   0   1   0   0   0
+  C   0   1   0   1   1   0
+  D   0   0   1   1   0   1
+  E   0   0   0   0   1   1
 ```
 
-Esto permitirá ver simultáneamente:
+La línea más importante de la salida es:
 
-- la forma visual del grafo;
-- cómo se guarda como lista;
-- cómo se guarda como diccionario de vecinos;
-- cómo se guarda como matriz.
+```text
+¿Todos los grafos generados son equivalentes?: True
+```
 
----
+Esto confirma que las cuatro representaciones almacenan la misma estructura. Desde el punto de vista matemático, todas describen el mismo grafo. Desde el punto de vista computacional, cada representación tiene ventajas y desventajas según el problema.
 
-### 2.1.17. Vídeo previsto
+Por ejemplo:
 
-`05_representaciones_grafo.py`: se hará más adelante cuando se cree el código del apartado.
+- La **lista de aristas** es simple y directa.
+- La **lista de adyacencia** es muy útil para recorrer vecinos.
+- La **matriz ponderada** permite consultar rápidamente pesos entre pares de nodos.
+- La **matriz de incidencia** es útil en formulaciones más algebraicas o en problemas donde interesa relacionar nodos con aristas.
 
-El vídeo, si se realiza, debería mostrar la ejecución del script y explicar brevemente cómo el mismo grafo aparece representado de varias formas.
+> En este apartado no se añadirá vídeo. El subapartado correspondiente se eliminará de la wiki.
 
----
-
-### 2.1.18. Errores comunes
+### 2.1.17. Errores comunes
 
 | Error | Explicación | Corrección |
 |---|---|---|
@@ -4477,7 +4759,7 @@ El vídeo, si se realiza, debería mostrar la ejecución del script y explicar b
 
 ---
 
-### 2.1.19. Resumen rápido
+### 2.1.18. Resumen rápido
 
 - Un grafo puede dibujarse, pero los algoritmos necesitan estructuras de datos.
 - La lista de aristas guarda pares de nodos conectados.
@@ -4491,7 +4773,7 @@ El vídeo, si se realiza, debería mostrar la ejecución del script y explicar b
 
 ---
 
-### 2.1.20. Conexiones con otras páginas
+### 2.1.19. Conexiones con otras páginas
 
 | Página / apartado | Relación |
 |---|---|
@@ -4506,7 +4788,7 @@ El vídeo, si se realiza, debería mostrar la ejecución del script y explicar b
 
 ---
 
-### 2.1.21. Posibles relaciones con otras disciplinas
+### 2.1.20. Posibles relaciones con otras disciplinas
 
 | Disciplina | Relación |
 |---|---|
@@ -4522,7 +4804,7 @@ El vídeo, si se realiza, debería mostrar la ejecución del script y explicar b
 
 ---
 
-### 2.1.22. Siguiente lectura recomendada
+### 2.1.21. Siguiente lectura recomendada
 
 Después de este apartado, tiene sentido continuar con:
 
