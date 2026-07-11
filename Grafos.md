@@ -5907,7 +5907,7 @@ Las aristas laterales del grafo que no forman parte del árbol BFS continúan si
 
 ### 3.1.24. Vídeo o demostración visual
 
-> **INSERTAR VÍDEO DE LA ANIMACIÓN BFS AQUÍ**
+[01_busqueda_anchura_bfs.webm](https://github.com/user-attachments/assets/7b972fbd-062b-404f-867d-d15a782bb83f)
 
 El vídeo muestra la ejecución completa del algoritmo desde el estado inicial hasta el estado final.
 
