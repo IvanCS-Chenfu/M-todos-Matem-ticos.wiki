@@ -4892,48 +4892,32 @@ flowchart LR
     SEC3["3. Algoritmos fundamentales en grafos"]
     BFS["3.1. Búsqueda en anchura: BFS"]
 
-    BFS --> OBJ["Objetivo"]
-    BFS --> INT["Intuición inicial"]
-    BFS --> REC["Recorrer un grafo"]
-    BFS --> NIV["Exploración por niveles"]
-    BFS --> COLA["Cola FIFO"]
-    BFS --> PASO["BFS paso a paso"]
-    BFS --> MIN["Camino mínimo sin pesos"]
-    BFS --> ROB["Aplicaciones en robótica"]
-    BFS --> COMP["BFS frente a DFS"]
-    BFS --> LIMIT["Limitaciones y errores"]
-    BFS --> CODE["Código del apartado"]
-    BFS --> VISUAL["Resultado visual"]
-    BFS --> RES["Resumen y conexiones"]
-
     SEC3 --> BFS
+
+    BFS --> I["Idea intuitiva"]
+    BFS --> N["Exploración por niveles"]
+    BFS --> Q["Cola FIFO"]
+    BFS --> C["Camino mínimo sin pesos"]
+    BFS --> R["Aplicaciones en robótica"]
+    BFS --> CODE["Código e imagen"]
 
     classDef section fill:#eef6ff,stroke:#0969da,stroke-width:1.5px;
     classDef item fill:#ffffff,stroke:#8c959f,stroke-width:1px;
-    classDef pending fill:#fff8c5,stroke:#9a6700,stroke-width:1px;
+
     class SEC3,BFS section;
-    class OBJ,INT,REC,NIV,COLA,PASO,MIN,ROB,COMP,LIMIT,RES item;
-    class CODE,VISUAL pending;
+    class I,N,Q,C,R,CODE item;
 
     click SEC3 "https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos#3-algoritmos-fundamentales-en-grafos" "Ir a 3. Algoritmos fundamentales en grafos"
     click BFS "https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos#31-búsqueda-en-anchura-bfs" "Ir a 3.1. Búsqueda en anchura: BFS"
-
-    click OBJ "https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos#312-objetivo-del-apartado" "Ir a 3.1.2. Objetivo del apartado"
-    click INT "https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos#313-intuición-inicial" "Ir a 3.1.3. Intuición inicial"
-    click REC "https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos#314-qué-significa-recorrer-un-grafo" "Ir a 3.1.4. Qué significa recorrer un grafo"
-    click NIV "https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos#316-la-idea-de-niveles" "Ir a 3.1.6. La idea de niveles"
-    click COLA "https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos#317-estructura-de-datos-principal-cola-fifo" "Ir a 3.1.7. Cola FIFO"
-    click PASO "https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos#3110-bfs-paso-a-paso" "Ir a 3.1.10. BFS paso a paso"
-    click MIN "https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos#3112-camino-mínimo-en-grafos-no-ponderados" "Ir a 3.1.12. Camino mínimo en grafos no ponderados"
-    click ROB "https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos#3117-aplicaciones-en-robótica" "Ir a 3.1.17. Aplicaciones en robótica"
-    click COMP "https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos#3119-bfs-frente-a-dfs" "Ir a 3.1.19. BFS frente a DFS"
-    click LIMIT "https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos#3120-limitaciones-de-bfs" "Ir a 3.1.20. Limitaciones de BFS"
+    click I "https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos#313-intuición-inicial" "Ir a 3.1.3. Intuición inicial"
+    click N "https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos#316-la-idea-de-niveles" "Ir a 3.1.6. La idea de niveles"
+    click Q "https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos#317-estructura-de-datos-principal-cola-fifo" "Ir a 3.1.7. Estructura de datos principal: cola FIFO"
+    click C "https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos#3112-camino-mínimo-en-grafos-no-ponderados" "Ir a 3.1.12. Camino mínimo en grafos no ponderados"
+    click R "https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos#3117-aplicaciones-en-robótica" "Ir a 3.1.17. Aplicaciones en robótica"
     click CODE "https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos#3122-código-del-apartado" "Ir a 3.1.22. Código del apartado"
-    click VISUAL "https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos#3123-resultado-visual-previsto" "Ir a 3.1.23. Resultado visual previsto"
-    click RES "https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos#3126-resumen-del-apartado" "Ir a 3.1.26. Resumen del apartado"
 ```
 
-> En este mapa, los nodos finales enlazan directamente con los subapartados correspondientes. Los nodos de **Código del apartado** y **Resultado visual** quedan marcados como pendientes porque se completarán cuando se cree el script `01_bfs_animado.py` y se genere su imagen o animación.
+---
 
 ---
 
