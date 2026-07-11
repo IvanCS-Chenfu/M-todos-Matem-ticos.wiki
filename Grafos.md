@@ -6031,32 +6031,1200 @@ Después de estudiar BFS, la siguiente lectura natural es:
 
 ## 3.2. Búsqueda en profundidad: DFS
 
-- **Descripción breve:**  
-  Explicar DFS como exploración profunda con retroceso.
+La **búsqueda en profundidad**, conocida normalmente como **DFS** por sus siglas en inglés (*Depth-First Search*), es uno de los algoritmos fundamentales para recorrer grafos.
 
-- **Código previsto:**  
-  `07_dfs_animado.py`
+Su idea principal consiste en avanzar desde un vértice inicial por uno de sus caminos todo lo posible antes de retroceder y probar otra alternativa.
 
-- **Descripción breve del código:**  
-  Ejecutar DFS sobre el mismo grafo de BFS para comparar recorridos.
+> DFS profundiza por una rama, llega hasta un punto donde no puede continuar y después retrocede hasta encontrar una rama todavía no explorada.
 
-- **GUI / resultado visual esperado:**  
-  Animación con camino profundo resaltado y retrocesos visuales.
+A diferencia de BFS, que expande el recorrido por niveles, DFS mantiene un **camino activo**. Mientras exista un vecino no visitado, continúa avanzando. Cuando el vértice actual ya no ofrece nuevas posibilidades, vuelve al vértice anterior.
 
-- **Vídeo:**  
-  Sí, recomendable compararlo con BFS.
+DFS es especialmente importante porque sirve como base para:
 
-- **Imágenes:**  
-  Sí, imagen final del árbol DFS.
+- comprobar alcanzabilidad;
+- encontrar componentes conexas;
+- detectar ciclos;
+- construir árboles y bosques de recorrido;
+- realizar backtracking;
+- ordenar tareas con dependencias;
+- analizar laberintos y espacios de estados;
+- estudiar la estructura interna de un grafo.
 
-- **Conexiones recomendadas:**  
-  Detección de ciclos, backtracking, planificación de estados.
+---
 
-- **Material pendiente:**  
-  - TODO: añadir explicación completa.
-  - TODO: añadir enlace al código real del repositorio.
-  - TODO: añadir imagen de resultado.
-  - TODO: añadir vídeo demostrativo si corresponde.
+### 3.2.1. Mapa del apartado
+
+```mermaid
+%%{init: {"flowchart": {"useMaxWidth": true, "htmlLabels": true, "curve": "basis"}, "theme": "default"}}%%
+flowchart LR
+    SEC3["3. Algoritmos fundamentales en grafos"]
+    DFS["3.2. Búsqueda en profundidad: DFS"]
+
+    SEC3 --> DFS
+
+    DFS --> I["Idea intuitiva"]
+    DFS --> P["Exploración profunda"]
+    DFS --> S["Pila LIFO"]
+    DFS --> B["Retroceso y backtracking"]
+    DFS --> R["Aplicaciones en robótica"]
+    DFS --> CODE["Código e imagen"]
+
+    classDef section fill:#eef6ff,stroke:#0969da,stroke-width:1.5px;
+    classDef item fill:#ffffff,stroke:#8c959f,stroke-width:1px;
+
+    class SEC3,DFS section;
+    class I,P,S,B,R,CODE item;
+
+    click SEC3 "https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos#3-algoritmos-fundamentales-en-grafos" "Ir a 3. Algoritmos fundamentales en grafos"
+    click DFS "https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos#32-búsqueda-en-profundidad-dfs" "Ir a 3.2. Búsqueda en profundidad: DFS"
+    click I "https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos#323-intuición-inicial" "Ir a 3.2.3. Intuición inicial"
+    click P "https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos#324-qué-significa-explorar-en-profundidad" "Ir a 3.2.4. Qué significa explorar en profundidad"
+    click S "https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos#327-estructura-de-datos-principal-pila-lifo" "Ir a 3.2.7. Estructura de datos principal: pila LIFO"
+    click B "https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos#3218-dfs-y-backtracking" "Ir a 3.2.18. DFS y backtracking"
+    click R "https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos#3223-aplicaciones-en-robótica" "Ir a 3.2.23. Aplicaciones en robótica"
+    click CODE "https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos#3227-código-del-apartado" "Ir a 3.2.27. Código del apartado"
+```
+
+---
+
+### 3.2.2. Objetivo del apartado
+
+El objetivo de este apartado es entender cómo funciona DFS, por qué avanza hasta el fondo de una rama y cómo realiza el retroceso cuando ya no quedan vecinos sin visitar.
+
+Al terminar este apartado deberías poder responder a preguntas como:
+
+- ¿Qué significa explorar un grafo en profundidad?
+- ¿Qué diferencia existe entre descubrir, procesar y finalizar un vértice?
+- ¿Por qué DFS utiliza una pila o la pila de llamadas de la recursión?
+- ¿Qué es el camino activo?
+- ¿Cuándo se produce un retroceso?
+- ¿Qué diferencia existe entre DFS recursivo e iterativo?
+- ¿Cómo se construye un árbol DFS?
+- ¿Cómo se usa DFS para detectar ciclos?
+- ¿Qué relación existe entre DFS y el backtracking?
+- ¿En qué problemas de robótica puede resultar útil?
+
+Este apartado continúa directamente desde BFS. Ambos algoritmos recorren vértices y aristas, pero utilizan estrategias distintas para decidir qué nodo explorar a continuación.
+
+---
+
+### 3.2.3. Intuición inicial
+
+Imagina un laberinto formado por pasillos y cruces.
+
+Una estrategia posible consiste en:
+
+1. elegir uno de los pasillos disponibles;
+2. continuar por él mientras sea posible;
+3. marcar los cruces ya visitados;
+4. al llegar a un callejón sin salida, volver al último cruce con una alternativa pendiente;
+5. tomar otra rama;
+6. repetir hasta completar la exploración.
+
+Esta es la intuición de DFS.
+
+Si el recorrido comienza en `A`, puede producirse una secuencia como:
+
+```text
+A → B → E → K
+```
+
+Si `K` no tiene vecinos nuevos, DFS retrocede:
+
+```text
+K ← E
+```
+
+Después puede probar otra rama desde `E`:
+
+```text
+E → L
+```
+
+El recorrido alterna dos operaciones:
+
+```text
+Avanzar por una arista hacia un nodo nuevo
+Retroceder cuando no quedan vecinos nuevos
+```
+
+> La característica más importante de DFS no es únicamente el orden de visita, sino el mantenimiento de una rama activa y el retroceso sobre ella.
+
+---
+
+### 3.2.4. Qué significa explorar en profundidad
+
+Explorar en profundidad significa dar prioridad al último vértice descubierto que todavía tiene trabajo pendiente.
+
+Supongamos el siguiente grafo:
+
+```text
+        A
+      /   \
+     B     C
+    / \     \
+   D   E     F
+      /
+     G
+```
+
+Si el orden de vecinos lleva primero hacia `B`, un recorrido DFS posible sería:
+
+```text
+A → B → D → E → G → C → F
+```
+
+Sin embargo, esta secuencia no muestra por sí sola todos los retrocesos. El comportamiento real sería más parecido a:
+
+```text
+A
+A → B
+A → B → D
+D no tiene vecinos nuevos
+A → B
+A → B → E
+A → B → E → G
+G no tiene vecinos nuevos
+A → B → E
+A → B
+A
+A → C
+A → C → F
+```
+
+DFS no salta directamente de `D` a `E`. Primero vuelve a `B`, porque `B` es el último punto del camino activo que todavía tiene una rama pendiente.
+
+---
+
+### 3.2.5. Descubrir, procesar y finalizar un vértice
+
+En DFS conviene distinguir varios estados:
+
+| Estado | Significado |
+|---|---|
+| No descubierto | El algoritmo todavía no ha llegado al vértice |
+| Descubierto | El vértice ya forma parte del recorrido |
+| Activo | Está dentro del camino o pila actual |
+| Finalizado | Todos sus vecinos ya han sido examinados |
+
+En una implementación sencilla puede bastar con un conjunto de visitados. Sin embargo, para comprender detección de ciclos, clasificación de aristas u ordenamiento topológico es útil distinguir entre un vértice descubierto y uno finalizado.
+
+Una clasificación habitual mediante colores es:
+
+```text
+Blanco: no descubierto
+Gris: descubierto y todavía activo
+Negro: completamente finalizado
+```
+
+Esta clasificación permite interpretar el estado del recorrido:
+
+- una arista hacia un nodo blanco descubre un nuevo vértice;
+- una arista hacia un nodo gris puede indicar un ciclo;
+- una arista hacia un nodo negro llega a una zona ya completada.
+
+En grafos no dirigidos hay que tener en cuenta que la arista que vuelve directamente al padre no representa por sí sola un ciclo.
+
+---
+
+### 3.2.6. Camino activo y retroceso
+
+Durante DFS existe un **camino activo** formado por los vértices descubiertos cuya exploración todavía no ha terminado.
+
+Ejemplo:
+
+```text
+Pila o camino activo: [A, B, E, G]
+```
+
+Esto significa que:
+
+- `A` condujo a `B`;
+- `B` condujo a `E`;
+- `E` condujo a `G`;
+- `G` es el vértice actual.
+
+Si `G` no tiene vecinos sin visitar, se elimina del camino activo:
+
+```text
+[A, B, E]
+```
+
+Este movimiento se denomina **retroceso**.
+
+Si `E` tampoco tiene alternativas pendientes:
+
+```text
+[A, B]
+```
+
+El proceso continúa hasta encontrar un vértice con algún vecino no descubierto o hasta vaciar por completo la pila.
+
+> Retroceder no significa borrar lo aprendido. El vértice continúa marcado como visitado; únicamente deja de estar activo.
+
+---
+
+### 3.2.7. Estructura de datos principal: pila LIFO
+
+DFS utiliza conceptualmente una **pila**.
+
+Una pila sigue la regla **LIFO**:
+
+```text
+Last In, First Out
+```
+
+Es decir:
+
+```text
+El último elemento que entra es el primero que sale.
+```
+
+Ejemplo:
+
+```text
+Pila inicial: [A]
+
+Descubrir B:
+[A, B]
+
+Descubrir E:
+[A, B, E]
+
+Descubrir G:
+[A, B, E, G]
+```
+
+Si `G` no puede avanzar, se retira:
+
+```text
+[A, B, E]
+```
+
+La pila conserva el camino desde el origen hasta el vértice actual. Por eso permite regresar exactamente al último punto donde puede quedar una decisión pendiente.
+
+DFS puede usar esta pila de dos maneras:
+
+1. **Pila explícita:** se crea una estructura de datos dentro del programa.
+2. **Pila implícita:** se usa la pila de llamadas del lenguaje mediante recursión.
+
+---
+
+### 3.2.8. DFS recursivo
+
+La versión recursiva expresa DFS de forma muy natural.
+
+La idea general es:
+
+```text
+visitar un nodo
+para cada vecino no visitado:
+    ejecutar DFS desde ese vecino
+```
+
+Cada llamada recursiva profundiza un nivel más. Cuando una llamada termina, el programa regresa automáticamente a la llamada anterior.
+
+Ejemplo conceptual:
+
+```text
+dfs(A)
+    dfs(B)
+        dfs(D)
+        dfs(E)
+            dfs(G)
+    dfs(C)
+        dfs(F)
+```
+
+La indentación representa la profundidad de la pila de llamadas.
+
+#### Ventajas
+
+- El código suele ser corto.
+- Refleja directamente la definición del algoritmo.
+- El retroceso se produce automáticamente al terminar una llamada.
+
+#### Inconvenientes
+
+- Una rama extremadamente profunda puede superar el límite de recursión.
+- El contenido de la pila es menos visible para quien está aprendiendo.
+- Puede ser más difícil pausar, animar o inspeccionar cada microestado.
+
+En Python, la versión recursiva es apropiada para ejemplos pequeños o medianos, pero para grafos muy profundos suele preferirse una pila explícita.
+
+---
+
+### 3.2.9. DFS iterativo
+
+La versión iterativa crea una pila de forma explícita.
+
+Esquema básico:
+
+```text
+pila = [inicio]
+
+mientras la pila no esté vacía:
+    actual = sacar último elemento
+    si actual no está visitado:
+        marcar actual
+        añadir sus vecinos pendientes
+```
+
+Esta versión permite controlar directamente:
+
+- qué vértices entran en la pila;
+- en qué orden se añaden;
+- cuándo se extraen;
+- qué camino queda pendiente;
+- cómo se representa el retroceso.
+
+Existe una diferencia importante entre una implementación iterativa muy sencilla y una implementación que imita exactamente el DFS recursivo.
+
+Si se introducen todos los vecinos a la vez, la pila puede contener varias ramas pendientes. Para reproducir con precisión el camino activo y los retrocesos del DFS recursivo, se puede guardar en cada entrada de la pila información adicional, por ejemplo:
+
+```text
+(vértice, siguiente_vecino_a_examinar)
+```
+
+También se pueden usar iteradores de vecinos.
+
+> Ambas implementaciones son DFS, pero el orden exacto puede cambiar según cómo se añadan los vecinos a la pila.
+
+---
+
+### 3.2.10. Ejemplo simple de DFS
+
+Supongamos este grafo:
+
+```text
+        A
+      /   \
+     B     C
+    / \     \
+   D   E     F
+```
+
+Vecinos ordenados alfabéticamente:
+
+```text
+A: B, C
+B: A, D, E
+C: A, F
+D: B
+E: B
+F: C
+```
+
+Un recorrido DFS desde `A` puede ser:
+
+```text
+A → B → D → E → C → F
+```
+
+El proceso con retrocesos sería:
+
+```text
+1. Descubrir A
+2. Avanzar A → B
+3. Avanzar B → D
+4. D no tiene vecinos nuevos: retroceder D → B
+5. Avanzar B → E
+6. E no tiene vecinos nuevos: retroceder E → B
+7. B queda completo: retroceder B → A
+8. Avanzar A → C
+9. Avanzar C → F
+10. F queda completo
+11. C queda completo
+12. A queda completo
+```
+
+El orden exacto depende del orden de los vecinos. Si `C` apareciese antes que `B`, el recorrido comenzaría por la rama derecha.
+
+---
+
+### 3.2.11. Pseudocódigo de DFS recursivo
+
+Una versión básica es:
+
+```text
+DFS(grafo, nodo):
+    marcar nodo como visitado
+    procesar nodo
+
+    para cada vecino de nodo:
+        si vecino no está visitado:
+            guardar nodo como padre de vecino
+            DFS(grafo, vecino)
+```
+
+Para recorrer todo un grafo que podría no ser conexo:
+
+```text
+crear conjunto de visitados
+
+para cada nodo del grafo:
+    si nodo no está visitado:
+        DFS(grafo, nodo)
+```
+
+La segunda versión produce un **bosque DFS**, porque cada componente no visitada genera un árbol de recorrido nuevo.
+
+---
+
+### 3.2.12. Pseudocódigo de DFS iterativo
+
+Una versión iterativa sencilla es:
+
+```text
+DFS_iterativo(grafo, inicio):
+    crear pila con inicio
+    crear conjunto de visitados
+
+    mientras la pila no esté vacía:
+        nodo = sacar último elemento de la pila
+
+        si nodo ya está visitado:
+            continuar
+
+        marcar nodo como visitado
+        procesar nodo
+
+        para cada vecino de nodo:
+            si vecino no está visitado:
+                añadir vecino a la pila
+```
+
+Cuando se desea visitar primero el vecino alfabéticamente menor, normalmente se añaden los vecinos en orden inverso:
+
+```text
+para vecino en vecinos_ordenados_en_sentido_inverso:
+    añadir vecino a la pila
+```
+
+Esto ocurre porque el último vecino introducido será el primero en salir.
+
+Para mostrar visualmente el retroceso, puede ser mejor utilizar una pila de marcos:
+
+```text
+pila = [(inicio, iterador_de_vecinos)]
+
+mientras pila no esté vacía:
+    mirar marco superior
+
+    si queda un vecino:
+        examinarlo
+        si es nuevo:
+            añadir un nuevo marco
+    si no quedan vecinos:
+        retirar marco superior
+```
+
+Esta variante reproduce de forma explícita el comportamiento de la recursión.
+
+---
+
+### 3.2.13. DFS paso a paso
+
+Consideremos este grafo:
+
+```text
+A ---- B ---- D
+|      |
+C ---- E
+```
+
+Vecinos:
+
+```text
+A: B, C
+B: A, D, E
+C: A, E
+D: B
+E: B, C
+```
+
+Si se empieza en `A` y se eligen los vecinos en orden alfabético:
+
+| Paso | Acción | Camino activo | Resultado |
+|---|---|---|---|
+| 1 | Descubrir A | `[A]` | A queda activo |
+| 2 | Avanzar A → B | `[A, B]` | B queda descubierto |
+| 3 | Avanzar B → D | `[A, B, D]` | D queda descubierto |
+| 4 | Finalizar D | `[A, B]` | Retroceso hasta B |
+| 5 | Avanzar B → E | `[A, B, E]` | E queda descubierto |
+| 6 | Avanzar E → C | `[A, B, E, C]` | C queda descubierto |
+| 7 | Finalizar C | `[A, B, E]` | Retroceso hasta E |
+| 8 | Finalizar E | `[A, B]` | Retroceso hasta B |
+| 9 | Finalizar B | `[A]` | Retroceso hasta A |
+| 10 | Finalizar A | `[]` | DFS termina |
+
+Orden de descubrimiento:
+
+```text
+A → B → D → E → C
+```
+
+Orden de finalización:
+
+```text
+D → C → E → B → A
+```
+
+Estos dos órdenes son distintos.
+
+El orden de descubrimiento indica cuándo entra cada vértice en el camino activo. El orden de finalización indica cuándo se han examinado todos sus vecinos y se produce el retroceso definitivo.
+
+---
+
+### 3.2.14. Árbol y bosque DFS
+
+Cuando DFS descubre un vértice nuevo desde otro vértice, puede registrar esa arista como parte del **árbol DFS**.
+
+En el ejemplo anterior:
+
+```text
+A descubre B
+B descubre D
+B descubre E
+E descubre C
+```
+
+El árbol DFS sería:
+
+```text
+A
+└── B
+    ├── D
+    └── E
+        └── C
+```
+
+El grafo original contiene además la arista:
+
+```text
+A -- C
+```
+
+Pero esa arista no pertenece al árbol DFS porque `C` ya fue descubierto desde `E`.
+
+Si el grafo no es conexo, iniciar DFS únicamente desde `A` no alcanzará todas las componentes. Para recorrer el grafo completo se inicia otra ejecución desde cada vértice todavía no visitado.
+
+El resultado ya no es un único árbol, sino un **bosque DFS**:
+
+```text
+Bosque DFS = conjunto de árboles DFS
+```
+
+Cada árbol corresponde a una región alcanzable desde una nueva raíz.
+
+---
+
+### 3.2.15. Clasificación de aristas durante DFS
+
+En grafos dirigidos, DFS permite clasificar las aristas según el estado de los vértices cuando se examinan:
+
+| Tipo de arista | Significado |
+|---|---|
+| Arista de árbol | Descubre un vértice nuevo |
+| Arista de retroceso | Apunta hacia un antecesor todavía activo |
+| Arista de avance | Apunta hacia un descendiente ya descubierto |
+| Arista cruzada | Conecta ramas o zonas ya procesadas |
+
+Las aristas de retroceso son especialmente importantes:
+
+```text
+vértice actual → antecesor activo
+```
+
+Su presencia indica un ciclo dirigido.
+
+En un grafo no dirigido, la clasificación es más sencilla:
+
+- aristas de árbol;
+- aristas que conectan con un vértice ya visitado.
+
+Sin embargo, la arista que conecta un nodo con su padre debe ignorarse al buscar ciclos, porque representa la misma conexión no dirigida usada para llegar al nodo.
+
+---
+
+### 3.2.16. Detección de ciclos con DFS
+
+DFS es una herramienta clásica para detectar ciclos.
+
+#### En un grafo no dirigido
+
+Al explorar desde `actual` hacia `vecino`:
+
+- si `vecino` no está visitado, se continúa DFS;
+- si `vecino` ya está visitado y no es el padre de `actual`, existe un ciclo.
+
+Pseudocódigo conceptual:
+
+```text
+si vecino no visitado:
+    DFS(vecino, padre=actual)
+si vecino visitado y vecino != padre:
+    se ha encontrado un ciclo
+```
+
+Ejemplo:
+
+```text
+A ---- B
+|      |
+D ---- C
+```
+
+Si DFS recorre:
+
+```text
+A → B → C → D
+```
+
+desde `D` encuentra la arista `D -- A`. Como `A` ya está visitado y no es el padre de `D`, se detecta el ciclo:
+
+```text
+A → B → C → D → A
+```
+
+#### En un grafo dirigido
+
+Se usan los estados blanco, gris y negro.
+
+Si se encuentra una arista hacia un vértice gris, ese vértice sigue dentro de la pila activa. Por tanto, existe una arista de retroceso y un ciclo dirigido.
+
+---
+
+### 3.2.17. Componentes conexas y alcanzabilidad
+
+DFS permite averiguar qué vértices son alcanzables desde un origen.
+
+Si se ejecuta DFS desde `A`, el conjunto de visitados al terminar contiene exactamente la componente conexa de `A` en un grafo no dirigido.
+
+Ejemplo:
+
+```text
+A -- B -- C       D -- E       F
+```
+
+DFS desde `A` visita:
+
+```text
+{A, B, C}
+```
+
+DFS desde `D` visita:
+
+```text
+{D, E}
+```
+
+DFS desde `F` visita:
+
+```text
+{F}
+```
+
+Para encontrar todas las componentes:
+
+```text
+para cada nodo:
+    si no está visitado:
+        iniciar DFS
+        guardar los nodos alcanzados como una componente
+```
+
+En grafos dirigidos, la alcanzabilidad depende del sentido de las aristas. DFS es también una pieza fundamental de algoritmos más avanzados para calcular componentes fuertemente conexas, como Kosaraju o Tarjan.
+
+---
+
+### 3.2.18. DFS y backtracking
+
+El **backtracking** es una estrategia de resolución de problemas basada en:
+
+1. elegir una opción;
+2. avanzar;
+3. comprobar si la elección conduce a una solución válida;
+4. retroceder si no funciona;
+5. probar otra opción.
+
+DFS proporciona la estructura natural para explorar ese árbol de decisiones.
+
+Ejemplos:
+
+- resolver un laberinto;
+- colocar piezas sin conflictos;
+- buscar combinaciones;
+- planificar una secuencia de acciones;
+- explorar configuraciones de un robot;
+- resolver rompecabezas;
+- probar asignaciones de variables.
+
+Ejemplo conceptual:
+
+```text
+Estado actual
+├── Decisión 1
+│   ├── Decisión 1.1
+│   └── Decisión 1.2
+└── Decisión 2
+```
+
+DFS prueba primero una rama completa:
+
+```text
+Estado → Decisión 1 → Decisión 1.1
+```
+
+Si esa rama no es válida, retrocede y prueba:
+
+```text
+Estado → Decisión 1 → Decisión 1.2
+```
+
+> DFS describe el orden de exploración; el backtracking añade reglas para descartar ramas que no pueden conducir a una solución.
+
+---
+
+### 3.2.19. DFS, DAGs y ordenamiento topológico
+
+En un **grafo dirigido acíclico**, o DAG, DFS puede utilizarse para obtener un ordenamiento topológico.
+
+La idea es registrar cada vértice cuando finaliza, no cuando se descubre.
+
+Ejemplo de dependencias:
+
+```text
+Diseñar → Implementar → Probar → Desplegar
+```
+
+Un vértice solo se finaliza cuando todas las tareas que dependen de él dentro de la exploración ya han sido tratadas.
+
+Si se guardan los vértices por orden de finalización y después se invierte la lista, se obtiene un orden topológico válido.
+
+Esquema:
+
+```text
+al finalizar nodo:
+    añadir nodo a una lista
+
+orden_topológico = invertir(lista)
+```
+
+Esto funciona únicamente si el grafo dirigido no contiene ciclos.
+
+La relación se estudiará con más detalle en:
+
+- [3.8. Grafos dirigidos acíclicos y ordenamiento topológico](https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos#38-grafos-dirigidos-acíclicos-y-ordenamiento-topológico)
+
+---
+
+### 3.2.20. Complejidad computacional
+
+Con una lista de adyacencia, la complejidad temporal de DFS es:
+
+```text
+O(V + E)
+```
+
+Donde:
+
+- `V` es el número de vértices;
+- `E` es el número de aristas.
+
+La razón es:
+
+- cada vértice se descubre como máximo una vez;
+- cada lista de vecinos se examina una vez;
+- cada arista se considera un número constante de veces.
+
+La memoria adicional suele ser:
+
+```text
+O(V)
+```
+
+porque se almacenan:
+
+- el conjunto de visitados;
+- la pila explícita o la pila de recursión;
+- opcionalmente padres, tiempos y estados.
+
+En el peor caso, un grafo con forma de cadena puede producir una profundidad de:
+
+```text
+V
+```
+
+Por eso la versión recursiva puede ser problemática en grafos extremadamente profundos.
+
+Si se usa una matriz de adyacencia, revisar los posibles vecinos de cada nodo puede llevar a una complejidad:
+
+```text
+O(V²)
+```
+
+---
+
+### 3.2.21. Relación con listas de adyacencia
+
+DFS necesita realizar repetidamente esta operación:
+
+```text
+obtener los vecinos del vértice actual
+```
+
+La lista de adyacencia permite hacerlo de forma directa.
+
+Ejemplo:
+
+```text
+A: B, C
+B: A, D, E
+C: A, F
+D: B
+E: B
+F: C
+```
+
+Cuando DFS está en `B`, puede consultar únicamente:
+
+```text
+A, D, E
+```
+
+No necesita recorrer todas las posibles parejas de vértices.
+
+Además, el orden dentro de la lista de adyacencia influye en el recorrido.
+
+Por ejemplo:
+
+```text
+A: B, C
+```
+
+puede llevar primero a `B`.
+
+Mientras que:
+
+```text
+A: C, B
+```
+
+puede llevar primero a `C`.
+
+Esto conecta directamente con:
+
+- [2.1. Cómo representar un grafo en un ordenador](https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos#21-cómo-representar-un-grafo-en-un-ordenador)
+
+---
+
+### 3.2.22. Aplicaciones generales de DFS
+
+DFS aparece en numerosos problemas:
+
+| Aplicación | Uso de DFS |
+|---|---|
+| Alcanzabilidad | Comprueba qué nodos se pueden alcanzar desde un origen |
+| Componentes conexas | Separa un grafo no dirigido en regiones conectadas |
+| Detección de ciclos | Identifica aristas que regresan a una zona activa |
+| Árboles de recorrido | Registra padres y relaciones de descubrimiento |
+| Backtracking | Explora decisiones y retrocede ante ramas inválidas |
+| Ordenamiento topológico | Ordena dependencias en un DAG |
+| Componentes fuertemente conexas | Forma parte de algoritmos como Tarjan y Kosaraju |
+| Laberintos | Explora rutas completas hasta encontrar una salida |
+| Análisis de dependencias | Sigue cadenas profundas de relaciones |
+| Espacios de estados | Explora secuencias de acciones posibles |
+
+La característica común es que interesa estudiar una rama completa o la estructura profunda del problema antes de explorar alternativas cercanas.
+
+---
+
+### 3.2.23. Aplicaciones en robótica
+
+DFS puede aplicarse en robótica cuando interesa explorar posibilidades completas, analizar conectividad o realizar búsquedas con retroceso.
+
+| Problema robótico | Posible uso de DFS |
+|---|---|
+| Exploración de un mapa topológico | Recorrer una rama de lugares antes de regresar |
+| Detección de zonas alcanzables | Comprobar qué regiones pertenecen a la misma componente |
+| Exploración de estados | Probar secuencias de acciones |
+| Planificación simbólica | Profundizar en una secuencia de tareas |
+| Backtracking | Deshacer decisiones que conducen a estados inválidos |
+| Inspección de estructuras | Recorrer jerarquías, árboles o dependencias |
+| Análisis de ciclos | Detectar bucles en grafos de estados o tareas |
+| Manipulación | Explorar secuencias discretas de acciones y restricciones |
+
+Ejemplo de mapa topológico:
+
+```text
+Entrada
+├── Pasillo izquierdo
+│   ├── Laboratorio
+│   └── Almacén
+└── Pasillo derecho
+    ├── Oficina
+    └── Taller
+```
+
+DFS puede explorar completamente el pasillo izquierdo antes de regresar a `Entrada` y continuar por el pasillo derecho.
+
+En navegación métrica, DFS no suele ser el algoritmo principal para encontrar rutas óptimas. Su valor aparece más en exploración estructural, análisis de componentes, árboles de decisión y planificación discreta.
+
+---
+
+### 3.2.24. DFS frente a BFS
+
+DFS y BFS recorren el mismo tipo de estructura, pero eligen de forma distinta el siguiente vértice.
+
+| Característica | BFS | DFS |
+|---|---|---|
+| Estrategia | Explora por niveles | Explora una rama hasta el fondo |
+| Estructura | Cola FIFO | Pila LIFO o recursión |
+| Camino activo | No es el elemento principal | Es fundamental |
+| Retroceso | No se representa como operación central | Es una operación esencial |
+| Camino mínimo sin pesos | Sí | No necesariamente |
+| Detección de ciclos | Posible | Muy natural |
+| Backtracking | No es su uso habitual | Relación directa |
+| Ordenamiento topológico | No es el método clásico | Sí, mediante finalizaciones |
+| Memoria | Puede crecer con la anchura | Puede crecer con la profundidad |
+| Uso visual | Expansión por ondas | Descenso y retroceso |
+
+Sobre el mismo grafo, BFS y DFS pueden generar árboles de recorrido muy diferentes.
+
+BFS intenta mantener los vértices cerca de la raíz en niveles.
+
+DFS puede producir ramas largas incluso cuando existen conexiones más cortas.
+
+> Ninguno es universalmente mejor. La estrategia adecuada depende del objetivo.
+
+---
+
+### 3.2.25. Limitaciones de DFS
+
+DFS es muy útil, pero tiene limitaciones:
+
+| Limitación | Explicación |
+|---|---|
+| No garantiza el camino más corto | Puede encontrar primero una ruta muy larga |
+| Depende del orden de vecinos | Un orden distinto puede cambiar completamente el recorrido |
+| Puede profundizar en una rama poco útil | No prioriza cercanía al objetivo |
+| La recursión puede desbordarse | Una profundidad extrema puede superar la pila de llamadas |
+| No utiliza pesos | No minimiza coste acumulado |
+| No utiliza heurística | No sabe qué rama parece acercarse al objetivo |
+| Puede ser difícil de animar | Hay que representar tanto avances como retrocesos |
+| En grafos infinitos requiere cuidado | Podría profundizar indefinidamente si no hay límites |
+
+En un grafo finito y con un conjunto de visitados correctamente gestionado, DFS termina. En espacios de estados muy grandes o potencialmente infinitos puede ser necesario imponer una profundidad máxima.
+
+---
+
+### 3.2.26. Errores comunes
+
+| Error | Consecuencia |
+|---|---|
+| No marcar vértices visitados | Puede provocar un bucle infinito en grafos con ciclos |
+| Marcar demasiado tarde | El mismo vértice puede añadirse varias veces |
+| Confundir una pila con una cola | El algoritmo pasa a comportarse como BFS |
+| No considerar el orden de vecinos | El recorrido obtenido puede no coincidir con el esperado |
+| Pensar que DFS encuentra caminos mínimos | La primera solución puede ser mucho más larga |
+| Ignorar el padre en un grafo no dirigido | Puede detectarse falsamente un ciclo |
+| Usar recursión en grafos muy profundos | Puede aparecer un error por límite de recursión |
+| Confundir descubrimiento con finalización | Dificulta detectar ciclos y entender retrocesos |
+| No recorrer raíces adicionales | En un grafo no conexo quedarían componentes sin visitar |
+| Modificar la pila sin copiarla al animar | Todos los fotogramas pueden mostrar el mismo estado final |
+
+Una regla práctica:
+
+> Un nodo debe quedar marcado como descubierto antes de explorar recursivamente sus vecinos o antes de permitir que vuelva a añadirse a la pila.
+
+---
+
+### 3.2.27. Código del apartado
+
+`02_busqueda_profundidad_dfs.py`: se hará más adelante cuando se cree el código del apartado.
+
+La idea prevista para el código será:
+
+- reutilizar el mismo grafo utilizado en el ejemplo de BFS;
+- elegir `A` como vértice inicial;
+- ejecutar DFS paso a paso;
+- registrar el orden de descubrimiento;
+- registrar el orden de finalización;
+- mantener una pila visible;
+- mostrar el camino activo;
+- registrar los retrocesos;
+- construir el árbol DFS;
+- diferenciar aristas del árbol y aristas que no pertenecen a él;
+- guardar una imagen del estado final;
+- preparar los estados necesarios para una animación.
+
+El código se guardará previsiblemente en:
+
+```text
+Grafos/03_algoritmos/02_busqueda_profundidad_dfs.py
+```
+
+Solo el script del apartado realizará el cálculo del recorrido. La clase de animación se reutilizará únicamente para mostrar los estados producidos por el algoritmo.
+
+---
+
+### 3.2.28. Resultado visual previsto
+
+`02_busqueda_profundidad_dfs.py`: se hará más adelante cuando se cree el código del apartado.
+
+La imagen final debería mostrar:
+
+- el grafo completo;
+- el vértice inicial;
+- todos los vértices visitados;
+- el orden o tiempo de descubrimiento;
+- el orden o tiempo de finalización;
+- las aristas del árbol DFS;
+- las aristas originales que no pertenecen al árbol;
+- la pila vacía al terminar;
+- el estado final de cada vértice.
+
+También sería útil distinguir visualmente:
+
+```text
+Arista de árbol
+Arista ajena al árbol DFS
+Raíz
+Padres e hijos
+```
+
+Para facilitar la comparación, conviene usar el mismo grafo y las mismas posiciones que en BFS. Así se podrá observar que dos recorridos sobre el mismo grafo producen árboles distintos.
+
+---
+
+### 3.2.29. Vídeo o demostración visual
+
+`02_busqueda_profundidad_dfs.py`: se hará más adelante cuando se cree el código del apartado.
+
+La animación prevista debería mostrar:
+
+1. la inserción del vértice inicial en la pila;
+2. la selección de un vecino no visitado;
+3. el crecimiento del camino activo;
+4. la aparición del nivel o profundidad de cada vértice;
+5. el marcado de las aristas del árbol DFS;
+6. la llegada a una hoja o a un nodo sin alternativas;
+7. el retroceso hasta el último vértice con vecinos pendientes;
+8. la exploración de una nueva rama;
+9. la finalización de cada vértice;
+10. el vaciado final de la pila.
+
+La pila debería aparecer en la parte inferior para comparar visualmente:
+
+```text
+BFS: cola FIFO
+DFS: pila LIFO
+```
+
+El vídeo será especialmente útil para observar los retrocesos, porque una imagen final no muestra por sí sola el orden temporal de avance y retorno.
+
+---
+
+### 3.2.30. Relación con Graph SLAM
+
+DFS no optimiza un grafo de poses, pero puede ayudar a analizar su estructura.
+
+| Concepto | Relación posible |
+|---|---|
+| Conectividad | Permite comprobar qué poses pertenecen a una misma componente |
+| Submapas | Puede recorrer completamente un subgrafo conectado |
+| Ciclos | Ayuda a identificar ciclos estructurales del grafo |
+| Árbol de recorrido | Produce una estructura base para inspeccionar relaciones |
+| Alcanzabilidad | Comprueba si existe conexión entre regiones del pose graph |
+| Diagnóstico | Puede localizar componentes aisladas por errores de asociación o comunicación |
+| Multi-robot | Puede analizar qué subgrafos de robots están conectados mediante observaciones comunes |
+
+En Graph SLAM, un ciclo estructural no es necesariamente un error. Los cierres de bucle crean ciclos útiles porque añaden restricciones entre poses que ya estaban conectadas por la odometría.
+
+DFS puede detectar que existe ese ciclo, pero no decide si la medición es correcta ni corrige las poses. Esa tarea pertenece a la optimización del grafo.
+
+> DFS analiza la topología; Graph SLAM optimiza las variables y restricciones numéricas asociadas a esa topología.
+
+---
+
+### 3.2.31. Resumen del apartado
+
+Ideas principales:
+
+- DFS significa *Depth-First Search*.
+- Explora una rama todo lo posible antes de probar otra.
+- Utiliza una pila LIFO o la pila de llamadas de la recursión.
+- Mantiene un camino activo.
+- Retrocede cuando el vértice actual no tiene vecinos nuevos.
+- Puede implementarse de forma recursiva o iterativa.
+- El orden depende de cómo estén organizados los vecinos.
+- No garantiza caminos mínimos.
+- Construye un árbol DFS o un bosque DFS.
+- Permite distinguir descubrimiento y finalización.
+- Es muy útil para detectar ciclos.
+- Sirve para encontrar componentes y analizar alcanzabilidad.
+- Está estrechamente relacionado con el backtracking.
+- Forma parte de algoritmos de ordenamiento topológico y componentes fuertemente conexas.
+- Su complejidad con listas de adyacencia es `O(V + E)`.
+
+---
+
+### 3.2.32. Conexiones con otras páginas
+
+| Página / apartado | Relación |
+|---|---|
+| [1.2. Elementos básicos de un grafo](https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos#12-elementos-básicos-de-un-grafo) | DFS trabaja con vértices, aristas, vecinos y grados |
+| [1.4. Caminos, ciclos, conectividad y árboles](https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos#14-caminos-ciclos-conectividad-y-árboles) | DFS permite construir árboles de recorrido, detectar ciclos y analizar conectividad |
+| [2.1. Cómo representar un grafo en un ordenador](https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos#21-cómo-representar-un-grafo-en-un-ordenador) | DFS se implementa normalmente sobre listas de adyacencia |
+| [3.1. Búsqueda en anchura: BFS](https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos#31-búsqueda-en-anchura-bfs) | BFS es el recorrido complementario que explora por niveles |
+| [3.7. Union-Find y componentes conectadas](https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos#37-union-find-y-componentes-conectadas) | DFS también puede encontrar componentes conexas |
+| [3.8. Grafos dirigidos acíclicos y ordenamiento topológico](https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos#38-grafos-dirigidos-acíclicos-y-ordenamiento-topológico) | DFS permite ordenar un DAG mediante tiempos de finalización |
+| [4.2. Grafos para navegación](https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos#42-grafos-para-navegación) | DFS puede explorar mapas topológicos, aunque no garantiza rutas mínimas |
+| [4.4. Grafos para planificación de tareas](https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos#44-grafos-para-planificación-de-tareas) | DFS aparece en dependencias, DAGs y búsqueda de secuencias |
+| [6.2. Pose Graph SLAM](https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos#62-pose-graph-slam) | Puede analizar conectividad y ciclos del grafo de poses |
+| [6.3. Loop closure o cierre de bucle](https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos#63-loop-closure-o-cierre-de-bucle) | Un cierre de bucle añade una arista que crea un ciclo estructural |
+
+---
+
+### 3.2.33. Posibles relaciones con otras disciplinas
+
+| Disciplina | Relación con DFS |
+|---|---|
+| Robótica móvil | Exploración estructural de mapas y estados |
+| Inteligencia artificial | Búsqueda en espacios de estados |
+| Planificación | Exploración profunda de secuencias de acciones |
+| Videojuegos | Laberintos, árboles de decisiones y generación procedural |
+| Compiladores | Análisis de dependencias y ciclos |
+| Sistemas operativos | Recorrido de jerarquías y dependencias |
+| Redes | Alcanzabilidad y detección de componentes |
+| Ciberseguridad | Exploración de rutas de acceso y dependencias |
+| OpenCV | Recorrido de regiones conectadas o estructuras jerárquicas |
+| ROS2 | Análisis conceptual de grafos de nodos y dependencias |
+| Automatización | Exploración de flujos con ramas y retrocesos |
+| Matemática discreta | Árboles, ciclos, DAGs y componentes |
+| Graph SLAM | Inspección topológica de pose graphs y submapas |
+
+---
+
+### 3.2.34. Siguiente lectura recomendada
+
+Después de estudiar DFS, las siguientes lecturas recomendadas son:
+
+1. [3.3. Caminos mínimos con Dijkstra](https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos#33-caminos-mínimos-con-dijkstra)  
+   Para pasar de recorridos generales a la búsqueda de caminos de coste mínimo en grafos ponderados.
+
+2. [3.7. Union-Find y componentes conectadas](https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos#37-union-find-y-componentes-conectadas)  
+   Para comparar DFS con otra estructura utilizada para gestionar componentes y conjuntos disjuntos.
+
+3. [3.8. Grafos dirigidos acíclicos y ordenamiento topológico](https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos#38-grafos-dirigidos-acíclicos-y-ordenamiento-topológico)  
+   Para profundizar en una de las aplicaciones más importantes de DFS.
+
+4. [4.4. Grafos para planificación de tareas](https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos#44-grafos-para-planificación-de-tareas)  
+   Para aplicar dependencias, DAGs y exploración de estados a problemas de planificación.
+
+> **Idea de continuidad:**  
+> BFS y DFS enseñan dos formas fundamentales de recorrer un grafo. Dijkstra y A* añadirán después el coste y la dirección hacia un objetivo, mientras que los DAGs, las componentes y el backtracking aprovecharán la estructura profunda descubierta por DFS.
 
 <a id="3-3-caminos-minimos-con-dijkstra"></a>
 
