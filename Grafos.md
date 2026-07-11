@@ -4872,32 +4872,812 @@ flowchart LR
 
 ## 3.1. Búsqueda en anchura: BFS
 
-- **Descripción breve:**  
-  Explicar BFS como exploración por niveles desde un nodo inicial.
+La **búsqueda en anchura**, conocida normalmente como **BFS** por sus siglas en inglés (*Breadth-First Search*), es uno de los algoritmos fundamentales para recorrer grafos.
 
-- **Código previsto:**  
-  `06_bfs_animado.py`
+La idea principal de BFS es muy sencilla:
 
-- **Descripción breve del código:**  
-  Ejecutar BFS sobre un grafo pequeño y generar una animación paso a paso.
+> Empezar en un nodo inicial y explorar primero todos sus vecinos directos, después los vecinos de esos vecinos, después los vecinos del siguiente nivel, y así sucesivamente.
 
-- **GUI / resultado visual esperado:**  
-  Animación donde se colorean los nodos según el orden de visita y se muestra la cola actual.
+Es decir, BFS no se mete profundamente por una rama desde el principio. En lugar de eso, avanza por **capas** o **niveles**.
 
-- **Vídeo:**  
-  Sí, muy recomendable.
+Este algoritmo es especialmente importante porque permite encontrar el **camino con menor número de aristas** entre un nodo origen y otros nodos cuando el grafo **no tiene pesos** o cuando todas las aristas tienen el mismo coste.
 
-- **Imágenes:**  
-  Sí, imagen final con orden de visita.
+---
 
-- **Conexiones recomendadas:**  
-  Exploración de mapas, navegación sin pesos, componentes conexas.
+### 3.1.1. Mapa del apartado
 
-- **Material pendiente:**  
-  - TODO: añadir explicación completa.
-  - TODO: añadir enlace al código real del repositorio.
-  - TODO: añadir imagen de resultado.
-  - TODO: añadir vídeo demostrativo si corresponde.
+```mermaid
+%%{init: {"flowchart": {"useMaxWidth": true, "htmlLabels": true, "curve": "basis"}, "theme": "default"}}%%
+flowchart LR
+    SEC3["3. Algoritmos fundamentales en grafos"]
+    BFS["3.1. Búsqueda en anchura: BFS"]
+
+    BFS --> I["Idea intuitiva"]
+    BFS --> N["Exploración por niveles"]
+    BFS --> Q["Cola FIFO"]
+    BFS --> C["Camino mínimo sin pesos"]
+    BFS --> R["Aplicaciones en robótica"]
+    BFS --> CODE["Código e imagen"]
+
+    SEC3 --> BFS
+
+    classDef section fill:#eef6ff,stroke:#0969da,stroke-width:1.5px;
+    classDef item fill:#ffffff,stroke:#8c959f,stroke-width:1px;
+    class SEC3 section;
+    class BFS section;
+    class I,N,Q,C,R,CODE item;
+
+    click SEC3 "https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos#3-algoritmos-fundamentales-en-grafos" "Ir a 3. Algoritmos fundamentales en grafos"
+    click BFS "https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos#3-1-busqueda-en-anchura-bfs" "Ir a 3.1. Búsqueda en anchura: BFS"
+```
+
+---
+
+### 3.1.2. Objetivo del apartado
+
+El objetivo de este apartado es entender qué hace BFS, por qué explora el grafo por niveles y en qué situaciones resulta útil.
+
+Al terminar este apartado deberías poder responder a preguntas como:
+
+- ¿Qué significa recorrer un grafo?
+- ¿Qué diferencia hay entre visitar un nodo y descubrir un nodo?
+- ¿Por qué BFS necesita una cola?
+- ¿Qué significa que BFS explore por niveles?
+- ¿Por qué BFS encuentra caminos mínimos en grafos no ponderados?
+- ¿Cómo se puede aplicar BFS a navegación robótica básica?
+
+Este apartado marca el comienzo de los algoritmos de grafos. Hasta ahora hemos visto qué es un grafo, sus elementos, sus tipos, sus caminos y sus representaciones computacionales. Ahora empezamos a **hacer operaciones algorítmicas** sobre ellos.
+
+---
+
+### 3.1.3. Intuición inicial
+
+Imagina que estás en una habitación de una casa y quieres explorar todas las habitaciones conectadas.
+
+Puedes hacerlo de dos maneras:
+
+1. Entrar en una habitación, luego en otra, luego en otra, hasta llegar al fondo de un pasillo.
+2. Mirar primero todas las habitaciones directamente conectadas a la habitación actual, después las que están a dos pasos, después las que están a tres pasos, etc.
+
+BFS usa la segunda estrategia.
+
+Si el nodo inicial es `A`, BFS visita primero todos los nodos que están a distancia 1 de `A`, después todos los que están a distancia 2, después los de distancia 3, etc.
+
+Ejemplo conceptual:
+
+```text
+Nivel 0: A
+Nivel 1: B, C, D
+Nivel 2: E, F, G
+Nivel 3: H, I
+```
+
+La idea de **nivel** es fundamental.
+
+Un nodo está en el nivel 0 si es el nodo inicial.  
+Un nodo está en el nivel 1 si se puede llegar a él usando una arista.  
+Un nodo está en el nivel 2 si se puede llegar a él usando dos aristas.  
+Y así sucesivamente.
+
+---
+
+### 3.1.4. Qué significa recorrer un grafo
+
+Recorrer un grafo significa visitar sus nodos siguiendo las aristas.
+
+Dado un grafo:
+
+```text
+A ---- B ---- D
+|      |
+C ---- E
+```
+
+Un recorrido desde `A` podría visitar:
+
+```text
+A, B, C, D, E
+```
+
+Pero no todos los recorridos son iguales.
+
+BFS impone una regla concreta:
+
+> Siempre se visitan antes los nodos más cercanos al origen.
+
+Eso hace que BFS sea ideal cuando queremos saber qué nodos están a una cierta distancia del nodo inicial o cuando queremos encontrar el camino con menor número de pasos.
+
+---
+
+### 3.1.5. Diferencia entre descubrir y visitar un nodo
+
+Cuando se explica BFS, es útil separar dos ideas:
+
+| Concepto | Significado |
+|---|---|
+| Descubrir un nodo | Encontrar el nodo como vecino de otro nodo ya procesado |
+| Visitar o procesar un nodo | Sacar el nodo de la cola y explorar sus vecinos |
+
+Por ejemplo, si estamos en `A` y sus vecinos son `B` y `C`, entonces `B` y `C` quedan descubiertos.
+
+Pero BFS no explora inmediatamente todos los vecinos de `B`. Primero sigue el orden de la cola.
+
+Esta diferencia evita visitar el mismo nodo varias veces y permite mantener un orden claro de exploración.
+
+---
+
+### 3.1.6. La idea de niveles
+
+BFS construye una especie de expansión circular alrededor del nodo inicial.
+
+Si empezamos en `A`, el algoritmo puede verse así:
+
+```text
+Nivel 0:
+A
+
+Nivel 1:
+B, C
+
+Nivel 2:
+D, E, F
+
+Nivel 3:
+G
+```
+
+Esto significa que:
+
+- `B` y `C` están a 1 arista de `A`.
+- `D`, `E` y `F` están a 2 aristas de `A`.
+- `G` está a 3 aristas de `A`.
+
+Por eso BFS puede calcular distancias en grafos sin pesos.
+
+En un grafo no ponderado, cada arista equivale a un paso. Si BFS llega por primera vez a un nodo en el nivel 3, eso significa que no existe ningún camino de 1 o 2 aristas hacia ese nodo desde el origen.
+
+---
+
+### 3.1.7. Estructura de datos principal: cola FIFO
+
+BFS necesita una **cola**.
+
+Una cola funciona con la regla **FIFO**:
+
+```text
+First In, First Out
+```
+
+Es decir:
+
+```text
+El primero que entra es el primero que sale.
+```
+
+Esto es exactamente lo que permite explorar por niveles.
+
+Si desde `A` descubrimos primero `B`, `C` y `D`, se meten en la cola en ese orden:
+
+```text
+Cola: [B, C, D]
+```
+
+Después se procesa `B`, luego `C`, luego `D`.
+
+Mientras se procesan esos nodos, se añaden sus vecinos no visitados al final de la cola.
+
+Ejemplo:
+
+```text
+Inicio:
+Cola: [A]
+
+Procesar A:
+Cola: [B, C]
+
+Procesar B:
+Cola: [C, D]
+
+Procesar C:
+Cola: [D, E]
+```
+
+La cola es la razón por la que BFS no se va directamente hasta el fondo de una rama.
+
+---
+
+### 3.1.8. Ejemplo simple de BFS
+
+Supongamos este grafo:
+
+```text
+        A
+      / | \
+     B  C  D
+     |     |
+     E     F
+```
+
+Si empezamos en `A`, BFS haría algo parecido a esto:
+
+```text
+1. Visitar A
+2. Descubrir B, C, D
+3. Visitar B
+4. Descubrir E
+5. Visitar C
+6. Visitar D
+7. Descubrir F
+8. Visitar E
+9. Visitar F
+```
+
+Un posible orden de visita sería:
+
+```text
+A, B, C, D, E, F
+```
+
+Lo importante no es solo el orden exacto, porque puede depender del orden en que estén guardados los vecinos, sino la propiedad general:
+
+> BFS visita todos los nodos de un nivel antes de pasar al nivel siguiente.
+
+---
+
+### 3.1.9. Pseudocódigo de BFS
+
+El algoritmo puede expresarse de forma sencilla:
+
+```text
+BFS(grafo, inicio):
+    crear cola vacía
+    crear conjunto de visitados
+
+    añadir inicio a la cola
+    marcar inicio como visitado
+
+    mientras la cola no esté vacía:
+        nodo_actual = sacar primer nodo de la cola
+        procesar nodo_actual
+
+        para cada vecino de nodo_actual:
+            si vecino no está visitado:
+                marcar vecino como visitado
+                añadir vecino a la cola
+```
+
+La idea esencial es:
+
+1. Sacar un nodo de la cola.
+2. Explorar sus vecinos.
+3. Añadir a la cola los vecinos no visitados.
+4. Repetir.
+
+---
+
+### 3.1.10. BFS paso a paso
+
+Tomemos este grafo:
+
+```text
+A ---- B ---- D
+|      |
+C ---- E
+```
+
+Vecinos:
+
+```text
+A: B, C
+B: A, D, E
+C: A, E
+D: B
+E: B, C
+```
+
+Si empezamos en `A`:
+
+| Paso | Nodo procesado | Cola antes de procesar | Nodos descubiertos nuevos | Cola después |
+|---|---|---|---|---|
+| 1 | A | `[A]` | B, C | `[B, C]` |
+| 2 | B | `[B, C]` | D, E | `[C, D, E]` |
+| 3 | C | `[C, D, E]` | ninguno | `[D, E]` |
+| 4 | D | `[D, E]` | ninguno | `[E]` |
+| 5 | E | `[E]` | ninguno | `[]` |
+
+El recorrido sería:
+
+```text
+A → B → C → D → E
+```
+
+Y los niveles serían:
+
+```text
+Nivel 0: A
+Nivel 1: B, C
+Nivel 2: D, E
+```
+
+---
+
+### 3.1.11. BFS como árbol de recorrido
+
+Cuando BFS recorre un grafo, implícitamente puede construir un **árbol de recorrido**.
+
+Ese árbol muestra desde qué nodo se descubrió cada nodo nuevo.
+
+En el ejemplo anterior:
+
+```text
+A descubre B y C
+B descubre D y E
+```
+
+El árbol BFS sería:
+
+```text
+      A
+     / \
+    B   C
+   / \
+  D   E
+```
+
+Este árbol es útil porque permite reconstruir caminos desde el nodo inicial hasta cualquier otro nodo alcanzable.
+
+Por ejemplo, si queremos reconstruir el camino desde `A` hasta `E`, miramos los predecesores:
+
+```text
+E fue descubierto desde B
+B fue descubierto desde A
+```
+
+Por tanto:
+
+```text
+A → B → E
+```
+
+---
+
+### 3.1.12. Camino mínimo en grafos no ponderados
+
+Una de las propiedades más importantes de BFS es que encuentra el camino con menor número de aristas en grafos no ponderados.
+
+Esto ocurre porque BFS explora por niveles.
+
+Si el algoritmo encuentra un nodo en el nivel 2, significa que ha encontrado un camino de 2 aristas. Y como los niveles 0 y 1 ya fueron explorados antes, no puede existir un camino más corto que todavía no se haya considerado.
+
+Por ejemplo:
+
+```text
+A ---- B ---- D
+|            /
+C ---- E ---
+```
+
+Puede haber varios caminos de `A` a `D`:
+
+```text
+A → B → D
+A → C → E → D
+```
+
+BFS encontrará primero:
+
+```text
+A → B → D
+```
+
+porque tiene menos aristas.
+
+Esto no significa que BFS encuentre el camino de menor distancia física si las aristas tienen pesos distintos. Para eso necesitaremos algoritmos como **Dijkstra** o **A\***.
+
+---
+
+### 3.1.13. BFS en grafos ponderados
+
+BFS puede ejecutarse sobre un grafo con pesos, pero **no usa esos pesos**.
+
+Eso significa que BFS solo minimiza el número de aristas, no el coste acumulado.
+
+Ejemplo:
+
+```text
+A --100-- B
+A --1---- C --1---- B
+```
+
+BFS podría elegir:
+
+```text
+A → B
+```
+
+porque tiene una sola arista.
+
+Pero el camino de menor coste sería:
+
+```text
+A → C → B
+```
+
+porque su coste total es:
+
+```text
+1 + 1 = 2
+```
+
+mientras que el camino directo cuesta `100`.
+
+Por tanto:
+
+| Situación | Algoritmo adecuado |
+|---|---|
+| Todas las aristas cuestan igual | BFS |
+| Las aristas tienen pesos positivos | Dijkstra |
+| Hay pesos y una heurística hacia el objetivo | A* |
+
+---
+
+### 3.1.14. Complejidad computacional
+
+La complejidad de BFS suele expresarse como:
+
+```text
+O(V + E)
+```
+
+Donde:
+
+- `V` es el número de vértices.
+- `E` es el número de aristas.
+
+Esto significa que BFS visita cada nodo como máximo una vez y analiza cada arista como máximo una vez.
+
+Por eso BFS es eficiente para grafos grandes, siempre que el grafo esté bien representado.
+
+Normalmente se implementa usando una **lista de adyacencia**, porque permite acceder rápidamente a los vecinos de cada nodo.
+
+Si se usa una matriz de adyacencia, puede ser menos eficiente en grafos dispersos, porque hay que revisar muchas posiciones aunque no haya aristas.
+
+---
+
+### 3.1.15. Relación con listas de adyacencia
+
+BFS depende directamente de una operación:
+
+```text
+obtener los vecinos del nodo actual
+```
+
+Por eso la lista de adyacencia es una representación muy natural para BFS.
+
+Ejemplo:
+
+```text
+A: B, C
+B: A, D, E
+C: A, E
+D: B
+E: B, C
+```
+
+Cuando BFS procesa `B`, simplemente mira:
+
+```text
+B: A, D, E
+```
+
+y decide cuáles de esos vecinos todavía no han sido visitados.
+
+Esta relación conecta este apartado con el apartado anterior:
+
+- [2.1. Cómo representar un grafo en un ordenador](https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos#21-cómo-representar-un-grafo-en-un-ordenador)
+
+---
+
+### 3.1.16. Aplicaciones generales de BFS
+
+BFS aparece en muchos problemas clásicos:
+
+| Aplicación | Uso de BFS |
+|---|---|
+| Encontrar camino mínimo sin pesos | Busca el camino con menos aristas |
+| Comprobar conectividad | Permite saber qué nodos son alcanzables desde un origen |
+| Componentes conexas | Repetir BFS desde nodos no visitados permite encontrar componentes |
+| Laberintos simples | Encuentra la salida si cada movimiento cuesta lo mismo |
+| Redes sociales | Calcula grados de separación entre personas |
+| Sistemas de estados | Explora estados alcanzables desde un estado inicial |
+| Grafos de dependencias simples | Recorre relaciones por niveles |
+
+La idea común en todas estas aplicaciones es la misma:
+
+> Expandir la búsqueda desde un origen de forma ordenada por distancia en número de pasos.
+
+---
+
+### 3.1.17. Aplicaciones en robótica
+
+En robótica, BFS puede usarse en casos donde el entorno se representa como un grafo no ponderado o donde todos los movimientos tienen el mismo coste.
+
+Ejemplos:
+
+| Problema robótico | Uso de BFS |
+|---|---|
+| Mapa de celdas | Buscar una ruta si moverse entre celdas cuesta igual |
+| Mapa topológico | Encontrar una secuencia de habitaciones o zonas |
+| Exploración | Expandir desde la posición actual por niveles |
+| Alcanzabilidad | Saber qué zonas del mapa son accesibles |
+| Componentes libres | Separar zonas conectadas y zonas aisladas |
+| Planificación simple | Buscar una secuencia mínima de acciones si todas cuestan lo mismo |
+
+Ejemplo de mapa discreto:
+
+```text
+S . . # .
+# # . # .
+. . . . G
+```
+
+Donde:
+
+- `S` es el inicio.
+- `G` es el objetivo.
+- `#` son obstáculos.
+- `.` son celdas libres.
+
+Si cada movimiento cuesta igual, BFS puede encontrar el camino con menor número de pasos desde `S` hasta `G`.
+
+---
+
+### 3.1.18. BFS y navegación en mapas sin pesos
+
+Supongamos que un robot se mueve por una casa y cada habitación está conectada con otras habitaciones:
+
+```text
+Entrada ---- Pasillo ---- Cocina
+               |
+             Salón
+               |
+          Habitación
+```
+
+Si el robot empieza en `Entrada`, BFS exploraría:
+
+```text
+Nivel 0: Entrada
+Nivel 1: Pasillo
+Nivel 2: Cocina, Salón
+Nivel 3: Habitación
+```
+
+Esto permite responder:
+
+```text
+¿Cuántos pasos mínimos necesita el robot para llegar a Habitación?
+```
+
+Respuesta:
+
+```text
+3 aristas
+```
+
+El camino sería:
+
+```text
+Entrada → Pasillo → Salón → Habitación
+```
+
+En un mapa real, no siempre todas las rutas tienen el mismo coste. Puede haber pasillos más largos, zonas peligrosas o restricciones dinámicas. En esos casos, BFS deja de ser suficiente y pasamos a algoritmos ponderados como Dijkstra o A*.
+
+---
+
+### 3.1.19. BFS frente a DFS
+
+BFS se suele comparar con DFS.
+
+| Característica | BFS | DFS |
+|---|---|---|
+| Estrategia | Explora por niveles | Explora en profundidad |
+| Estructura usada | Cola FIFO | Pila o recursión |
+| Camino mínimo sin pesos | Sí | No necesariamente |
+| Memoria | Puede usar más memoria | Puede usar menos memoria en algunos casos |
+| Uso típico | Distancias mínimas sin pesos | Exploración profunda, ciclos, backtracking |
+
+BFS es más adecuado cuando importa la distancia mínima en número de pasos.
+
+DFS es más adecuado cuando queremos explorar ramas completas, detectar ciclos o hacer backtracking.
+
+---
+
+### 3.1.20. Limitaciones de BFS
+
+BFS es muy útil, pero no sirve para todo.
+
+Limitaciones principales:
+
+| Limitación | Explicación |
+|---|---|
+| No usa pesos | Si las aristas tienen costes distintos, BFS puede dar una ruta mala |
+| Puede consumir mucha memoria | En grafos muy ramificados, la cola puede crecer mucho |
+| No usa heurística | Explora por niveles aunque el objetivo esté claramente en una dirección |
+| Depende de la representación | Necesita acceder eficientemente a vecinos |
+| No resuelve optimización continua | No sirve directamente para problemas como Graph SLAM |
+
+La limitación más importante para robótica es que BFS no distingue entre rutas más largas, más peligrosas o más costosas si todas aparecen como simples aristas.
+
+---
+
+### 3.1.21. Errores comunes
+
+| Error | Explicación |
+|---|---|
+| Pensar que BFS siempre encuentra el camino más corto | Solo lo hace en grafos no ponderados o con pesos iguales |
+| No marcar nodos visitados | Puede provocar bucles infinitos en grafos con ciclos |
+| Marcar visitado demasiado tarde | Puede hacer que el mismo nodo entre varias veces en la cola |
+| Confundir cola con pila | Si se usa una pila, el comportamiento se parece a DFS |
+| Ignorar el orden de vecinos | El orden exacto de visita puede cambiar según cómo estén guardados los vecinos |
+| Usar BFS para rutas con costes distintos | Para eso es mejor Dijkstra o A* |
+
+Una regla práctica:
+
+> Si todas las aristas cuestan lo mismo, BFS es una opción razonable. Si las aristas tienen costes distintos, probablemente necesitas otro algoritmo.
+
+---
+
+### 3.1.22. Código del apartado
+
+`01_bfs_animado.py`: se hará más adelante cuando se cree el código del apartado.
+
+La idea prevista para el código será:
+
+- crear un grafo pequeño no ponderado;
+- elegir un nodo inicial;
+- ejecutar BFS paso a paso;
+- guardar el orden de visita;
+- guardar los niveles de cada nodo;
+- construir el árbol BFS;
+- enviar los resultados al visualizador para generar una imagen o animación.
+
+El código se guardará previsiblemente en:
+
+```text
+Grafos/03_algoritmos_fundamentales/01_bfs_animado.py
+```
+
+---
+
+### 3.1.23. Resultado visual previsto
+
+`01_bfs_animado.py`: se hará más adelante cuando se cree el código del apartado.
+
+El resultado visual debería mostrar:
+
+- el grafo completo;
+- el nodo inicial;
+- los nodos coloreados por nivel;
+- el orden de visita;
+- la cola en cada paso;
+- el árbol BFS resultante;
+- el camino mínimo hacia un nodo objetivo, si se define uno.
+
+Una posible representación visual sería:
+
+```text
+Nivel 0: nodo inicial
+Nivel 1: vecinos directos
+Nivel 2: vecinos de vecinos
+Nivel 3: siguientes nodos alcanzables
+```
+
+La imagen final podría usarse para explicar visualmente que BFS expande la búsqueda como una onda desde el nodo inicial.
+
+---
+
+### 3.1.24. Vídeo o demostración visual
+
+`01_bfs_animado.py`: se hará más adelante cuando se cree el código del apartado.
+
+Si se decide hacer vídeo o GIF, lo ideal sería mostrar una animación breve donde:
+
+1. se marque el nodo inicial;
+2. se añadan sus vecinos a la cola;
+3. se coloreen los nodos visitados;
+4. se muestre cómo cambia la cola;
+5. se vea el árbol BFS final.
+
+Para esta demostración, un GIF puede ser más útil que un vídeo largo, porque GitHub Wiki suele mostrar mejor imágenes y animaciones GIF que vídeos embebidos.
+
+---
+
+### 3.1.25. Relación con Graph SLAM
+
+BFS no es un algoritmo de optimización de Graph SLAM, pero sí es útil para entender ideas que aparecen indirectamente en sistemas de robótica y SLAM.
+
+Por ejemplo:
+
+| Concepto | Relación |
+|---|---|
+| Conectividad | Un pose graph debe estar conectado para que la optimización tenga sentido global |
+| Componentes | Si un grafo tiene componentes separadas, pueden representar submapas no conectados |
+| Exploración | BFS ayuda a entender expansión desde una pose o región inicial |
+| Caminos | En grafos topológicos, BFS puede encontrar rutas simples entre lugares |
+| Estructura de grafo | Refuerza la idea de recorrer nodos y aristas de forma sistemática |
+
+En Graph SLAM, lo más importante no es recorrer el grafo con BFS, sino optimizarlo. Aun así, entender BFS ayuda a pensar en el grafo como una estructura que se puede explorar, analizar y descomponer.
+
+---
+
+### 3.1.26. Resumen del apartado
+
+BFS es un algoritmo básico pero muy importante.
+
+Ideas clave:
+
+- BFS significa *Breadth-First Search*.
+- Explora el grafo por niveles.
+- Usa una cola FIFO.
+- Empieza desde un nodo inicial.
+- Visita primero los vecinos directos.
+- Después visita los nodos a distancia 2, distancia 3, etc.
+- Encuentra caminos mínimos en número de aristas en grafos no ponderados.
+- No tiene en cuenta pesos.
+- Es útil para conectividad, exploración, mapas discretos y navegación simple.
+- Se implementa muy bien con listas de adyacencia.
+- Es la base para entender recorridos más avanzados de grafos.
+
+---
+
+### 3.1.27. Conexiones con otras páginas
+
+| Página / apartado | Relación |
+|---|---|
+| [1.2. Elementos básicos de un grafo](https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos#12-elementos-básicos-de-un-grafo) | BFS usa nodos, aristas, vecinos y grados |
+| [1.4. Caminos, ciclos, conectividad y árboles](https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos#14-caminos-ciclos-conectividad-y-árboles) | BFS permite analizar caminos y conectividad |
+| [2.1. Cómo representar un grafo en un ordenador](https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos#21-cómo-representar-un-grafo-en-un-ordenador) | BFS suele implementarse con listas de adyacencia |
+| [3.2. Búsqueda en profundidad: DFS](https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos#3-2-busqueda-en-profundidad-dfs) | DFS es el recorrido complementario a BFS |
+| [3.3. Caminos mínimos con Dijkstra](https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos#3-3-caminos-minimos-con-dijkstra) | Dijkstra extiende la idea de búsqueda a grafos ponderados |
+| [3.4. Caminos mínimos con A*](https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos#3-4-caminos-minimos-con-a-star) | A* usa heurística para buscar hacia un objetivo |
+| [4.2. Grafos para navegación](https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos#4-2-grafos-para-navegacion) | BFS puede usarse en navegación no ponderada |
+| [6.2. Pose Graph SLAM](https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos#6-2-pose-graph-slam) | La conectividad del grafo es importante en SLAM |
+
+---
+
+### 3.1.28. Posibles relaciones con otras disciplinas
+
+| Disciplina | Relación con BFS |
+|---|---|
+| Robótica móvil | Búsqueda de rutas en mapas discretos sin pesos |
+| ROS2 | Exploración de relaciones entre nodos, topics o tareas |
+| Gazebo | Pruebas de navegación en mapas discretizados |
+| OpenCV | Algunas tareas de segmentación o regiones conectadas se relacionan con recorridos tipo BFS |
+| Control | Exploración de estados alcanzables en sistemas discretos |
+| Inteligencia artificial | Búsqueda en espacios de estados |
+| Videojuegos | Pathfinding simple en mapas con coste uniforme |
+| Redes | Distancia mínima en número de saltos |
+| N8N / Automatización | Exploración de flujos o dependencias por niveles |
+| Graph SLAM | Análisis de conectividad del grafo y submapas |
+
+---
+
+### 3.1.29. Siguiente lectura recomendada
+
+Después de estudiar BFS, la siguiente lectura natural es:
+
+1. [3.2. Búsqueda en profundidad: DFS](https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos#3-2-busqueda-en-profundidad-dfs)  
+   Para comparar la exploración por niveles con la exploración en profundidad.
+
+2. [3.3. Caminos mínimos con Dijkstra](https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos#3-3-caminos-minimos-con-dijkstra)  
+   Para pasar de grafos sin pesos a grafos ponderados.
+
+3. [4.2. Grafos para navegación](https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos#4-2-grafos-para-navegacion)  
+   Para aplicar recorridos y caminos sobre mapas topológicos de robótica.
+
+> Idea de continuidad:  
+> BFS sirve para entender el primer tipo de recorrido sistemático sobre grafos. A partir de aquí, DFS, Dijkstra y A* amplían la idea de búsqueda hacia otros objetivos: profundidad, coste mínimo y búsqueda guiada por heurística.
 
 <a id="3-2-busqueda-en-profundidad-dfs"></a>
 
