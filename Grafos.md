@@ -3839,34 +3839,698 @@ flowchart LR
 
 ## 2.1. Cómo representar un grafo en un ordenador
 
-- **Descripción breve:**  
-  Explicar lista de aristas, lista de adyacencia, matriz de adyacencia y matriz ponderada.
-
-- **Código previsto:**  
-  `05_representaciones_grafo.py`
-
-- **Descripción breve del código:**  
-  Crear un grafo pequeño y mostrar simultáneamente su dibujo, lista de aristas, lista de adyacencia y matriz de adyacencia.
-
-- **GUI / resultado visual esperado:**  
-  Figura dividida en zonas: grafo dibujado, lista de aristas, lista de adyacencia y matriz.
-
-- **Vídeo:**  
-  Sí, recomendable.
-
-- **Imágenes:**  
-  Sí, imagen del grafo con sus representaciones internas.
-
-- **Conexiones recomendadas:**  
-  Python, NetworkX, matrices, BFS, DFS, Dijkstra.
-
-- **Material pendiente:**  
-  - TODO: añadir explicación completa.
-  - TODO: añadir enlace al código real del repositorio.
-  - TODO: añadir imagen de resultado.
-  - TODO: añadir vídeo demostrativo si corresponde.
+> Un grafo puede dibujarse como nodos unidos por aristas, pero un programa no trabaja directamente con el dibujo. Para poder aplicar algoritmos como BFS, DFS, Dijkstra, A*, detección de ciclos u optimización de grafos, primero hay que representar el grafo mediante estructuras de datos.
 
 ---
+
+### 2.1.1. Mapa del apartado
+
+```mermaid
+flowchart LR
+    A[2. Representación computacional de grafos]
+    B[2.1. Cómo representar un grafo en un ordenador]
+
+    B1[Lista de aristas]
+    B2[Lista de adyacencia]
+    B3[Matriz de adyacencia]
+    B4[Matriz ponderada]
+    B5[Matriz de incidencia]
+    B6[Coste computacional]
+    B7[Robótica y SLAM]
+
+    A --> B
+    B --> B1
+    B --> B2
+    B --> B3
+    B --> B4
+    B --> B5
+    B --> B6
+    B --> B7
+
+    click A "https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos#2-representación-computacional-de-grafos" "Ir a 2. Representación computacional de grafos"
+    click B "https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos#21-cómo-representar-un-grafo-en-un-ordenador" "Ir a 2.1. Cómo representar un grafo en un ordenador"
+    click B1 "https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos#214-lista-de-aristas" "Ir a 2.1.4. Lista de aristas"
+    click B2 "https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos#215-lista-de-adyacencia" "Ir a 2.1.5. Lista de adyacencia"
+    click B3 "https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos#216-matriz-de-adyacencia" "Ir a 2.1.6. Matriz de adyacencia"
+    click B4 "https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos#217-matriz-ponderada" "Ir a 2.1.7. Matriz ponderada"
+    click B5 "https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos#218-matriz-de-incidencia" "Ir a 2.1.8. Matriz de incidencia"
+    click B6 "https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos#2111-relación-con-la-complejidad-computacional" "Ir a 2.1.11. Relación con la complejidad computacional"
+    click B7 "https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos#2113-aplicación-en-robótica" "Ir a 2.1.13. Aplicación en robótica"
+```
+
+---
+
+### 2.1.2. Idea principal
+
+Hasta ahora hemos visto los grafos como dibujos formados por vértices y aristas. Sin embargo, cuando se programa un algoritmo, el ordenador no ve una imagen como esta:
+
+```text
+A ---- B ---- C
+      |
+      D
+```
+
+El ordenador necesita una representación interna que indique de forma explícita:
+
+- qué vértices existen;
+- qué aristas conectan esos vértices;
+- si las aristas tienen dirección;
+- si las aristas tienen peso;
+- cómo acceder de forma eficiente a los vecinos de un nodo;
+- cómo recorrer el grafo sin depender del dibujo.
+
+> **Idea clave:**  
+> El dibujo sirve para entender el grafo visualmente, pero los algoritmos trabajan sobre estructuras de datos.
+
+Por eso, una parte fundamental de la teoría de grafos consiste en saber cómo representar un grafo en memoria.
+
+---
+
+### 2.1.3. Grafo de ejemplo
+
+Para explicar las representaciones computacionales vamos a usar un grafo pequeño no dirigido:
+
+```text
+A ---- B ---- C
+      |
+      D
+```
+
+Este grafo tiene:
+
+```text
+V = {A, B, C, D}
+```
+
+```text
+E = {(A, B), (B, C), (B, D)}
+```
+
+Donde:
+
+- `V` es el conjunto de vértices;
+- `E` es el conjunto de aristas;
+- `A` está conectado con `B`;
+- `B` está conectado con `A`, `C` y `D`;
+- `C` está conectado con `B`;
+- `D` está conectado con `B`.
+
+Este mismo grafo puede representarse de varias formas diferentes en un ordenador.
+
+---
+
+### 2.1.4. Lista de aristas
+
+La representación más directa consiste en guardar una lista con todas las aristas del grafo.
+
+Para el grafo anterior:
+
+```python
+aristas = [
+    ("A", "B"),
+    ("B", "C"),
+    ("B", "D"),
+]
+```
+
+Esta representación dice explícitamente qué pares de nodos están conectados.
+
+#### Ventajas
+
+- Es sencilla.
+- Es fácil de leer.
+- Es útil cuando solo se quiere recorrer la lista de conexiones.
+- Ocupa poca memoria si el grafo tiene pocas aristas.
+
+#### Desventajas
+
+- Para saber los vecinos de un nodo hay que recorrer toda la lista.
+- No es la más eficiente para algoritmos que preguntan constantemente: “¿qué vecinos tiene este nodo?”.
+
+Por ejemplo, si queremos saber los vecinos de `B`, tendríamos que revisar todas las aristas y detectar en cuáles aparece `B`.
+
+> **Idea clave:**  
+> La lista de aristas es simple, pero no siempre es la mejor para recorrer grafos eficientemente.
+
+---
+
+### 2.1.5. Lista de adyacencia
+
+La lista de adyacencia guarda, para cada nodo, la lista de sus vecinos.
+
+Para el mismo grafo:
+
+```python
+adyacencia = {
+    "A": ["B"],
+    "B": ["A", "C", "D"],
+    "C": ["B"],
+    "D": ["B"],
+}
+```
+
+Aquí ya no se pregunta “¿en qué aristas aparece `B`?”, sino directamente:
+
+```python
+adyacencia["B"]
+```
+
+Y obtenemos:
+
+```python
+["A", "C", "D"]
+```
+
+#### Ventajas
+
+- Es muy eficiente para obtener vecinos.
+- Es una de las representaciones más usadas en algoritmos de grafos.
+- Funciona muy bien en grafos grandes y dispersos.
+- Es natural para BFS, DFS, Dijkstra y A*.
+
+#### Desventajas
+
+- Comprobar si existe una arista concreta puede requerir buscar dentro de la lista de vecinos.
+- Si el grafo es muy denso, puede haber muchas listas largas.
+
+> **Idea clave:**  
+> La lista de adyacencia es especialmente útil cuando los algoritmos necesitan explorar vecinos.
+
+---
+
+### 2.1.6. Matriz de adyacencia
+
+Otra forma de representar el grafo es mediante una matriz.
+
+Si ordenamos los nodos como:
+
+```text
+A, B, C, D
+```
+
+La matriz de adyacencia sería:
+
+```text
+      A  B  C  D
+   A  0  1  0  0
+   B  1  0  1  1
+   C  0  1  0  0
+   D  0  1  0  0
+```
+
+También puede escribirse como:
+
+```math
+A =
+\begin{bmatrix}
+0 & 1 & 0 & 0 \\
+1 & 0 & 1 & 1 \\
+0 & 1 & 0 & 0 \\
+0 & 1 & 0 & 0
+\end{bmatrix}
+```
+
+Cada celda indica si hay conexión entre dos nodos.
+
+Por ejemplo:
+
+- `A[A, B] = 1` significa que `A` está conectado con `B`.
+- `A[A, C] = 0` significa que `A` no está conectado directamente con `C`.
+
+En un grafo no dirigido, la matriz es simétrica:
+
+```text
+Si A está conectado con B, entonces B está conectado con A.
+```
+
+#### Ventajas
+
+- Permite comprobar rápidamente si existe una arista entre dos nodos.
+- Es muy útil en formulaciones matemáticas.
+- Se puede trabajar bien con álgebra lineal.
+
+#### Desventajas
+
+- Ocupa mucha memoria en grafos grandes.
+- Si el grafo tiene pocos enlaces, habrá muchos ceros.
+- No siempre es eficiente para recorrer vecinos.
+
+> **Idea clave:**  
+> La matriz de adyacencia es cómoda para consultar conexiones, pero puede desperdiciar memoria en grafos dispersos.
+
+---
+
+### 2.1.7. Matriz ponderada
+
+Cuando las aristas tienen pesos, la matriz puede guardar el valor de cada conexión.
+
+Supongamos este grafo ponderado:
+
+```text
+A --2-- B --5-- C
+      |
+      3
+      |
+      D
+```
+
+La matriz ponderada sería:
+
+```text
+      A   B   C   D
+   A  0   2   ∞   ∞
+   B  2   0   5   3
+   C  ∞   5   0   ∞
+   D  ∞   3   ∞   0
+```
+
+Aquí:
+
+- `0` puede representar distancia de un nodo a sí mismo;
+- un número representa el peso de una arista;
+- `∞` indica que no hay conexión directa.
+
+En Python, a veces se usa:
+
+```python
+float("inf")
+```
+
+para representar infinito.
+
+Los pesos pueden representar:
+
+| Peso | Significado posible |
+|---|---|
+| Distancia | Metros entre dos lugares |
+| Tiempo | Segundos necesarios para desplazarse |
+| Coste | Penalización de una ruta |
+| Energía | Consumo estimado |
+| Riesgo | Probabilidad de colisión o fallo |
+| Incertidumbre | Fiabilidad de una medición |
+
+> **Idea clave:**  
+> En un grafo ponderado, una arista no solo indica conexión: también indica cuánto cuesta, pesa o importa esa conexión.
+
+---
+
+### 2.1.8. Matriz de incidencia
+
+La matriz de incidencia representa la relación entre nodos y aristas.
+
+En vez de tener filas y columnas de nodos, se usan:
+
+- filas para vértices;
+- columnas para aristas.
+
+Por ejemplo, para el grafo:
+
+```text
+A ---- B ---- C
+```
+
+con aristas:
+
+```text
+e1 = (A, B)
+e2 = (B, C)
+```
+
+La matriz de incidencia puede escribirse como:
+
+```text
+      e1  e2
+   A  1   0
+   B  1   1
+   C  0   1
+```
+
+En grafos dirigidos, también se pueden usar signos:
+
+```text
+-1 = sale del nodo
++1 = entra al nodo
+ 0 = no participa
+```
+
+Por ejemplo:
+
+```text
+A ---> B ---> C
+```
+
+podría representarse como:
+
+```text
+      e1  e2
+   A -1   0
+   B  1  -1
+   C  0   1
+```
+
+#### ¿Para qué sirve?
+
+La matriz de incidencia es menos intuitiva al principio, pero es muy útil en:
+
+- teoría algebraica de grafos;
+- redes eléctricas;
+- flujos;
+- restricciones;
+- optimización;
+- problemas donde importan relaciones entre variables y restricciones.
+
+> **Idea clave:**  
+> La matriz de incidencia conecta directamente nodos con aristas, por eso aparece en formulaciones matemáticas más avanzadas.
+
+---
+
+### 2.1.9. Comparación entre representaciones
+
+No existe una única representación perfecta. Cada una es útil en contextos distintos.
+
+| Representación | Qué guarda | Ventaja principal | Desventaja principal |
+|---|---|---|---|
+| Lista de aristas | Pares de nodos conectados | Muy simple | Buscar vecinos puede ser lento |
+| Lista de adyacencia | Vecinos de cada nodo | Muy eficiente para recorrer | Consultar una arista exacta puede requerir búsqueda |
+| Matriz de adyacencia | Conexión entre cada par de nodos | Consulta rápida de aristas | Mucho consumo de memoria |
+| Matriz ponderada | Coste entre pares de nodos | Útil para caminos mínimos | También puede ser grande |
+| Matriz de incidencia | Relación nodo-arista | Muy útil matemáticamente | Menos intuitiva |
+
+---
+
+### 2.1.10. Grafos dispersos y grafos densos
+
+La elección de representación depende mucho de si el grafo es **disperso** o **denso**.
+
+#### Grafo disperso
+
+Un grafo disperso tiene pocas aristas en comparación con el número máximo posible.
+
+Ejemplo:
+
+```text
+A ---- B ---- C ---- D ---- E
+```
+
+Aquí cada nodo está conectado solo con unos pocos vecinos.
+
+En este caso suele convenir usar:
+
+```text
+lista de adyacencia
+```
+
+#### Grafo denso
+
+Un grafo denso tiene muchas aristas.
+
+Ejemplo:
+
+```text
+A conectado con B, C, D, E
+B conectado con C, D, E
+C conectado con D, E
+...
+```
+
+En este caso puede tener sentido usar:
+
+```text
+matriz de adyacencia
+```
+
+porque hay muchas conexiones y consultar si dos nodos están conectados puede ser muy frecuente.
+
+> **Idea clave:**  
+> En grafos grandes y dispersos, las listas de adyacencia suelen ser más eficientes que las matrices.
+
+---
+
+### 2.1.11. Relación con la complejidad computacional
+
+La representación elegida afecta directamente al coste de los algoritmos.
+
+Supongamos:
+
+```text
+n = número de vértices
+m = número de aristas
+```
+
+Entonces:
+
+| Operación | Lista de aristas | Lista de adyacencia | Matriz de adyacencia |
+|---|---:|---:|---:|
+| Guardar el grafo | O(m) | O(n + m) | O(n²) |
+| Consultar vecinos | O(m) | O(grado del nodo) | O(n) |
+| Consultar si existe una arista | O(m) | O(grado del nodo) | O(1) |
+| Recorrer todas las aristas | O(m) | O(n + m) | O(n²) |
+
+Esto explica por qué muchos algoritmos usan listas de adyacencia.
+
+Por ejemplo, BFS y DFS necesitan mirar los vecinos de cada nodo. Si los vecinos están guardados directamente, el algoritmo es mucho más eficiente.
+
+> **Idea clave:**  
+> La estructura de datos no es un detalle secundario: puede cambiar mucho la eficiencia del algoritmo.
+
+---
+
+### 2.1.12. Qué representación usar en cada caso
+
+Una regla práctica sería:
+
+| Caso | Representación recomendada |
+|---|---|
+| Grafo pequeño y fácil de inspeccionar | Lista de aristas |
+| Recorridos BFS/DFS | Lista de adyacencia |
+| Dijkstra o A* en grafos grandes | Lista de adyacencia con pesos |
+| Consultar muchas veces si dos nodos están conectados | Matriz de adyacencia |
+| Trabajar con álgebra lineal | Matrices |
+| Formular restricciones matemáticas | Matriz de incidencia o estructuras tipo factor graph |
+| Graph SLAM grande | Estructuras dispersas |
+
+No se trata de memorizar una regla fija, sino de entender qué necesita el algoritmo.
+
+---
+
+### 2.1.13. Aplicación en robótica
+
+En robótica, los grafos pueden llegar a ser grandes. Por ejemplo:
+
+- un mapa topológico puede tener muchas habitaciones, pasillos o zonas;
+- un planificador puede generar miles de configuraciones posibles;
+- un grafo de tareas puede tener muchas dependencias;
+- un sistema multi-robot puede crear conexiones entre mapas distintos;
+- un sistema de SLAM puede generar miles de poses y restricciones.
+
+Por eso, representar bien el grafo es importante.
+
+#### Ejemplo: navegación
+
+Un mapa topológico puede guardarse como lista de adyacencia:
+
+```python
+mapa = {
+    "Entrada": ["Pasillo"],
+    "Pasillo": ["Entrada", "Cocina", "Salón"],
+    "Cocina": ["Pasillo"],
+    "Salón": ["Pasillo", "Habitación"],
+    "Habitación": ["Salón"],
+}
+```
+
+Esto permite responder rápidamente:
+
+```text
+¿A qué lugares puede ir el robot desde el Pasillo?
+```
+
+Respuesta:
+
+```python
+["Entrada", "Cocina", "Salón"]
+```
+
+#### Ejemplo: planificación
+
+Si cada nodo representa una configuración del robot, la lista de adyacencia permite saber qué movimientos son posibles desde una configuración actual.
+
+#### Ejemplo: rutas con coste
+
+Si las aristas tienen pesos, podemos guardar:
+
+```python
+mapa = {
+    "Entrada": [("Pasillo", 2)],
+    "Pasillo": [("Entrada", 2), ("Cocina", 5), ("Salón", 3)],
+}
+```
+
+Aquí el robot no solo sabe a dónde puede ir, sino también cuánto cuesta ir.
+
+---
+
+### 2.1.14. Aplicación en Graph SLAM
+
+En Graph SLAM, la representación computacional es todavía más importante.
+
+Un grafo de SLAM puede tener:
+
+- vértices que representan poses del robot;
+- vértices que representan landmarks;
+- aristas que representan odometría;
+- aristas que representan observaciones;
+- aristas de loop closure;
+- priors;
+- pesos asociados a la incertidumbre de cada medición.
+
+Conceptualmente podríamos imaginar:
+
+```text
+x1 ---- x2 ---- x3 ---- x4
+ |                    |
+ +---- loop closure ---+
+```
+
+Pero internamente el sistema necesita guardar:
+
+- qué variables existen;
+- qué restricciones conectan qué variables;
+- qué medición contiene cada restricción;
+- qué matriz de información pesa cada medición;
+- qué bloques de la matriz global se ven afectados por cada arista.
+
+En SLAM real, las matrices suelen ser muy grandes, pero también muy dispersas.
+
+Esto ocurre porque una arista normalmente conecta pocas variables:
+
+```text
+odometría: conecta xi con xj
+landmark: conecta xi con Lj
+prior: afecta solo a xi
+```
+
+Por eso, en Graph SLAM no se suelen usar matrices densas completas, sino estructuras dispersas y representaciones eficientes.
+
+> **Idea clave:**  
+> Graph SLAM no solo necesita teoría de grafos: también necesita representar el grafo de forma eficiente para poder optimizarlo.
+
+---
+
+### 2.1.15. Código previsto del apartado
+
+`05_representaciones_grafo.py`: se hará más adelante cuando se cree el código del apartado.
+
+La idea del código será crear un grafo pequeño y mostrar, en una misma figura:
+
+- el dibujo del grafo;
+- la lista de aristas;
+- la lista de adyacencia;
+- la matriz de adyacencia;
+- la matriz ponderada, si se añaden pesos.
+
+El objetivo no será implementar un algoritmo complejo, sino visualizar que un mismo grafo puede representarse de varias maneras distintas.
+
+---
+
+### 2.1.16. Resultado visual previsto
+
+`05_representaciones_grafo.py`: se hará más adelante cuando se cree el código del apartado.
+
+La imagen esperada tendrá una estructura parecida a:
+
+```text
++----------------------+---------------------------+
+|                      | Lista de aristas          |
+|   Grafo dibujado     | Lista de adyacencia       |
+|                      | Matriz de adyacencia      |
++----------------------+---------------------------+
+```
+
+Esto permitirá ver simultáneamente:
+
+- la forma visual del grafo;
+- cómo se guarda como lista;
+- cómo se guarda como diccionario de vecinos;
+- cómo se guarda como matriz.
+
+---
+
+### 2.1.17. Vídeo previsto
+
+`05_representaciones_grafo.py`: se hará más adelante cuando se cree el código del apartado.
+
+El vídeo, si se realiza, debería mostrar la ejecución del script y explicar brevemente cómo el mismo grafo aparece representado de varias formas.
+
+---
+
+### 2.1.18. Errores comunes
+
+| Error | Explicación | Corrección |
+|---|---|---|
+| Pensar que el dibujo es la representación real | El dibujo es solo una visualización | Distinguir entre grafo visual y estructura de datos |
+| Usar matriz de adyacencia para grafos enormes dispersos | Puede desperdiciar mucha memoria | Usar lista de adyacencia |
+| Confundir lista de aristas con lista de adyacencia | Una guarda conexiones; la otra vecinos por nodo | Compararlas con ejemplos pequeños |
+| Olvidar los pesos | En muchos problemas reales las aristas no son equivalentes | Usar estructuras que guarden pesos |
+| Ignorar la dirección | Un grafo dirigido no se recorre igual que uno no dirigido | Usar `DiGraph` o una estructura equivalente |
+| Elegir una estructura sin pensar en el algoritmo | La representación afecta al coste computacional | Elegir según el uso: recorrer, consultar, optimizar, etc. |
+
+---
+
+### 2.1.19. Resumen rápido
+
+- Un grafo puede dibujarse, pero los algoritmos necesitan estructuras de datos.
+- La lista de aristas guarda pares de nodos conectados.
+- La lista de adyacencia guarda los vecinos de cada nodo.
+- La matriz de adyacencia indica si existe conexión entre cada par de nodos.
+- La matriz ponderada guarda costes o pesos entre nodos.
+- La matriz de incidencia relaciona vértices con aristas.
+- La mejor representación depende del tamaño del grafo, su densidad y el algoritmo usado.
+- En robótica suelen aparecer grafos grandes y dispersos.
+- En Graph SLAM la representación eficiente es fundamental para poder optimizar.
+
+---
+
+### 2.1.20. Conexiones con otras páginas
+
+| Página / apartado | Relación |
+|---|---|
+| [1.1. Qué es un grafo y por qué es útil](https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos#11-qué-es-un-grafo-y-por-qué-es-útil) | Introduce la idea general de grafo |
+| [1.2. Elementos básicos de un grafo](https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos#12-elementos-básicos-de-un-grafo) | Define vértices, aristas, vecinos y grados |
+| [1.3. Tipos de grafos](https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos#13-tipos-de-grafos) | Explica grafos dirigidos, ponderados, conexos, etc. |
+| [3.1. Búsqueda en anchura: BFS](https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos#31-búsqueda-en-anchura-bfs) | Usa vecinos del grafo, normalmente desde lista de adyacencia |
+| [3.2. Búsqueda en profundidad: DFS](https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos#32-búsqueda-en-profundidad-dfs) | También depende de recorrer vecinos eficientemente |
+| [3.3. Caminos mínimos con Dijkstra](https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos#33-caminos-mínimos-con-dijkstra) | Necesita grafos ponderados y acceso a vecinos con pesos |
+| [3.4. Caminos mínimos con A*](https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos#34-caminos-mínimos-con-a) | Usa estructuras similares a Dijkstra más una heurística |
+| [6.2. Pose Graph SLAM](https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos#62-pose-graph-slam) | Necesita representar poses y restricciones eficientemente |
+
+---
+
+### 2.1.21. Posibles relaciones con otras disciplinas
+
+| Disciplina | Relación |
+|---|---|
+| Programación | Implementar grafos requiere estructuras como listas, diccionarios y matrices |
+| Python | Librerías como `NetworkX`, `NumPy` y `SciPy` permiten crear y manipular grafos |
+| Matemáticas | Las matrices de adyacencia e incidencia conectan grafos con álgebra lineal |
+| Robótica móvil | Los mapas topológicos se representan como grafos computacionales |
+| ROS2 | Los nodos, topics y dependencias pueden entenderse como relaciones de grafo |
+| Gazebo | Los entornos simulados pueden transformarse en mapas o grafos de navegación |
+| OpenCV | Algunas tareas de visión usan grafos para matching, segmentación o SLAM |
+| Optimización | Los grafos de restricciones necesitan estructuras eficientes y dispersas |
+| Graph SLAM | Las poses y mediciones se almacenan como nodos y aristas optimizables |
+
+---
+
+### 2.1.22. Siguiente lectura recomendada
+
+Después de este apartado, tiene sentido continuar con:
+
+1. [3.1. Búsqueda en anchura: BFS](https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos#31-búsqueda-en-anchura-bfs)
+2. [3.2. Búsqueda en profundidad: DFS](https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos#32-búsqueda-en-profundidad-dfs)
+3. [3.3. Caminos mínimos con Dijkstra](https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos#33-caminos-mínimos-con-dijkstra)
+
+Estos apartados usan directamente las representaciones computacionales vistas aquí, especialmente la lista de adyacencia y las estructuras ponderadas.
 
 <a id="3-algoritmos-fundamentales-en-grafos"></a>
 
