@@ -7663,32 +7663,1474 @@ Después de estudiar DFS, las siguientes lecturas recomendadas son:
 
 ## 3.3. Caminos mínimos con Dijkstra
 
-- **Descripción breve:**  
-  Explicar cómo encontrar el camino de menor coste en grafos ponderados con pesos no negativos.
+El **algoritmo de Dijkstra** permite encontrar caminos de coste mínimo desde un vértice de origen hasta los demás vértices de un grafo ponderado, siempre que los pesos de las aristas no sean negativos.
 
-- **Código previsto:**  
-  `08_dijkstra_visual.py`
+En un grafo no ponderado, un camino puede considerarse corto cuando utiliza pocas aristas. En un grafo ponderado, el número de aristas deja de ser suficiente: cada conexión puede representar una distancia, un tiempo, un consumo de energía, un riesgo o cualquier otro coste.
 
-- **Descripción breve del código:**  
-  Crear un grafo ponderado y calcular el camino mínimo entre origen y destino.
+Por ejemplo, dos rutas pueden tener estas características:
 
-- **GUI / resultado visual esperado:**  
-  Figura con pesos en aristas, camino mínimo resaltado y tabla de distancias finales.
+```text
+Ruta 1: 3 aristas y coste total 18
+Ruta 2: 5 aristas y coste total 11
+```
 
-- **Vídeo:**  
-  Sí, recomendable.
+Aunque la segunda ruta contiene más pasos, es la ruta de menor coste.
 
-- **Imágenes:**  
-  Sí, imagen del camino mínimo.
+Dijkstra resuelve precisamente este tipo de problemas.
 
-- **Conexiones recomendadas:**  
-  Navegación robótica, planificación con costes, mapas topológicos.
+> **Idea principal:**  
+> Dijkstra no busca el camino con menos aristas, sino el camino cuya suma de pesos es mínima.
 
-- **Material pendiente:**  
-  - TODO: añadir explicación completa.
-  - TODO: añadir enlace al código real del repositorio.
-  - TODO: añadir imagen de resultado.
-  - TODO: añadir vídeo demostrativo si corresponde.
+El algoritmo mantiene una estimación de la mejor distancia conocida hacia cada vértice. En cada iteración selecciona el vértice pendiente con menor distancia provisional y utiliza sus aristas para intentar mejorar las distancias de sus vecinos.
+
+---
+
+### 3.3.1. Mapa del apartado
+
+```mermaid
+%%{init: {"flowchart": {"useMaxWidth": true, "htmlLabels": true, "curve": "basis"}, "theme": "default"}}%%
+flowchart LR
+    SEC3["3. Algoritmos fundamentales en grafos"]
+    DIJ["3.3. Caminos mínimos con Dijkstra"]
+
+    SEC3 --> DIJ
+
+    DIJ --> I["Intuición del algoritmo"]
+    DIJ --> R["Relajación de aristas"]
+    DIJ --> Q["Cola de prioridad"]
+    DIJ --> P["Ejemplo paso a paso"]
+    DIJ --> ROB["Aplicaciones en robótica"]
+    DIJ --> CODE["Código e imagen"]
+
+    classDef section fill:#eef6ff,stroke:#0969da,stroke-width:1.5px;
+    classDef item fill:#ffffff,stroke:#8c959f,stroke-width:1px;
+
+    class SEC3,DIJ section;
+    class I,R,Q,P,ROB,CODE item;
+
+    click SEC3 "https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos#3-algoritmos-fundamentales-en-grafos" "Ir a 3. Algoritmos fundamentales en grafos"
+    click DIJ "https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos#33-caminos-mínimos-con-dijkstra" "Ir a 3.3. Caminos mínimos con Dijkstra"
+    click I "https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos#336-intuición-del-algoritmo" "Ir a 3.3.6. Intuición del algoritmo"
+    click R "https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos#3311-relajación-de-aristas" "Ir a 3.3.11. Relajación de aristas"
+    click Q "https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos#3310-cola-de-prioridad" "Ir a 3.3.10. Cola de prioridad"
+    click P "https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos#3313-ejemplo-paso-a-paso" "Ir a 3.3.13. Ejemplo paso a paso"
+    click ROB "https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos#3325-aplicaciones-en-robótica" "Ir a 3.3.25. Aplicaciones en robótica"
+    click CODE "https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos#3327-código-del-apartado" "Ir a 3.3.27. Código del apartado"
+```
+
+---
+
+### 3.3.2. Objetivo del apartado
+
+El objetivo de este apartado es entender cómo Dijkstra calcula rutas de coste mínimo en grafos ponderados con pesos no negativos.
+
+Al finalizar deberías poder responder a preguntas como:
+
+- ¿Qué diferencia existe entre minimizar aristas y minimizar coste?
+- ¿Qué representa la distancia provisional de un vértice?
+- ¿Cuándo puede considerarse definitiva una distancia?
+- ¿Qué significa relajar una arista?
+- ¿Por qué se utiliza una cola de prioridad?
+- ¿Cómo se reconstruye el camino mínimo?
+- ¿Qué ocurre con los vértices no alcanzables?
+- ¿Por qué Dijkstra no funciona correctamente con pesos negativos?
+- ¿Qué complejidad tiene?
+- ¿Cómo se aplica a navegación y planificación robótica?
+- ¿Qué diferencia existe entre Dijkstra, BFS y A*?
+
+Dijkstra introduce una idea esencial que aparecerá en muchos algoritmos posteriores:
+
+```text
+Mantener una solución provisional y mejorarla cuando se encuentra una alternativa más barata.
+```
+
+---
+
+### 3.3.3. Motivación: del recorrido al camino óptimo
+
+BFS y DFS permiten recorrer un grafo, pero no resuelven de forma general el problema de encontrar una ruta de coste mínimo en un grafo ponderado.
+
+Supongamos:
+
+```text
+A --2-- B --2-- D
+ \              /
+  \----10------/
+```
+
+Existen dos caminos desde `A` hasta `D`:
+
+```text
+A → D
+Coste = 10
+```
+
+y:
+
+```text
+A → B → D
+Coste = 2 + 2 = 4
+```
+
+La conexión directa utiliza una sola arista, pero resulta más cara.
+
+BFS tendería a interpretar `A → D` como el camino más corto en número de aristas. Dijkstra, en cambio, compara los costes acumulados y selecciona:
+
+```text
+A → B → D
+```
+
+porque su coste total es menor.
+
+Esto permite modelar problemas reales donde cada arista representa:
+
+- metros recorridos;
+- segundos de desplazamiento;
+- consumo energético;
+- dificultad del terreno;
+- riesgo;
+- coste económico;
+- penalización por giro;
+- congestión;
+- probabilidad transformada en coste.
+
+---
+
+### 3.3.4. Qué es un camino mínimo
+
+Sea un grafo ponderado:
+
+```text
+G = (V, E, w)
+```
+
+donde:
+
+- `V` es el conjunto de vértices;
+- `E` es el conjunto de aristas;
+- `w(u, v)` es el peso de la arista entre `u` y `v`.
+
+Un camino desde `s` hasta `t` puede escribirse como:
+
+```text
+s = v₀, v₁, v₂, ..., vₖ = t
+```
+
+Su coste total es la suma de los pesos de sus aristas:
+
+```text
+coste = w(v₀, v₁) + w(v₁, v₂) + ... + w(vₖ₋₁, vₖ)
+```
+
+El camino mínimo es aquel que presenta el menor coste total entre todos los caminos posibles desde el origen hasta el destino.
+
+Puede haber:
+
+- un único camino mínimo;
+- varios caminos mínimos con el mismo coste;
+- ningún camino, si el destino no es alcanzable.
+
+Dijkstra calcula la distancia mínima desde un origen `s` hacia todos los vértices alcanzables.
+
+---
+
+### 3.3.5. Grafos ponderados y significado de los pesos
+
+El peso de una arista debe interpretarse según el problema.
+
+| Contexto | Significado del peso |
+|---|---|
+| Red de carreteras | Distancia, tiempo o peaje |
+| Robot móvil | Longitud, energía o riesgo |
+| Red informática | Latencia o coste de transmisión |
+| Logística | Tiempo o coste económico |
+| Videojuego | Dificultad de atravesar una zona |
+| Planificación | Coste de ejecutar una acción |
+| Manipulación robótica | Tiempo o esfuerzo de una transición |
+| Mapa topológico | Coste de desplazarse entre lugares |
+
+Los pesos no tienen por qué ser enteros.
+
+Ejemplo:
+
+```text
+A --1.7-- B
+B --2.35-- C
+```
+
+Dijkstra puede trabajar con valores reales siempre que sean no negativos.
+
+También puede haber peso cero:
+
+```text
+w(u, v) = 0
+```
+
+Esto es válido, aunque puede generar varios caminos mínimos equivalentes.
+
+---
+
+### 3.3.6. Intuición del algoritmo
+
+Dijkstra puede imaginarse como una onda que se expande desde el origen, pero no avanza uniformemente por número de aristas.
+
+La expansión depende del coste acumulado.
+
+Supongamos:
+
+```text
+A --2-- B
+A --7-- C
+B --1-- D
+D --2-- C
+```
+
+Desde `A`:
+
+```text
+distancia inicial a A = 0
+distancia inicial a los demás = infinito
+```
+
+Primero se alcanza `B` con coste `2`.
+
+Desde `B` se alcanza `D` con coste:
+
+```text
+2 + 1 = 3
+```
+
+Desde `D` se alcanza `C` con coste:
+
+```text
+3 + 2 = 5
+```
+
+Aunque existía una arista directa `A --7-- C`, la ruta:
+
+```text
+A → B → D → C
+```
+
+tiene coste `5` y es mejor.
+
+La idea fundamental es:
+
+1. elegir el vértice pendiente con menor coste conocido;
+2. declarar definitiva su distancia;
+3. intentar mejorar a través de él las distancias de sus vecinos;
+4. repetir.
+
+---
+
+### 3.3.7. Condiciones necesarias
+
+Dijkstra necesita que todos los pesos sean no negativos:
+
+```text
+w(u, v) ≥ 0
+```
+
+Puede utilizarse en:
+
+- grafos dirigidos;
+- grafos no dirigidos;
+- grafos conexos;
+- grafos no conexos;
+- pesos enteros;
+- pesos reales;
+- pesos iguales a cero.
+
+No debe utilizarse directamente cuando existen pesos negativos.
+
+La razón es que Dijkstra considera definitiva la distancia del vértice seleccionado. Con una arista negativa podría aparecer más tarde una ruta más barata hacia un vértice que ya se había cerrado.
+
+Para grafos con pesos negativos se estudian otros algoritmos, como Bellman-Ford.
+
+---
+
+### 3.3.8. Distancias provisionales y definitivas
+
+Dijkstra mantiene una tabla de distancias:
+
+```text
+distancia[v]
+```
+
+Inicialmente:
+
+```text
+distancia[origen] = 0
+distancia[resto] = infinito
+```
+
+Las distancias pasan por dos estados conceptuales.
+
+#### Distancia provisional
+
+Es la mejor ruta encontrada hasta el momento, pero todavía podría mejorar.
+
+Ejemplo:
+
+```text
+distancia[C] = 9
+```
+
+Más adelante puede aparecer una ruta con coste `6`.
+
+#### Distancia definitiva
+
+Cuando un vértice es seleccionado como el pendiente con menor distancia y todos los pesos son no negativos, su distancia ya no puede mejorar.
+
+Ese vértice puede considerarse:
+
+```text
+visitado
+cerrado
+finalizado
+fijado
+```
+
+La terminología depende de la implementación, pero la idea es la misma.
+
+> En Dijkstra, “visitar” un vértice suele significar fijar definitivamente su distancia, no simplemente descubrirlo.
+
+---
+
+### 3.3.9. Predecesores y árbol de caminos mínimos
+
+Además de la distancia, Dijkstra guarda normalmente un predecesor:
+
+```text
+predecesor[v]
+```
+
+Este valor indica desde qué vértice se obtuvo la mejor ruta conocida hacia `v`.
+
+Si se mejora la distancia de `D` desde `B`:
+
+```text
+predecesor[D] = B
+```
+
+Si más tarde aparece una ruta mejor desde `C`:
+
+```text
+predecesor[D] = C
+```
+
+Al finalizar, los predecesores forman un árbol de caminos mínimos con raíz en el origen, siempre que los vértices sean alcanzables y se elija un único predecesor por nodo.
+
+Ejemplo:
+
+```text
+predecesor[B] = A
+predecesor[C] = B
+predecesor[D] = C
+```
+
+permite reconstruir:
+
+```text
+A → B → C → D
+```
+
+---
+
+### 3.3.10. Cola de prioridad
+
+Una implementación eficiente utiliza una **cola de prioridad**.
+
+A diferencia de una cola FIFO, la cola de prioridad extrae el elemento con menor prioridad numérica.
+
+En Dijkstra se almacenan pares:
+
+```text
+(distancia_provisional, vértice)
+```
+
+Ejemplo:
+
+```text
+(3, B)
+(7, C)
+(4, D)
+```
+
+El siguiente elemento extraído será:
+
+```text
+(3, B)
+```
+
+porque tiene la menor distancia.
+
+En Python suele utilizarse:
+
+```python
+heapq
+```
+
+La cola de prioridad evita buscar manualmente el mínimo entre todos los vértices pendientes en cada iteración.
+
+Una particularidad de `heapq` es que no ofrece una operación directa y sencilla para disminuir una prioridad ya almacenada. Una estrategia habitual consiste en insertar una nueva pareja con la distancia mejorada y descartar entradas antiguas al extraerlas.
+
+Ejemplo:
+
+```text
+Se insertó antes: (9, C)
+Se encuentra una mejora: (5, C)
+```
+
+Ambas pueden quedar temporalmente en la cola. Cuando se extrae `(9, C)`, se detecta que está desactualizada y se ignora.
+
+---
+
+### 3.3.11. Relajación de aristas
+
+La operación central de Dijkstra se llama **relajación**.
+
+Supongamos una arista:
+
+```text
+u → v
+```
+
+con peso:
+
+```text
+w(u, v)
+```
+
+Si la distancia conocida hasta `u` es:
+
+```text
+distancia[u]
+```
+
+entonces pasar por `u` produciría una ruta hacia `v` de coste:
+
+```text
+distancia[u] + w(u, v)
+```
+
+Se compara este coste con la distancia actual de `v`:
+
+```text
+si distancia[u] + w(u, v) < distancia[v]:
+    distancia[v] = distancia[u] + w(u, v)
+    predecesor[v] = u
+```
+
+Ejemplo:
+
+```text
+distancia[B] = 4
+peso(B, D) = 3
+distancia[D] = 10
+```
+
+La nueva ruta propuesta cuesta:
+
+```text
+4 + 3 = 7
+```
+
+Como:
+
+```text
+7 < 10
+```
+
+se actualiza:
+
+```text
+distancia[D] = 7
+predecesor[D] = B
+```
+
+Relajar no significa eliminar la arista. Significa comprobar si utilizarla mejora la mejor solución conocida.
+
+---
+
+### 3.3.12. Pseudocódigo de Dijkstra
+
+```text
+DIJKSTRA(grafo, origen):
+
+    para cada vértice v:
+        distancia[v] = infinito
+        predecesor[v] = ninguno
+
+    distancia[origen] = 0
+
+    crear cola de prioridad
+    insertar (0, origen)
+
+    mientras la cola no esté vacía:
+
+        distancia_actual, u = extraer mínimo
+
+        si la entrada está desactualizada:
+            continuar
+
+        para cada vecino v de u:
+
+            nuevo_coste = distancia[u] + peso(u, v)
+
+            si nuevo_coste < distancia[v]:
+
+                distancia[v] = nuevo_coste
+                predecesor[v] = u
+
+                insertar (nuevo_coste, v)
+
+    devolver distancias y predecesores
+```
+
+Si solo interesa un destino concreto, puede terminarse cuando ese destino se extrae de la cola con su distancia válida.
+
+No debe terminarse simplemente cuando el destino se descubre por primera vez, porque su primera distancia puede no ser la mejor.
+
+---
+
+### 3.3.13. Ejemplo paso a paso
+
+Consideremos el siguiente grafo no dirigido:
+
+```text
+A --4-- B --2-- D
+|       |       |
+1       1       3
+|       |       |
+C --2-- E --1-- F
+```
+
+Aristas:
+
+```text
+A-B = 4
+A-C = 1
+B-D = 2
+B-E = 1
+C-E = 2
+D-F = 3
+E-F = 1
+```
+
+Origen:
+
+```text
+A
+```
+
+#### Estado inicial
+
+```text
+A = 0
+B = ∞
+C = ∞
+D = ∞
+E = ∞
+F = ∞
+```
+
+Cola:
+
+```text
+[(0, A)]
+```
+
+#### Procesar A
+
+Desde `A`:
+
+```text
+A → B: 0 + 4 = 4
+A → C: 0 + 1 = 1
+```
+
+Distancias:
+
+```text
+A = 0
+B = 4
+C = 1
+D = ∞
+E = ∞
+F = ∞
+```
+
+El siguiente vértice es `C`, porque tiene distancia `1`.
+
+#### Procesar C
+
+Desde `C`:
+
+```text
+C → E: 1 + 2 = 3
+```
+
+Distancias:
+
+```text
+A = 0
+B = 4
+C = 1
+D = ∞
+E = 3
+F = ∞
+```
+
+El siguiente vértice es `E`, con distancia `3`.
+
+#### Procesar E
+
+Desde `E`:
+
+```text
+E → B: 3 + 1 = 4
+E → F: 3 + 1 = 4
+```
+
+La ruta hacia `B` empata con el coste ya conocido. Dependiendo de la política de actualización, puede mantenerse el predecesor anterior.
+
+Distancias:
+
+```text
+A = 0
+B = 4
+C = 1
+D = ∞
+E = 3
+F = 4
+```
+
+#### Procesar B
+
+Desde `B`:
+
+```text
+B → D: 4 + 2 = 6
+```
+
+Distancias:
+
+```text
+A = 0
+B = 4
+C = 1
+D = 6
+E = 3
+F = 4
+```
+
+#### Procesar F
+
+Desde `F`:
+
+```text
+F → D: 4 + 3 = 7
+```
+
+No mejora:
+
+```text
+7 > 6
+```
+
+Por tanto, `D` mantiene distancia `6`.
+
+#### Procesar D
+
+No aparece ninguna mejora.
+
+Resultado final:
+
+```text
+A = 0
+B = 4
+C = 1
+D = 6
+E = 3
+F = 4
+```
+
+Un camino mínimo desde `A` hasta `F` es:
+
+```text
+A → C → E → F
+```
+
+con coste:
+
+```text
+1 + 2 + 1 = 4
+```
+
+---
+
+### 3.3.14. Reconstrucción del camino mínimo
+
+Las distancias indican el coste, pero no muestran directamente la secuencia de vértices.
+
+Para reconstruir el camino hacia un destino se siguen los predecesores desde el destino hasta el origen.
+
+Ejemplo:
+
+```text
+predecesor[F] = E
+predecesor[E] = C
+predecesor[C] = A
+predecesor[A] = ninguno
+```
+
+Recorrido inverso:
+
+```text
+F ← E ← C ← A
+```
+
+Después se invierte:
+
+```text
+A → C → E → F
+```
+
+Pseudocódigo:
+
+```text
+camino = []
+actual = destino
+
+mientras actual exista:
+    añadir actual al camino
+    actual = predecesor[actual]
+
+invertir camino
+```
+
+Si el destino tiene distancia infinita, no existe un camino desde el origen.
+
+---
+
+### 3.3.15. Un destino o todos los destinos
+
+Dijkstra puede utilizarse de dos formas.
+
+#### Un origen y todos los destinos
+
+Se ejecuta hasta vaciar la cola.
+
+Resultado:
+
+```text
+distancia mínima desde s hacia cada vértice alcanzable
+```
+
+Es útil para:
+
+- construir tablas de rutas;
+- calcular un árbol de caminos mínimos;
+- analizar accesibilidad;
+- responder a múltiples consultas desde el mismo origen.
+
+#### Un origen y un destino
+
+Puede detenerse cuando el destino se extrae correctamente de la cola de prioridad.
+
+En ese instante su distancia ya es definitiva.
+
+Es útil cuando solo interesa una ruta concreta:
+
+```text
+inicio → objetivo
+```
+
+> No debe detenerse al insertar el destino por primera vez, sino al seleccionarlo como mínimo definitivo.
+
+---
+
+### 3.3.16. Dijkstra en grafos dirigidos
+
+Dijkstra también funciona en grafos dirigidos.
+
+En ese caso, al procesar `u` solo se consideran las aristas salientes:
+
+```text
+u → v
+```
+
+Una arista:
+
+```text
+A → B
+```
+
+no implica que exista:
+
+```text
+B → A
+```
+
+Ejemplo:
+
+```text
+A --2→ B
+B --3→ C
+C --1→ A
+```
+
+Las rutas posibles dependen de la orientación.
+
+El algoritmo no cambia en lo esencial:
+
+- selecciona el vértice con menor distancia;
+- recorre sus vecinos alcanzables mediante aristas salientes;
+- relaja esas aristas.
+
+---
+
+### 3.3.17. Vértices no alcanzables
+
+En un grafo no conexo puede haber vértices que no se alcanzan desde el origen.
+
+Ejemplo:
+
+```text
+A -- B -- C       D -- E
+```
+
+Desde `A`, Dijkstra visita:
+
+```text
+A, B, C
+```
+
+pero no puede llegar a:
+
+```text
+D, E
+```
+
+Sus distancias permanecen:
+
+```text
+∞
+```
+
+y sus predecesores:
+
+```text
+ninguno
+```
+
+Esto no significa que el algoritmo haya fallado. Significa que no existe ningún camino desde el origen hacia esos vértices.
+
+---
+
+### 3.3.18. Pesos iguales a cero
+
+Dijkstra permite pesos cero:
+
+```text
+w(u, v) = 0
+```
+
+Ejemplo:
+
+```text
+A --0-- B --2-- C
+A --2-- C
+```
+
+Existen dos caminos hacia `C`:
+
+```text
+A → C = 2
+A → B → C = 0 + 2 = 2
+```
+
+Ambos son mínimos.
+
+Los pesos cero pueden provocar empates y varios árboles de predecesores igualmente válidos.
+
+Debe distinguirse entre:
+
+```text
+peso cero
+```
+
+y:
+
+```text
+ausencia de arista
+```
+
+En una matriz de adyacencia ponderada, usar `0` para ambas cosas puede ser ambiguo. Una alternativa es usar:
+
+```text
+∞
+None
+```
+
+para representar la ausencia de conexión.
+
+---
+
+### 3.3.19. Por qué Dijkstra no admite pesos negativos
+
+Supongamos:
+
+```text
+A → B = 2
+A → C = 5
+C → B = -10
+```
+
+Dijkstra podría fijar primero:
+
+```text
+distancia[B] = 2
+```
+
+porque `B` parece el vértice más cercano.
+
+Sin embargo, después aparece:
+
+```text
+A → C → B = 5 + (-10) = -5
+```
+
+La distancia correcta a `B` sería `-5`, no `2`.
+
+El algoritmo ya había considerado definitiva la distancia de `B`, por lo que se rompe su principio de funcionamiento.
+
+Los pesos negativos permiten que una ruta más larga en número de aristas reduzca retroactivamente un coste ya fijado.
+
+Para esos casos se utiliza Bellman-Ford, siempre que no existan ciclos negativos alcanzables que hagan que el coste pueda disminuir indefinidamente.
+
+---
+
+### 3.3.20. Idea de corrección
+
+La validez de Dijkstra se apoya en los pesos no negativos.
+
+Supongamos que `u` es el vértice pendiente con menor distancia provisional.
+
+Cualquier ruta alternativa hacia `u` que pase antes por otro vértice pendiente tendría que alcanzar primero ese otro vértice.
+
+Pero ese vértice tiene una distancia provisional mayor o igual que la de `u`.
+
+Como las aristas restantes no pueden tener peso negativo, continuar desde él no puede reducir el coste por debajo de la distancia ya conocida para `u`.
+
+Por tanto:
+
+```text
+la distancia de u puede fijarse definitivamente
+```
+
+Esta propiedad deja de ser cierta con pesos negativos.
+
+---
+
+### 3.3.21. Complejidad computacional
+
+La complejidad depende de la representación del grafo y de la estructura utilizada para seleccionar el mínimo.
+
+#### Matriz de adyacencia y búsqueda lineal
+
+En cada iteración se busca el vértice mínimo recorriendo todos los vértices.
+
+Complejidad:
+
+```text
+O(V²)
+```
+
+Puede ser razonable para grafos densos o ejemplos pequeños.
+
+#### Lista de adyacencia y montículo binario
+
+Utilizando una cola de prioridad:
+
+```text
+O((V + E) log V)
+```
+
+En muchos grafos conexos se expresa de forma simplificada como:
+
+```text
+O(E log V)
+```
+
+Memoria aproximada:
+
+```text
+O(V + E)
+```
+
+porque se almacenan:
+
+- listas de adyacencia;
+- distancias;
+- predecesores;
+- vértices finalizados;
+- entradas de la cola de prioridad.
+
+La cola puede contener entradas antiguas si se utiliza la estrategia de insertar nuevas prioridades sin eliminar las anteriores.
+
+---
+
+### 3.3.22. Relación con listas de adyacencia
+
+Dijkstra necesita obtener con frecuencia:
+
+```text
+vecinos de u y peso de cada arista
+```
+
+Una lista de adyacencia ponderada puede representarse así:
+
+```python
+grafo = {
+    "A": [("B", 4), ("C", 1)],
+    "B": [("A", 4), ("D", 2)],
+    "C": [("A", 1), ("E", 2)],
+}
+```
+
+Al procesar `A`, solo se recorren:
+
+```text
+("B", 4)
+("C", 1)
+```
+
+Esto resulta eficiente para grafos dispersos.
+
+En NetworkX, el acceso puede realizarse conceptualmente mediante:
+
+```python
+for vecino, datos in grafo[actual].items():
+    peso = datos["weight"]
+```
+
+La forma exacta depende de si se usa `Graph`, `DiGraph`, `MultiGraph` o `MultiDiGraph`.
+
+---
+
+### 3.3.23. Dijkstra y NetworkX
+
+NetworkX incorpora funciones para calcular caminos mínimos ponderados.
+
+Conceptualmente pueden utilizarse operaciones como:
+
+```python
+nx.dijkstra_path(...)
+nx.dijkstra_path_length(...)
+nx.single_source_dijkstra(...)
+```
+
+Estas funciones son útiles para:
+
+- verificar una implementación propia;
+- comparar resultados;
+- resolver problemas reales rápidamente;
+- evitar errores en código de producción.
+
+Sin embargo, implementar Dijkstra manualmente sigue siendo importante para entender:
+
+- la relajación;
+- la cola de prioridad;
+- las distancias provisionales;
+- los predecesores;
+- el árbol de caminos mínimos;
+- la condición de parada.
+
+En el ejemplo del apartado se realizará una implementación paso a paso para poder animar el algoritmo.
+
+---
+
+### 3.3.24. Aplicaciones generales
+
+| Aplicación | Uso de Dijkstra |
+|---|---|
+| Navegación vial | Ruta de menor distancia o tiempo |
+| Redes informáticas | Camino de menor latencia |
+| Logística | Ruta de menor coste de transporte |
+| Videojuegos | Movimiento sobre mapas ponderados |
+| Planificación | Secuencia de acciones de menor coste |
+| Sistemas de transporte | Conexiones con tiempos variables modelados como pesos |
+| Redes eléctricas | Análisis de rutas con costes definidos |
+| Mapas topológicos | Ruta entre lugares conectados |
+| Diseño de circuitos | Búsqueda de conexiones de coste reducido |
+| Análisis de redes | Distancias ponderadas entre nodos |
+
+Dijkstra es especialmente útil cuando:
+
+- el grafo es conocido;
+- los pesos son no negativos;
+- no se dispone de una heurística fiable;
+- se necesita optimalidad respecto al coste definido.
+
+---
+
+### 3.3.25. Aplicaciones en robótica
+
+En robótica, un grafo puede representar posiciones, regiones, configuraciones o tareas.
+
+| Problema robótico | Vértices | Aristas | Peso |
+|---|---|---|---|
+| Mapa topológico | Lugares | Pasillos | Distancia o tiempo |
+| Grid de navegación | Celdas | Movimientos | Coste del terreno |
+| Roadmap | Configuraciones | Movimientos válidos | Longitud del movimiento |
+| Planificación de tareas | Estados | Acciones | Tiempo o energía |
+| Robot manipulador | Configuraciones articulares | Transiciones | Esfuerzo o distancia |
+| Multi-robot | Puntos de encuentro | Rutas | Tiempo o congestión |
+| Inspección | Zonas | Desplazamientos | Coste energético |
+| Navegación semántica | Habitaciones | Conexiones | Riesgo o preferencia |
+
+Ejemplo de mapa topológico:
+
+```text
+Entrada --3-- Pasillo --2-- Laboratorio
+   \                 /
+    \------8--------/
+```
+
+Dijkstra selecciona:
+
+```text
+Entrada → Pasillo → Laboratorio
+```
+
+con coste:
+
+```text
+3 + 2 = 5
+```
+
+en lugar de la conexión directa de coste `8`.
+
+En un robot real, el peso puede combinar varios factores:
+
+```text
+coste = distancia
+      + penalización por riesgo
+      + penalización por pendiente
+      + penalización por congestión
+```
+
+Mientras el coste total de cada arista sea no negativo, Dijkstra puede trabajar con esa función.
+
+---
+
+### 3.3.26. Comparación con BFS, DFS y A*
+
+| Característica | BFS | DFS | Dijkstra | A* |
+|---|---|---|---|---|
+| Tipo de grafo | Normalmente no ponderado | Ponderado o no | Ponderado | Ponderado |
+| Estructura principal | Cola FIFO | Pila LIFO | Cola de prioridad | Cola de prioridad |
+| Objetivo habitual | Menor número de aristas | Recorrido profundo | Menor coste | Menor coste hacia un objetivo |
+| Usa pesos | No | No para decidir el recorrido | Sí | Sí |
+| Usa heurística | No | No | No | Sí |
+| Garantiza camino mínimo | Sí, sin pesos o pesos iguales | No | Sí, pesos no negativos | Sí, con condiciones sobre la heurística |
+| Explora desde el origen | Por niveles | Por ramas | Por coste acumulado | Por coste acumulado y estimación |
+| Destino concreto | Posible | Posible | Posible | Especialmente adecuado |
+
+Dijkstra puede entenderse como una generalización de BFS.
+
+Si todas las aristas tienen el mismo peso:
+
+```text
+w = 1
+```
+
+el orden de expansión de Dijkstra se aproxima al recorrido por niveles de BFS.
+
+A* añade una heurística:
+
+```text
+f(n) = g(n) + h(n)
+```
+
+donde:
+
+- `g(n)` es el coste acumulado;
+- `h(n)` estima el coste restante.
+
+Dijkstra equivale conceptualmente a A* con:
+
+```text
+h(n) = 0
+```
+
+---
+
+### 3.3.27. Código del apartado
+
+`03_caminos_minimos_dijkstra.py`: se hará más adelante cuando se cree el código del apartado.
+
+La idea prevista para el código será:
+
+- crear un grafo ponderado de tamaño suficiente;
+- elegir un vértice de origen y uno de destino;
+- implementar Dijkstra manualmente;
+- mantener las distancias provisionales;
+- utilizar una cola de prioridad;
+- registrar predecesores;
+- registrar cada relajación;
+- diferenciar vértices pendientes y finalizados;
+- construir el árbol de caminos mínimos;
+- reconstruir la ruta final;
+- comparar el resultado con NetworkX;
+- imprimir una tabla de distancias;
+- guardar todos los estados necesarios para una animación.
+
+El script se guardará previsiblemente en:
+
+```text
+Grafos/03_algoritmos/03_caminos_minimos_dijkstra.py
+```
+
+Solo este script contendrá la lógica de creación del grafo y cálculo del algoritmo. La clase de animación se utilizará únicamente para representar los estados producidos.
+
+---
+
+### 3.3.28. Resultado visual previsto
+
+`03_caminos_minimos_dijkstra.py`: se hará más adelante cuando se cree el código del apartado.
+
+La imagen final debería mostrar:
+
+- el grafo ponderado completo;
+- los pesos de todas las aristas;
+- el vértice de origen;
+- el vértice de destino;
+- la distancia mínima final de cada vértice;
+- el árbol de predecesores;
+- el camino mínimo resaltado;
+- el coste total de la ruta;
+- la cola de prioridad vacía;
+- una tabla resumen de distancias y predecesores.
+
+Ejemplo de tabla:
+
+| Vértice | Distancia final | Predecesor |
+|---|---:|---|
+| A | 0 | — |
+| B | 4 | A |
+| C | 1 | A |
+| D | 6 | B |
+| E | 3 | C |
+| F | 4 | E |
+
+También sería útil diferenciar:
+
+```text
+Aristas del grafo original
+Aristas del árbol de caminos mínimos
+Camino mínimo hacia el destino
+```
+
+---
+
+### 3.3.29. Vídeo o demostración visual
+
+`03_caminos_minimos_dijkstra.py`: se hará más adelante cuando se cree el código del apartado.
+
+La animación prevista debería mostrar:
+
+1. la inicialización del origen con distancia `0`;
+2. el resto de distancias a infinito;
+3. la inserción del origen en la cola de prioridad;
+4. la extracción del vértice con menor distancia;
+5. la relajación de cada arista;
+6. la actualización de una distancia cuando aparece una ruta mejor;
+7. el cambio de predecesor;
+8. la inserción de nuevas prioridades;
+9. el descarte de entradas desactualizadas;
+10. la fijación definitiva de cada vértice;
+11. la selección del destino;
+12. la reconstrucción del camino mínimo;
+13. el vaciado final de la cola.
+
+La cola de prioridad debería mostrar elementos con el formato:
+
+```text
+(distancia, vértice)
+```
+
+Ejemplo:
+
+```text
+(3, E), (4, B), (7, D)
+```
+
+La animación será especialmente útil para observar que una distancia provisional puede cambiar varias veces antes de quedar fijada.
+
+---
+
+### 3.3.30. Errores comunes
+
+| Error | Consecuencia |
+|---|---|
+| Usar pesos negativos | El resultado puede ser incorrecto |
+| Confundir menor número de aristas con menor coste | Se selecciona una ruta equivocada |
+| Marcar un vértice como definitivo demasiado pronto | Se bloquean posibles mejoras |
+| Detenerse al descubrir el destino | La primera ruta encontrada puede no ser mínima |
+| No actualizar el predecesor | No puede reconstruirse el camino |
+| Olvidar insertar la prioridad mejorada | La nueva distancia no se procesa correctamente |
+| No ignorar entradas antiguas del `heap` | Se repiten procesamientos innecesarios |
+| Usar `0` como ausencia de arista y como peso válido | Aparece ambigüedad |
+| No comprobar vértices no alcanzables | La reconstrucción puede fallar |
+| Sumar infinito sin control conceptual | Se dificulta interpretar estados |
+| Usar la arista en sentido incorrecto | Error en grafos dirigidos |
+| Suponer que el árbol de Dijkstra contiene todas las aristas | Se confunde el grafo original con el resultado |
+| No definir claramente el coste | La ruta óptima matemáticamente puede no ser útil en la práctica |
+
+Regla esencial:
+
+> La distancia de un vértice solo se considera definitiva cuando se extrae como el mínimo válido de la cola de prioridad.
+
+---
+
+### 3.3.31. Relación con Graph SLAM
+
+Dijkstra y Graph SLAM utilizan grafos, pero resuelven problemas diferentes.
+
+#### Dijkstra
+
+Busca una ruta de coste mínimo:
+
+```text
+vértice inicial → vértice objetivo
+```
+
+Las variables principales son:
+
+- distancias acumuladas;
+- pesos de aristas;
+- predecesores.
+
+#### Graph SLAM
+
+Optimiza poses y landmarks para reducir errores de medición.
+
+Las variables principales son:
+
+- posiciones;
+- orientaciones;
+- observaciones;
+- restricciones;
+- incertidumbres.
+
+Dijkstra puede utilizarse sobre un mapa obtenido mediante SLAM para planificar una ruta. El flujo conceptual sería:
+
+```text
+Sensores
+    ↓
+SLAM construye o corrige el mapa
+    ↓
+El mapa se convierte en grafo de navegación
+    ↓
+Dijkstra encuentra una ruta de coste mínimo
+    ↓
+El controlador ejecuta la trayectoria
+```
+
+Por tanto:
+
+> Graph SLAM estima el mapa y las poses; Dijkstra planifica una ruta sobre una representación navegable de ese mapa.
+
+---
+
+### 3.3.32. Resumen del apartado
+
+Ideas principales:
+
+- Dijkstra calcula caminos mínimos en grafos ponderados.
+- Los pesos deben ser no negativos.
+- El coste de un camino es la suma de los pesos de sus aristas.
+- Cada vértice mantiene una distancia provisional.
+- El origen comienza con distancia `0`.
+- Los demás vértices comienzan con distancia infinita.
+- Se selecciona el vértice pendiente con menor distancia.
+- Su distancia puede fijarse definitivamente.
+- La operación principal es la relajación de aristas.
+- Si aparece una ruta mejor, se actualizan distancia y predecesor.
+- Una cola de prioridad mejora la eficiencia.
+- Los predecesores permiten reconstruir caminos.
+- El algoritmo puede calcular un destino o todos los destinos.
+- Los vértices no alcanzables permanecen a distancia infinita.
+- Los pesos cero son válidos.
+- Los pesos negativos invalidan la garantía de Dijkstra.
+- Con lista de adyacencia y montículo, la complejidad es `O((V + E) log V)`.
+- En robótica se aplica a navegación, mapas topológicos y planificación con costes.
+- Dijkstra no utiliza heurística.
+- A* puede entenderse como una extensión guiada de Dijkstra.
+
+---
+
+### 3.3.33. Conexiones con otras páginas
+
+| Página / apartado | Relación |
+|---|---|
+| [1.2. Elementos básicos de un grafo](https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos#12-elementos-básicos-de-un-grafo) | Dijkstra trabaja con vértices, aristas, vecinos y pesos |
+| [1.3. Tipos de grafos](https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos#13-tipos-de-grafos) | Necesita comprender grafos ponderados y dirigidos |
+| [1.4. Caminos, ciclos, conectividad y árboles](https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos#14-caminos-ciclos-conectividad-y-árboles) | Calcula caminos mínimos y produce un árbol de predecesores |
+| [2.1. Cómo representar un grafo en un ordenador](https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos#21-cómo-representar-un-grafo-en-un-ordenador) | Se implementa eficientemente con listas de adyacencia ponderadas |
+| [3.1. Búsqueda en anchura: BFS](https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos#31-búsqueda-en-anchura-bfs) | BFS encuentra caminos mínimos cuando todas las aristas tienen el mismo coste |
+| [3.2. Búsqueda en profundidad: DFS](https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos#32-búsqueda-en-profundidad-dfs) | DFS recorre en profundidad, pero no minimiza costes |
+| [3.4. Caminos mínimos con A*](https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos#34-caminos-mínimos-con-a) | A* añade una heurística para dirigir la búsqueda |
+| [3.5. Otros algoritmos de caminos mínimos](https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos#35-otros-algoritmos-de-caminos-mínimos) | Bellman-Ford y Floyd-Warshall resuelven variantes diferentes |
+| [4.2. Grafos para navegación](https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos#42-grafos-para-navegación) | Dijkstra permite planificar rutas sobre mapas topológicos o discretizados |
+| [4.3. Grafos para planificación de movimiento](https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos#43-grafos-para-planificación-de-movimiento) | Puede buscar rutas en roadmaps y grafos de configuraciones |
+| [6.1. Introducción a SLAM](https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos#61-introducción-a-slam) | Un mapa estimado mediante SLAM puede alimentar un planificador |
+| [6.2. Pose Graph SLAM](https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos#62-pose-graph-slam) | Ambos usan grafos, aunque Dijkstra busca rutas y SLAM optimiza poses |
+
+---
+
+### 3.3.34. Posibles relaciones con otras disciplinas
+
+| Disciplina | Relación con Dijkstra |
+|---|---|
+| Robótica móvil | Planificación de rutas con distancia, tiempo o energía |
+| Inteligencia artificial | Búsqueda óptima en espacios de estados ponderados |
+| Logística | Rutas de transporte de menor coste |
+| Telecomunicaciones | Selección de rutas con menor latencia |
+| Videojuegos | Navegación de personajes sobre mapas ponderados |
+| Sistemas de transporte | Cálculo de trayectos entre estaciones |
+| Operaciones | Optimización de movimientos y secuencias |
+| Automatización | Selección de flujos de ejecución de menor coste |
+| Matemática discreta | Caminos, pesos, árboles y optimalidad |
+| ROS2 | Base conceptual de planificadores globales sobre mapas |
+| Gazebo | Pruebas de navegación y planificación en simulación |
+| Graph SLAM | Planificación posterior sobre mapas estimados |
+| Manipulación robótica | Caminos sobre grafos de configuraciones |
+| Redes informáticas | Enrutamiento y cálculo de distancias |
+
+---
+
+### 3.3.35. Siguiente lectura recomendada
+
+Después de estudiar Dijkstra, las siguientes lecturas recomendadas son:
+
+1. [3.4. Caminos mínimos con A*](https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos#34-caminos-mínimos-con-a)  
+   Para añadir una heurística que dirija la búsqueda hacia un objetivo.
+
+2. [3.5. Otros algoritmos de caminos mínimos](https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos#35-otros-algoritmos-de-caminos-mínimos)  
+   Para estudiar Bellman-Ford, Floyd-Warshall, pesos negativos y caminos entre todos los pares.
+
+3. [4.2. Grafos para navegación](https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos#42-grafos-para-navegación)  
+   Para aplicar caminos mínimos a mapas y robots móviles.
+
+4. [4.3. Grafos para planificación de movimiento](https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos#43-grafos-para-planificación-de-movimiento)  
+   Para conectar Dijkstra con roadmaps, configuraciones y movimiento robótico.
+
+> **Idea de continuidad:**  
+> Dijkstra introduce la búsqueda óptima basada en costes acumulados. A* conservará esa base, pero añadirá información heurística para orientar la exploración hacia el destino.
 
 <a id="3-4-caminos-minimos-con-a-star"></a>
 
