@@ -5538,68 +5538,408 @@ Una regla práctica:
 
 ### 3.1.22. Código del apartado
 
-`01_bfs_animado.py`: se hará más adelante cuando se cree el código del apartado.
+El código completo del ejemplo se encuentra en:
 
-La idea prevista para el código será:
+- [Ver `01_busqueda_anchura_bfs.py` en el repositorio](https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/blob/main/Grafos/03_algoritmos/01_busqueda_anchura_bfs.py)
 
-- crear un grafo pequeño no ponderado;
-- elegir un nodo inicial;
-- ejecutar BFS paso a paso;
-- guardar el orden de visita;
-- guardar los niveles de cada nodo;
-- construir el árbol BFS;
-- enviar los resultados al visualizador para generar una imagen o animación.
-
-El código se guardará previsiblemente en:
+El script está guardado en:
 
 ```text
-Grafos/03_algoritmos_fundamentales/01_bfs_animado.py
+Grafos/03_algoritmos/01_busqueda_anchura_bfs.py
 ```
+
+Este archivo realiza tres tareas principales:
+
+1. construye el grafo no dirigido usado en el ejemplo;
+2. ejecuta BFS desde el vértice inicial `A`;
+3. registra el estado del algoritmo después de cada operación para poder estudiar cómo cambian la cola FIFO, los niveles, los nodos descubiertos y el árbol BFS.
+
+#### Creación del grafo del ejemplo
+
+La función `crear_grafo_bfs()` construye un grafo de veinte vértices organizado visualmente en cuatro niveles.
+
+```python
+def crear_grafo_bfs():
+    """
+    Crea un grafo no dirigido suficientemente grande para visualizar BFS.
+
+    El grafo tiene cuatro niveles claros desde el vértice A:
+    - nivel 0: A,
+    - nivel 1: B, C, D,
+    - nivel 2: E, F, G, H, I, J,
+    - nivel 3: K, L, M, N, O, P, Q, R, S, T.
+
+    También se incluyen algunas aristas laterales entre nodos del mismo
+    nivel. Estas aristas muestran que BFS no vuelve a insertar en la cola
+    un vértice que ya fue descubierto.
+    """
+
+    grafo = nx.Graph()
+
+    grafo.add_edges_from([
+        # Nivel 0 -> nivel 1
+        ("A", "B"),
+        ("A", "C"),
+        ("A", "D"),
+
+        # Nivel 1 -> nivel 2
+        ("B", "E"),
+        ("B", "F"),
+        ("C", "G"),
+        ("C", "H"),
+        ("D", "I"),
+        ("D", "J"),
+
+        # Nivel 2 -> nivel 3
+        ("E", "K"),
+        ("E", "L"),
+        ("F", "M"),
+        ("G", "N"),
+        ("G", "O"),
+        ("H", "P"),
+        ("I", "Q"),
+        ("I", "R"),
+        ("J", "S"),
+        ("J", "T"),
+
+        # Aristas laterales que no cambian los niveles BFS
+        ("F", "G"),
+        ("H", "I"),
+        ("O", "P"),
+        ("R", "S"),
+    ])
+
+    return grafo
+```
+
+Las aristas principales generan una estructura por capas desde `A`. Las aristas laterales conectan vértices que ya pertenecen al mismo nivel y permiten comprobar que BFS no introduce dos veces en la cola un nodo que ya ha sido descubierto.
+
+#### Registro de los estados del algoritmo
+
+Para representar BFS paso a paso se utiliza la función `crear_estado()`:
+
+```python
+def crear_estado(
+    current,
+    discovered,
+    processed,
+    queue,
+    levels,
+    tree_edges,
+    message,
+    active_edge=None,
+):
+    """
+    Crea una copia inmutable del estado actual de BFS.
+
+    Es importante copiar conjuntos, listas y diccionarios porque el
+    algoritmo continúa modificándolos en los pasos posteriores.
+    """
+
+    return {
+        "current": current,
+        "discovered": set(discovered),
+        "processed": set(processed),
+        "queue": list(queue),
+        "levels": dict(levels),
+        "tree_edges": list(tree_edges),
+        "active_edge": active_edge,
+        "message": message,
+    }
+```
+
+Cada estado guarda:
+
+| Campo | Información almacenada |
+|---|---|
+| `current` | Vértice que se está procesando |
+| `discovered` | Vértices que ya han sido descubiertos |
+| `processed` | Vértices cuyo conjunto de vecinos ya se ha examinado |
+| `queue` | Contenido de la cola FIFO en ese instante |
+| `levels` | Distancia en número de aristas desde el vértice inicial |
+| `tree_edges` | Aristas que forman el árbol BFS |
+| `active_edge` | Arista examinada en el paso actual |
+| `message` | Explicación breve de la operación realizada |
+
+La copia de las estructuras es importante. Si se guardasen directamente las mismas listas, conjuntos y diccionarios, todos los estados terminarían mostrando únicamente el resultado final.
+
+#### Ejecución de BFS paso a paso
+
+La función principal que calcula BFS es `ejecutar_bfs_por_pasos()`:
+
+```python
+from collections import deque
+
+
+def ejecutar_bfs_por_pasos(grafo, vertice_inicial):
+    """
+    Ejecuta BFS y registra todos los estados necesarios para animarlo.
+
+    La cola usada es FIFO:
+    - se extrae por la izquierda con popleft(),
+    - los nuevos vecinos se insertan por la derecha con append().
+
+    Cada vecino nuevo genera un estado independiente. Así se observa cómo
+    los vértices se descubren uno a uno y cómo cambia la cola.
+    """
+
+    if vertice_inicial not in grafo:
+        raise ValueError(
+            f"El vértice inicial {vertice_inicial!r} no existe en el grafo."
+        )
+
+    cola = deque([vertice_inicial])
+
+    descubiertos = {vertice_inicial}
+    procesados = set()
+
+    niveles = {
+        vertice_inicial: 0,
+    }
+
+    padres = {
+        vertice_inicial: None,
+    }
+
+    aristas_arbol = []
+    orden_bfs = []
+    estados = []
+
+    estados.append(
+        crear_estado(
+            current=None,
+            discovered=descubiertos,
+            processed=procesados,
+            queue=cola,
+            levels=niveles,
+            tree_edges=aristas_arbol,
+            message=(
+                f"Se introduce {vertice_inicial} en la cola con nivel 0."
+            ),
+        )
+    )
+
+    while cola:
+        actual = cola.popleft()
+        orden_bfs.append(actual)
+
+        estados.append(
+            crear_estado(
+                current=actual,
+                discovered=descubiertos,
+                processed=procesados,
+                queue=cola,
+                levels=niveles,
+                tree_edges=aristas_arbol,
+                message=(
+                    f"Sale {actual} de la cola. "
+                    "Ahora se examinan sus vecinos."
+                ),
+            )
+        )
+
+        # Ordenar hace que la ejecución sea determinista y fácil de seguir.
+        for vecino in sorted(grafo.neighbors(actual)):
+            if vecino in descubiertos:
+                estados.append(
+                    crear_estado(
+                        current=actual,
+                        discovered=descubiertos,
+                        processed=procesados,
+                        queue=cola,
+                        levels=niveles,
+                        tree_edges=aristas_arbol,
+                        active_edge=(actual, vecino),
+                        message=(
+                            f"{vecino} ya había sido descubierto, "
+                            "por lo que no se vuelve a insertar en la cola."
+                        ),
+                    )
+                )
+                continue
+
+            descubiertos.add(vecino)
+            padres[vecino] = actual
+            niveles[vecino] = niveles[actual] + 1
+
+            cola.append(vecino)
+            aristas_arbol.append((actual, vecino))
+
+            estados.append(
+                crear_estado(
+                    current=actual,
+                    discovered=descubiertos,
+                    processed=procesados,
+                    queue=cola,
+                    levels=niveles,
+                    tree_edges=aristas_arbol,
+                    active_edge=(actual, vecino),
+                    message=(
+                        f"Se descubre {vecino}: nivel {niveles[vecino]}. "
+                        "Se añade al final de la cola."
+                    ),
+                )
+            )
+
+        procesados.add(actual)
+
+        estados.append(
+            crear_estado(
+                current=None,
+                discovered=descubiertos,
+                processed=procesados,
+                queue=cola,
+                levels=niveles,
+                tree_edges=aristas_arbol,
+                message=(
+                    f"{actual} queda procesado. "
+                    f"La cola contiene {len(cola)} elemento(s)."
+                ),
+            )
+        )
+
+    estados.append(
+        crear_estado(
+            current=None,
+            discovered=descubiertos,
+            processed=procesados,
+            queue=cola,
+            levels=niveles,
+            tree_edges=aristas_arbol,
+            message=(
+                "BFS ha terminado: la cola está vacía y todos los "
+                "vértices alcanzables tienen asignado un nivel."
+            ),
+        )
+    )
+
+    return {
+        "states": estados,
+        "order": orden_bfs,
+        "levels": niveles,
+        "parents": padres,
+        "tree_edges": aristas_arbol,
+    }
+```
+
+El núcleo del algoritmo está en estas operaciones:
+
+```python
+actual = cola.popleft()
+```
+
+Extrae el primer vértice de la cola. Esto mantiene el comportamiento FIFO.
+
+```python
+for vecino in sorted(grafo.neighbors(actual)):
+```
+
+Examina todos los vecinos del vértice actual. La función `sorted()` no es necesaria para BFS, pero hace que el orden del ejemplo sea determinista y más sencillo de seguir.
+
+```python
+if vecino in descubiertos:
+    continue
+```
+
+Evita visitar e introducir varias veces el mismo vértice. El nodo se marca como descubierto en el momento de introducirlo en la cola, no cuando sale de ella.
+
+```python
+niveles[vecino] = niveles[actual] + 1
+```
+
+Asigna al nuevo vértice un nivel igual al nivel de su padre más uno. En un grafo no ponderado, este nivel coincide con la distancia mínima desde el vértice inicial medida en número de aristas.
+
+```python
+cola.append(vecino)
+```
+
+Introduce el nuevo vértice al final de la cola.
+
+```python
+padres[vecino] = actual
+aristas_arbol.append((actual, vecino))
+```
+
+Registra cómo fue descubierto cada vértice y construye el árbol BFS.
+
+La función devuelve cinco resultados:
+
+- todos los estados intermedios;
+- el orden de procesamiento;
+- el nivel de cada vértice;
+- el padre de cada vértice;
+- las aristas del árbol BFS.
+
+> **Idea clave:**  
+> BFS descubre los vértices por niveles porque siempre procesa primero los elementos que llevan más tiempo dentro de la cola.
 
 ---
 
 ### 3.1.23. Resultado visual previsto
 
-`01_bfs_animado.py`: se hará más adelante cuando se cree el código del apartado.
+La imagen final generada por el script se encuentra en:
 
-El resultado visual debería mostrar:
+- [Ver `01_busqueda_anchura_bfs.png` en el repositorio](https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/blob/main/Grafos/assets/03_algoritmos/01_busqueda_anchura_bfs.png)
 
-- el grafo completo;
-- el nodo inicial;
-- los nodos coloreados por nivel;
-- el orden de visita;
-- la cola en cada paso;
-- el árbol BFS resultante;
-- el camino mínimo hacia un nodo objetivo, si se define uno.
+![Estado final de la búsqueda en anchura BFS](https://raw.githubusercontent.com/IvanCS-Chenfu/M-todos-Matem-ticos/main/Grafos/assets/03_algoritmos/01_busqueda_anchura_bfs.png)
 
-Una posible representación visual sería:
+La imagen representa el estado final del recorrido iniciado en `A`.
+
+En ella se pueden identificar cuatro niveles:
 
 ```text
-Nivel 0: nodo inicial
-Nivel 1: vecinos directos
-Nivel 2: vecinos de vecinos
-Nivel 3: siguientes nodos alcanzables
+Nivel 0: A
+Nivel 1: B, C, D
+Nivel 2: E, F, G, H, I, J
+Nivel 3: K, L, M, N, O, P, Q, R, S, T
 ```
 
-La imagen final podría usarse para explicar visualmente que BFS expande la búsqueda como una onda desde el nodo inicial.
+Los números situados sobre los vértices indican su distancia mínima desde `A` en número de aristas. Las aristas resaltadas forman el árbol BFS: muestran la conexión mediante la cual se descubrió por primera vez cada vértice.
+
+La cola aparece vacía porque la imagen corresponde al final del algoritmo. Esto significa que ya no queda ningún vértice pendiente de procesar y que todos los vértices alcanzables han sido descubiertos y clasificados por nivel.
+
+Las aristas laterales del grafo que no forman parte del árbol BFS continúan siendo visibles. Estas conexiones permiten observar que el grafo original puede contener más aristas que el árbol generado durante el recorrido.
+
+> **Interpretación:**  
+> El árbol BFS no sustituye al grafo original. Es una estructura derivada que conserva únicamente las aristas usadas para descubrir los vértices desde el nodo inicial.
 
 ---
 
 ### 3.1.24. Vídeo o demostración visual
 
-`01_bfs_animado.py`: se hará más adelante cuando se cree el código del apartado.
+> **INSERTAR VÍDEO DE LA ANIMACIÓN BFS AQUÍ**
 
-Si se decide hacer vídeo o GIF, lo ideal sería mostrar una animación breve donde:
+El vídeo muestra la ejecución completa del algoritmo desde el estado inicial hasta el estado final.
 
-1. se marque el nodo inicial;
-2. se añadan sus vecinos a la cola;
-3. se coloreen los nodos visitados;
-4. se muestre cómo cambia la cola;
-5. se vea el árbol BFS final.
+Durante la animación se observa:
 
-Para esta demostración, un GIF puede ser más útil que un vídeo largo, porque GitHub Wiki suele mostrar mejor imágenes y animaciones GIF que vídeos embebidos.
+1. la introducción de `A` en la cola con nivel `0`;
+2. la extracción del primer elemento de la cola;
+3. el examen de los vecinos del vértice actual;
+4. la aparición del nivel cuando un vértice es descubierto;
+5. la inserción de nuevos vértices al final de la cola FIFO;
+6. la detección de vértices que ya habían sido descubiertos;
+7. la construcción progresiva del árbol BFS;
+8. el cambio de estado de los nodos entre no descubiertos, descubiertos, actuales y procesados;
+9. el vaciado final de la cola.
 
----
+La cola situada en la parte inferior permite seguir directamente el comportamiento FIFO:
+
+```text
+el primer vértice que entra es el primero que sale
+```
+
+El recorrido no completa una rama antes de pasar a la siguiente. Primero procesa todos los vértices del nivel `1`, después los del nivel `2` y finalmente los del nivel `3`.
+
+Al finalizar el vídeo:
+
+- todos los vértices aparecen procesados;
+- cada vértice tiene asignado su nivel;
+- la cola está vacía;
+- el árbol BFS queda completamente construido.
+
+> **Idea visual principal:**  
+> La animación muestra BFS como una expansión por ondas que se alejan progresivamente del vértice inicial.
 
 ### 3.1.25. Relación con Graph SLAM
 
