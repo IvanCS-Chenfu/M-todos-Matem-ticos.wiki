@@ -8870,105 +8870,703 @@ h(n) = 0
 
 ### 3.3.27. Código del apartado
 
-`03_caminos_minimos_dijkstra.py`: se hará más adelante cuando se cree el código del apartado.
+El código completo del ejemplo se encuentra en:
 
-La idea prevista para el código será:
+- [Ver `03_caminos_minimos_dijkstra.py` en el repositorio](https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/blob/main/Grafos/03_algoritmos/03_caminos_minimos_dijkstra.py)
 
-- crear un grafo ponderado de tamaño suficiente;
-- elegir un vértice de origen y uno de destino;
-- implementar Dijkstra manualmente;
-- mantener las distancias provisionales;
-- utilizar una cola de prioridad;
-- registrar predecesores;
-- registrar cada relajación;
-- diferenciar vértices pendientes y finalizados;
-- construir el árbol de caminos mínimos;
-- reconstruir la ruta final;
-- comparar el resultado con NetworkX;
-- imprimir una tabla de distancias;
-- guardar todos los estados necesarios para una animación.
-
-El script se guardará previsiblemente en:
+El script está guardado en:
 
 ```text
 Grafos/03_algoritmos/03_caminos_minimos_dijkstra.py
 ```
 
-Solo este script contendrá la lógica de creación del grafo y cálculo del algoritmo. La clase de animación se utilizará únicamente para representar los estados producidos.
+Este archivo se encarga de:
+
+1. crear el grafo ponderado;
+2. comprobar que no existan pesos negativos;
+3. ejecutar Dijkstra paso a paso;
+4. actualizar distancias y predecesores;
+5. registrar los estados intermedios;
+6. reconstruir el camino mínimo;
+7. comprobar el resultado con NetworkX.
+
+En este apartado solo se muestra el código que crea el grafo y calcula Dijkstra. La clase utilizada para representar la animación no se incluye aquí.
+
+#### Creación del grafo ponderado
+
+La función `crear_grafo_dijkstra()` construye un grafo no dirigido con doce vértices y varias rutas alternativas:
+
+```python
+def crear_grafo_dijkstra():
+    """
+    Crea un grafo ponderado no dirigido para estudiar Dijkstra.
+
+    El grafo contiene varias rutas alternativas. Algunas distancias
+    provisionales se actualizan más de una vez antes de convertirse
+    en definitivas.
+    """
+
+    grafo = nx.Graph()
+
+    grafo.add_weighted_edges_from([
+        ("A", "B", 7),
+        ("A", "C", 3),
+        ("A", "D", 12),
+
+        ("B", "C", 2),
+        ("B", "E", 6),
+        ("B", "F", 8),
+
+        ("C", "D", 4),
+        ("C", "E", 3),
+        ("C", "F", 9),
+
+        ("D", "F", 2),
+        ("D", "G", 7),
+
+        ("E", "F", 1),
+        ("E", "H", 5),
+
+        ("F", "G", 3),
+        ("F", "H", 4),
+        ("F", "I", 7),
+
+        ("G", "I", 2),
+        ("G", "J", 6),
+
+        ("H", "I", 2),
+        ("H", "K", 7),
+
+        ("I", "J", 3),
+        ("I", "K", 4),
+        ("I", "L", 8),
+
+        ("J", "L", 2),
+        ("K", "L", 2),
+    ])
+
+    return grafo
+```
+
+Cada tupla tiene la forma:
+
+```text
+(origen, destino, peso)
+```
+
+Por ejemplo:
+
+```python
+("A", "C", 3)
+```
+
+indica que existe una arista no dirigida entre `A` y `C` con coste `3`.
+
+El grafo contiene conexiones suficientemente variadas para que algunas distancias provisionales sean sustituidas por otras mejores durante la ejecución.
+
+#### Comprobación de pesos no negativos
+
+Dijkstra necesita que todos los pesos sean mayores o iguales que cero. La función `validar_pesos_no_negativos()` comprueba esta condición antes de iniciar el algoritmo:
+
+```python
+def validar_pesos_no_negativos(grafo):
+    """
+    Comprueba la condición necesaria para utilizar Dijkstra.
+    """
+
+    for origen, destino, datos in grafo.edges(data=True):
+        peso = datos.get("weight", 1)
+
+        if peso < 0:
+            raise ValueError(
+                "Dijkstra no admite pesos negativos. "
+                f"La arista {origen}-{destino} tiene peso {peso}."
+            )
+```
+
+Si alguna arista tiene peso negativo, el programa se detiene mediante una excepción.
+
+Esto evita utilizar Dijkstra en un problema para el que no puede garantizar el resultado correcto.
+
+#### Registro de los estados del algoritmo
+
+La función `crear_estado_dijkstra()` guarda una copia del estado del algoritmo después de cada operación importante:
+
+```python
+def crear_estado_dijkstra(
+    current,
+    distances,
+    predecessors,
+    finalized,
+    priority_queue,
+    message,
+    active_edge=None,
+    action=None,
+    candidate=None,
+    old_distance=None,
+    edge_weight=None,
+    final_path=None,
+):
+    """
+    Crea una copia independiente de un estado de Dijkstra.
+
+    Guardar copias es necesario porque las distancias, los predecesores
+    y la cola cambian durante las siguientes iteraciones.
+    """
+
+    return {
+        "current": current,
+        "distances": dict(distances),
+        "predecessors": dict(predecessors),
+        "finalized": set(finalized),
+        "priority_queue": sorted(list(priority_queue)),
+        "active_edge": active_edge,
+        "action": action,
+        "candidate": candidate,
+        "old_distance": old_distance,
+        "edge_weight": edge_weight,
+        "final_path": list(final_path or []),
+        "message": message,
+    }
+```
+
+Cada estado contiene:
+
+| Campo | Información almacenada |
+|---|---|
+| `current` | Vértice procesado en el paso actual |
+| `distances` | Mejor distancia conocida hacia cada vértice |
+| `predecessors` | Predecesor actual de cada vértice |
+| `finalized` | Vértices cuya distancia ya es definitiva |
+| `priority_queue` | Contenido de la cola de prioridad |
+| `active_edge` | Arista examinada en ese instante |
+| `action` | Tipo de operación realizada |
+| `candidate` | Nueva distancia candidata |
+| `old_distance` | Distancia anterior del vecino |
+| `edge_weight` | Peso de la arista examinada |
+| `final_path` | Camino mínimo reconstruido al terminar |
+| `message` | Explicación breve del paso |
+
+La función copia los diccionarios, conjuntos y listas para evitar que los estados anteriores cambien al continuar la ejecución.
+
+#### Reconstrucción del camino mínimo
+
+Las distancias indican el coste mínimo, pero no contienen directamente la secuencia completa de vértices.
+
+La función `reconstruir_camino()` sigue los predecesores desde el destino hasta el origen:
+
+```python
+def reconstruir_camino(predecesores, origen, destino):
+    """
+    Reconstruye el camino mínimo siguiendo predecesores hacia atrás.
+    """
+
+    if origen == destino:
+        return [origen]
+
+    if predecesores.get(destino) is None:
+        return []
+
+    camino_inverso = []
+    actual = destino
+
+    while actual is not None:
+        camino_inverso.append(actual)
+
+        if actual == origen:
+            break
+
+        actual = predecesores.get(actual)
+
+    if not camino_inverso or camino_inverso[-1] != origen:
+        return []
+
+    return list(reversed(camino_inverso))
+```
+
+El recorrido se construye primero en sentido inverso:
+
+```text
+destino → predecesor → predecesor → ... → origen
+```
+
+Después se invierte para obtener:
+
+```text
+origen → ... → destino
+```
+
+Si el destino no tiene predecesor y no coincide con el origen, la función devuelve una lista vacía porque no existe un camino alcanzable.
+
+#### Ejecución de Dijkstra paso a paso
+
+La función principal es `ejecutar_dijkstra_por_pasos()`:
+
+```python
+def ejecutar_dijkstra_por_pasos(grafo, origen, destino):
+    """
+    Ejecuta Dijkstra y registra cada selección y relajación.
+
+    La cola de prioridad contiene pares:
+
+        (distancia_provisional, vértice)
+
+    Cuando una distancia mejora, se inserta una nueva entrada. Las entradas
+    antiguas permanecen en el montículo y se descartan al extraerlas.
+    """
+
+    if origen not in grafo:
+        raise ValueError(f"El origen {origen!r} no existe en el grafo.")
+
+    if destino not in grafo:
+        raise ValueError(f"El destino {destino!r} no existe en el grafo.")
+
+    validar_pesos_no_negativos(grafo)
+
+    distancias = {
+        nodo: float("inf")
+        for nodo in grafo.nodes()
+    }
+
+    predecesores = {
+        nodo: None
+        for nodo in grafo.nodes()
+    }
+
+    distancias[origen] = 0
+
+    cola_prioridad = [(0, origen)]
+    definitivos = set()
+    orden_definitivo = []
+    estados = []
+
+    estados.append(
+        crear_estado_dijkstra(
+            current=None,
+            distances=distancias,
+            predecessors=predecesores,
+            finalized=definitivos,
+            priority_queue=cola_prioridad,
+            action="initial",
+            message=(
+                f"Inicialización: d({origen}) = 0 y el resto de "
+                "distancias se establece a infinito."
+            ),
+        )
+    )
+
+    while cola_prioridad:
+        distancia_extraida, actual = heapq.heappop(cola_prioridad)
+
+        # Una misma entrada puede haber quedado desactualizada después
+        # de encontrar una ruta mejor.
+        if (
+            actual in definitivos
+            or distancia_extraida != distancias[actual]
+        ):
+            estados.append(
+                crear_estado_dijkstra(
+                    current=actual,
+                    distances=distancias,
+                    predecessors=predecesores,
+                    finalized=definitivos,
+                    priority_queue=cola_prioridad,
+                    action="stale",
+                    message=(
+                        f"Se descarta la entrada ({distancia_extraida}, "
+                        f"{actual}) porque ya no representa la mejor "
+                        "distancia conocida."
+                    ),
+                )
+            )
+            continue
+
+        definitivos.add(actual)
+        orden_definitivo.append(actual)
+
+        estados.append(
+            crear_estado_dijkstra(
+                current=actual,
+                distances=distancias,
+                predecessors=predecesores,
+                finalized=definitivos,
+                priority_queue=cola_prioridad,
+                action="select",
+                message=(
+                    f"{actual} tiene la menor distancia provisional "
+                    f"({distancias[actual]}) y pasa a ser definitivo."
+                ),
+            )
+        )
+
+        for vecino in sorted(grafo.neighbors(actual)):
+            peso = grafo[actual][vecino].get("weight", 1)
+
+            # Una distancia definitiva no necesita volver a relajarse.
+            if vecino in definitivos:
+                estados.append(
+                    crear_estado_dijkstra(
+                        current=actual,
+                        distances=distancias,
+                        predecessors=predecesores,
+                        finalized=definitivos,
+                        priority_queue=cola_prioridad,
+                        active_edge=(actual, vecino),
+                        action="already_finalized",
+                        edge_weight=peso,
+                        message=(
+                            f"{vecino} ya tiene una distancia definitiva; "
+                            f"la arista {actual}-{vecino} no se relaja."
+                        ),
+                    )
+                )
+                continue
+
+            distancia_anterior = distancias[vecino]
+            candidata = distancias[actual] + peso
+
+            if candidata < distancia_anterior:
+                distancias[vecino] = candidata
+                predecesores[vecino] = actual
+
+                heapq.heappush(
+                    cola_prioridad,
+                    (candidata, vecino),
+                )
+
+                estados.append(
+                    crear_estado_dijkstra(
+                        current=actual,
+                        distances=distancias,
+                        predecessors=predecesores,
+                        finalized=definitivos,
+                        priority_queue=cola_prioridad,
+                        active_edge=(actual, vecino),
+                        action="improvement",
+                        candidate=candidata,
+                        old_distance=distancia_anterior,
+                        edge_weight=peso,
+                        message=(
+                            f"Mejora para {vecino}: su distancia pasa de "
+                            f"{distancia_anterior} a {candidata} y su "
+                            f"predecesor pasa a ser {actual}."
+                        ),
+                    )
+                )
+            else:
+                estados.append(
+                    crear_estado_dijkstra(
+                        current=actual,
+                        distances=distancias,
+                        predecessors=predecesores,
+                        finalized=definitivos,
+                        priority_queue=cola_prioridad,
+                        active_edge=(actual, vecino),
+                        action="no_improvement",
+                        candidate=candidata,
+                        old_distance=distancia_anterior,
+                        edge_weight=peso,
+                        message=(
+                            f"La ruta hacia {vecino} pasando por {actual} "
+                            f"costaría {candidata}; no mejora su distancia "
+                            f"actual ({distancia_anterior})."
+                        ),
+                    )
+                )
+
+    camino_minimo = reconstruir_camino(
+        predecesores=predecesores,
+        origen=origen,
+        destino=destino,
+    )
+
+    estados.append(
+        crear_estado_dijkstra(
+            current=None,
+            distances=distancias,
+            predecessors=predecesores,
+            finalized=definitivos,
+            priority_queue=cola_prioridad,
+            action="finished",
+            final_path=camino_minimo,
+            message=(
+                "Dijkstra ha terminado: la cola está vacía, todas las "
+                "distancias alcanzables son definitivas y se resalta el "
+                f"camino mínimo hasta {destino}."
+            ),
+        )
+    )
+
+    return {
+        "states": estados,
+        "distances": distancias,
+        "predecessors": predecesores,
+        "finalization_order": orden_definitivo,
+        "path": camino_minimo,
+        "path_cost": distancias[destino],
+    }
+```
+
+La inicialización establece:
+
+```python
+distancias[origen] = 0
+cola_prioridad = [(0, origen)]
+```
+
+El resto de vértices comienza con distancia infinita.
+
+En cada iteración se extrae la entrada con menor coste:
+
+```python
+distancia_extraida, actual = heapq.heappop(cola_prioridad)
+```
+
+Si la entrada está desactualizada o el vértice ya tiene distancia definitiva, se ignora:
+
+```python
+if (
+    actual in definitivos
+    or distancia_extraida != distancias[actual]
+):
+    continue
+```
+
+Cuando la entrada es válida, su distancia pasa a ser definitiva:
+
+```python
+definitivos.add(actual)
+orden_definitivo.append(actual)
+```
+
+Después se relajan las aristas hacia sus vecinos:
+
+```python
+distancia_anterior = distancias[vecino]
+candidata = distancias[actual] + peso
+```
+
+Si la ruta candidata es mejor:
+
+```python
+if candidata < distancia_anterior:
+    distancias[vecino] = candidata
+    predecesores[vecino] = actual
+```
+
+se actualizan la distancia y el predecesor, y se introduce una nueva entrada en la cola:
+
+```python
+heapq.heappush(
+    cola_prioridad,
+    (candidata, vecino),
+)
+```
+
+Al terminar, la función devuelve:
+
+- todos los estados intermedios;
+- las distancias definitivas;
+- los predecesores;
+- el orden de finalización;
+- el camino mínimo hacia el destino;
+- el coste total del camino.
+
+#### Comprobación con NetworkX
+
+El resultado calculado manualmente se compara con la implementación de NetworkX:
+
+```python
+def comprobar_con_networkx(grafo, origen, resultado):
+    """
+    Verifica distancias y camino mínimo con la implementación de NetworkX.
+    """
+
+    distancias_networkx, caminos_networkx = nx.single_source_dijkstra(
+        grafo,
+        source=origen,
+        weight="weight",
+    )
+
+    distancias_coinciden = all(
+        resultado["distances"][nodo] == distancias_networkx.get(
+            nodo,
+            float("inf"),
+        )
+        for nodo in grafo.nodes()
+    )
+
+    camino_networkx = caminos_networkx.get(
+        resultado["path"][-1],
+        [],
+    ) if resultado["path"] else []
+
+    camino_coincide = resultado["path"] == camino_networkx
+
+    return {
+        "distances_match": distancias_coinciden,
+        "path_match": camino_coincide,
+        "networkx_path": camino_networkx,
+    }
+```
+
+Esta función comprueba por separado:
+
+```text
+Todas las distancias calculadas
+Camino mínimo reconstruido
+```
+
+La comparación sirve como verificación adicional de la implementación manual.
+
+> **Idea clave:**  
+> Dijkstra transforma progresivamente distancias provisionales en distancias definitivas. Cada mejora modifica tanto el coste conocido como el predecesor utilizado para reconstruir la ruta.
 
 ---
 
-### 3.3.28. Resultado visual previsto
+### 3.3.28. Resultado visual
 
-`03_caminos_minimos_dijkstra.py`: se hará más adelante cuando se cree el código del apartado.
+La imagen final generada por el script se encuentra en:
 
-La imagen final debería mostrar:
+- [Ver `03_caminos_minimos_dijkstra.png` en el repositorio](https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/blob/main/Grafos/assets/03_algoritmos/03_caminos_minimos_dijkstra.png)
 
-- el grafo ponderado completo;
-- los pesos de todas las aristas;
-- el vértice de origen;
-- el vértice de destino;
-- la distancia mínima final de cada vértice;
-- el árbol de predecesores;
-- el camino mínimo resaltado;
-- el coste total de la ruta;
-- la cola de prioridad vacía;
-- una tabla resumen de distancias y predecesores.
+![Estado final del algoritmo de Dijkstra](https://raw.githubusercontent.com/IvanCS-Chenfu/M-todos-Matem-ticos/main/Grafos/assets/03_algoritmos/03_caminos_minimos_dijkstra.png)
 
-Ejemplo de tabla:
+La imagen representa el estado final del algoritmo iniciado en `A` y dirigido hacia `L`.
 
-| Vértice | Distancia final | Predecesor |
-|---|---:|---|
-| A | 0 | — |
-| B | 4 | A |
-| C | 1 | A |
-| D | 6 | B |
-| E | 3 | C |
-| F | 4 | E |
-
-También sería útil diferenciar:
+A la izquierda aparecen las tarjetas de los vértices. Cada tarjeta contiene:
 
 ```text
-Aristas del grafo original
-Aristas del árbol de caminos mínimos
-Camino mínimo hacia el destino
+Vértice
+Distancia
+Predecesor
 ```
+
+Al finalizar, todas las tarjetas aparecen con el color asociado a una distancia definitiva.
+
+Las distancias y predecesores obtenidos son:
+
+| Vértice | Distancia | Predecesor |
+|---|---:|---|
+| A | 0 | — |
+| B | 5 | C |
+| C | 3 | A |
+| D | 7 | C |
+| E | 6 | C |
+| F | 7 | E |
+| G | 10 | F |
+| H | 11 | E |
+| I | 12 | G |
+| J | 15 | I |
+| K | 16 | I |
+| L | 17 | J |
+
+Las aristas verdes forman el árbol de predecesores generado por Dijkstra.
+
+El camino mínimo desde `A` hasta `L` aparece resaltado en rojo:
+
+```text
+A → C → E → F → G → I → J → L
+```
+
+Su coste total es:
+
+```text
+3 + 3 + 1 + 3 + 2 + 3 + 2 = 17
+```
+
+Los números situados junto a las aristas representan sus pesos, mientras que las etiquetas `d=...` colocadas sobre los vértices indican la distancia mínima acumulada desde `A`.
+
+Debajo del grafo aparece la cola de prioridad. En el estado final se muestra vacía porque ya no queda ningún vértice pendiente de procesar.
+
+> **Interpretación:**  
+> El árbol verde reúne los mejores predecesores de todos los vértices, mientras que el camino rojo selecciona únicamente la rama del árbol que conecta el origen `A` con el destino `L`.
 
 ---
 
 ### 3.3.29. Vídeo o demostración visual
 
-`03_caminos_minimos_dijkstra.py`: se hará más adelante cuando se cree el código del apartado.
+[03_caminos_minimos_dijkstra.webm](https://github.com/user-attachments/assets/0ce0b207-ba6f-4bff-bde2-1434988e54f9)
 
-La animación prevista debería mostrar:
+El vídeo muestra la ejecución completa de Dijkstra desde la inicialización hasta la reconstrucción del camino mínimo.
 
-1. la inicialización del origen con distancia `0`;
-2. el resto de distancias a infinito;
-3. la inserción del origen en la cola de prioridad;
-4. la extracción del vértice con menor distancia;
-5. la relajación de cada arista;
-6. la actualización de una distancia cuando aparece una ruta mejor;
-7. el cambio de predecesor;
-8. la inserción de nuevas prioridades;
-9. el descarte de entradas desactualizadas;
-10. la fijación definitiva de cada vértice;
-11. la selección del destino;
-12. la reconstrucción del camino mínimo;
-13. el vaciado final de la cola.
+Durante la animación se observa:
 
-La cola de prioridad debería mostrar elementos con el formato:
+1. la asignación de distancia `0` al origen `A`;
+2. la asignación inicial de infinito al resto de vértices;
+3. la introducción del origen en la cola de prioridad;
+4. la extracción del vértice con menor distancia provisional;
+5. el cambio de una tarjeta de provisional a definitiva;
+6. el examen de las aristas del vértice actual;
+7. el cálculo de cada nueva distancia candidata;
+8. la actualización de una distancia cuando aparece una ruta mejor;
+9. el cambio del predecesor de un vértice;
+10. la inserción de nuevas entradas en la cola de prioridad;
+11. el descarte de entradas antiguas o desactualizadas;
+12. la construcción progresiva del árbol de predecesores;
+13. el vaciado final de la cola;
+14. el resaltado del camino mínimo hasta `L`.
+
+La cola de prioridad aparece en todo momento debajo del grafo.
+
+Sus elementos se muestran mediante pares conceptuales:
 
 ```text
-(distancia, vértice)
+(distancia provisional, vértice)
 ```
 
-Ejemplo:
+El primer elemento representa el candidato con menor prioridad y, por tanto, el siguiente vértice que puede pasar a tener una distancia definitiva.
+
+Las tarjetas situadas a la izquierda permiten seguir dos valores fundamentales:
 
 ```text
-(3, E), (4, B), (7, D)
+distancia actual
+predecesor actual
 ```
 
-La animación será especialmente útil para observar que una distancia provisional puede cambiar varias veces antes de quedar fijada.
+Su color permite reconocer el estado de cada vértice:
+
+```text
+Gris       → todavía no alcanzado
+Amarillo   → distancia provisional
+Azul       → distancia definitiva
+Borde rojo → vértice actual
+```
+
+Durante una relajación puede observarse cómo una tarjeta cambia de contenido. Por ejemplo, un vértice puede comenzar con:
+
+```text
+d = ∞
+pred = —
+```
+
+y pasar posteriormente a:
+
+```text
+d = 12
+pred = C
+```
+
+Si se encuentra una ruta mejor, ambos valores pueden volver a cambiar antes de convertirse en definitivos.
+
+Las aristas también cambian según su función:
+
+```text
+Gris   → arista del grafo original
+Verde  → arista del árbol de predecesores
+Rojo   → camino mínimo final
+```
+
+Al finalizar el vídeo:
+
+- todos los vértices alcanzables tienen distancia definitiva;
+- la cola de prioridad está vacía;
+- el árbol de predecesores está completo;
+- el camino mínimo desde `A` hasta `L` aparece resaltado;
+- el coste final del destino es `17`.
+
+> **Idea visual principal:**  
+> La animación muestra que Dijkstra no elige una ruta completa de una sola vez. Construye la solución gradualmente, mejorando distancias provisionales hasta que pueden considerarse definitivas.
 
 ---
 
