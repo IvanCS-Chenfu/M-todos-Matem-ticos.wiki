@@ -4,9 +4,6 @@
 
 > Hoja explicativa de la subwiki **Métodos Matemáticos** dedicada a la teoría de grafos, sus algoritmos fundamentales y su aplicación en robótica, navegación, planificación, optimización y Graph SLAM.
 
-> **Estado de la hoja:** 🟡 Borrador estructural  
-> **Objetivo actual:** usar este documento como esqueleto base para ir completando apartado por apartado con teoría, ejemplos, código, imágenes, vídeos y enlaces reales al repositorio.
-
 ---
 
 ## 📌 Ficha rápida
@@ -363,19 +360,6 @@ flowchart LR
     click S8_3 "https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos-(2)#8-3-conexiones-con-otras-paginas" "Ir a 8.3. Conexiones con otras páginas"
     click S8_4 "https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos-(2)#8-4-posibles-relaciones-con-otras-disciplinas" "Ir a 8.4. Posibles relaciones con otras disciplinas"
 ```
-
----
-
-## 🧩 Convención para los apartados
-
-Cada apartado seguirá esta estructura mínima mientras se va completando la hoja:
-
-- **Descripción breve:** qué se va a explicar.
-- **Código previsto:** script o demo que se realizará.
-- **GUI / resultado visual:** qué debería mostrar la ventana, figura o animación.
-- **Vídeo:** si conviene grabar una demo.
-- **Imágenes:** capturas o figuras para insertar en la wiki.
-- **Conexiones recomendadas:** enlaces internos o relaciones futuras con otras hojas.
 
 ---
 
@@ -17593,16 +17577,7 @@ Después de estudiar Prim y Kruskal, la lectura más directa es:
 2. [3.8. Grafos dirigidos acíclicos y ordenamiento topológico](https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos#38-grafos-dirigidos-acíclicos-y-ordenamiento-topológico)  
    Para estudiar estructuras acíclicas dirigidas.
 
-3. [4.2. Grafos para navegación](https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos#42-grafos-para-navegación)  
-   Para analizar cuándo una red mínima es suficiente y cuándo se necesita redundancia.
-
-4. [6.2. Pose Graph SLAM](https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos#62-pose-graph-slam)  
-   Para distinguir un árbol de conexión de un grafo de restricciones redundantes.
-
-> **Idea de continuidad:**  
-> Kruskal necesita saber qué vértices pertenecen a la misma componente. El siguiente apartado estudiará Union-Find y los algoritmos para identificar componentes conectadas.
-
----
+3. [4.2. Grafos para navegación]()
 
 ---
 
