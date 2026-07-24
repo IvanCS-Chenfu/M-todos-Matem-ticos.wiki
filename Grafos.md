@@ -15985,106 +15985,1258 @@ El árbol concreto puede diferir si existen pesos repetidos.
 
 ### 3.6.29. Código del apartado
 
-`06_arbol_expansion_minima_prim_kruskal.py`: se hará más adelante cuando se cree el código del apartado.
+El código completo del ejemplo se encuentra en:
 
-La idea prevista para el script será:
+- [Ver `06_arbol_expansion_minima_prim_kruskal.py` en el repositorio](https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/blob/main/Grafos/03_algoritmos/06_arbol_expansion_minima_prim_kruskal.py)
 
-- crear un grafo no dirigido y ponderado;
-- utilizar el mismo grafo para Prim y Kruskal;
-- implementar Prim paso a paso;
-- mantener el conjunto de vértices incluidos;
-- mantener una cola de aristas de frontera;
-- registrar aristas seleccionadas y descartadas;
-- implementar Kruskal paso a paso;
-- ordenar todas las aristas;
-- utilizar Union-Find;
-- registrar las componentes;
-- detectar las aristas que formarían ciclos;
-- calcular el coste acumulado;
-- comprobar que ambos resultados tienen `|V| - 1` aristas;
-- comparar el coste de Prim y Kruskal;
-- verificar el resultado con NetworkX;
-- guardar los estados necesarios para una animación.
-
-El script se guardará previsiblemente en:
+El script está guardado en:
 
 ```text
 Grafos/03_algoritmos/06_arbol_expansion_minima_prim_kruskal.py
 ```
 
+El mismo grafo ponderado se utiliza para ejecutar **Prim** y **Kruskal**. De esta forma, ambos algoritmos pueden compararse sobre exactamente las mismas conexiones y los mismos pesos.
+
+El script realiza las siguientes tareas:
+
+1. crea un grafo no dirigido, conexo y ponderado;
+2. valida que el problema admita un único árbol de expansión;
+3. ejecuta Prim desde el vértice `A`;
+4. mantiene las claves, padres y cola de prioridad de Prim;
+5. ejecuta Kruskal sobre las aristas ordenadas;
+6. utiliza Union-Find para gestionar las componentes;
+7. registra las aristas seleccionadas y rechazadas;
+8. calcula el coste acumulado;
+9. comprueba que ambos algoritmos obtienen `|V| - 1` aristas;
+10. compara los resultados con NetworkX;
+11. crea un estado final común para contrastar ambos procesos.
+
+En este apartado solo se hace referencia al script que crea el grafo y calcula los árboles de expansión mínima. No se incluye el código encargado de dibujar la animación.
+
+#### Creación del grafo ponderado
+
+La función `crear_grafo_mst()` construye el grafo no dirigido:
+
+```python
+def crear_grafo_mst():
+    """
+    Crea un grafo no dirigido y ponderado para comparar Prim y Kruskal.
+
+    Todos los pesos son distintos. Por tanto, el árbol de expansión
+    mínima es único y ambos algoritmos deben seleccionar exactamente
+    las mismas aristas, aunque lo hagan en un orden diferente.
+    """
+
+    grafo = nx.Graph()
+
+    grafo.add_weighted_edges_from([
+        ("E", "F", 1),
+        ("B", "C", 2),
+        ("F", "G", 3),
+        ("A", "C", 4),
+        ("H", "I", 5),
+        ("C", "D", 6),
+        ("G", "I", 7),
+        ("B", "E", 8),
+        ("I", "J", 9),
+
+        ("C", "E", 10),
+        ("D", "F", 11),
+        ("F", "H", 12),
+        ("A", "B", 13),
+        ("D", "G", 15),
+        ("E", "H", 16),
+        ("C", "F", 17),
+        ("F", "I", 18),
+        ("A", "D", 19),
+        ("H", "J", 20),
+        ("G", "J", 21),
+    ])
+
+    return grafo
+```
+
+El grafo contiene diez vértices:
+
+```text
+A, B, C, D, E, F, G, H, I, J
+```
+
+y veinte conexiones posibles.
+
+Todos los pesos son distintos. Por ello, el árbol de expansión mínima es único: Prim y Kruskal deben terminar seleccionando exactamente las mismas aristas, aunque puedan hacerlo en distinto orden.
+
+Las nueve aristas de menor peso no forman ciclos y conectan los diez vértices:
+
+```text
+E—F = 1
+B—C = 2
+F—G = 3
+A—C = 4
+H—I = 5
+C—D = 6
+G—I = 7
+B—E = 8
+I—J = 9
+```
+
+#### Validación del grafo
+
+La función `validar_grafo_mst()` comprueba las condiciones del problema clásico:
+
+```python
+def validar_grafo_mst(grafo):
+    """
+    Comprueba las condiciones del problema clásico de MST.
+    """
+
+    if grafo.is_directed():
+        raise ValueError(
+            "Prim y Kruskal se aplican aquí a un grafo no dirigido."
+        )
+
+    if grafo.number_of_nodes() == 0:
+        raise ValueError("El grafo no puede estar vacío.")
+
+    if not nx.is_connected(grafo):
+        raise ValueError(
+            "El grafo debe ser conexo para obtener un único árbol "
+            "de expansión. En otro caso se obtendría un bosque."
+        )
+```
+
+Se exige que el grafo sea:
+
+- no dirigido;
+- no vacío;
+- conexo.
+
+Si el grafo no fuese conexo, no existiría un único árbol que abarcase todos los vértices. En ese caso habría que calcular un bosque de expansión mínima.
+
 ---
 
-### 3.6.30. Resultado visual previsto
+#### Cola visible de Prim
 
-`06_arbol_expansion_minima_prim_kruskal.py`: se hará más adelante cuando se cree el código del apartado.
+Prim utiliza internamente un montículo que puede conservar entradas antiguas. La función `crear_cola_visible_prim()` genera una versión limpia para cada estado:
 
-La imagen final debería incluir dos paneles principales.
+```python
+def crear_cola_visible_prim(
+    grafo,
+    incluidos,
+    claves,
+    padres,
+):
+    """
+    Construye una cola limpia con la mejor conexión de cada vértice externo.
 
-#### Panel de Prim
+    El montículo interno puede contener entradas antiguas. Para visualizar
+    Prim se muestra únicamente la mejor arista actual de cada vértice que
+    todavía no ha sido incluido.
+    """
 
-- grafo original;
-- vértice inicial;
-- vértices incluidos;
-- aristas del árbol;
-- aristas de frontera;
-- cola de prioridad;
-- coste acumulado.
+    cola = []
 
-#### Panel de Kruskal
+    for destino in grafo.nodes():
+        if destino in incluidos:
+            continue
 
-- grafo original;
-- aristas ordenadas;
-- componentes actuales;
-- aristas seleccionadas;
-- aristas rechazadas por ciclo;
-- coste acumulado.
+        padre = padres.get(destino)
+        clave = claves.get(destino, float("inf"))
 
-También sería útil incluir una comparación final:
+        if padre is not None and clave != float("inf"):
+            cola.append((clave, padre, destino))
 
-| Resultado | Prim | Kruskal |
-|---|---:|---:|
-| Aristas seleccionadas | `|V| - 1` | `|V| - 1` |
-| Coste total | Mínimo | Mismo mínimo |
-| Estructura intermedia | Árbol | Bosque |
+    return sorted(cola)
+```
 
-La imagen comparativa debería permitir reconocer que ambos algoritmos llegan a una estructura mínima aunque sigan procesos diferentes.
+Cada entrada tiene la forma:
+
+```text
+(clave, padre, destino)
+```
+
+La `clave` no representa una distancia acumulada desde el origen. Representa el peso de la arista más barata conocida que conecta el vértice externo con el árbol actual.
+
+Esta diferencia permite comparar Prim con Dijkstra:
+
+```text
+Dijkstra → prioridad = distancia acumulada desde el origen
+Prim     → prioridad = peso de la conexión más barata con el árbol
+```
+
+#### Registro de estados de Prim
+
+La función `crear_estado_prim()` almacena una copia independiente de cada paso:
+
+```python
+def crear_estado_prim(
+    grafo,
+    incluidos,
+    seleccionadas,
+    rechazadas,
+    claves,
+    padres,
+    coste_total,
+    mensaje,
+    actual=None,
+    arista_activa=None,
+    accion=None,
+):
+    """
+    Crea una copia independiente de un estado de Prim.
+    """
+
+    return {
+        "algorithm": "prim",
+        "included": set(incluidos),
+        "selected_edges": list(seleccionadas),
+        "rejected_edges": list(rechazadas),
+        "keys": dict(claves),
+        "parents": dict(padres),
+        "priority_queue": crear_cola_visible_prim(
+            grafo=grafo,
+            incluidos=incluidos,
+            claves=claves,
+            padres=padres,
+        ),
+        "current_node": actual,
+        "active_edge": arista_activa,
+        "action": accion,
+        "total_cost": coste_total,
+        "message": mensaje,
+    }
+```
+
+Cada estado contiene:
+
+| Campo | Información |
+|---|---|
+| `included` | Vértices incorporados al árbol |
+| `selected_edges` | Aristas seleccionadas |
+| `rejected_edges` | Entradas obsoletas o descartadas |
+| `keys` | Mejor peso conocido para conectar cada vértice |
+| `parents` | Vértice que proporciona esa conexión |
+| `priority_queue` | Frontera visible ordenada |
+| `current_node` | Vértice actual |
+| `active_edge` | Arista examinada |
+| `action` | Tipo de paso |
+| `total_cost` | Coste acumulado |
+| `message` | Explicación del estado |
+
+#### Ejecución de Prim
+
+La función principal de Prim es `ejecutar_prim_por_pasos()`:
+
+```python
+def ejecutar_prim_por_pasos(
+    grafo,
+    inicio,
+):
+    """
+    Ejecuta Prim con una cola de prioridad y registra sus estados.
+
+    La clave de un vértice es el peso de la arista más barata conocida
+    que lo conecta con el árbol actual. No es una distancia acumulada.
+    """
+
+    validar_grafo_mst(grafo)
+
+    if inicio not in grafo:
+        raise ValueError(
+            f"El vértice inicial {inicio!r} no existe en el grafo."
+        )
+
+    incluidos = {inicio}
+    seleccionadas = []
+    rechazadas = []
+    coste_total = 0
+
+    claves = {
+        nodo: float("inf")
+        for nodo in grafo.nodes()
+    }
+    padres = {
+        nodo: None
+        for nodo in grafo.nodes()
+    }
+
+    claves[inicio] = 0
+
+    # Entradas internas: (peso, origen, destino).
+    cola = []
+    estados = []
+
+    estados.append(
+        crear_estado_prim(
+            grafo=grafo,
+            incluidos=incluidos,
+            seleccionadas=seleccionadas,
+            rechazadas=rechazadas,
+            claves=claves,
+            padres=padres,
+            coste_total=coste_total,
+            actual=inicio,
+            accion="initial",
+            mensaje=(
+                f"Prim comienza en {inicio}. El árbol contiene un único "
+                "vértice y todavía no tiene aristas."
+            ),
+        )
+    )
+
+    # Inicializa la frontera del vértice de inicio.
+    for vecino in sorted(grafo.neighbors(inicio)):
+        peso = grafo[inicio][vecino].get("weight", 1)
+
+        if peso < claves[vecino]:
+            claves[vecino] = peso
+            padres[vecino] = inicio
+            heapq.heappush(
+                cola,
+                (peso, inicio, vecino),
+            )
+
+            estados.append(
+                crear_estado_prim(
+                    grafo=grafo,
+                    incluidos=incluidos,
+                    seleccionadas=seleccionadas,
+                    rechazadas=rechazadas,
+                    claves=claves,
+                    padres=padres,
+                    coste_total=coste_total,
+                    actual=inicio,
+                    arista_activa=(inicio, vecino),
+                    accion="frontier_update",
+                    mensaje=(
+                        f"{inicio}—{vecino} entra en la frontera con "
+                        f"peso {peso}. La clave de {vecino} pasa a {peso}."
+                    ),
+                )
+            )
+
+    while cola and len(incluidos) < grafo.number_of_nodes():
+        peso, origen, destino = heapq.heappop(cola)
+
+        es_entrada_valida = (
+            destino not in incluidos
+            and padres[destino] == origen
+            and claves[destino] == peso
+        )
+
+        if not es_entrada_valida:
+            rechazadas.append((origen, destino))
+
+            estados.append(
+                crear_estado_prim(
+                    grafo=grafo,
+                    incluidos=incluidos,
+                    seleccionadas=seleccionadas,
+                    rechazadas=rechazadas,
+                    claves=claves,
+                    padres=padres,
+                    coste_total=coste_total,
+                    actual=destino,
+                    arista_activa=(origen, destino),
+                    accion="stale",
+                    mensaje=(
+                        f"Se descarta {origen}—{destino} con peso {peso}: "
+                        "la entrada está obsoleta o su destino ya está "
+                        "incluido en el árbol."
+                    ),
+                )
+            )
+            continue
+
+        incluidos.add(destino)
+        seleccionadas.append((origen, destino))
+        coste_total += peso
+
+        estados.append(
+            crear_estado_prim(
+                grafo=grafo,
+                incluidos=incluidos,
+                seleccionadas=seleccionadas,
+                rechazadas=rechazadas,
+                claves=claves,
+                padres=padres,
+                coste_total=coste_total,
+                actual=destino,
+                arista_activa=(origen, destino),
+                accion="accepted",
+                mensaje=(
+                    f"Prim selecciona {origen}—{destino} con peso {peso}. "
+                    f"{destino} se incorpora al árbol y el coste acumulado "
+                    f"pasa a {coste_total}."
+                ),
+            )
+        )
+
+        # Actualiza las mejores conexiones de los vértices externos.
+        for vecino in sorted(grafo.neighbors(destino)):
+            if vecino in incluidos:
+                continue
+
+            peso_vecino = grafo[destino][vecino].get("weight", 1)
+            clave_anterior = claves[vecino]
+
+            if peso_vecino < clave_anterior:
+                claves[vecino] = peso_vecino
+                padres[vecino] = destino
+
+                heapq.heappush(
+                    cola,
+                    (peso_vecino, destino, vecino),
+                )
+
+                estados.append(
+                    crear_estado_prim(
+                        grafo=grafo,
+                        incluidos=incluidos,
+                        seleccionadas=seleccionadas,
+                        rechazadas=rechazadas,
+                        claves=claves,
+                        padres=padres,
+                        coste_total=coste_total,
+                        actual=destino,
+                        arista_activa=(destino, vecino),
+                        accion="frontier_update",
+                        mensaje=(
+                            f"Mejora la conexión de {vecino}: su clave "
+                            f"pasa de {clave_anterior} a {peso_vecino} y "
+                            f"su padre pasa a ser {destino}."
+                        ),
+                    )
+                )
+            else:
+                estados.append(
+                    crear_estado_prim(
+                        grafo=grafo,
+                        incluidos=incluidos,
+                        seleccionadas=seleccionadas,
+                        rechazadas=rechazadas,
+                        claves=claves,
+                        padres=padres,
+                        coste_total=coste_total,
+                        actual=destino,
+                        arista_activa=(destino, vecino),
+                        accion="no_improvement",
+                        mensaje=(
+                            f"{destino}—{vecino} pesa {peso_vecino}; "
+                            f"no mejora la clave actual de {vecino} "
+                            f"({clave_anterior})."
+                        ),
+                    )
+                )
+
+    if len(incluidos) != grafo.number_of_nodes():
+        raise RuntimeError(
+            "Prim no pudo abarcar todos los vértices."
+        )
+
+    estados.append(
+        crear_estado_prim(
+            grafo=grafo,
+            incluidos=incluidos,
+            seleccionadas=seleccionadas,
+            rechazadas=rechazadas,
+            claves=claves,
+            padres=padres,
+            coste_total=coste_total,
+            actual=None,
+            accion="finished",
+            mensaje=(
+                "Prim ha terminado: todos los vértices están incluidos, "
+                f"se han seleccionado {len(seleccionadas)} aristas y el "
+                f"coste total es {coste_total}."
+            ),
+        )
+    )
+
+    return {
+        "states": estados,
+        "edges": seleccionadas,
+        "rejected_edges": rechazadas,
+        "total_cost": coste_total,
+        "parents": padres,
+        "keys": claves,
+    }
+```
+
+El algoritmo comienza en:
+
+```text
+A
+```
+
+Inicialmente:
+
+```text
+incluidos = {A}
+coste total = 0
+```
+
+Prim introduce en la frontera las aristas que conectan `A` con vértices externos.
+
+Cuando extrae una entrada del montículo, comprueba que siga siendo válida:
+
+```python
+es_entrada_valida = (
+    destino not in incluidos
+    and padres[destino] == origen
+    and claves[destino] == peso
+)
+```
+
+Si la entrada es válida:
+
+- se incorpora el vértice de destino;
+- se selecciona la arista;
+- se suma su peso;
+- se actualizan las conexiones de los vértices externos.
+
+Si aparece una conexión más barata hacia un vecino:
+
+```python
+if peso_vecino < clave_anterior:
+```
+
+se actualizan:
+
+```python
+claves[vecino] = peso_vecino
+padres[vecino] = destino
+```
+
+Prim termina cuando todos los vértices están incluidos.
+
+El orden de selección del ejemplo es:
+
+```text
+A—C
+C—B
+C—D
+B—E
+E—F
+F—G
+G—I
+I—H
+I—J
+```
+
+El coste acumulado evoluciona así:
+
+```text
+4 → 6 → 12 → 20 → 21 → 24 → 31 → 36 → 45
+```
+
+---
+
+#### Estructura Union-Find
+
+Kruskal utiliza la clase `UnionFind` para saber si dos vértices pertenecen a la misma componente:
+
+```python
+class UnionFind:
+    """
+    Estructura de conjuntos disjuntos con compresión de caminos y rango.
+    """
+
+    def __init__(self, elementos):
+        self.parent = {
+            elemento: elemento
+            for elemento in elementos
+        }
+        self.rank = {
+            elemento: 0
+            for elemento in elementos
+        }
+
+    def find(self, elemento):
+        """
+        Devuelve el representante de la componente de ``elemento``.
+        """
+
+        if self.parent[elemento] != elemento:
+            self.parent[elemento] = self.find(
+                self.parent[elemento]
+            )
+
+        return self.parent[elemento]
+
+    def union(self, primero, segundo):
+        """
+        Une dos componentes. Devuelve False si ya eran la misma.
+        """
+
+        raiz_primera = self.find(primero)
+        raiz_segunda = self.find(segundo)
+
+        if raiz_primera == raiz_segunda:
+            return False
+
+        if self.rank[raiz_primera] < self.rank[raiz_segunda]:
+            raiz_primera, raiz_segunda = (
+                raiz_segunda,
+                raiz_primera,
+            )
+
+        self.parent[raiz_segunda] = raiz_primera
+
+        if self.rank[raiz_primera] == self.rank[raiz_segunda]:
+            self.rank[raiz_primera] += 1
+
+        return True
+
+    def obtener_componentes(self):
+        """
+        Devuelve las componentes actuales como listas ordenadas.
+        """
+
+        grupos = {}
+
+        for elemento in self.parent:
+            raiz = self.find(elemento)
+            grupos.setdefault(raiz, []).append(elemento)
+
+        componentes = [
+            tuple(sorted(grupo))
+            for grupo in grupos.values()
+        ]
+
+        return sorted(componentes)
+
+    def obtener_mapa_canonico(self):
+        """
+        Asigna a cada vértice la menor etiqueta de su componente.
+
+        Se usa para que la representación visual sea estable y legible.
+        """
+
+        mapa = {}
+
+        for componente in self.obtener_componentes():
+            etiqueta = min(componente)
+
+            for nodo in componente:
+                mapa[nodo] = etiqueta
+
+        return mapa
+```
+
+La estructura implementa:
+
+```text
+find(x)
+union(x, y)
+```
+
+y utiliza:
+
+- compresión de caminos;
+- unión por rango.
+
+La operación:
+
+```python
+find(u) == find(v)
+```
+
+indica que `u` y `v` ya están conectados. Añadir su arista formaría un ciclo.
+
+La función `obtener_componentes()` permite observar cómo el bosque inicial se va fusionando.
+
+#### Ordenación de las aristas
+
+Kruskal examina las aristas de menor a mayor peso:
+
+```python
+def obtener_aristas_ordenadas(grafo):
+    """
+    Devuelve las aristas en orden ascendente de peso.
+
+    Las etiquetas de los extremos se normalizan para que el desempate sea
+    determinista, aunque en este ejemplo todos los pesos son distintos.
+    """
+
+    aristas = []
+
+    for origen, destino, datos in grafo.edges(data=True):
+        primero, segundo = sorted((origen, destino))
+
+        aristas.append(
+            (
+                datos.get("weight", 1),
+                primero,
+                segundo,
+            )
+        )
+
+    return sorted(aristas)
+```
+
+La representación utilizada es:
+
+```text
+(peso, extremo menor, extremo mayor)
+```
+
+La normalización de los extremos hace que el orden sea determinista.
+
+#### Registro de estados de Kruskal
+
+La función `crear_estado_kruskal()` almacena el bosque actual:
+
+```python
+def crear_estado_kruskal(
+    union_find,
+    aristas_ordenadas,
+    seleccionadas,
+    rechazadas,
+    coste_total,
+    procesadas,
+    mensaje,
+    arista_activa=None,
+    indice_activo=None,
+    accion=None,
+):
+    """
+    Crea una copia independiente de un estado de Kruskal.
+    """
+
+    return {
+        "algorithm": "kruskal",
+        "component_map": union_find.obtener_mapa_canonico(),
+        "components": union_find.obtener_componentes(),
+        "sorted_edges": list(aristas_ordenadas),
+        "selected_edges": list(seleccionadas),
+        "rejected_edges": list(rechazadas),
+        "total_cost": coste_total,
+        "processed_count": procesadas,
+        "active_edge": arista_activa,
+        "active_edge_index": indice_activo,
+        "action": accion,
+        "message": mensaje,
+    }
+```
+
+Cada estado contiene:
+
+| Campo | Información |
+|---|---|
+| `component_map` | Componente asignada a cada vértice |
+| `components` | Lista de componentes actuales |
+| `sorted_edges` | Aristas ordenadas por peso |
+| `selected_edges` | Aristas aceptadas |
+| `rejected_edges` | Aristas rechazadas por ciclo |
+| `total_cost` | Coste acumulado |
+| `processed_count` | Número de aristas examinadas |
+| `active_edge` | Arista actual |
+| `active_edge_index` | Posición dentro de la lista |
+| `action` | Aceptación o rechazo |
+| `message` | Explicación del paso |
+
+#### Ejecución de Kruskal
+
+La función principal de Kruskal es `ejecutar_kruskal_por_pasos()`:
+
+```python
+def ejecutar_kruskal_por_pasos(grafo):
+    """
+    Ejecuta Kruskal mediante Union-Find y registra todos los pasos.
+    """
+
+    validar_grafo_mst(grafo)
+
+    aristas_ordenadas = obtener_aristas_ordenadas(grafo)
+    union_find = UnionFind(grafo.nodes())
+
+    seleccionadas = []
+    rechazadas = []
+    coste_total = 0
+    estados = []
+
+    estados.append(
+        crear_estado_kruskal(
+            union_find=union_find,
+            aristas_ordenadas=aristas_ordenadas,
+            seleccionadas=seleccionadas,
+            rechazadas=rechazadas,
+            coste_total=coste_total,
+            procesadas=0,
+            accion="initial",
+            mensaje=(
+                "Kruskal comienza con una componente independiente por "
+                "vértice y las aristas ordenadas de menor a mayor peso."
+            ),
+        )
+    )
+
+    for indice, (peso, origen, destino) in enumerate(
+        aristas_ordenadas
+    ):
+        raiz_origen = union_find.find(origen)
+        raiz_destino = union_find.find(destino)
+
+        if raiz_origen != raiz_destino:
+            union_find.union(origen, destino)
+            seleccionadas.append((origen, destino))
+            coste_total += peso
+            accion = "accepted"
+
+            mensaje = (
+                f"Kruskal selecciona {origen}—{destino} con peso {peso}: "
+                "sus extremos pertenecían a componentes diferentes. "
+                f"El coste acumulado pasa a {coste_total}."
+            )
+        else:
+            rechazadas.append((origen, destino))
+            accion = "rejected"
+
+            mensaje = (
+                f"Kruskal rechaza {origen}—{destino} con peso {peso}: "
+                "sus extremos ya pertenecen a la misma componente y "
+                "la arista formaría un ciclo."
+            )
+
+        estados.append(
+            crear_estado_kruskal(
+                union_find=union_find,
+                aristas_ordenadas=aristas_ordenadas,
+                seleccionadas=seleccionadas,
+                rechazadas=rechazadas,
+                coste_total=coste_total,
+                procesadas=indice + 1,
+                arista_activa=(origen, destino),
+                indice_activo=indice,
+                accion=accion,
+                mensaje=mensaje,
+            )
+        )
+
+        if len(seleccionadas) == grafo.number_of_nodes() - 1:
+            break
+
+    estados.append(
+        crear_estado_kruskal(
+            union_find=union_find,
+            aristas_ordenadas=aristas_ordenadas,
+            seleccionadas=seleccionadas,
+            rechazadas=rechazadas,
+            coste_total=coste_total,
+            procesadas=(
+                estados[-1]["processed_count"]
+                if estados
+                else 0
+            ),
+            accion="finished",
+            mensaje=(
+                "Kruskal ha terminado: todas las componentes se han "
+                f"fusionado, se han seleccionado {len(seleccionadas)} "
+                f"aristas y el coste total es {coste_total}."
+            ),
+        )
+    )
+
+    return {
+        "states": estados,
+        "edges": seleccionadas,
+        "rejected_edges": rechazadas,
+        "total_cost": coste_total,
+        "components": union_find.obtener_componentes(),
+    }
+```
+
+Inicialmente existe una componente por vértice:
+
+```text
+{A} {B} {C} {D} {E} {F} {G} {H} {I} {J}
+```
+
+Para cada arista ordenada se calculan los representantes:
+
+```python
+raiz_origen = union_find.find(origen)
+raiz_destino = union_find.find(destino)
+```
+
+Si son distintos:
+
+```python
+if raiz_origen != raiz_destino:
+```
+
+la arista se acepta y las componentes se fusionan.
+
+Si son iguales, la arista se rechaza porque cerraría un ciclo.
+
+El algoritmo se detiene cuando se han seleccionado:
+
+```text
+|V| - 1 = 9
+```
+
+aristas.
+
+En este ejemplo, las primeras nueve aristas ordenadas ya conectan todos los vértices sin formar ciclos. Por ello, Kruskal no necesita examinar las once aristas restantes.
+
+El orden de selección de Kruskal es:
+
+```text
+E—F
+B—C
+F—G
+A—C
+H—I
+C—D
+G—I
+B—E
+I—J
+```
+
+---
+
+#### Normalización y comparación de árboles
+
+Como el grafo es no dirigido, una arista:
+
+```text
+A—C
+```
+
+es equivalente a:
+
+```text
+C—A
+```
+
+La función `normalizar_conjunto_aristas()` elimina esa diferencia de orientación:
+
+```python
+def normalizar_conjunto_aristas(aristas):
+    """
+    Normaliza una colección para comparar árboles no dirigidos.
+    """
+
+    return {
+        normalizar_arista(origen, destino)
+        for origen, destino in aristas
+    }
+```
+
+La comprobación con NetworkX se realiza mediante:
+
+```python
+def comprobar_con_networkx(
+    grafo,
+    resultado_prim,
+    resultado_kruskal,
+):
+    """
+    Compara Prim y Kruskal con el MST calculado por NetworkX.
+    """
+
+    mst_networkx = nx.minimum_spanning_tree(
+        grafo,
+        algorithm="kruskal",
+        weight="weight",
+    )
+
+    aristas_networkx = list(mst_networkx.edges())
+    coste_networkx = mst_networkx.size(weight="weight")
+
+    aristas_prim = normalizar_conjunto_aristas(
+        resultado_prim["edges"]
+    )
+    aristas_kruskal = normalizar_conjunto_aristas(
+        resultado_kruskal["edges"]
+    )
+    aristas_nx = normalizar_conjunto_aristas(
+        aristas_networkx
+    )
+
+    return {
+        "prim_cost_match": (
+            resultado_prim["total_cost"] == coste_networkx
+        ),
+        "kruskal_cost_match": (
+            resultado_kruskal["total_cost"] == coste_networkx
+        ),
+        "prim_edges_match": aristas_prim == aristas_nx,
+        "kruskal_edges_match": aristas_kruskal == aristas_nx,
+        "same_cost": (
+            resultado_prim["total_cost"]
+            == resultado_kruskal["total_cost"]
+        ),
+        "same_edges": aristas_prim == aristas_kruskal,
+        "networkx_edges": aristas_networkx,
+        "networkx_cost": coste_networkx,
+    }
+```
+
+Se verifica que:
+
+- el coste de Prim coincide con NetworkX;
+- el coste de Kruskal coincide con NetworkX;
+- las aristas de Prim coinciden con el MST de referencia;
+- las aristas de Kruskal coinciden con el MST de referencia;
+- Prim y Kruskal tienen el mismo coste;
+- Prim y Kruskal seleccionan las mismas aristas.
+
+#### Estado final comparativo
+
+La función `crear_estado_comparacion()` construye el resumen común:
+
+```python
+def crear_estado_comparacion(
+    grafo,
+    resultado_prim,
+    resultado_kruskal,
+    comprobacion,
+):
+    """
+    Crea el estado final que resume ambos algoritmos.
+    """
+
+    aristas_prim_normalizadas = normalizar_conjunto_aristas(
+        resultado_prim["edges"]
+    )
+    aristas_kruskal_normalizadas = normalizar_conjunto_aristas(
+        resultado_kruskal["edges"]
+    )
+
+    comunes_normalizadas = (
+        aristas_prim_normalizadas
+        & aristas_kruskal_normalizadas
+    )
+
+    aristas_comunes = []
+
+    for origen, destino in resultado_prim["edges"]:
+        if normalizar_arista(origen, destino) in comunes_normalizadas:
+            aristas_comunes.append((origen, destino))
+
+    aristas_comunes_ponderadas = sorted(
+        (
+            grafo[origen][destino].get("weight", 1),
+            min(origen, destino),
+            max(origen, destino),
+        )
+        for origen, destino in aristas_comunes
+    )
+
+    return {
+        "algorithm": "comparison",
+        "prim_edges": list(resultado_prim["edges"]),
+        "kruskal_edges": list(resultado_kruskal["edges"]),
+        "common_edges": aristas_comunes,
+        "weighted_common_edges": aristas_comunes_ponderadas,
+        "prim_cost": resultado_prim["total_cost"],
+        "kruskal_cost": resultado_kruskal["total_cost"],
+        "same_cost": comprobacion["same_cost"],
+        "same_edges": comprobacion["same_edges"],
+        "message": (
+            "Comparación final: Prim y Kruskal han construido el mismo "
+            f"árbol único con {len(aristas_comunes)} aristas y coste "
+            f"{resultado_prim['total_cost']}."
+        ),
+    }
+```
+
+Este estado contiene:
+
+- aristas de Prim;
+- aristas de Kruskal;
+- aristas comunes;
+- pesos de las aristas comunes;
+- coste de ambos algoritmos;
+- comprobación de igualdad.
+
+#### Resultado final
+
+Los dos algoritmos obtienen:
+
+| Arista | Peso |
+|---|---:|
+| E—F | 1 |
+| B—C | 2 |
+| F—G | 3 |
+| A—C | 4 |
+| H—I | 5 |
+| C—D | 6 |
+| G—I | 7 |
+| B—E | 8 |
+| I—J | 9 |
+
+Número de vértices:
+
+```text
+10
+```
+
+Número de aristas del árbol:
+
+```text
+10 - 1 = 9
+```
+
+Coste total:
+
+```text
+1 + 2 + 3 + 4 + 5 + 6 + 7 + 8 + 9 = 45
+```
+
+> **Idea clave:**  
+> Prim construye un árbol conectado desde `A`, mientras que Kruskal fusiona componentes independientes. Las estrategias son diferentes, pero ambas obtienen el mismo árbol de expansión mínima único.
+
+---
+
+### 3.6.30. Resultado visual
+
+La imagen final generada por el script se encuentra en:
+
+- [Ver `06_arbol_expansion_minima_prim_kruskal.png` en el repositorio](https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/blob/main/Grafos/assets/03_algoritmos/06_arbol_expansion_minima_prim_kruskal.png)
+
+![Comparación final de Prim y Kruskal](https://raw.githubusercontent.com/IvanCS-Chenfu/M-todos-Matem-ticos/main/Grafos/assets/03_algoritmos/06_arbol_expansion_minima_prim_kruskal.png)
+
+La imagen presenta la comparación final entre ambos algoritmos.
+
+A la izquierda aparecen dos tarjetas resumen:
+
+```text
+Prim    → 9 aristas, coste 45
+Kruskal → 9 aristas, coste 45
+```
+
+En el grafo:
+
+- las aristas grises pertenecen al grafo original, pero no al MST;
+- las aristas verdes forman el árbol de expansión mínima;
+- todos los vértices aparecen conectados;
+- no existe ningún ciclo en las aristas verdes.
+
+Debajo del grafo se muestran las nueve aristas del árbol ordenadas por peso:
+
+```text
+E—F, B—C, F—G, A—C, H—I, C—D, G—I, B—E, I—J
+```
+
+El resumen confirma:
+
+```text
+Mismo coste: sí
+Mismas aristas: sí
+Vértices: 10
+Aristas del MST: 9
+```
+
+La imagen permite observar que el MST conserva solo nueve de las veinte conexiones originales. Las once aristas restantes son redundantes para mantener la conectividad y aumentarían el coste total.
+
+> **Interpretación:**  
+> Prim y Kruskal siguen procesos distintos, pero los pesos únicos obligan a que ambos terminen en el mismo árbol mínimo de coste `45`.
 
 ---
 
 ### 3.6.31. Vídeo o demostración visual
 
-`06_arbol_expansion_minima_prim_kruskal.py`: se hará más adelante cuando se cree el código del apartado.
+[06_arbol_expansion_minima_prim_kruskal.webm](https://github.com/user-attachments/assets/2ab1dcd7-7bc7-4cbd-a60e-a9e8e0181558)
 
-La animación prevista debería mostrar primero Prim y después Kruskal, o ambos en paralelo.
+El vídeo muestra la animación completa desde el inicio de Prim hasta la comparación final con Kruskal.
 
-#### Animación de Prim
+#### Primera fase: Prim
 
-1. selección del vértice inicial;
-2. incorporación de las aristas de frontera;
-3. extracción de la arista más barata;
-4. descarte de entradas obsoletas;
-5. incorporación de un nuevo vértice;
-6. crecimiento del árbol;
-7. actualización del coste;
-8. finalización con `|V| - 1` aristas.
+Durante la fase de Prim se observa:
 
-#### Animación de Kruskal
+1. la selección de `A` como vértice inicial;
+2. la incorporación de las primeras aristas a la frontera;
+3. la asignación de claves y padres;
+4. la evolución de la cola de prioridad;
+5. la extracción de la conexión más barata;
+6. la incorporación de un nuevo vértice;
+7. la selección progresiva de aristas;
+8. la actualización de claves;
+9. el descarte de entradas obsoletas cuando corresponda;
+10. el crecimiento de un único árbol conectado;
+11. la actualización del coste acumulado;
+12. la finalización al incluir los diez vértices.
 
-1. ordenación de las aristas;
-2. creación de una componente por vértice;
-3. examen de la arista más barata;
-4. consulta de representantes;
-5. unión de componentes;
-6. rechazo de aristas que forman ciclos;
-7. actualización del coste;
-8. finalización con una única componente.
-
-El vídeo será especialmente útil para comparar:
+Las tarjetas de Prim muestran:
 
 ```text
-Prim    → un árbol que crece
-Kruskal → un bosque que se fusiona
+clave = peso de la mejor conexión conocida
+padre = vértice que proporciona esa conexión
 ```
+
+El panel inferior representa la frontera ordenada por peso.
+
+#### Segunda fase: Kruskal
+
+Durante la fase de Kruskal se observa:
+
+1. una componente independiente por vértice;
+2. la lista de aristas ordenadas;
+3. el examen de la arista de menor peso;
+4. la consulta de los representantes con `find`;
+5. la aceptación de una arista entre componentes diferentes;
+6. la fusión de componentes mediante `union`;
+7. el cambio de las etiquetas de componente;
+8. el rechazo de una arista si formase un ciclo;
+9. la evolución del bosque;
+10. la formación de una única componente;
+11. la parada al seleccionar nueve aristas.
+
+El panel inferior permite reconocer:
+
+```text
+aristas pendientes
+arista actual
+aristas aceptadas
+aristas rechazadas
+```
+
+#### Tercera fase: comparación
+
+La animación termina mostrando simultáneamente:
+
+```text
+Prim:    9 aristas y coste 45
+Kruskal: 9 aristas y coste 45
+```
+
+Las aristas comunes se resaltan como árbol de expansión mínima y aparecen ordenadas en la zona inferior.
+
+La comparación visual resume la diferencia fundamental:
+
+```text
+Prim
+→ hace crecer un árbol conectado desde un vértice inicial
+
+Kruskal
+→ construye un bosque y fusiona componentes
+```
+
+Aunque el orden de selección es diferente, ambos producen:
+
+```text
+E—F
+B—C
+F—G
+A—C
+H—I
+C—D
+G—I
+B—E
+I—J
+```
+
+con coste total:
+
+```text
+45
+```
+
+> **Idea visual principal:**  
+> Prim toma decisiones desde la frontera del árbol actual. Kruskal toma decisiones globales sobre las aristas ordenadas. Ambos conservan la conectividad, evitan ciclos y terminan con `|V| - 1` aristas.
 
 ---
 
@@ -17421,363 +18573,4 @@ flowchart LR
   Todos los apartados anteriores.
 
 - **Material pendiente:**  
-  - TODO: añadir explicación completa.
-  - TODO: añadir enlace al código real del repositorio.
-  - TODO: añadir imagen de resultado.
-  - TODO: añadir vídeo demostrativo si corresponde.
-
-<a id="7-3-proyecto-final-graph-slam-2d-guiado"></a>
-
-## 7.3. Proyecto final: Graph SLAM 2D guiado
-
-- **Descripción breve:**  
-  Integrar grafos, restricciones, errores, pesos, priors, loop closure y optimización.
-
-- **Código previsto:**  
-  `38_proyecto_final_graph_slam_2d.py`
-
-- **Descripción breve del código:**  
-  Crear trayectoria real, odometría ruidosa, pose graph, prior, loop closure, optimización y comparación final.
-
-- **GUI / resultado visual esperado:**  
-  Figura con trayectoria real, odometría con deriva, grafo de restricciones, trayectoria optimizada y coste por iteración.
-
-- **Vídeo:**  
-  Sí, vídeo principal de cierre.
-
-- **Imágenes:**  
-  Sí, imagen final comparativa.
-
-- **Conexiones recomendadas:**  
-  Graph SLAM, TFG, ORB-SLAM3, OpenCV, ROS2, Gazebo.
-
-- **Material pendiente:**  
-  - TODO: añadir explicación completa.
-  - TODO: añadir enlace al código real del repositorio.
-  - TODO: añadir imagen de resultado.
-  - TODO: añadir vídeo demostrativo si corresponde.
-
----
-
-<a id="8-resumen-codigos-y-conexiones"></a>
-
-# 8. Resumen, códigos y conexiones
-
-Sección de repaso, tabla de recursos, conexiones internas y relaciones futuras con otras disciplinas.
-
-## Mapa del apartado
-
-```mermaid
-%%{init: {"flowchart": {"useMaxWidth": true, "htmlLabels": true, "curve": "basis"}, "theme": "default"}}%%
-flowchart LR
-    G([Grafos])
-    SEC8["8. Resumen, códigos y conexiones"]
-    G --> SEC8
-    SEC8 --> SEC8_1["8.1. Ideas principales"]
-    SEC8 --> SEC8_2["8.2. Tabla de códigos y demos"]
-    SEC8 --> SEC8_3["8.3. Conexiones con otras páginas"]
-    SEC8 --> SEC8_4["8.4. Posibles relaciones con otras disciplinas"]
-
-    classDef root fill:#f3f0ff,stroke:#6f42c1,stroke-width:2px;
-    classDef section fill:#eef6ff,stroke:#0969da,stroke-width:1.5px;
-    classDef item fill:#ffffff,stroke:#8c959f,stroke-width:1px;
-    class G root;
-    class SEC8 section;
-    class SEC8_1 item;
-    class SEC8_2 item;
-    class SEC8_3 item;
-    class SEC8_4 item;
-    click G "https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos#grafos" "Ir a Grafos"
-    click SEC8 "https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos#8-resumen-codigos-y-conexiones" "Ir a 8. Resumen, códigos y conexiones"
-    click SEC8_1 "https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos#8-1-ideas-principales" "Ir a 8.1. Ideas principales"
-    click SEC8_2 "https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos#8-2-tabla-de-codigos-y-demos" "Ir a 8.2. Tabla de códigos y demos"
-    click SEC8_3 "https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos#8-3-conexiones-con-otras-paginas" "Ir a 8.3. Conexiones con otras páginas"
-    click SEC8_4 "https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos#8-4-posibles-relaciones-con-otras-disciplinas" "Ir a 8.4. Posibles relaciones con otras disciplinas"
-```
-
-<a id="8-1-ideas-principales"></a>
-
-## 8.1. Ideas principales
-
-- **Descripción breve:**  
-  Resumir las ideas clave de toda la hoja.
-
-- **Código previsto:**  
-  No
-
-- **Descripción breve del código:**  
-  No aplica.
-
-- **GUI / resultado visual esperado:**  
-  Opcional: imagen resumen o mapa mental.
-
-- **Vídeo:**  
-  No.
-
-- **Imágenes:**  
-  Opcional.
-
-- **Conexiones recomendadas:**  
-  Toda la hoja.
-
-- **Material pendiente:**  
-  - TODO: añadir explicación completa.
-  - TODO: añadir enlace al código real del repositorio.
-  - TODO: añadir imagen de resultado.
-  - TODO: añadir vídeo demostrativo si corresponde.
-
-<a id="8-2-tabla-de-codigos-y-demos"></a>
-
-## 8.2. Tabla de códigos y demos
-
-- **Descripción breve:**  
-  Recopilar todos los scripts, imágenes y vídeos asociados a la hoja.
-
-- **Código previsto:**  
-  No es un script nuevo
-
-- **Descripción breve del código:**  
-  No aplica.
-
-- **GUI / resultado visual esperado:**  
-  No aplica.
-
-- **Vídeo:**  
-  Enlaces a vídeos si existen.
-
-- **Imágenes:**  
-  Enlaces a imágenes si existen.
-
-- **Conexiones recomendadas:**  
-  Repositorio de código y material visual.
-
-- **Material pendiente:**  
-  - TODO: añadir explicación completa.
-  - TODO: añadir enlace al código real del repositorio.
-  - TODO: añadir imagen de resultado.
-  - TODO: añadir vídeo demostrativo si corresponde.
-
-<a id="8-3-conexiones-con-otras-paginas"></a>
-
-## 8.3. Conexiones con otras páginas
-
-- **Descripción breve:**  
-  Enlazar esta hoja con páginas actuales o futuras dentro de la wiki.
-
-- **Código previsto:**  
-  No
-
-- **Descripción breve del código:**  
-  No aplica.
-
-- **GUI / resultado visual esperado:**  
-  Mini grafo final Mermaid.
-
-- **Vídeo:**  
-  No.
-
-- **Imágenes:**  
-  Opcional.
-
-- **Conexiones recomendadas:**  
-  Métodos Matemáticos, ROS2, Gazebo, OpenCV, TFG, Robot Manipulador.
-
-- **Material pendiente:**  
-  - TODO: añadir explicación completa.
-  - TODO: añadir enlace al código real del repositorio.
-  - TODO: añadir imagen de resultado.
-  - TODO: añadir vídeo demostrativo si corresponde.
-
-<a id="8-4-posibles-relaciones-con-otras-disciplinas"></a>
-
-## 8.4. Posibles relaciones con otras disciplinas
-
-- **Descripción breve:**  
-  Dejar preparada una sección para auditar y enlazar futuras disciplinas relacionadas con grafos.
-
-- **Código previsto:**  
-  No
-
-- **Descripción breve del código:**  
-  No aplica.
-
-- **GUI / resultado visual esperado:**  
-  Opcional: Mermaid de relaciones futuras.
-
-- **Vídeo:**  
-  No.
-
-- **Imágenes:**  
-  Opcional.
-
-- **Conexiones recomendadas:**  
-  Control, IA, planificación, visión 3D, automatización, multi-robot.
-
-- **Material pendiente:**  
-  - TODO: añadir explicación completa.
-  - TODO: añadir enlace al código real del repositorio.
-  - TODO: añadir imagen de resultado.
-  - TODO: añadir vídeo demostrativo si corresponde.
-
----
-
-<a id="tabla-global-codigos-y-demos"></a>
-
-# Tabla global de códigos, imágenes y vídeos previstos
-
-| Apartado | Código previsto | Qué muestra | Imagen | Vídeo |
-|---|---|---|---|---|
-| [1.1](#1-1-que-es-un-grafo-y-por-que-es-util) | `01_crear_grafo_basico.py` | Figura estática con el grafo dibujado, nodos etiquetados y aristas como conexiones entre habitaciones. | TODO | TODO |
-| [1.2](#1-2-elementos-basicos-de-un-grafo) | `02_elementos_basicos_grafo.py` | Figura con un nodo destacado, sus vecinos resaltados y una anotación con su grado. | TODO | TODO |
-| [1.3](#1-3-tipos-de-grafos) | `03_tipos_de_grafos.py` | Ventana con paneles para grafo no dirigido, dirigido, ponderado, cíclico, acíclico y no conexo. | TODO | TODO |
-| [1.4](#1-4-caminos-ciclos-conectividad-y-arboles) | `04_caminos_ciclos_arboles.py` | Figura con tres paneles: camino resaltado, ciclo resaltado y árbol conectado sin ciclos. | TODO | TODO |
-| [2.1](#2-1-como-representar-un-grafo-en-un-ordenador) | `05_representaciones_grafo.py` | Figura dividida en zonas: grafo dibujado, lista de aristas, lista de adyacencia y matriz. | TODO | TODO |
-| [3.1](#3-1-busqueda-en-anchura-bfs) | `06_bfs_animado.py` | Animación donde se colorean los nodos según el orden de visita y se muestra la cola actual. | TODO | TODO |
-| [3.2](#3-2-busqueda-en-profundidad-dfs) | `07_dfs_animado.py` | Animación con camino profundo resaltado y retrocesos visuales. | TODO | TODO |
-| [3.3](#3-3-caminos-minimos-con-dijkstra) | `08_dijkstra_visual.py` | Figura con pesos en aristas, camino mínimo resaltado y tabla de distancias finales. | TODO | TODO |
-| [3.4](#3-4-caminos-minimos-con-a-star) | `09_astar_grid.py` | Mapa 2D con inicio, objetivo, obstáculos, celdas exploradas y camino final. | TODO | TODO |
-| [3.5](#3-5-otros-algoritmos-de-caminos-minimos) | `10_bellman_ford_visual.py` y `10_floyd_warshall_matriz.py` | Grafo dirigido con distancias finales y matrices de distancias antes/después. | TODO | TODO |
-| [3.6](#3-6-arboles-de-expansion-minima-prim-y-kruskal) | `11_arbol_expansion_minima.py` | Dos paneles: grafo original y árbol de expansión mínima. | TODO | TODO |
-| [3.7](#3-7-union-find-y-componentes-conectadas) | `12_union_find_componentes.py` | Figura con cada componente conexa diferenciada y una lista de conjuntos. | TODO | TODO |
-| [3.8](#3-8-grafos-dirigidos-aciclicos-y-ordenamiento-topologico) | `13_orden_topologico.py` | Grafo dirigido de dependencias y lista ordenada de tareas. | TODO | TODO |
-| [3.9](#3-9-flujo-maximo-y-cortes-minimos) | `14_flujo_maximo.py` | Grafo dirigido con etiquetas `flujo/capacidad` y valor de flujo máximo. | TODO | TODO |
-| [3.10](#3-10-centralidad-pagerank-y-comunidades) | `15_centralidad_comunidades.py` | Figura con paneles para grado, PageRank y comunidades coloreadas. | TODO | TODO |
-| [4.1](#4-1-por-que-los-grafos-son-importantes-en-robotica) | `16_grafos_en_robotica_resumen.py` | Mapa visual con mini grafos: navegación, manipulación, SLAM, tareas y conocimiento. | TODO | TODO |
-| [4.2](#4-2-grafos-para-navegacion) | `17_navegacion_topologica.py` | Grafo de habitaciones o zonas con una ruta resaltada. | TODO | TODO |
-| [4.3](#4-3-grafos-para-planificacion-de-movimiento) | `18_prm_robot_movil.py` y opcional `18_brazo_2d_configuraciones.py` | Roadmap con obstáculos, nodos, aristas válidas y camino final; opcionalmente brazo 2D en varias configuraciones. | TODO | TODO |
-| [4.4](#4-4-grafos-para-planificacion-de-tareas) | `19_planificacion_tareas_robot.py` | Grafo de tareas y orden de ejecución. | TODO | TODO |
-| [4.5](#4-5-grafos-de-conocimiento-y-grafos-semanticos) | `20_grafo_conocimiento_robot.py` | Grafo semántico con aristas etiquetadas como `está en`, `encima de`, `quiere` o `puede agarrar`. | TODO | TODO |
-| [5.1](#5-1-de-grafos-normales-a-grafos-de-restricciones) | `21_grafo_restricciones_basico.py` | Dos poses, flecha de medición esperada, flecha de relación actual y error. | TODO | TODO |
-| [5.2](#5-2-variables-mediciones-predicciones-y-errores) | `22_medicion_prediccion_error.py` | Figura con medición, predicción y error entre ambas. | TODO | TODO |
-| [5.3](#5-3-funciones-de-coste-y-minimos-cuadrados) | `23_funcion_coste_minimos_cuadrados.py` | Gráfica de coste frente a variable, con punto mínimo resaltado. | TODO | TODO |
-| [5.4](#5-4-incertidumbre-covarianza-y-matriz-de-informacion) | `24_incertidumbre_pesos.py` | Puntos medidos con círculos/elipses de incertidumbre y pesos asociados. | TODO | TODO |
-| [5.5](#5-5-priors-y-anclaje-del-grafo) | `25_prior_anclaje_grafo.py` | Dos paneles: grafo flotante sin prior y grafo anclado con prior. | TODO | TODO |
-| [5.6](#5-6-optimizacion-no-lineal) | `26_optimizacion_iterativa.py` | Puntos con ruido, curva inicial, curva final y gráfica de coste por iteración. | TODO | TODO |
-| [5.7](#5-7-jacobianos-y-estructura-dispersa) | `27_matriz_dispersa_slam.py` | Grafo de poses a la izquierda y matriz dispersa a la derecha. | TODO | TODO |
-| [6.1](#6-1-introduccion-a-slam) | `28_slam_deriva_odometria.py` | Figura comparando trayectoria real, estimada y error acumulado. | TODO | TODO |
-| [6.2](#6-2-pose-graph-slam) | `29_pose_graph_slam_basico.py` | Dos paneles: trayectoria antes y después de optimizar. | TODO | TODO |
-| [6.3](#6-3-loop-closure-o-cierre-de-bucle) | `30_loop_closure.py` | Trayectoria con deriva, arista de loop closure y trayectoria corregida. | TODO | TODO |
-| [6.4](#6-4-landmarks-en-slam) | `31_landmarks_slam.py` | Poses, landmarks y líneas de observación pose-landmark. | TODO | TODO |
-| [6.5](#6-5-error-de-observacion-pose-landmark) | `32_error_pose_landmark.py` | Robot como flecha, landmark, distancia, ángulo y errores. | TODO | TODO |
-| [6.6](#6-6-asociacion-de-datos) | `33_asociacion_datos.py` | Landmarks, observaciones y asociaciones correctas/dudosas/falsas. | TODO | TODO |
-| [6.7](#6-7-funciones-robustas) | `34_funciones_robustas.py` | Dos paneles: sin robustez y con robustez; gráfica coste cuadrático vs robusto. | TODO | TODO |
-| [6.8](#6-8-slam-multi-robot) | `35_multi_robot_slam.py` | Tres fases: mapas separados, detección de lugares comunes y mapas alineados. | TODO | TODO |
-| [7.1](#7-1-librerias-y-herramientas-de-optimizacion-de-grafos) | No obligatorio al principio | Pipeline visual: Sensores → Grafo → Factores → Optimizador → Trayectoria corregida. | TODO | TODO |
-| [7.2](#7-2-ejemplos-visuales-y-ejercicios-basicos) | `37_laboratorio_ejercicios_grafos.py` | Figuras de ejercicios con enunciado y solución visual. | TODO | TODO |
-| [7.3](#7-3-proyecto-final-graph-slam-2d-guiado) | `38_proyecto_final_graph_slam_2d.py` | Figura con trayectoria real, odometría con deriva, grafo de restricciones, trayectoria optimizada y coste por iteración. | TODO | TODO |
-| [8.1](#8-1-ideas-principales) | No | Opcional: imagen resumen o mapa mental. | TODO | TODO |
-| [8.2](#8-2-tabla-de-codigos-y-demos) | No es un script nuevo | No aplica. | TODO | TODO |
-| [8.3](#8-3-conexiones-con-otras-paginas) | No | Mini grafo final Mermaid. | TODO | TODO |
-| [8.4](#8-4-posibles-relaciones-con-otras-disciplinas) | No | Opcional: Mermaid de relaciones futuras. | TODO | TODO |
-
----
-
-<a id="posibles-relaciones-con-otras-disciplinas"></a>
-
-# Posibles relaciones con otras disciplinas
-
-Esta sección se deja preparada para enlazar la hoja de **Grafos** con otras subwikis o futuras hojas. La idea es que, cuando se cree o amplíe una página relacionada, se actualicen los enlaces cruzados en ambos sentidos.
-
-| Disciplina / Subwiki | Relación con grafos | Página futura o existente | Acción futura |
-|---|---|---|---|
-| Métodos Matemáticos | Álgebra lineal, matrices, optimización, derivadas, mínimos cuadrados y transformaciones. | [[Matrices]], [[Transformaciones]], [[Optimización]] | Enlazar esta hoja desde la Home de Métodos Matemáticos. |
-| ROS2 | Los grafos ayudan a entender arquitectura de nodos, topics, acciones, planificación y navegación. | [[Nodos]], [[Publisher Subscriber]], [[Acciones]] | Añadir Grafos como base conceptual para navegación y planificación. |
-| Gazebo | Los mapas, modelos, sensores y simulaciones pueden generar datos usados por algoritmos de grafos y SLAM. | [[URDF]], [[Actuadores y Sensores]], [[PX4 SITL]] | Enlazar demos de navegación y SLAM simuladas. |
-| OpenCV / Visión por Computador | Keypoints, matching, reconstrucción 3D, SLAM visual y asociación de datos se relacionan con grafos. | [[Calibración de la Cámara]], [[Reconstrucción 3D]], [[ORB-SLAM3]] | Conectar Graph SLAM con visión y landmarks. |
-| TFG | Proyecto integrador con dron, ROS2, Gazebo, percepción y SLAM. | [[TFG]], [[ORB-SLAM3]] | Añadir referencias a Graph SLAM, loop closure y optimización. |
-| Robot Manipulador | Planificación de movimiento, grafos de configuración, cinemática y tareas de manipulación. | [[Modelo Cinemático Directo]], [[Modelo Cinemático Inverso]], [[Transformaciones]] | Conectar PRM, planificación de tareas y grafos semánticos. |
-| Control | Optimización, grafos de estados, trayectorias y sistemas de decisión. | TODO | Crear enlaces cuando exista una hoja específica de control. |
-| IA / Machine Learning | Grafos de conocimiento, redes, embeddings de grafos, GNNs y razonamiento relacional. | TODO | Añadir como ampliación futura si se crea una disciplina de IA. |
-| Automatización / N8N | Flujos de trabajo como grafos dirigidos de acciones, dependencias y eventos. | [[N8N]], [[Ejemplos de Flujos]] | Relacionar DAGs y automatizaciones. |
-| ESP32 / IoT | Redes de sensores, comunicación entre dispositivos, rutas, topologías y flujos de datos. | [[ESP-NOW]], [[Conexión MQTT]], [[API-REST]] | Enlazar grafos de comunicación y redes de sensores. |
-
-## Grafo de relaciones futuras
-
-```mermaid
-%%{init: {"flowchart": {"useMaxWidth": true, "htmlLabels": true, "curve": "basis"}, "theme": "default"}}%%
-flowchart LR
-    G[Grafos]
-    MM[Métodos Matemáticos]
-    ROS[ROS2]
-    GZ[Gazebo]
-    CV[OpenCV / Visión]
-    TFG[TFG]
-    RM[Robot Manipulador]
-    CTRL[Control]
-    IA[IA / ML]
-    N8N[N8N / Automatización]
-    ESP[ESP32 / IoT]
-    G --> MM
-    G --> ROS
-    G --> GZ
-    G --> CV
-    G --> TFG
-    G --> RM
-    G --> CTRL
-    G --> IA
-    G --> N8N
-    G --> ESP
-    MM --> O[Optimización]
-    CV --> SLAM[SLAM visual]
-    ROS --> NAV[Navegación]
-    GZ --> SIM[Simulación]
-    RM --> PLAN[Planificación]
-    TFG --> ORB[ORB-SLAM3]
-    classDef root fill:#f3f0ff,stroke:#6f42c1,stroke-width:2px;
-    classDef item fill:#ffffff,stroke:#8c959f,stroke-width:1px;
-    class G root;
-    click G "https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos#grafos" "Volver a Grafos"
-```
-
----
-
-# Mini grafo final de la hoja
-
-```mermaid
-%%{init: {"flowchart": {"useMaxWidth": true, "htmlLabels": true, "curve": "basis"}, "theme": "default"}}%%
-flowchart LR
-    G[Grafos]
-    F[Fundamentos]
-    A[Algoritmos]
-    R[Robótica]
-    O[Optimización]
-    S[Graph SLAM]
-    P[Proyecto final]
-
-    G --> F --> A --> R --> O --> S --> P
-    S --> LC[Loop Closure]
-    S --> LM[Landmarks]
-    S --> RB[Funciones robustas]
-    P --> DEMO[Demo Graph SLAM 2D]
-    click G "https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos#grafos" "Ir a Grafos"
-    click F "https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos#1-fundamentos-de-grafos" "Ir a Fundamentos"
-    click A "https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos#3-algoritmos-fundamentales-en-grafos" "Ir a Algoritmos"
-    click R "https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos#4-grafos-aplicados-a-robotica" "Ir a Robótica"
-    click O "https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos#5-matematicas-para-optimizacion-en-grafos" "Ir a Optimización"
-    click S "https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos#6-graph-slam-y-slam-basado-en-grafos" "Ir a Graph SLAM"
-    click P "https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos#7-3-proyecto-final-graph-slam-2d-guiado" "Ir a Proyecto final"
-```
-
----
-
-# Checklist final de mantenimiento
-
-- [ ] Completar explicación teórica de cada apartado.
-- [ ] Añadir código real en el repositorio y sustituir `TODO` por enlaces.
-- [ ] Generar imágenes de resultado para cada código relevante.
-- [ ] Grabar vídeos o GIFs de las demos principales.
-- [ ] Actualizar la Home de Métodos Matemáticos enlazando esta hoja.
-- [ ] Actualizar páginas antiguas relacionadas cuando se añadan enlaces cruzados.
-- [ ] Revisar que los Mermaid se ven bien en GitHub Wiki.
-- [ ] Comprobar si los enlaces internos dentro de Mermaid funcionan en GitHub Wiki; si no funcionan, mantener el índice como navegación principal.
-- [ ] No inventar enlaces a repositorios, vídeos o imágenes.
-
----
-
-# Notas para completar la hoja
-
-- Usar `TODO` cuando falte un enlace, una imagen, un vídeo o un resultado real.
-- Mantener los mapas Mermaid de izquierda a derecha usando `flowchart LR`.
-- Evitar mapas demasiado cargados dentro de cada apartado; usar el mapa general para visión global y los mapas de apartado para navegación local.
-- Si algún Mermaid queda demasiado ancho, GitHub permite abrir el visor del diagrama y usar zoom/desplazamiento.
-- Los enlaces Mermaid usan URLs absolutas hacia `https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos`. Si cambias el nombre de la página, actualiza esa base en todos los `click`.
+  - TODO: añadir explicación 
