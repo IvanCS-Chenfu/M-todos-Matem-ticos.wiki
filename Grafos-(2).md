@@ -2542,7 +2542,7 @@ Después de estudiar Union-Find y componentes conectadas, las siguientes lectura
 3. [4.2. Grafos para navegación](https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos-(2)#42-grafos-para-navegación)  
    Para aplicar componentes a regiones alcanzables.
 
-4. [6.5. SLAM multi-robot](https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos-(2)#65-slam-multi-robot)  
+4. [6.8. SLAM multi-robot](https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos-(2)#68-slam-multi-robot)  
    Para analizar la fusión de submapas y grafos de distintos robots.
 
 > **Idea de continuidad:**  
