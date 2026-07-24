@@ -11968,32 +11968,1175 @@ Lecturas recomendadas:
 
 ## 3.5. Otros algoritmos de caminos mínimos
 
-- **Descripción breve:**  
-  Presentar Bellman-Ford y Floyd-Warshall como alternativas para pesos negativos o caminos mínimos entre todos los pares.
+Dijkstra y A* resuelven una parte importante de los problemas de caminos mínimos, pero no cubren todos los casos.
 
-- **Código previsto:**  
-  `10_bellman_ford_visual.py` y `10_floyd_warshall_matriz.py`
+Existen situaciones en las que:
 
-- **Descripción breve del código:**  
-  Una demo para Bellman-Ford con grafo dirigido y otra para Floyd-Warshall mostrando matrices inicial/final.
+- aparecen aristas con peso negativo;
+- se necesita detectar si existe un ciclo negativo;
+- interesa conocer la distancia mínima entre todos los pares de vértices;
+- se quiere trabajar directamente con una matriz de distancias;
+- no existe un único origen o un único destino;
+- se necesita comparar distintos modelos de planificación global.
 
-- **GUI / resultado visual esperado:**  
-  Grafo dirigido con distancias finales y matrices de distancias antes/después.
+En este apartado se estudian dos algoritmos fundamentales:
 
-- **Vídeo:**  
-  Opcional.
+1. **Bellman-Ford**, orientado a caminos mínimos desde un único origen y capaz de trabajar con pesos negativos;
+2. **Floyd-Warshall**, orientado a calcular caminos mínimos entre todos los pares de vértices mediante programación dinámica.
 
-- **Imágenes:**  
-  Sí, imágenes del grafo y matrices.
+> **Idea principal:**  
+> La elección del algoritmo depende de la estructura del problema, del tipo de pesos y del número de consultas que se quieren resolver.
 
-- **Conexiones recomendadas:**  
-  Comparación de algoritmos, optimización, planificación global.
+---
 
-- **Material pendiente:**  
-  - TODO: añadir explicación completa.
-  - TODO: añadir enlace al código real del repositorio.
-  - TODO: añadir imagen de resultado.
-  - TODO: añadir vídeo demostrativo si corresponde.
+### 3.5.1. Mapa del apartado
+
+```mermaid
+%%{init: {"flowchart": {"useMaxWidth": true, "htmlLabels": true, "curve": "basis"}, "theme": "default"}}%%
+flowchart LR
+    SEC3["3. Algoritmos fundamentales en grafos"]
+    SEC35["3.5. Otros algoritmos de caminos mínimos"]
+
+    SEC3 --> SEC35
+
+    SEC35 --> BF["Bellman-Ford"]
+    SEC35 --> FW["Floyd-Warshall"]
+    SEC35 --> NEG["Pesos y ciclos negativos"]
+    SEC35 --> DP["Programación dinámica"]
+    SEC35 --> COMP["Comparación de algoritmos"]
+    SEC35 --> ROB["Aplicaciones en robótica"]
+    SEC35 --> CODE["Código, imágenes y vídeo"]
+
+    BF --> RELAX["Relajación repetida"]
+    FW --> MAT["Matriz de distancias"]
+    NEG --> DET["Detección de ciclos negativos"]
+    DP --> INT["Vértices intermedios"]
+
+    classDef section fill:#eef6ff,stroke:#0969da,stroke-width:1.5px;
+    classDef item fill:#ffffff,stroke:#8c959f,stroke-width:1px;
+
+    class SEC3,SEC35 section;
+    class BF,FW,NEG,DP,COMP,ROB,CODE,RELAX,MAT,DET,INT item;
+
+    click SEC3 "https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos#3-algoritmos-fundamentales-en-grafos" "Ir a 3. Algoritmos fundamentales en grafos"
+    click SEC35 "https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos#35-otros-algoritmos-de-caminos-mínimos" "Ir a 3.5. Otros algoritmos de caminos mínimos"
+    click BF "https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos#356-algoritmo-de-bellman-ford" "Ir a Bellman-Ford"
+    click FW "https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos#3516-algoritmo-de-floyd-warshall" "Ir a Floyd-Warshall"
+    click NEG "https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos#3512-ciclos-negativos" "Ir a ciclos negativos"
+    click DP "https://github.com/IvanCS-Chenfu/M-todos-Matem-todos/wiki/Grafos#3518-idea-de-programación-dinámica" "Ir a programación dinámica"
+    click COMP "https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos#3525-comparación-de-algoritmos-de-caminos-mínimos" "Ir a la comparación"
+    click ROB "https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos#3526-aplicaciones-en-robótica" "Ir a aplicaciones en robótica"
+    click CODE "https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos#3527-código-de-bellman-ford" "Ir al código"
+```
+
+---
+
+### 3.5.2. Objetivo del apartado
+
+El objetivo de este apartado es comprender cuándo conviene utilizar Bellman-Ford o Floyd-Warshall en lugar de Dijkstra o A*.
+
+Al finalizar deberías poder responder a preguntas como:
+
+- ¿Qué ocurre cuando un grafo contiene pesos negativos?
+- ¿Por qué Dijkstra no es adecuado en ese caso?
+- ¿Cómo relaja Bellman-Ford todas las aristas?
+- ¿Por qué se realizan hasta `|V| - 1` iteraciones?
+- ¿Cómo se detecta un ciclo negativo?
+- ¿Qué significa que el coste mínimo no esté bien definido?
+- ¿Cómo calcula Floyd-Warshall las distancias entre todos los pares?
+- ¿Qué representa el vértice intermedio `k`?
+- ¿Cómo se actualiza una matriz de distancias?
+- ¿Cómo se reconstruyen caminos con una matriz de siguientes o predecesores?
+- ¿Qué complejidad temporal y espacial tiene cada algoritmo?
+- ¿Qué algoritmo conviene utilizar en cada situación?
+- ¿Cómo se aplican estos algoritmos a planificación global y robótica?
+
+---
+
+### 3.5.3. Clasificación general del problema
+
+Los problemas de caminos mínimos pueden clasificarse según la consulta que se desea resolver.
+
+| Tipo de problema | Descripción |
+|---|---|
+| Un origen, un destino | Camino mínimo entre dos vértices concretos |
+| Un origen, todos los destinos | Distancias mínimas desde un origen |
+| Todos los orígenes, todos los destinos | Distancias mínimas entre cada par |
+| Pesos no negativos | Pueden utilizarse Dijkstra o A* |
+| Pesos negativos sin ciclos negativos alcanzables | Puede utilizarse Bellman-Ford |
+| Ciclos negativos alcanzables | Algunas distancias mínimas pueden no estar definidas |
+
+Bellman-Ford resuelve principalmente:
+
+```text
+un origen → todos los destinos
+```
+
+Floyd-Warshall resuelve:
+
+```text
+todos los orígenes → todos los destinos
+```
+
+---
+
+### 3.5.4. Recordatorio: coste de un camino
+
+Sea un camino:
+
+```text
+v₀ → v₁ → v₂ → ... → vₖ
+```
+
+Su coste total es:
+
+```text
+w(v₀, v₁)
++ w(v₁, v₂)
++ ...
++ w(vₖ₋₁, vₖ)
+```
+
+Un camino mínimo es aquel cuya suma de pesos es menor que la de cualquier alternativa válida.
+
+Cuando todos los pesos son no negativos, añadir más aristas nunca reduce el coste acumulado.
+
+Con pesos negativos, una ruta más larga puede resultar más barata.
+
+Ejemplo:
+
+```text
+A → B = 4
+A → C = 7
+C → B = -6
+```
+
+Camino directo:
+
+```text
+A → B = 4
+```
+
+Camino alternativo:
+
+```text
+A → C → B = 7 - 6 = 1
+```
+
+El camino con más aristas es el de menor coste.
+
+---
+
+### 3.5.5. Por qué son necesarios otros algoritmos
+
+Dijkstra fija definitivamente la distancia del vértice pendiente con menor coste conocido.
+
+Esta decisión es correcta cuando todos los pesos son no negativos.
+
+Sin embargo, con una arista negativa puede aparecer posteriormente una ruta que reduzca una distancia ya considerada definitiva.
+
+A* presenta el mismo problema si se aplica directamente con costes negativos.
+
+Floyd-Warshall responde además a una necesidad diferente: calcular todas las distancias entre todos los pares sin ejecutar por separado una búsqueda completa para cada consulta.
+
+Por tanto:
+
+```text
+Bellman-Ford → pesos negativos y un origen
+Floyd-Warshall → todos los pares
+```
+
+---
+
+### 3.5.6. Algoritmo de Bellman-Ford
+
+Bellman-Ford calcula las distancias mínimas desde un origen hacia todos los vértices alcanzables.
+
+Puede trabajar con:
+
+- grafos dirigidos;
+- grafos no dirigidos;
+- pesos positivos;
+- pesos iguales a cero;
+- pesos negativos.
+
+También puede detectar ciclos negativos alcanzables desde el origen.
+
+El algoritmo no selecciona un único vértice mínimo en cada paso.
+
+En su lugar, recorre repetidamente todas las aristas e intenta mejorar las distancias.
+
+> **Idea principal:**  
+> Bellman-Ford propaga las mejoras por el grafo mediante relajaciones sucesivas.
+
+---
+
+### 3.5.7. Inicialización de Bellman-Ford
+
+Se mantienen dos estructuras principales:
+
+```text
+distancia[v]
+predecesor[v]
+```
+
+Inicialmente:
+
+```text
+distancia[origen] = 0
+distancia[resto] = ∞
+predecesor[todos] = ninguno
+```
+
+Ejemplo:
+
+| Vértice | Distancia inicial | Predecesor |
+|---|---:|---|
+| A | 0 | — |
+| B | ∞ | — |
+| C | ∞ | — |
+| D | ∞ | — |
+
+El origen es el único vértice alcanzable al principio.
+
+---
+
+### 3.5.8. Relajación de una arista
+
+Para una arista dirigida:
+
+```text
+u → v
+```
+
+con peso:
+
+```text
+w(u, v)
+```
+
+se calcula:
+
+```text
+candidato = distancia[u] + w(u, v)
+```
+
+Si:
+
+```text
+candidato < distancia[v]
+```
+
+se actualiza:
+
+```text
+distancia[v] = candidato
+predecesor[v] = u
+```
+
+Esta operación es la misma idea de relajación utilizada por Dijkstra y A*.
+
+La diferencia está en el orden y en el número de veces que se examinan las aristas.
+
+---
+
+### 3.5.9. Por qué se repiten todas las aristas
+
+Una mejora puede necesitar varias iteraciones para propagarse.
+
+Supongamos:
+
+```text
+A → B → C → D
+```
+
+Si las aristas se recorren en un orden poco favorable, la mejora puede avanzar únicamente una posición durante cada pasada.
+
+En el peor caso, un camino simple puede contener:
+
+```text
+|V| - 1
+```
+
+aristas.
+
+Por eso Bellman-Ford realiza como máximo:
+
+```text
+|V| - 1
+```
+
+pasadas completas sobre las aristas.
+
+Después de la iteración `i`, las distancias son correctas para los caminos mínimos que utilizan como máximo `i` aristas.
+
+---
+
+### 3.5.10. Pseudocódigo de Bellman-Ford
+
+```text
+BELLMAN_FORD(grafo, origen):
+
+    para cada vértice v:
+        distancia[v] = infinito
+        predecesor[v] = ninguno
+
+    distancia[origen] = 0
+
+    repetir |V| - 1 veces:
+
+        hubo_cambio = falso
+
+        para cada arista (u, v, peso):
+
+            si distancia[u] no es infinito
+               y distancia[u] + peso < distancia[v]:
+
+                distancia[v] = distancia[u] + peso
+                predecesor[v] = u
+                hubo_cambio = verdadero
+
+        si no hubo_cambio:
+            terminar anticipadamente
+
+    para cada arista (u, v, peso):
+
+        si distancia[u] + peso < distancia[v]:
+            existe un ciclo negativo alcanzable
+
+    devolver distancias y predecesores
+```
+
+La terminación anticipada evita iteraciones innecesarias cuando una pasada completa no produce ninguna mejora.
+
+---
+
+### 3.5.11. Ejemplo paso a paso de Bellman-Ford
+
+Consideremos el grafo dirigido:
+
+```text
+A → B = 4
+A → C = 5
+B → C = -2
+B → D = 6
+C → D = 3
+D → B = 1
+```
+
+Origen:
+
+```text
+A
+```
+
+#### Estado inicial
+
+```text
+A = 0
+B = ∞
+C = ∞
+D = ∞
+```
+
+#### Primera pasada
+
+Relajar `A → B`:
+
+```text
+0 + 4 < ∞
+B = 4
+```
+
+Relajar `A → C`:
+
+```text
+0 + 5 < ∞
+C = 5
+```
+
+Relajar `B → C`:
+
+```text
+4 - 2 = 2 < 5
+C = 2
+```
+
+Relajar `B → D`:
+
+```text
+4 + 6 = 10
+D = 10
+```
+
+Relajar `C → D`:
+
+```text
+2 + 3 = 5 < 10
+D = 5
+```
+
+Resultado:
+
+```text
+A = 0
+B = 4
+C = 2
+D = 5
+```
+
+Una nueva pasada puede comprobar que ya no existe ninguna mejora.
+
+---
+
+### 3.5.12. Ciclos negativos
+
+Un ciclo negativo es un ciclo cuyo coste total es menor que cero.
+
+Ejemplo:
+
+```text
+B → C = 2
+C → D = -5
+D → B = 1
+```
+
+Coste del ciclo:
+
+```text
+2 - 5 + 1 = -2
+```
+
+Cada vez que se recorre el ciclo, el coste disminuye en `2`.
+
+Por tanto, no existe una distancia mínima finita hacia los vértices afectados:
+
+```text
+coste
+coste - 2
+coste - 4
+coste - 6
+...
+```
+
+El valor puede reducirse indefinidamente.
+
+---
+
+### 3.5.13. Detección de ciclos negativos
+
+Después de realizar `|V| - 1` pasadas, Bellman-Ford recorre una vez más todas las aristas.
+
+Si todavía puede relajarse alguna arista:
+
+```text
+distancia[u] + peso(u, v) < distancia[v]
+```
+
+existe un ciclo negativo alcanzable desde el origen.
+
+Es importante distinguir:
+
+- un ciclo negativo presente en cualquier parte del grafo;
+- un ciclo negativo alcanzable desde el origen.
+
+Si el ciclo se encuentra en una componente no alcanzable, no afecta a las distancias calculadas desde ese origen.
+
+---
+
+### 3.5.14. Reconstrucción de caminos en Bellman-Ford
+
+Los predecesores se actualizan cada vez que mejora una distancia.
+
+Ejemplo:
+
+```text
+predecesor[B] = A
+predecesor[C] = B
+predecesor[D] = C
+```
+
+Para reconstruir el camino hacia `D`:
+
+```text
+D ← C ← B ← A
+```
+
+Después se invierte:
+
+```text
+A → B → C → D
+```
+
+Si un vértice conserva distancia infinita, no es alcanzable desde el origen.
+
+Si está afectado por un ciclo negativo alcanzable, no debe interpretarse su predecesor como un camino mínimo finito.
+
+---
+
+### 3.5.15. Complejidad de Bellman-Ford
+
+Bellman-Ford realiza como máximo:
+
+```text
+|V| - 1
+```
+
+pasadas sobre todas las aristas.
+
+Complejidad temporal:
+
+```text
+O(V · E)
+```
+
+Memoria:
+
+```text
+O(V)
+```
+
+sin contar la representación del grafo.
+
+Comparado con Dijkstra, suele ser más lento.
+
+Su ventaja es que admite pesos negativos y detecta ciclos negativos alcanzables.
+
+---
+
+### 3.5.16. Algoritmo de Floyd-Warshall
+
+Floyd-Warshall calcula las distancias mínimas entre todos los pares de vértices.
+
+El resultado es una matriz:
+
+```text
+distancia[i][j]
+```
+
+que contiene el coste mínimo desde `i` hasta `j`.
+
+Puede trabajar con pesos negativos, siempre que no existan ciclos negativos que afecten a las rutas consideradas.
+
+> **Idea principal:**  
+> Floyd-Warshall mejora progresivamente una matriz permitiendo nuevos vértices intermedios.
+
+---
+
+### 3.5.17. Matriz inicial de distancias
+
+Para un grafo con vértices:
+
+```text
+A, B, C, D
+```
+
+se crea una matriz.
+
+Reglas iniciales:
+
+```text
+distancia[i][i] = 0
+distancia[i][j] = peso(i, j) si existe arista
+distancia[i][j] = ∞ si no existe conexión directa
+```
+
+Ejemplo:
+
+| Desde / hasta | A | B | C | D |
+|---|---:|---:|---:|---:|
+| A | 0 | 3 | ∞ | 7 |
+| B | 8 | 0 | 2 | ∞ |
+| C | 5 | ∞ | 0 | 1 |
+| D | 2 | ∞ | ∞ | 0 |
+
+Esta matriz representa únicamente caminos directos y caminos vacíos desde un vértice hacia sí mismo.
+
+---
+
+### 3.5.18. Idea de programación dinámica
+
+Floyd-Warshall considera progresivamente qué vértices pueden utilizarse como intermediarios.
+
+Para cada vértice `k`, se pregunta:
+
+```text
+¿Es mejor ir de i a j directamente,
+o pasar por k?
+```
+
+La actualización es:
+
+```text
+distancia[i][j] =
+    min(
+        distancia[i][j],
+        distancia[i][k] + distancia[k][j]
+    )
+```
+
+La primera opción conserva el mejor camino conocido.
+
+La segunda construye una alternativa que pasa por `k`.
+
+---
+
+### 3.5.19. Significado del índice `k`
+
+Supongamos que los vértices se ordenan:
+
+```text
+A, B, C, D
+```
+
+Después de procesar `k = B`, la matriz contiene las mejores distancias utilizando únicamente `A` y `B` como posibles intermediarios, según la formulación elegida.
+
+Al avanzar:
+
+```text
+k = A
+k = B
+k = C
+k = D
+```
+
+se permiten cada vez más vértices intermedios.
+
+Al terminar, cualquier vértice puede formar parte del camino.
+
+---
+
+### 3.5.20. Pseudocódigo de Floyd-Warshall
+
+```text
+FLOYD_WARSHALL(matriz):
+
+    distancia = copia de matriz
+
+    para cada vértice k:
+        para cada vértice i:
+            para cada vértice j:
+
+                alternativa =
+                    distancia[i][k]
+                    + distancia[k][j]
+
+                si alternativa < distancia[i][j]:
+                    distancia[i][j] = alternativa
+
+    devolver distancia
+```
+
+Para reconstruir caminos, se mantiene además una matriz de siguientes o predecesores.
+
+---
+
+### 3.5.21. Ejemplo de actualización matricial
+
+Supongamos:
+
+```text
+distancia[A][C] = ∞
+distancia[A][B] = 3
+distancia[B][C] = 2
+```
+
+Al permitir `B` como intermediario:
+
+```text
+distancia[A][B] + distancia[B][C]
+= 3 + 2
+= 5
+```
+
+Como:
+
+```text
+5 < ∞
+```
+
+se actualiza:
+
+```text
+distancia[A][C] = 5
+```
+
+La matriz registra ahora una ruta:
+
+```text
+A → B → C
+```
+
+aunque no exista una arista directa entre `A` y `C`.
+
+---
+
+### 3.5.22. Reconstrucción de caminos en Floyd-Warshall
+
+La matriz de distancias solo indica el coste.
+
+Para recuperar la secuencia de vértices puede almacenarse una matriz:
+
+```text
+siguiente[i][j]
+```
+
+Inicialmente:
+
+```text
+siguiente[i][j] = j
+```
+
+si existe una arista directa.
+
+Cuando mejora una ruta pasando por `k`:
+
+```text
+siguiente[i][j] = siguiente[i][k]
+```
+
+Para reconstruir el camino:
+
+```text
+actual = origen
+
+mientras actual != destino:
+    actual = siguiente[actual][destino]
+```
+
+Así se obtiene la secuencia completa de vértices.
+
+---
+
+### 3.5.23. Detección de ciclos negativos con Floyd-Warshall
+
+En ausencia de ciclos negativos:
+
+```text
+distancia[i][i] = 0
+```
+
+para todos los vértices.
+
+Después del algoritmo, si aparece:
+
+```text
+distancia[i][i] < 0
+```
+
+existe un ciclo negativo alcanzable desde `i` y capaz de regresar a `i`.
+
+Esto ocurre porque el algoritmo encuentra una ruta desde `i` hasta sí mismo con coste negativo.
+
+Una matriz con diagonal negativa indica que algunas distancias mínimas no están bien definidas.
+
+---
+
+### 3.5.24. Complejidad de Floyd-Warshall
+
+Floyd-Warshall utiliza tres bucles anidados sobre los vértices.
+
+Complejidad temporal:
+
+```text
+O(V³)
+```
+
+Memoria:
+
+```text
+O(V²)
+```
+
+Ventajas:
+
+- implementación compacta;
+- calcula todos los pares;
+- trabaja directamente con matrices;
+- admite pesos negativos sin ciclos negativos problemáticos;
+- permite responder rápidamente a muchas consultas posteriores.
+
+Desventajas:
+
+- consume mucha memoria en grafos grandes;
+- procesa todos los pares aunque solo interese uno;
+- puede resultar poco adecuado para grafos dispersos de gran tamaño.
+
+---
+
+### 3.5.25. Comparación de algoritmos de caminos mínimos
+
+| Algoritmo | Consulta principal | Pesos negativos | Detecta ciclos negativos | Usa heurística | Complejidad típica |
+|---|---|---|---|---|---|
+| BFS | Un origen | No ponderado | No | No | `O(V + E)` |
+| Dijkstra | Un origen | No | No | No | `O((V + E) log V)` |
+| A* | Origen y objetivo | No en la implementación habitual | No | Sí | Depende de la heurística |
+| Bellman-Ford | Un origen | Sí | Sí | No | `O(VE)` |
+| Floyd-Warshall | Todos los pares | Sí | Sí mediante la diagonal | No | `O(V³)` |
+
+#### Cuándo utilizar cada uno
+
+```text
+Grafo no ponderado
+→ BFS
+
+Pesos no negativos y un origen
+→ Dijkstra
+
+Pesos no negativos, un objetivo y heurística
+→ A*
+
+Pesos negativos y un origen
+→ Bellman-Ford
+
+Todos los pares y grafo pequeño o mediano
+→ Floyd-Warshall
+```
+
+---
+
+### 3.5.26. Aplicaciones en robótica
+
+Bellman-Ford y Floyd-Warshall son menos frecuentes que Dijkstra o A* en planificación local de robots móviles, pero siguen teniendo aplicaciones importantes.
+
+#### Bellman-Ford
+
+Puede utilizarse cuando los pesos representan:
+
+- recompensas transformadas en costes;
+- correcciones negativas;
+- diferencias de potencial;
+- relaciones temporales;
+- restricciones con incrementos y decrementos;
+- grafos de planificación con acciones que compensan costes previos.
+
+También es útil como herramienta de diagnóstico para detectar modelos inconsistentes representados mediante ciclos negativos.
+
+#### Floyd-Warshall
+
+Puede utilizarse en:
+
+- mapas topológicos pequeños;
+- tablas de distancias entre todas las habitaciones;
+- planificación entre múltiples estaciones;
+- robots que realizan muchas consultas sobre el mismo mapa;
+- coordinación de flotas;
+- asignación de tareas;
+- selección de puntos de recarga;
+- cálculo previo de costes entre puntos de interés.
+
+Ejemplo:
+
+```text
+Mapa topológico fijo
+    ↓
+Floyd-Warshall calcula todas las distancias
+    ↓
+El robot consulta rápidamente cualquier par
+```
+
+---
+
+### 3.5.27. Código de Bellman-Ford
+
+`05_bellman_ford.py`: se hará más adelante cuando se cree el código del apartado.
+
+La idea prevista para el código será:
+
+- crear un grafo dirigido;
+- incluir pesos positivos y negativos;
+- evitar inicialmente ciclos negativos;
+- elegir un origen;
+- inicializar distancias y predecesores;
+- recorrer todas las aristas durante varias pasadas;
+- registrar cada relajación;
+- indicar si una arista mejora o no una distancia;
+- utilizar terminación anticipada cuando no existan cambios;
+- realizar una pasada adicional para detectar ciclos negativos;
+- reconstruir caminos;
+- comparar el resultado con NetworkX;
+- guardar los estados necesarios para la animación.
+
+El script se guardará previsiblemente en:
+
+```text
+Grafos/03_algoritmos/05_bellman_ford.py
+```
+
+---
+
+### 3.5.28. Resultado visual previsto de Bellman-Ford
+
+`05_bellman_ford.py`: se hará más adelante cuando se cree el código del apartado.
+
+La imagen final debería mostrar:
+
+- el grafo dirigido;
+- las flechas de las aristas;
+- los pesos positivos y negativos;
+- el origen;
+- las distancias finales;
+- los predecesores;
+- el árbol de caminos mínimos;
+- el número de pasadas realizadas;
+- el resultado de la comprobación de ciclos negativos.
+
+Una posible tabla sería:
+
+| Vértice | Distancia | Predecesor |
+|---|---:|---|
+| A | 0 | — |
+| B | 4 | A |
+| C | 2 | B |
+| D | 5 | C |
+
+---
+
+### 3.5.29. Vídeo o demostración visual de Bellman-Ford
+
+`05_bellman_ford.py`: se hará más adelante cuando se cree el código del apartado.
+
+La animación prevista debería mostrar:
+
+1. la inicialización de las distancias;
+2. el comienzo de cada pasada;
+3. el examen ordenado de todas las aristas;
+4. el cálculo de cada distancia candidata;
+5. la actualización de distancia y predecesor;
+6. las aristas que no producen mejoras;
+7. la propagación gradual de los costes;
+8. la terminación anticipada;
+9. la pasada de detección de ciclos negativos;
+10. el estado final.
+
+El vídeo es opcional, pero resulta útil para observar que Bellman-Ford puede examinar una misma arista varias veces.
+
+---
+
+### 3.5.30. Código de Floyd-Warshall
+
+`06_floyd_warshall.py`: se hará más adelante cuando se cree el código del apartado.
+
+La idea prevista para el código será:
+
+- crear un grafo dirigido ponderado;
+- construir la matriz inicial;
+- utilizar infinito cuando no exista arista;
+- mantener cero en la diagonal;
+- ejecutar los tres bucles `k`, `i`, `j`;
+- registrar cada comparación;
+- actualizar la matriz de distancias;
+- mantener una matriz de siguientes;
+- reconstruir caminos concretos;
+- detectar ciclos negativos mediante la diagonal;
+- comparar el resultado con NetworkX;
+- almacenar matrices intermedias para su representación.
+
+El script se guardará previsiblemente en:
+
+```text
+Grafos/03_algoritmos/06_floyd_warshall.py
+```
+
+---
+
+### 3.5.31. Resultado visual previsto de Floyd-Warshall
+
+`06_floyd_warshall.py`: se hará más adelante cuando se cree el código del apartado.
+
+El resultado visual debería mostrar:
+
+- la matriz inicial;
+- la matriz después de cada vértice intermedio;
+- la matriz final;
+- las celdas que cambian;
+- la operación que produce cada actualización;
+- la matriz de siguientes;
+- uno o varios caminos reconstruidos;
+- la diagonal utilizada para detectar ciclos negativos.
+
+Ejemplo de comparación:
+
+```text
+Matriz inicial
+      A   B   C
+A     0   3   ∞
+B     ∞   0   2
+C     5   ∞   0
+
+Matriz final
+      A   B   C
+A     0   3   5
+B     7   0   2
+C     5   8   0
+```
+
+---
+
+### 3.5.32. Vídeo o demostración visual de Floyd-Warshall
+
+`06_floyd_warshall.py`: se hará más adelante cuando se cree el código del apartado.
+
+El vídeo no es prioritario, pero una animación podría mostrar:
+
+1. la matriz inicial;
+2. el vértice intermedio actual `k`;
+3. la celda `(i, j)` examinada;
+4. la comparación entre ruta directa y ruta mediante `k`;
+5. el resaltado de las celdas `(i, k)` y `(k, j)`;
+6. la actualización de `distancia[i][j]`;
+7. la matriz resultante tras cada iteración de `k`;
+8. la matriz final;
+9. la reconstrucción de un camino.
+
+---
+
+### 3.5.33. Errores comunes
+
+| Error | Consecuencia |
+|---|---|
+| Aplicar Dijkstra con pesos negativos | Puede obtenerse una distancia incorrecta |
+| Confundir arista negativa con ciclo negativo | Una arista negativa aislada no invalida Bellman-Ford |
+| Omitir la pasada adicional de Bellman-Ford | No se detectan ciclos negativos |
+| Relajar desde un vértice con distancia infinita | Pueden aparecer operaciones sin sentido |
+| Realizar menos de `V - 1` pasadas sin comprobar cambios | Algunas mejoras pueden no propagarse |
+| No actualizar predecesores | No pueden reconstruirse caminos |
+| Interpretar una distancia afectada por ciclo negativo como finita | El resultado carece de mínimo |
+| Inicializar mal la diagonal de Floyd-Warshall | Se alteran los caminos vacíos |
+| Usar cero para representar ausencia de arista | Se confunde con una arista de coste cero |
+| Cambiar el orden de los bucles de Floyd-Warshall | Puede romperse la interpretación dinámica |
+| Actualizar una matriz sin conservar el significado de `k` | Se dificulta demostrar la corrección |
+| No comprobar la diagonal final | No se detectan ciclos negativos |
+| Usar Floyd-Warshall para un grafo enorme y disperso | Se desperdician tiempo y memoria |
+| Ejecutar Floyd-Warshall para una única consulta | Puede ser innecesariamente costoso |
+| Confundir todos los pares con un único origen | Se elige un algoritmo inadecuado |
+
+---
+
+### 3.5.34. Relación con optimización y planificación global
+
+Los algoritmos de caminos mínimos pueden interpretarse como métodos de optimización discreta.
+
+Buscan minimizar:
+
+```text
+suma de costes de las transiciones
+```
+
+sujeta a la restricción de que las aristas formen un camino válido.
+
+Bellman-Ford utiliza relajaciones repetidas para propagar cotas superiores.
+
+Floyd-Warshall utiliza programación dinámica para combinar soluciones de subproblemas.
+
+En planificación global:
+
+```text
+Estado inicial
+    ↓
+Grafo de estados o mapa
+    ↓
+Algoritmo de caminos mínimos
+    ↓
+Secuencia de estados de menor coste
+```
+
+La calidad del resultado depende de cómo se definan los pesos.
+
+---
+
+### 3.5.35. Relación con Graph SLAM
+
+Bellman-Ford y Floyd-Warshall no optimizan directamente un grafo de poses.
+
+Graph SLAM resuelve un problema continuo de estimación:
+
+```text
+ajustar poses para reducir errores de medición
+```
+
+Los algoritmos de caminos mínimos resuelven un problema discreto:
+
+```text
+elegir una secuencia de vértices con coste mínimo
+```
+
+Ambos pueden formar parte del mismo sistema:
+
+```text
+Graph SLAM construye o corrige el mapa
+    ↓
+El mapa se transforma en un grafo de navegación
+    ↓
+Bellman-Ford, Floyd-Warshall, Dijkstra o A*
+calculan rutas o tablas de costes
+```
+
+---
+
+### 3.5.36. Resumen del apartado
+
+Ideas principales:
+
+- Dijkstra y A* no deben aplicarse directamente con pesos negativos.
+- Bellman-Ford calcula caminos mínimos desde un origen.
+- Bellman-Ford admite pesos negativos.
+- Bellman-Ford relaja todas las aristas repetidamente.
+- Se necesitan como máximo `|V| - 1` pasadas.
+- Una pasada sin cambios permite terminar anticipadamente.
+- Una pasada adicional detecta ciclos negativos alcanzables.
+- Un ciclo negativo permite reducir el coste indefinidamente.
+- Bellman-Ford tiene complejidad `O(VE)`.
+- Floyd-Warshall calcula caminos mínimos entre todos los pares.
+- Floyd-Warshall utiliza una matriz de distancias.
+- Su actualización central compara una ruta directa con una ruta mediante `k`.
+- Floyd-Warshall utiliza programación dinámica.
+- Puede reconstruir caminos mediante una matriz de siguientes.
+- Una diagonal negativa revela ciclos negativos.
+- Floyd-Warshall tiene complejidad `O(V³)`.
+- Bellman-Ford es apropiado para un origen con pesos negativos.
+- Floyd-Warshall es apropiado para muchas consultas en grafos pequeños o medianos.
+- En robótica pueden utilizarse para planificación global, tablas de costes y diagnóstico de modelos.
+
+---
+
+### 3.5.37. Conexiones con otras páginas
+
+| Página / apartado | Relación |
+|---|---|
+| [1.2. Elementos básicos de un grafo](https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos#12-elementos-básicos-de-un-grafo) | Utiliza vértices, aristas, pesos y predecesores |
+| [1.3. Tipos de grafos](https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos#13-tipos-de-grafos) | Trabaja con grafos dirigidos y ponderados |
+| [1.4. Caminos, ciclos, conectividad y árboles](https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos#14-caminos-ciclos-conectividad-y-árboles) | Introduce caminos y ciclos necesarios para entender ciclos negativos |
+| [2.1. Cómo representar un grafo en un ordenador](https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos#21-cómo-representar-un-grafo-en-un-ordenador) | Bellman-Ford utiliza listas de aristas y Floyd-Warshall matrices |
+| [3.3. Caminos mínimos con Dijkstra](https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos#33-caminos-mínimos-con-dijkstra) | Permite comparar pesos no negativos con pesos negativos |
+| [3.4. Caminos mínimos con A*](https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos#34-caminos-mínimos-con-a) | A* utiliza heurística; Bellman-Ford y Floyd-Warshall no |
+| [4.2. Grafos para navegación](https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos#42-grafos-para-navegación) | Las distancias pueden utilizarse en planificación global |
+| [4.3. Grafos para planificación de movimiento](https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos#43-grafos-para-planificación-de-movimiento) | Los estados y transiciones pueden modelarse con costes |
+| [6.1. Introducción a SLAM](https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos#61-introducción-a-slam) | El mapa estimado puede convertirse en un grafo de navegación |
+| [6.2. Pose Graph SLAM](https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos#62-pose-graph-slam) | Contrasta optimización de poses con caminos mínimos |
+
+---
+
+### 3.5.38. Siguiente lectura recomendada
+
+Después de estudiar Bellman-Ford y Floyd-Warshall, las siguientes lecturas recomendadas son:
+
+1. [3.6. Árboles de expansión mínima: Prim y Kruskal](https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos#36-árboles-de-expansión-mínima-prim-y-kruskal)  
+   Para estudiar cómo conectar todos los vértices con coste total mínimo.
+
+2. [3.7. Union-Find y componentes conectadas](https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos#37-union-find-y-componentes-conectadas)  
+   Para gestionar conjuntos disjuntos y detectar conexiones.
+
+3. [4.2. Grafos para navegación](https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos#42-grafos-para-navegación)  
+   Para aplicar caminos mínimos a mapas de robots.
+
+4. [4.3. Grafos para planificación de movimiento](https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos#43-grafos-para-planificación-de-movimiento)  
+   Para conectar los algoritmos con espacios de estados y trayectorias.
+
+> **Idea de continuidad:**  
+> Los caminos mínimos optimizan una ruta entre vértices. Los árboles de expansión mínima estudiarán un problema diferente: conectar todos los vértices reduciendo el coste total de la estructura.
+
+---
 
 <a id="3-6-arboles-de-expansion-minima-prim-y-kruskal"></a>
 
