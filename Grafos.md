@@ -10762,104 +10762,1002 @@ A\* resuelve principalmente el primer problema.
 
 ### 3.4.27. Código del apartado
 
-`04_caminos_minimos_astar.py`: se hará más adelante cuando se cree el código del apartado.
+El código completo del ejemplo se encuentra en:
 
-La idea prevista para el código será:
+- [Ver `04_caminos_minimos_astar.py` en el repositorio](https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/blob/main/Grafos/03_algoritmos/04_caminos_minimos_astar.py)
 
-- crear un mapa de cuadrícula;
-- definir celdas libres y obstáculos;
-- elegir un origen y un objetivo;
-- permitir movimientos en cuatro u ocho direcciones;
-- calcular `g`, `h` y `f`;
-- utilizar una cola de prioridad;
-- mantener conjuntos abierto y cerrado;
-- registrar predecesores;
-- registrar cada expansión y relajación;
-- reconstruir el camino mínimo;
-- diferenciar celdas no exploradas, abiertas y cerradas;
-- comparar el resultado con una implementación de referencia;
-- guardar todos los estados necesarios para una animación.
-
-El script se guardará previsiblemente en:
+El script está guardado en:
 
 ```text
 Grafos/03_algoritmos/04_caminos_minimos_astar.py
 ```
 
-Solo este script contendrá la creación del mapa y el cálculo de A\*. La clase de animación se utilizará únicamente para representar los estados producidos.
+Este ejemplo utiliza el mismo grafo ponderado, las mismas posiciones, el mismo origen `A` y el mismo destino `L` que el apartado de Dijkstra. De esta forma, la diferencia observada procede del criterio de exploración:
+
+```text
+Dijkstra: prioridad = g(n)
+A*:       prioridad = f(n) = g(n) + h(n)
+```
+
+El script realiza las siguientes tareas:
+
+1. crea el grafo ponderado;
+2. define la heurística hacia el destino;
+3. comprueba que los pesos sean no negativos;
+4. comprueba que la heurística sea completa, no negativa y consistente;
+5. mantiene los valores `g`, `h` y `f`;
+6. gestiona los conjuntos abierto y cerrado;
+7. registra las relajaciones y los predecesores;
+8. reconstruye el camino mínimo;
+9. compara el resultado con A* y Dijkstra de NetworkX.
+
+En este apartado solo se hace referencia al script que crea el grafo y calcula A\*. El código encargado de mostrar la animación no se incluye.
+
+#### Creación del grafo ponderado
+
+La función `crear_grafo_astar()` crea el mismo grafo utilizado anteriormente con Dijkstra:
+
+```python
+def crear_grafo_astar():
+    """
+    Crea el mismo grafo ponderado utilizado en el ejemplo de Dijkstra.
+
+    Mantener el mismo grafo, los mismos pesos, el mismo origen y el mismo
+    destino permite comparar directamente ambos algoritmos.
+    """
+
+    grafo = nx.Graph()
+
+    grafo.add_weighted_edges_from([
+        ("A", "B", 7),
+        ("A", "C", 3),
+        ("A", "D", 12),
+
+        ("B", "C", 2),
+        ("B", "E", 6),
+        ("B", "F", 8),
+
+        ("C", "D", 4),
+        ("C", "E", 3),
+        ("C", "F", 9),
+
+        ("D", "F", 2),
+        ("D", "G", 7),
+
+        ("E", "F", 1),
+        ("E", "H", 5),
+
+        ("F", "G", 3),
+        ("F", "H", 4),
+        ("F", "I", 7),
+
+        ("G", "I", 2),
+        ("G", "J", 6),
+
+        ("H", "I", 2),
+        ("H", "K", 7),
+
+        ("I", "J", 3),
+        ("I", "K", 4),
+        ("I", "L", 8),
+
+        ("J", "L", 2),
+        ("K", "L", 2),
+    ])
+
+    return grafo
+```
+
+Cada arista se define mediante:
+
+```text
+(origen, destino, peso)
+```
+
+Por ejemplo:
+
+```python
+("A", "C", 3)
+```
+
+representa una conexión no dirigida entre `A` y `C` con coste `3`.
+
+Mantener exactamente el mismo grafo permite comprobar que ambos algoritmos encuentran el mismo coste óptimo, aunque no expanden necesariamente los mismos vértices.
+
+#### Definición de la heurística
+
+La función `obtener_heuristica_astar()` asigna a cada vértice una estimación del coste restante hasta `L`:
+
+```python
+def obtener_heuristica_astar():
+    """
+    Devuelve una heurística admisible y consistente para llegar a L.
+
+    Los valores son estimaciones inferiores del coste restante.
+    No representan el coste exacto y no se calculan durante A* mediante
+    un algoritmo de caminos mínimos.
+
+    La heurística está preparada para que se observe claramente cómo A*
+    prioriza la zona que conduce al objetivo y evita expandir algunos
+    vértices que Dijkstra sí procesa.
+    """
+
+    return {
+        "A": 14,
+        "B": 12,
+        "C": 12,
+        "D": 10,
+        "E": 9,
+        "F": 8,
+        "G": 6,
+        "H": 6,
+        "I": 4,
+        "J": 1,
+        "K": 1,
+        "L": 0,
+    }
+```
+
+Los valores cumplen:
+
+```text
+h(L) = 0
+```
+
+y se utilizan para calcular:
+
+```text
+f(n) = g(n) + h(n)
+```
+
+La heurística está preparada para orientar la búsqueda hacia el destino sin sustituir el coste real acumulado.
+
+#### Validación de los pesos
+
+La función `validar_pesos_no_negativos()` evita ejecutar esta implementación sobre aristas con pesos negativos:
+
+```python
+def validar_pesos_no_negativos(grafo):
+    """
+    Comprueba que A* no reciba aristas con peso negativo.
+    """
+
+    for origen, destino, datos in grafo.edges(data=True):
+        peso = datos.get("weight", 1)
+
+        if peso < 0:
+            raise ValueError(
+                "A* no admite esta implementación con pesos negativos. "
+                f"La arista {origen}-{destino} tiene peso {peso}."
+            )
+```
+
+Si encuentra un peso negativo, el programa genera una excepción antes de iniciar la búsqueda.
+
+#### Validación de la heurística
+
+La función `validar_heuristica_consistente()` comprueba que:
+
+- todos los vértices tengan un valor heurístico;
+- ningún valor sea negativo;
+- la heurística del destino sea cero;
+- se cumpla la condición de consistencia en ambos sentidos de cada arista.
+
+```python
+def validar_heuristica_consistente(
+    grafo,
+    heuristica,
+    destino,
+):
+    """
+    Comprueba que la heurística sea no negativa, completa y consistente.
+
+    En un grafo no dirigido se comprueban ambos sentidos de cada arista:
+
+        h(u) <= coste(u, v) + h(v)
+        h(v) <= coste(u, v) + h(u)
+    """
+
+    if destino not in heuristica:
+        raise ValueError(
+            f"No existe valor heurístico para el destino {destino!r}."
+        )
+
+    if heuristica[destino] != 0:
+        raise ValueError(
+            "La heurística del destino debe ser igual a cero."
+        )
+
+    for nodo in grafo.nodes():
+        if nodo not in heuristica:
+            raise ValueError(
+                f"Falta la heurística del vértice {nodo!r}."
+            )
+
+        if heuristica[nodo] < 0:
+            raise ValueError(
+                f"La heurística de {nodo!r} no puede ser negativa."
+            )
+
+    for origen, destino_arista, datos in grafo.edges(data=True):
+        peso = datos.get("weight", 1)
+
+        if heuristica[origen] > peso + heuristica[destino_arista]:
+            raise ValueError(
+                "La heurística no es consistente en la arista "
+                f"{origen}-{destino_arista}."
+            )
+
+        if heuristica[destino_arista] > peso + heuristica[origen]:
+            raise ValueError(
+                "La heurística no es consistente en la arista "
+                f"{destino_arista}-{origen}."
+            )
+```
+
+La condición comprobada es:
+
+```text
+h(u) ≤ coste(u, v) + h(v)
+```
+
+Como el grafo es no dirigido, también se comprueba la desigualdad en sentido contrario.
+
+Esta validación permite cerrar los vértices sin tener que reabrirlos posteriormente en esta implementación.
+
+#### Cola visible de A*
+
+El montículo interno puede conservar entradas antiguas cuando un vértice recibe una prioridad mejor. Para la animación se construye una cola limpia que contiene únicamente el mejor valor actual de cada vértice abierto:
+
+```python
+def crear_cola_visible(
+    open_nodes,
+    f_scores,
+    h_scores,
+):
+    """
+    Construye una versión limpia de la cola para la animación.
+
+    El montículo interno puede contener entradas antiguas. La cola visual
+    muestra solamente el mejor valor actual de cada vértice abierto.
+    """
+
+    return sorted(
+        (
+            f_scores[nodo],
+            h_scores[nodo],
+            nodo,
+        )
+        for nodo in open_nodes
+    )
+```
+
+Cada elemento de la cola visual tiene la forma:
+
+```text
+(f, h, vértice)
+```
+
+El valor `f` actúa como prioridad principal. El valor `h` se utiliza como criterio de desempate.
+
+#### Registro de estados
+
+La función `crear_estado_astar()` guarda una copia independiente del estado del algoritmo:
+
+```python
+def crear_estado_astar(
+    current,
+    g_scores,
+    h_scores,
+    f_scores,
+    predecessors,
+    open_nodes,
+    closed_nodes,
+    message,
+    active_edge=None,
+    action=None,
+    candidate_g=None,
+    candidate_f=None,
+    old_g=None,
+    edge_weight=None,
+    final_path=None,
+):
+    """
+    Crea una copia independiente del estado actual de A*.
+    """
+
+    return {
+        "current": current,
+        "g_scores": dict(g_scores),
+        "h_scores": dict(h_scores),
+        "f_scores": dict(f_scores),
+        "predecessors": dict(predecessors),
+        "open_nodes": set(open_nodes),
+        "closed_nodes": set(closed_nodes),
+        "priority_queue": crear_cola_visible(
+            open_nodes=open_nodes,
+            f_scores=f_scores,
+            h_scores=h_scores,
+        ),
+        "active_edge": active_edge,
+        "action": action,
+        "candidate_g": candidate_g,
+        "candidate_f": candidate_f,
+        "old_g": old_g,
+        "edge_weight": edge_weight,
+        "final_path": list(final_path or []),
+        "message": message,
+    }
+```
+
+Cada estado contiene:
+
+| Campo | Información |
+|---|---|
+| `current` | Vértice seleccionado en el paso actual |
+| `g_scores` | Coste real acumulado desde el origen |
+| `h_scores` | Estimación restante hasta el objetivo |
+| `f_scores` | Prioridad total `g + h` |
+| `predecessors` | Mejor predecesor conocido |
+| `open_nodes` | Vértices descubiertos pendientes de expansión |
+| `closed_nodes` | Vértices ya expandidos |
+| `priority_queue` | Cola visible ordenada por prioridad |
+| `active_edge` | Arista examinada |
+| `action` | Tipo de operación realizada |
+| `candidate_g` | Nuevo coste acumulado candidato |
+| `candidate_f` | Nueva prioridad candidata |
+| `old_g` | Coste anterior del vecino |
+| `edge_weight` | Peso de la arista examinada |
+| `final_path` | Camino mínimo reconstruido |
+| `message` | Explicación del paso |
+
+Las copias impiden que los estados antiguos cambien cuando el algoritmo continúa modificando sus estructuras.
+
+#### Reconstrucción del camino
+
+La función `reconstruir_camino()` sigue los predecesores desde el destino hasta el origen:
+
+```python
+def reconstruir_camino(predecesores, origen, destino):
+    """
+    Reconstruye el camino siguiendo los predecesores hacia atrás.
+    """
+
+    if origen == destino:
+        return [origen]
+
+    if predecesores.get(destino) is None:
+        return []
+
+    camino_inverso = []
+    actual = destino
+
+    while actual is not None:
+        camino_inverso.append(actual)
+
+        if actual == origen:
+            break
+
+        actual = predecesores.get(actual)
+
+    if not camino_inverso or camino_inverso[-1] != origen:
+        return []
+
+    return list(reversed(camino_inverso))
+```
+
+Primero genera el camino en sentido inverso:
+
+```text
+L ← J ← I ← G ← F ← E ← C ← A
+```
+
+Después invierte la lista:
+
+```text
+A → C → E → F → G → I → J → L
+```
+
+Si el destino no tiene un predecesor válido, devuelve una lista vacía.
+
+#### Ejecución de A* paso a paso
+
+La función principal del apartado es `ejecutar_astar_por_pasos()`:
+
+```python
+def ejecutar_astar_por_pasos(
+    grafo,
+    origen,
+    destino,
+    heuristica,
+):
+    """
+    Ejecuta A* y registra selecciones, relajaciones y cambios de estado.
+
+    La prioridad utilizada es:
+
+        f(n) = g(n) + h(n)
+
+    Para desempatar se utiliza primero el menor valor de h. Esto favorece
+    al vértice que parece estar más cerca del objetivo.
+    """
+
+    if origen not in grafo:
+        raise ValueError(f"El origen {origen!r} no existe en el grafo.")
+
+    if destino not in grafo:
+        raise ValueError(f"El destino {destino!r} no existe en el grafo.")
+
+    validar_pesos_no_negativos(grafo)
+    validar_heuristica_consistente(
+        grafo=grafo,
+        heuristica=heuristica,
+        destino=destino,
+    )
+
+    g_scores = {
+        nodo: float("inf")
+        for nodo in grafo.nodes()
+    }
+
+    h_scores = {
+        nodo: heuristica[nodo]
+        for nodo in grafo.nodes()
+    }
+
+    f_scores = {
+        nodo: float("inf")
+        for nodo in grafo.nodes()
+    }
+
+    predecesores = {
+        nodo: None
+        for nodo in grafo.nodes()
+    }
+
+    g_scores[origen] = 0
+    f_scores[origen] = h_scores[origen]
+
+    # Entradas: (f, h, vértice)
+    cola_prioridad = [
+        (
+            f_scores[origen],
+            h_scores[origen],
+            origen,
+        )
+    ]
+
+    abiertos = {origen}
+    cerrados = set()
+    orden_expansion = []
+    estados = []
+
+    estados.append(
+        crear_estado_astar(
+            current=None,
+            g_scores=g_scores,
+            h_scores=h_scores,
+            f_scores=f_scores,
+            predecessors=predecesores,
+            open_nodes=abiertos,
+            closed_nodes=cerrados,
+            action="initial",
+            message=(
+                f"Inicialización: g({origen}) = 0, "
+                f"h({origen}) = {h_scores[origen]} y "
+                f"f({origen}) = {f_scores[origen]}."
+            ),
+        )
+    )
+
+    camino_minimo = []
+
+    while cola_prioridad:
+        f_extraido, h_extraido, actual = heapq.heappop(
+            cola_prioridad
+        )
+
+        # Descarta entradas antiguas del montículo.
+        if (
+            actual in cerrados
+            or f_extraido != f_scores[actual]
+            or h_extraido != h_scores[actual]
+        ):
+            estados.append(
+                crear_estado_astar(
+                    current=actual,
+                    g_scores=g_scores,
+                    h_scores=h_scores,
+                    f_scores=f_scores,
+                    predecessors=predecesores,
+                    open_nodes=abiertos,
+                    closed_nodes=cerrados,
+                    action="stale",
+                    message=(
+                        f"Se descarta una entrada antigua de {actual}; "
+                        "ya no representa sus mejores valores g y f."
+                    ),
+                )
+            )
+            continue
+
+        abiertos.discard(actual)
+        cerrados.add(actual)
+        orden_expansion.append(actual)
+
+        estados.append(
+            crear_estado_astar(
+                current=actual,
+                g_scores=g_scores,
+                h_scores=h_scores,
+                f_scores=f_scores,
+                predecessors=predecesores,
+                open_nodes=abiertos,
+                closed_nodes=cerrados,
+                action="select",
+                message=(
+                    f"{actual} tiene la menor prioridad: "
+                    f"f={f_scores[actual]} = "
+                    f"g={g_scores[actual]} + h={h_scores[actual]}. "
+                    "Pasa al conjunto cerrado."
+                ),
+            )
+        )
+
+        if actual == destino:
+            camino_minimo = reconstruir_camino(
+                predecesores=predecesores,
+                origen=origen,
+                destino=destino,
+            )
+            break
+
+        for vecino in sorted(grafo.neighbors(actual)):
+            peso = grafo[actual][vecino].get("weight", 1)
+
+            if vecino in cerrados:
+                estados.append(
+                    crear_estado_astar(
+                        current=actual,
+                        g_scores=g_scores,
+                        h_scores=h_scores,
+                        f_scores=f_scores,
+                        predecessors=predecesores,
+                        open_nodes=abiertos,
+                        closed_nodes=cerrados,
+                        active_edge=(actual, vecino),
+                        action="already_closed",
+                        edge_weight=peso,
+                        message=(
+                            f"{vecino} ya pertenece al conjunto cerrado. "
+                            f"La arista {actual}-{vecino} no se relaja."
+                        ),
+                    )
+                )
+                continue
+
+            old_g = g_scores[vecino]
+            candidate_g = g_scores[actual] + peso
+            candidate_f = candidate_g + h_scores[vecino]
+
+            if candidate_g < old_g:
+                g_scores[vecino] = candidate_g
+                f_scores[vecino] = candidate_f
+                predecesores[vecino] = actual
+
+                abiertos.add(vecino)
+
+                heapq.heappush(
+                    cola_prioridad,
+                    (
+                        candidate_f,
+                        h_scores[vecino],
+                        vecino,
+                    ),
+                )
+
+                estados.append(
+                    crear_estado_astar(
+                        current=actual,
+                        g_scores=g_scores,
+                        h_scores=h_scores,
+                        f_scores=f_scores,
+                        predecessors=predecesores,
+                        open_nodes=abiertos,
+                        closed_nodes=cerrados,
+                        active_edge=(actual, vecino),
+                        action="improvement",
+                        candidate_g=candidate_g,
+                        candidate_f=candidate_f,
+                        old_g=old_g,
+                        edge_weight=peso,
+                        message=(
+                            f"Mejora para {vecino}: "
+                            f"g pasa de {old_g} a {candidate_g}, "
+                            f"f pasa a {candidate_f} y su "
+                            f"predecesor pasa a ser {actual}."
+                        ),
+                    )
+                )
+            else:
+                estados.append(
+                    crear_estado_astar(
+                        current=actual,
+                        g_scores=g_scores,
+                        h_scores=h_scores,
+                        f_scores=f_scores,
+                        predecessors=predecesores,
+                        open_nodes=abiertos,
+                        closed_nodes=cerrados,
+                        active_edge=(actual, vecino),
+                        action="no_improvement",
+                        candidate_g=candidate_g,
+                        candidate_f=candidate_f,
+                        old_g=old_g,
+                        edge_weight=peso,
+                        message=(
+                            f"La ruta hacia {vecino} pasando por {actual} "
+                            f"produciría g={candidate_g} y f={candidate_f}; "
+                            f"no mejora su g actual ({old_g})."
+                        ),
+                    )
+                )
+
+    if camino_minimo:
+        final_message = (
+            f"A* ha alcanzado {destino}. Se detiene tras cerrar "
+            f"{len(cerrados)} de {grafo.number_of_nodes()} vértices. "
+            f"Quedan {len(abiertos)} candidatos abiertos que no fue "
+            "necesario expandir."
+        )
+    else:
+        final_message = (
+            "A* ha terminado sin encontrar un camino hasta el objetivo."
+        )
+
+    estados.append(
+        crear_estado_astar(
+            current=None,
+            g_scores=g_scores,
+            h_scores=h_scores,
+            f_scores=f_scores,
+            predecessors=predecesores,
+            open_nodes=abiertos,
+            closed_nodes=cerrados,
+            action="finished",
+            final_path=camino_minimo,
+            message=final_message,
+        )
+    )
+
+    return {
+        "states": estados,
+        "g_scores": g_scores,
+        "h_scores": h_scores,
+        "f_scores": f_scores,
+        "predecessors": predecesores,
+        "open_nodes": abiertos,
+        "closed_nodes": cerrados,
+        "expansion_order": orden_expansion,
+        "path": camino_minimo,
+        "path_cost": g_scores[destino],
+    }
+```
+
+La inicialización establece:
+
+```python
+g_scores[origen] = 0
+f_scores[origen] = h_scores[origen]
+```
+
+La cola almacena tuplas:
+
+```text
+(f, h, vértice)
+```
+
+En cada iteración se extrae el candidato con menor prioridad:
+
+```python
+f_extraido, h_extraido, actual = heapq.heappop(
+    cola_prioridad
+)
+```
+
+Las entradas antiguas se descartan cuando ya no coinciden con los mejores valores conocidos:
+
+```python
+if (
+    actual in cerrados
+    or f_extraido != f_scores[actual]
+    or h_extraido != h_scores[actual]
+):
+    continue
+```
+
+Cuando la entrada es válida, el vértice sale del conjunto abierto y pasa al cerrado:
+
+```python
+abiertos.discard(actual)
+cerrados.add(actual)
+```
+
+Para cada vecino se calcula:
+
+```python
+candidate_g = g_scores[actual] + peso
+candidate_f = candidate_g + h_scores[vecino]
+```
+
+Si el nuevo `g` es menor:
+
+```python
+if candidate_g < old_g:
+```
+
+se actualizan:
+
+```python
+g_scores[vecino] = candidate_g
+f_scores[vecino] = candidate_f
+predecesores[vecino] = actual
+```
+
+y se introduce una nueva entrada en la cola.
+
+El algoritmo termina cuando el objetivo `L` es extraído como mejor candidato y pasa al conjunto cerrado. No necesita expandir todos los vértices del grafo.
+
+La función devuelve:
+
+- todos los estados de la animación;
+- valores finales conocidos de `g`, `h` y `f`;
+- predecesores;
+- conjuntos abierto y cerrado;
+- orden de expansión;
+- camino mínimo;
+- coste total.
+
+#### Comprobación con NetworkX
+
+La implementación manual se compara con A* y Dijkstra de NetworkX:
+
+```python
+def comprobar_con_networkx(
+    grafo,
+    origen,
+    destino,
+    heuristica,
+    resultado,
+):
+    """
+    Compara la implementación manual con A* y Dijkstra de NetworkX.
+    """
+
+    def funcion_heuristica(nodo_actual, nodo_objetivo):
+        _ = nodo_objetivo
+        return heuristica[nodo_actual]
+
+    camino_astar_networkx = nx.astar_path(
+        grafo,
+        source=origen,
+        target=destino,
+        heuristic=funcion_heuristica,
+        weight="weight",
+    )
+
+    coste_astar_networkx = nx.path_weight(
+        grafo,
+        camino_astar_networkx,
+        weight="weight",
+    )
+
+    camino_dijkstra_networkx = nx.dijkstra_path(
+        grafo,
+        source=origen,
+        target=destino,
+        weight="weight",
+    )
+
+    coste_dijkstra_networkx = nx.dijkstra_path_length(
+        grafo,
+        source=origen,
+        target=destino,
+        weight="weight",
+    )
+
+    return {
+        "astar_path_match": (
+            resultado["path"] == camino_astar_networkx
+        ),
+        "astar_cost_match": (
+            resultado["path_cost"] == coste_astar_networkx
+        ),
+        "dijkstra_path_match": (
+            resultado["path"] == camino_dijkstra_networkx
+        ),
+        "dijkstra_cost_match": (
+            resultado["path_cost"] == coste_dijkstra_networkx
+        ),
+        "networkx_astar_path": camino_astar_networkx,
+        "networkx_dijkstra_path": camino_dijkstra_networkx,
+    }
+```
+
+Se verifican cuatro resultados:
+
+```text
+Camino calculado por A*
+Coste calculado por A*
+Camino mínimo calculado por Dijkstra
+Coste mínimo calculado por Dijkstra
+```
+
+La comparación con Dijkstra confirma que la heurística cambia el orden de exploración, pero no el coste óptimo obtenido.
+
+> **Idea clave:**  
+> A* conserva el coste real `g`, añade la estimación `h` y utiliza `f = g + h` para decidir qué candidato parece conducir de forma más prometedora al objetivo.
 
 ---
 
-### 3.4.28. Resultado visual previsto
+### 3.4.28. Resultado visual
 
-`04_caminos_minimos_astar.py`: se hará más adelante cuando se cree el código del apartado.
+La imagen final generada por el script se encuentra en:
 
-La imagen final debería mostrar:
+- [Ver `04_caminos_minimos_astar.png` en el repositorio](https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/blob/main/Grafos/assets/03_algoritmos/04_caminos_minimos_astar.png)
 
-- una cuadrícula completa;
-- el inicio;
-- el objetivo;
-- los obstáculos;
-- las celdas transitables;
-- las celdas exploradas;
-- el camino mínimo final;
-- los valores `g`, `h` y `f` de las celdas relevantes;
-- la cola de prioridad vacía al terminar;
-- el coste total del camino;
-- una leyenda de colores.
+![Estado final del algoritmo A*](https://raw.githubusercontent.com/IvanCS-Chenfu/M-todos-Matem-ticos/main/Grafos/assets/03_algoritmos/04_caminos_minimos_astar.png)
 
-Posible clasificación visual:
+La imagen utiliza la misma distribución visual que Dijkstra para facilitar la comparación.
+
+A la izquierda aparecen las tarjetas con:
 
 ```text
-Gris       → celda libre no explorada
-Negro      → obstáculo
+g = coste real acumulado
+h = estimación restante
+f = g + h
+pred = predecesor
+```
+
+Los estados se diferencian mediante:
+
+```text
+Gris       → vértice no descubierto
 Amarillo   → conjunto abierto
 Azul       → conjunto cerrado
-Verde      → inicio
-Rojo       → objetivo
-Naranja    → camino final
+Borde rojo → vértice actual
 ```
 
-También sería útil mostrar en un panel:
+A* expande los vértices en este orden:
 
 ```text
-Celda actual
-g actual
-h actual
-f actual
-Predecesor
+A → C → E → F → G → I → J → L
 ```
+
+El camino mínimo coincide con el orden de expansión del ejemplo:
+
+```text
+A → C → E → F → G → I → J → L
+```
+
+y su coste total es:
+
+```text
+17
+```
+
+Los vértices cerrados al terminar son:
+
+```text
+A, C, E, F, G, I, J, L
+```
+
+Los siguientes candidatos permanecen en el conjunto abierto:
+
+```text
+B, D, H, K
+```
+
+Estos cuatro vértices tienen valores conocidos de `g`, `h`, `f` y predecesor, pero no fue necesario expandirlos porque `L` fue seleccionado antes como mejor candidato.
+
+| Vértice | g | h | f | Predecesor | Estado final |
+|---|---:|---:|---:|---|---|
+| A | 0 | 14 | 14 | — | Cerrado |
+| B | 5 | 12 | 17 | C | Abierto |
+| C | 3 | 12 | 15 | A | Cerrado |
+| D | 7 | 10 | 17 | C | Abierto |
+| E | 6 | 9 | 15 | C | Cerrado |
+| F | 7 | 8 | 15 | E | Cerrado |
+| G | 10 | 6 | 16 | F | Cerrado |
+| H | 11 | 6 | 17 | E | Abierto |
+| I | 12 | 4 | 16 | G | Cerrado |
+| J | 15 | 1 | 16 | I | Cerrado |
+| K | 16 | 1 | 17 | I | Abierto |
+| L | 17 | 0 | 17 | J | Cerrado |
+
+Las aristas verdes representan el árbol de predecesores conocido y las aristas rojas resaltan el camino mínimo final.
+
+Debajo del grafo permanece visible la cola de prioridad. A diferencia del estado final de Dijkstra, no tiene por qué estar vacía: A* puede detenerse al cerrar el objetivo aunque todavía existan alternativas abiertas que ya no sea necesario explorar.
+
+> **Comparación visual:**  
+> Dijkstra procesa todos los vértices del ejemplo para obtener sus distancias definitivas. A* utiliza la heurística para llegar a `L` después de cerrar ocho de los doce vértices.
 
 ---
 
 ### 3.4.29. Vídeo o demostración visual
 
-`04_caminos_minimos_astar.py`: se hará más adelante cuando se cree el código del apartado.
+[04_caminos_minimos_astar.webm](https://github.com/user-attachments/assets/bbfbbd9b-fe09-4228-a69b-c72518a44b9a)
 
-La animación prevista debería mostrar:
+El vídeo muestra la ejecución completa desde la inicialización hasta el resaltado del camino mínimo.
 
-1. la creación de la cuadrícula;
-2. la posición del inicio y del objetivo;
-3. la inserción del inicio en el conjunto abierto;
-4. el cálculo inicial de `g`, `h` y `f`;
-5. la extracción de la celda con menor `f`;
-6. el paso de la celda al conjunto cerrado;
-7. la generación de vecinos;
-8. el descarte de obstáculos;
-9. la actualización de costes;
-10. el cambio de predecesores;
-11. la evolución de la cola de prioridad;
-12. la expansión dirigida hacia el objetivo;
-13. la llegada al destino;
-14. la reconstrucción inversa del camino;
-15. el resaltado de la ruta final.
+Durante la animación se observa:
 
-El vídeo será especialmente útil para comparar visualmente A\* con Dijkstra:
+1. la asignación de `g(A) = 0`;
+2. el cálculo inicial de `h(A)` y `f(A)`;
+3. la introducción de `A` en el conjunto abierto;
+4. la extracción del candidato con menor `f`;
+5. el paso del vértice actual al conjunto cerrado;
+6. la relajación de cada arista;
+7. el cálculo de un nuevo `g` candidato;
+8. el cálculo de `f = g + h`;
+9. la actualización de predecesores;
+10. la incorporación de nuevos vértices al conjunto abierto;
+11. el descarte de entradas antiguas;
+12. la evolución de la cola de prioridad;
+13. la selección progresiva de vértices orientados hacia `L`;
+14. la llegada al objetivo;
+15. la reconstrucción del camino mínimo.
+
+Las tarjetas permiten seguir simultáneamente:
 
 ```text
-Dijkstra expande por coste acumulado
-A* orienta la expansión con la heurística
+g actual
+h del vértice
+f actual
+predecesor
+estado abierto o cerrado
 ```
+
+La cola de prioridad situada debajo del grafo muestra elementos con la forma:
+
+```text
+(f, h, vértice)
+```
+
+El menor `f` aparece como siguiente candidato. Cuando existe un empate, el menor valor de `h` favorece el vértice estimado como más cercano al destino.
+
+La comparación con Dijkstra puede observarse directamente:
+
+```text
+Dijkstra ordena por g
+A* ordena por g + h
+```
+
+Ambos obtienen:
+
+```text
+A → C → E → F → G → I → J → L
+```
+
+con coste:
+
+```text
+17
+```
+
+pero A* no necesita cerrar `B`, `D`, `H` ni `K`.
+
+Al finalizar el vídeo:
+
+- `L` pertenece al conjunto cerrado;
+- el camino mínimo aparece resaltado;
+- ocho vértices están cerrados;
+- cuatro candidatos permanecen abiertos;
+- las tarjetas conservan los últimos valores conocidos;
+- la cola muestra las alternativas que ya no fue necesario expandir.
+
+> **Idea visual principal:**  
+> A* no cambia la definición del camino óptimo. Cambia el orden de búsqueda para concentrar la exploración en las alternativas que combinan un coste acumulado bajo con una buena estimación hacia el objetivo.
 
 ---
 
