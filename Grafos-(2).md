@@ -3904,120 +3904,1377 @@ Impedir que una acción se active antes de verificar:
 
 ### 3.8.35. Código del apartado
 
-`08_orden_topologico.py`: se hará más adelante cuando se cree el código del apartado.
+El código completo del ejemplo se encuentra en:
 
-La idea prevista para el script será:
+- [Ver `08_orden_topologico.py` en el repositorio](https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/blob/main/Grafos/03_algoritmos/08_orden_topologico.py)
 
-- crear un grafo dirigido de tareas robóticas;
-- definir una descripción para cada tarea;
-- incluir varias fuentes iniciales;
-- incluir tareas con varios prerrequisitos;
-- incluir ramas que puedan ejecutarse en paralelo;
-- calcular grados de entrada;
-- implementar el algoritmo de Kahn;
-- utilizar un criterio de desempate determinista;
-- registrar la cola de tareas disponibles;
-- registrar los grados de entrada tras cada paso;
-- obtener un orden topológico válido;
-- calcular niveles de ejecución;
-- implementar una segunda comprobación mediante DFS o NetworkX;
-- validar cada arista contra el orden obtenido;
-- ofrecer un modo opcional que introduzca un ciclo;
-- detectar el ciclo y evitar devolver un orden inválido;
-- comparar el resultado con NetworkX;
-- registrar estados para la animación.
-
-El script se guardará previsiblemente en:
+El script está guardado en:
 
 ```text
 Grafos/03_algoritmos/08_orden_topologico.py
 ```
 
+Este archivo se encarga de:
+
+1. definir las tareas representadas por los vértices;
+2. crear las dependencias dirigidas;
+3. construir el DAG;
+4. calcular los grados de entrada;
+5. identificar las fuentes iniciales;
+6. ejecutar el algoritmo de Kahn;
+7. mantener una cola de prioridad determinista;
+8. obtener un orden topológico;
+9. calcular niveles de dependencia;
+10. detectar si el orden es único;
+11. detectar dependencias circulares;
+12. obtener un segundo orden mediante DFS;
+13. validar los órdenes calculados;
+14. comparar los resultados con NetworkX;
+15. registrar los estados necesarios para mostrar el proceso.
+
+En este apartado solo se hace referencia al script que crea el grafo y calcula el orden topológico. No se incluye ni se referencia el archivo encargado de dibujar la animación.
+
+#### Definición de las tareas
+
+La función `obtener_tareas_orden_topologico()` asocia cada vértice con una tarea robótica:
+
+```python
+def obtener_tareas_orden_topologico():
+    """
+    Devuelve las tareas representadas por los vértices.
+    """
+
+    return {
+        "A": "Encender sistemas",
+        "B": "Comprobar batería",
+        "C": "Cargar mapa",
+        "D": "Inicializar sensores",
+        "E": "Verificar comunicaciones",
+        "F": "Localizar robot",
+        "G": "Planificar ruta",
+        "H": "Activar navegación",
+        "I": "Detectar objeto",
+        "J": "Planificar agarre",
+        "K": "Transportar objeto",
+        "L": "Depositar objeto",
+    }
+```
+
+Las doce tareas son:
+
+| Vértice | Tarea |
+|---|---|
+| A | Encender sistemas |
+| B | Comprobar batería |
+| C | Cargar mapa |
+| D | Inicializar sensores |
+| E | Verificar comunicaciones |
+| F | Localizar robot |
+| G | Planificar ruta |
+| H | Activar navegación |
+| I | Detectar objeto |
+| J | Planificar agarre |
+| K | Transportar objeto |
+| L | Depositar objeto |
+
+El identificador corto facilita el trabajo algorítmico, mientras que la descripción permite interpretar cada vértice como una tarea real.
+
+#### Nombres compactos
+
+El script también define etiquetas abreviadas:
+
+```python
+def obtener_nombres_cortos_orden_topologico():
+    """
+    Devuelve etiquetas compactas para el dibujo del grafo.
+    """
+
+    return {
+        "A": "Encender",
+        "B": "Batería",
+        "C": "Mapa",
+        "D": "Sensores",
+        "E": "Comunic.",
+        "F": "Localizar",
+        "G": "Planificar",
+        "H": "Navegación",
+        "I": "Detectar",
+        "J": "Agarre",
+        "K": "Transportar",
+        "L": "Depositar",
+    }
+```
+
+Estas etiquetas pertenecen al mismo script del algoritmo y se almacenan como atributos de los vértices. No modifican el resultado del ordenamiento.
+
 ---
 
-### 3.8.36. Resultado visual previsto
+#### Dependencias dirigidas
 
-`08_orden_topologico.py`: se hará más adelante cuando se cree el código del apartado.
+La función `obtener_dependencias_orden_topologico()` define las relaciones de precedencia:
 
-La imagen final debería mostrar:
+```python
+def obtener_dependencias_orden_topologico(
+    incluir_ciclo=False,
+):
+    """
+    Devuelve las dependencias dirigidas del ejemplo.
 
-- el grafo dirigido de dependencias;
-- flechas entre tareas;
-- fuentes y sumideros;
-- grado de entrada inicial;
-- orden topológico calculado;
-- niveles de ejecución;
-- tareas potencialmente paralelas;
-- número de tareas procesadas;
-- confirmación de que no existe un ciclo;
-- validación del orden.
+    La arista u→v significa que la tarea u debe terminar antes de v.
 
-Una posible distribución sería:
+    El modo opcional añade L→F y crea el ciclo:
 
-```text
-Panel izquierdo
-→ tarea, grado de entrada y nivel
+        F→G→H→I→J→K→L→F
+    """
 
-Panel superior derecho
-→ DAG de dependencias
+    dependencias = [
+        ("A", "D"),
+        ("A", "E"),
 
-Panel inferior derecho
-→ cola de disponibles y orden generado
+        ("B", "E"),
+        ("B", "H"),
+
+        ("C", "F"),
+        ("C", "G"),
+
+        ("D", "F"),
+        ("D", "I"),
+
+        ("E", "H"),
+
+        ("F", "G"),
+
+        ("G", "H"),
+
+        ("H", "I"),
+        ("H", "K"),
+
+        ("I", "J"),
+
+        ("J", "K"),
+
+        ("K", "L"),
+    ]
+
+    if incluir_ciclo:
+        dependencias.append(("L", "F"))
+
+    return dependencias
 ```
 
-Ejemplo de resultado:
+Cada arista:
 
 ```text
-Orden topológico:
-Encender sistemas
-→ Comprobar batería
-→ Inicializar sensores
-→ Cargar mapa
-→ Localizar robot
-→ Planificar ruta
-→ Activar navegación
-→ Recoger objeto
-→ Transportar objeto
-→ Depositar objeto
+u → v
 ```
 
-La imagen debería dejar claro que este es un orden válido, pero no necesariamente el único.
+significa:
+
+```text
+la tarea u debe completarse antes que la tarea v
+```
+
+Las dependencias del ejemplo son:
+
+```text
+A → D
+A → E
+
+B → E
+B → H
+
+C → F
+C → G
+
+D → F
+D → I
+
+E → H
+
+F → G
+
+G → H
+
+H → I
+H → K
+
+I → J
+
+J → K
+
+K → L
+```
+
+El modo predeterminado no contiene ciclos.
+
+La opción:
+
+```python
+incluir_ciclo=True
+```
+
+añade:
+
+```text
+L → F
+```
+
+y crea la dependencia circular:
+
+```text
+F → G → H → I → J → K → L → F
+```
+
+---
+
+#### Creación del grafo
+
+La función `crear_grafo_orden_topologico()` construye el grafo dirigido:
+
+```python
+def crear_grafo_orden_topologico(
+    incluir_ciclo=False,
+):
+    """
+    Crea el grafo dirigido de tareas.
+
+    Por defecto es un DAG con varias fuentes iniciales:
+
+        A, B y C
+
+    En el modo opcional se introduce una dependencia circular.
+    """
+
+    grafo = nx.DiGraph()
+
+    tareas = obtener_tareas_orden_topologico()
+    nombres_cortos = obtener_nombres_cortos_orden_topologico()
+
+    for node, task in tareas.items():
+        grafo.add_node(
+            node,
+            task=task,
+            short_name=nombres_cortos[node],
+        )
+
+    grafo.add_edges_from(
+        obtener_dependencias_orden_topologico(
+            incluir_ciclo=incluir_ciclo,
+        )
+    )
+
+    return grafo
+```
+
+Se utiliza:
+
+```python
+nx.DiGraph()
+```
+
+porque las dependencias tienen dirección.
+
+Cada vértice almacena dos atributos:
+
+```text
+task
+→ descripción completa
+
+short_name
+→ etiqueta compacta
+```
+
+Por defecto, el grafo tiene tres fuentes iniciales:
+
+```text
+A, B y C
+```
+
+Estas tareas no tienen dependencias entrantes y pueden ser seleccionadas desde el comienzo.
+
+---
+
+#### Validación del grafo
+
+La función `validar_grafo_dirigido()` comprueba las condiciones básicas:
+
+```python
+def validar_grafo_dirigido(grafo):
+    """
+    Comprueba que el ejemplo sea un grafo dirigido no vacío.
+    """
+
+    if not grafo.is_directed():
+        raise ValueError(
+            "El ordenamiento topológico requiere un grafo dirigido."
+        )
+
+    if grafo.number_of_nodes() == 0:
+        raise ValueError(
+            "El grafo no puede estar vacío."
+        )
+```
+
+Se verifica que:
+
+- el grafo sea dirigido;
+- exista al menos un vértice.
+
+Un grafo no dirigido no representa correctamente la relación:
+
+```text
+u debe ocurrir antes que v
+```
+
+---
+
+#### Cola visible y desempate determinista
+
+La función `crear_cola_visible()` devuelve las tareas disponibles ordenadas:
+
+```python
+def crear_cola_visible(disponibles):
+    """
+    Devuelve la cola de prioridad ordenada para mostrarla.
+
+    El montículo interno también usa el identificador del vértice como
+    criterio de desempate, por lo que el resultado es determinista.
+    """
+
+    return sorted(disponibles)
+```
+
+La implementación utiliza un montículo.
+
+Cuando hay varias fuentes disponibles, se selecciona el identificador alfabéticamente menor.
+
+Ejemplo:
+
+```text
+disponibles = [C, A, B]
+```
+
+La cola visible queda:
+
+```text
+[A, B, C]
+```
+
+Este criterio no hace que el orden sea único. Solo garantiza que la ejecución sea reproducible.
+
+---
+
+#### Detección de un ciclo dirigido
+
+La función `detectar_ciclo_dirigido()` obtiene las aristas de un ciclo, si existe:
+
+```python
+def detectar_ciclo_dirigido(grafo):
+    """
+    Devuelve una lista de aristas de un ciclo dirigido, si existe.
+    """
+
+    try:
+        cycle = nx.find_cycle(
+            grafo,
+            orientation="original",
+        )
+    except nx.NetworkXNoCycle:
+        return []
+
+    return [
+        (origin, destination)
+        for origin, destination, _ in cycle
+    ]
+```
+
+Se utiliza:
+
+```python
+nx.find_cycle(
+    grafo,
+    orientation="original",
+)
+```
+
+La orientación original es importante porque un ciclo dirigido debe respetar el sentido de todas las flechas.
+
+Si no existe ningún ciclo, la función devuelve:
+
+```python
+[]
+```
+
+---
+
+#### Registro de estados
+
+La función `crear_estado_orden_topologico()` guarda una copia independiente de cada paso:
+
+```python
+def crear_estado_orden_topologico(
+    grafo,
+    initial_in_degrees,
+    in_degrees,
+    available_nodes,
+    processed_nodes,
+    order,
+    levels,
+    processed_edges,
+    message,
+    phase,
+    is_unique,
+    multiple_choice_count,
+    current_node=None,
+    active_edge=None,
+    active_successor=None,
+    action=None,
+    old_in_degree=None,
+    new_in_degree=None,
+    blocked_nodes=None,
+    cycle_edges=None,
+):
+    """
+    Crea una copia independiente de un estado del algoritmo de Kahn.
+    """
+
+    return {
+        "task_names": nx.get_node_attributes(
+            grafo,
+            "task",
+        ),
+        "short_names": nx.get_node_attributes(
+            grafo,
+            "short_name",
+        ),
+        "initial_in_degrees": dict(initial_in_degrees),
+        "in_degrees": dict(in_degrees),
+        "available_nodes": list(
+            crear_cola_visible(available_nodes)
+        ),
+        "processed_nodes": set(processed_nodes),
+        "order": list(order),
+        "levels": dict(levels),
+        "processed_edges": set(processed_edges),
+        "current_node": current_node,
+        "active_edge": active_edge,
+        "active_successor": active_successor,
+        "action": action,
+        "old_in_degree": old_in_degree,
+        "new_in_degree": new_in_degree,
+        "blocked_nodes": set(blocked_nodes or set()),
+        "cycle_edges": set(cycle_edges or set()),
+        "phase": phase,
+        "is_unique": is_unique,
+        "multiple_choice_count": multiple_choice_count,
+        "message": message,
+    }
+```
+
+Cada estado contiene:
+
+| Campo | Información |
+|---|---|
+| `task_names` | Descripción de las tareas |
+| `short_names` | Etiquetas compactas |
+| `initial_in_degrees` | Grados de entrada iniciales |
+| `in_degrees` | Grados de entrada actuales |
+| `available_nodes` | Tareas disponibles |
+| `processed_nodes` | Tareas incorporadas al orden |
+| `order` | Orden topológico parcial |
+| `levels` | Nivel calculado para cada tarea |
+| `processed_edges` | Dependencias ya satisfechas |
+| `current_node` | Tarea actual |
+| `active_edge` | Dependencia examinada |
+| `active_successor` | Sucesor afectado |
+| `old_in_degree` | Grado anterior |
+| `new_in_degree` | Grado actualizado |
+| `blocked_nodes` | Tareas bloqueadas por un ciclo |
+| `cycle_edges` | Aristas del ciclo detectado |
+| `phase` | Fase del algoritmo |
+| `is_unique` | Posible unicidad del orden |
+| `multiple_choice_count` | Pasos con varias opciones |
+| `message` | Explicación del estado |
+
+Las copias son necesarias porque los grados de entrada, la cola y el orden cambian durante la ejecución.
+
+---
+
+#### Algoritmo de Kahn
+
+La función principal es `ejecutar_kahn_por_pasos()`:
+
+```python
+def ejecutar_kahn_por_pasos(grafo):
+    """
+    Ejecuta el algoritmo de Kahn y registra todos sus pasos.
+
+    Se utiliza un montículo para seleccionar alfabéticamente la siguiente
+    fuente. Además de producir el orden, se calculan niveles:
+
+        nivel[v] =
+            0 para las fuentes iniciales
+            1 + máximo nivel de sus predecesores para el resto
+    """
+
+    validar_grafo_dirigido(grafo)
+
+    nodes = sorted(grafo.nodes())
+
+    initial_in_degrees = {
+        node: grafo.in_degree(node)
+        for node in nodes
+    }
+    in_degrees = dict(initial_in_degrees)
+
+    available_heap = [
+        node
+        for node in nodes
+        if in_degrees[node] == 0
+    ]
+    heapq.heapify(available_heap)
+
+    levels = {
+        node: 0
+        for node in available_heap
+    }
+
+    processed_nodes = set()
+    processed_edges = set()
+    order = []
+    states = []
+
+    is_unique = True
+    multiple_choice_count = 0
+
+    states.append(
+        crear_estado_orden_topologico(
+            grafo=grafo,
+            initial_in_degrees=initial_in_degrees,
+            in_degrees=in_degrees,
+            available_nodes=available_heap,
+            processed_nodes=processed_nodes,
+            order=order,
+            levels=levels,
+            processed_edges=processed_edges,
+            message=(
+                "Inicialización: A, B y C tienen grado de entrada cero "
+                "y pueden comenzar. La cola usa prioridad alfabética."
+            ),
+            phase="initial",
+            is_unique=is_unique,
+            multiple_choice_count=multiple_choice_count,
+        )
+    )
+
+    while available_heap:
+        choices_before_selection = len(available_heap)
+
+        if choices_before_selection > 1:
+            is_unique = False
+            multiple_choice_count += 1
+
+        current = heapq.heappop(available_heap)
+        processed_nodes.add(current)
+        order.append(current)
+
+        selection_message = (
+            f"Se selecciona {current}: "
+            f"{grafo.nodes[current]['task']}."
+        )
+
+        if choices_before_selection > 1:
+            selection_message += (
+                f" Había {choices_before_selection} tareas disponibles; "
+                "por tanto, el orden topológico no es único."
+            )
+
+        states.append(
+            crear_estado_orden_topologico(
+                grafo=grafo,
+                initial_in_degrees=initial_in_degrees,
+                in_degrees=in_degrees,
+                available_nodes=available_heap,
+                processed_nodes=processed_nodes,
+                order=order,
+                levels=levels,
+                processed_edges=processed_edges,
+                current_node=current,
+                action="select",
+                message=selection_message,
+                phase="processing",
+                is_unique=is_unique,
+                multiple_choice_count=multiple_choice_count,
+            )
+        )
+
+        for successor in sorted(grafo.successors(current)):
+            old_in_degree = in_degrees[successor]
+            new_in_degree = old_in_degree - 1
+            in_degrees[successor] = new_in_degree
+
+            processed_edges.add(
+                (current, successor)
+            )
+
+            candidate_level = levels.get(current, 0) + 1
+            levels[successor] = max(
+                levels.get(successor, 0),
+                candidate_level,
+            )
+
+            if new_in_degree == 0:
+                heapq.heappush(
+                    available_heap,
+                    successor,
+                )
+                action = "unlock"
+                message = (
+                    f"{current} satisface la última dependencia de "
+                    f"{successor}. {successor} entra en la cola."
+                )
+            else:
+                action = "decrement"
+                message = (
+                    f"Se satisface {current}→{successor}, pero "
+                    f"{successor} conserva {new_in_degree} "
+                    "dependencia(s) pendiente(s)."
+                )
+
+            states.append(
+                crear_estado_orden_topologico(
+                    grafo=grafo,
+                    initial_in_degrees=initial_in_degrees,
+                    in_degrees=in_degrees,
+                    available_nodes=available_heap,
+                    processed_nodes=processed_nodes,
+                    order=order,
+                    levels=levels,
+                    processed_edges=processed_edges,
+                    current_node=current,
+                    active_edge=(current, successor),
+                    active_successor=successor,
+                    action=action,
+                    old_in_degree=old_in_degree,
+                    new_in_degree=new_in_degree,
+                    message=message,
+                    phase="processing",
+                    is_unique=is_unique,
+                    multiple_choice_count=multiple_choice_count,
+                )
+            )
+
+        states.append(
+            crear_estado_orden_topologico(
+                grafo=grafo,
+                initial_in_degrees=initial_in_degrees,
+                in_degrees=in_degrees,
+                available_nodes=available_heap,
+                processed_nodes=processed_nodes,
+                order=order,
+                levels=levels,
+                processed_edges=processed_edges,
+                current_node=current,
+                action="finish_node",
+                message=(
+                    f"Finaliza {current}. El orden parcial contiene "
+                    f"{len(order)} tarea(s)."
+                ),
+                phase="processing",
+                is_unique=is_unique,
+                multiple_choice_count=multiple_choice_count,
+            )
+        )
+
+    has_cycle = len(order) != grafo.number_of_nodes()
+
+    if has_cycle:
+        blocked_nodes = set(grafo.nodes()) - processed_nodes
+        cycle_edges = detectar_ciclo_dirigido(
+            grafo.subgraph(blocked_nodes).copy()
+        )
+
+        states.append(
+            crear_estado_orden_topologico(
+                grafo=grafo,
+                initial_in_degrees=initial_in_degrees,
+                in_degrees=in_degrees,
+                available_nodes=[],
+                processed_nodes=processed_nodes,
+                order=order,
+                levels=levels,
+                processed_edges=processed_edges,
+                blocked_nodes=blocked_nodes,
+                cycle_edges=cycle_edges,
+                action="cycle",
+                message=(
+                    "La cola está vacía antes de procesar todas las tareas. "
+                    "Las tareas moradas están bloqueadas por un ciclo "
+                    "dirigido y no existe un orden topológico completo."
+                ),
+                phase="cycle",
+                is_unique=False,
+                multiple_choice_count=multiple_choice_count,
+            )
+        )
+    else:
+        states.append(
+            crear_estado_orden_topologico(
+                grafo=grafo,
+                initial_in_degrees=initial_in_degrees,
+                in_degrees=in_degrees,
+                available_nodes=[],
+                processed_nodes=processed_nodes,
+                order=order,
+                levels=levels,
+                processed_edges=processed_edges,
+                action="finished",
+                message=(
+                    "Kahn ha procesado todas las tareas. El orden es válido "
+                    "y los niveles muestran las ramas potencialmente "
+                    "paralelas."
+                ),
+                phase="finished",
+                is_unique=is_unique,
+                multiple_choice_count=multiple_choice_count,
+            )
+        )
+
+    return {
+        "states": states,
+        "order": order,
+        "levels": levels,
+        "initial_in_degrees": initial_in_degrees,
+        "final_in_degrees": in_degrees,
+        "processed_edges": processed_edges,
+        "has_cycle": has_cycle,
+        "cycle_edges": (
+            detectar_ciclo_dirigido(grafo)
+            if has_cycle
+            else []
+        ),
+        "blocked_nodes": (
+            sorted(set(grafo.nodes()) - processed_nodes)
+            if has_cycle
+            else []
+        ),
+        "is_unique": is_unique and not has_cycle,
+        "multiple_choice_count": multiple_choice_count,
+    }
+```
+
+El procedimiento comienza calculando:
+
+```python
+grafo.in_degree(node)
+```
+
+para cada vértice.
+
+Los grados iniciales son:
+
+| Vértice | Grado de entrada |
+|---|---:|
+| A | 0 |
+| B | 0 |
+| C | 0 |
+| D | 1 |
+| E | 2 |
+| F | 2 |
+| G | 2 |
+| H | 3 |
+| I | 2 |
+| J | 1 |
+| K | 2 |
+| L | 1 |
+
+Las fuentes iniciales son:
+
+```text
+A, B y C
+```
+
+El algoritmo repite:
+
+1. extraer la tarea disponible con menor identificador;
+2. añadirla al orden;
+3. recorrer sus sucesores;
+4. reducir el grado de entrada de cada sucesor;
+5. insertar un sucesor cuando su grado llega a cero;
+6. actualizar su nivel;
+7. registrar el estado resultante.
+
+La actualización de una dependencia sigue:
+
+```python
+new_in_degree = old_in_degree - 1
+```
+
+Cuando:
+
+```python
+new_in_degree == 0
+```
+
+la tarea ya no tiene prerrequisitos pendientes y entra en la cola.
+
+#### Cálculo de niveles
+
+Para cada dependencia:
+
+```text
+actual → sucesor
+```
+
+se calcula:
+
+```python
+candidate_level = levels[actual] + 1
+```
+
+y se conserva el máximo:
+
+```python
+levels[sucesor] = max(
+    nivel anterior,
+    nivel candidato,
+)
+```
+
+De esta forma, el nivel representa la profundidad máxima de dependencia.
+
+#### Detección de orden no único
+
+Antes de extraer una tarea se comprueba cuántas opciones existen:
+
+```python
+choices_before_selection = len(available_heap)
+```
+
+Cuando hay más de una:
+
+```python
+is_unique = False
+```
+
+En el ejemplo se detectan cinco pasos con varias tareas disponibles.
+
+#### Detección de ciclo mediante Kahn
+
+Al terminar:
+
+```python
+has_cycle = len(order) != grafo.number_of_nodes()
+```
+
+Si no se han procesado todos los vértices, la cola quedó vacía mientras aún existían tareas con dependencias pendientes.
+
+Las tareas no procesadas se marcan como bloqueadas y se busca un ciclo dentro de ese subgrafo.
+
+---
+
+#### Orden topológico mediante DFS
+
+El script calcula una segunda solución mediante `ejecutar_orden_topologico_dfs()`:
+
+```python
+def ejecutar_orden_topologico_dfs(grafo):
+    """
+    Obtiene un segundo orden topológico mediante DFS.
+
+    Estados:
+    - blanco: no visitado;
+    - gris: activo en la pila;
+    - negro: finalizado.
+
+    Una arista hacia un vértice gris detecta un ciclo dirigido.
+    """
+
+    color = {
+        node: "blanco"
+        for node in grafo.nodes()
+    }
+    postorder = []
+    cycle_edge = None
+
+    def visitar(node):
+        nonlocal cycle_edge
+
+        color[node] = "gris"
+
+        for successor in sorted(grafo.successors(node)):
+            if color[successor] == "gris":
+                cycle_edge = (node, successor)
+                return False
+
+            if (
+                color[successor] == "blanco"
+                and not visitar(successor)
+            ):
+                return False
+
+        color[node] = "negro"
+        postorder.append(node)
+
+        return True
+
+    for node in sorted(grafo.nodes()):
+        if color[node] == "blanco":
+            if not visitar(node):
+                return {
+                    "has_cycle": True,
+                    "cycle_edge": cycle_edge,
+                    "order": [],
+                    "postorder": postorder,
+                }
+
+    order = list(reversed(postorder))
+
+    return {
+        "has_cycle": False,
+        "cycle_edge": None,
+        "order": order,
+        "postorder": postorder,
+    }
+```
+
+Se utilizan tres estados:
+
+```text
+blanco
+→ no visitado
+
+gris
+→ activo en la pila recursiva
+
+negro
+→ completamente finalizado
+```
+
+Una arista hacia un vértice gris indica un ciclo dirigido.
+
+Cuando un vértice termina se añade al postorden.
+
+El orden topológico se obtiene invirtiendo:
+
+```python
+order = list(reversed(postorder))
+```
+
+Para el DAG predeterminado, DFS obtiene otro orden válido:
+
+```text
+C → B → A → E → D → F → G → H → I → J → K → L
+```
+
+Que sea diferente al orden de Kahn confirma que el orden topológico no es único.
+
+---
+
+#### Validación del orden
+
+La función `validar_orden_topologico()` comprueba que una secuencia sea válida:
+
+```python
+def validar_orden_topologico(grafo, order):
+    """
+    Comprueba que el orden incluya todos los vértices y respete cada arista.
+    """
+
+    if len(order) != grafo.number_of_nodes():
+        return False
+
+    if set(order) != set(grafo.nodes()):
+        return False
+
+    position = {
+        node: index
+        for index, node in enumerate(order)
+    }
+
+    return all(
+        position[origin] < position[destination]
+        for origin, destination in grafo.edges()
+    )
+```
+
+Primero verifica que:
+
+- aparezcan todos los vértices;
+- no falte ninguna tarea;
+- no se repitan ni se añadan vértices externos.
+
+Después crea:
+
+```text
+posición[vértice]
+```
+
+y comprueba para cada arista:
+
+```text
+posición[origen] < posición[destino]
+```
+
+Si una dependencia incumple la condición, el orden se rechaza.
+
+---
+
+#### Niveles mediante NetworkX
+
+La función `calcular_niveles_con_networkx()` utiliza generaciones topológicas:
+
+```python
+def calcular_niveles_con_networkx(grafo):
+    """
+    Calcula niveles mediante las generaciones topológicas de NetworkX.
+    """
+
+    levels = {}
+
+    for level, generation in enumerate(
+        nx.topological_generations(grafo)
+    ):
+        for node in generation:
+            levels[node] = level
+
+    return levels
+```
+
+Cada generación contiene tareas que pueden habilitarse en el mismo nivel una vez eliminadas las generaciones anteriores.
+
+Este cálculo actúa como referencia independiente para los niveles calculados manualmente.
+
+---
+
+#### Comprobación con NetworkX
+
+La función `comprobar_con_networkx()` compara las implementaciones:
+
+```python
+def comprobar_con_networkx(
+    grafo,
+    resultado_kahn,
+    resultado_dfs,
+):
+    """
+    Compara la implementación con NetworkX.
+
+    En el DAG normal también se compara el orden lexicográfico producido
+    por Kahn y los niveles topológicos.
+    """
+
+    is_dag_networkx = nx.is_directed_acyclic_graph(grafo)
+
+    checks = {
+        "cycle_detection_matches": (
+            resultado_kahn["has_cycle"]
+            == (not is_dag_networkx)
+        ),
+        "dfs_cycle_detection_matches": (
+            resultado_dfs["has_cycle"]
+            == (not is_dag_networkx)
+        ),
+    }
+
+    if is_dag_networkx:
+        networkx_order = list(
+            nx.lexicographical_topological_sort(
+                grafo,
+                key=lambda node: node,
+            )
+        )
+        networkx_levels = calcular_niveles_con_networkx(
+            grafo
+        )
+
+        checks.update(
+            {
+                "kahn_order_is_valid": validar_orden_topologico(
+                    grafo,
+                    resultado_kahn["order"],
+                ),
+                "dfs_order_is_valid": validar_orden_topologico(
+                    grafo,
+                    resultado_dfs["order"],
+                ),
+                "lexicographical_order_matches": (
+                    resultado_kahn["order"]
+                    == networkx_order
+                ),
+                "levels_match": (
+                    resultado_kahn["levels"]
+                    == networkx_levels
+                ),
+                "all_vertices_processed": (
+                    len(resultado_kahn["order"])
+                    == grafo.number_of_nodes()
+                ),
+            }
+        )
+    else:
+        checks.update(
+            {
+                "kahn_order_is_partial": (
+                    len(resultado_kahn["order"])
+                    < grafo.number_of_nodes()
+                ),
+                "blocked_nodes_exist": bool(
+                    resultado_kahn["blocked_nodes"]
+                ),
+                "cycle_edges_exist": bool(
+                    resultado_kahn["cycle_edges"]
+                ),
+            }
+        )
+
+    return checks
+```
+
+En el DAG normal se verifica que:
+
+- Kahn no detecte un ciclo;
+- DFS no detecte un ciclo;
+- el orden de Kahn sea válido;
+- el orden de DFS sea válido;
+- el orden lexicográfico coincida con NetworkX;
+- los niveles coincidan con las generaciones topológicas;
+- se procesen todos los vértices.
+
+En el modo con ciclo se verifica que:
+
+- Kahn detecte el bloqueo;
+- DFS detecte una arista hacia un vértice gris;
+- el orden de Kahn sea parcial;
+- existan tareas bloqueadas;
+- se identifiquen aristas del ciclo.
+
+---
+
+#### Agrupación por niveles
+
+La función `agrupar_por_nivel()` organiza las tareas:
+
+```python
+def agrupar_por_nivel(levels):
+    """
+    Agrupa los vértices que pueden habilitarse en el mismo nivel.
+    """
+
+    groups = {}
+
+    for node, level in levels.items():
+        groups.setdefault(level, []).append(node)
+
+    return {
+        level: sorted(nodes)
+        for level, nodes in sorted(groups.items())
+    }
+```
+
+El resultado del ejemplo es:
+
+```text
+Nivel 0: A, B, C
+Nivel 1: D, E
+Nivel 2: F
+Nivel 3: G
+Nivel 4: H
+Nivel 5: I
+Nivel 6: J
+Nivel 7: K
+Nivel 8: L
+```
+
+Las tareas del mismo nivel son candidatas a ejecutarse en paralelo, siempre que no existan conflictos externos de recursos.
+
+---
+
+#### Resultado calculado
+
+El orden obtenido por Kahn es:
+
+```text
+A → B → C → D → E → F → G → H → I → J → K → L
+```
+
+El orden no es único:
+
+```text
+¿Orden único? No
+```
+
+Número de pasos en los que existía más de una opción:
+
+```text
+5
+```
+
+El segundo orden obtenido mediante DFS es:
+
+```text
+C → B → A → E → D → F → G → H → I → J → K → L
+```
+
+Ambos respetan todas las dependencias.
+
+En el modo opcional, la arista:
+
+```text
+L → F
+```
+
+crea el ciclo:
+
+```text
+F → G → H → I → J → K → L → F
+```
+
+y no puede obtenerse un orden topológico completo.
+
+> **Idea clave:**  
+> Kahn selecciona tareas sin dependencias pendientes. DFS construye el orden a partir del postorden inverso. Los dos métodos producen secuencias válidas cuando el grafo es acíclico y detectan el problema cuando existe una dependencia circular.
+
+---
+
+### 3.8.36. Resultado visual
+
+La imagen final generada por el script se encuentra en:
+
+- [Ver `08_orden_topologico.png` en el repositorio](https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/blob/main/Grafos/assets/03_algoritmos/08_orden_topologico.png)
+
+![Resultado final del ordenamiento topológico](https://raw.githubusercontent.com/IvanCS-Chenfu/M-todos-Matem-ticos/main/Grafos/assets/03_algoritmos/08_orden_topologico.png)
+
+La imagen presenta el estado final del algoritmo de Kahn.
+
+En el panel izquierdo aparecen las doce tareas con:
+
+```text
+grado de entrada actual / inicial
+nivel topológico
+```
+
+Todos los grados actuales son cero porque las dependencias ya han sido satisfechas.
+
+En el grafo:
+
+- los vértices azules representan tareas procesadas;
+- las flechas verdes representan dependencias satisfechas;
+- las etiquetas superiores muestran `in=0`;
+- las etiquetas `niv` indican el nivel de cada tarea.
+
+En la parte inferior, la cola de disponibles aparece vacía porque el algoritmo ha terminado.
+
+El orden construido es:
+
+```text
+A → B → C → D → E → F → G → H → I → J → K → L
+```
+
+Debajo de cada tarea se muestra su nivel:
+
+```text
+n0, n0, n0, n1, n1, n2, n3, n4, n5, n6, n7, n8
+```
+
+El resumen indica:
+
+```text
+Procesadas: 12/12
+Disponibles: 0
+Orden no único
+Elecciones múltiples detectadas: 5
+```
+
+> **Interpretación:**  
+> La imagen muestra una secuencia válida, pero no la única posible. Las tres fuentes iniciales y otras coincidencias posteriores permiten intercambiar algunas tareas sin violar las dependencias.
 
 ---
 
 ### 3.8.37. Vídeo o demostración visual
 
-`08_orden_topologico.py`: se hará más adelante cuando se cree el código del apartado.
+[08_orden_topologico.webm](https://github.com/user-attachments/assets/6cd7bbc1-59ad-4e87-9091-6645587920a6)
 
-La animación prevista debería mostrar:
+El vídeo muestra la ejecución completa del algoritmo de Kahn, desde el cálculo inicial de los grados de entrada hasta la validación del orden final.
 
-1. el DAG completo;
-2. el cálculo inicial de grados de entrada;
-3. la identificación de las fuentes;
-4. la inserción de tareas disponibles;
-5. la extracción de una tarea;
-6. su incorporación al orden;
-7. la eliminación conceptual de sus aristas salientes;
-8. la reducción de grados de entrada;
+Durante la animación se observa:
+
+1. la creación del DAG de tareas;
+2. el cálculo del grado de entrada de cada vértice;
+3. la identificación de `A`, `B` y `C` como fuentes;
+4. la inserción de las fuentes en la cola;
+5. la selección alfabética de la siguiente tarea;
+6. la incorporación de la tarea al orden;
+7. la eliminación conceptual de sus dependencias salientes;
+8. la reducción del grado de entrada de los sucesores;
 9. la aparición de nuevas tareas disponibles;
-10. el crecimiento de la secuencia topológica;
-11. la agrupación por niveles;
-12. la finalización al procesar todos los vértices;
-13. la validación del orden;
-14. un modo opcional con dependencia circular;
-15. la detección de que quedan tareas bloqueadas.
+10. el cálculo progresivo de los niveles;
+11. la detección de pasos con varias opciones;
+12. el crecimiento del orden topológico;
+13. el procesamiento de las doce tareas;
+14. el vaciado de la cola;
+15. la validación del orden completo.
 
-La animación debería diferenciar:
+Cuando se satisface una dependencia aparece una operación como:
 
 ```text
-Tarea pendiente
-Tarea disponible
-Tarea actual
-Tarea procesada
-Dependencia eliminada conceptualmente
+Eliminar conceptualmente A→D:
+entrada(D) 1 → 0
 ```
 
-El vídeo es especialmente útil para observar que una tarea pasa a estar disponible únicamente cuando todas sus dependencias han sido satisfechas.
+Cuando el grado llega a cero:
+
+```text
+D entra en la cola de tareas disponibles
+```
+
+Los colores permiten seguir el estado:
+
+```text
+Gris
+→ tarea pendiente
+
+Amarillo
+→ tarea disponible
+
+Rojo
+→ tarea actual
+
+Azul
+→ tarea procesada
+
+Verde
+→ dependencia satisfecha
+```
+
+El panel inferior muestra simultáneamente:
+
+```text
+cola de tareas disponibles
+orden topológico construido
+```
+
+La animación también señala cuándo existen varias fuentes disponibles. Esto explica visualmente por qué el resultado no es único.
+
+Al finalizar se obtiene:
+
+```text
+12 tareas procesadas
+0 tareas disponibles
+orden completo y validado
+5 pasos con varias opciones
+```
+
+El vídeo puede grabarse también con:
+
+```python
+incluir_ciclo = True
+```
+
+En ese modo se añade `L→F`. La cola termina vacía antes de procesar todos los vértices, las tareas bloqueadas aparecen en morado y se resalta el ciclo dirigido.
+
+> **Idea visual principal:**  
+> Una tarea solo entra en la cola cuando todas sus dependencias han sido satisfechas. Si la cola queda vacía y todavía quedan tareas pendientes, existe una dependencia circular y no puede construirse un orden topológico completo.
 
 ---
 
