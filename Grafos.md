@@ -17603,32 +17603,1575 @@ Después de estudiar Prim y Kruskal, la lectura más directa es:
 
 ## 3.7. Union-Find y componentes conectadas
 
-- **Descripción breve:**  
-  Explicar componentes conectadas y cómo detectar si una arista forma ciclo.
+Una **componente conectada** es un conjunto máximo de vértices de un grafo no dirigido en el que cualquier vértice puede alcanzar a cualquier otro mediante algún camino.
 
-- **Código previsto:**  
-  `12_union_find_componentes.py`
+Si un grafo contiene varias componentes, no existe ningún camino entre vértices que pertenezcan a componentes diferentes.
 
-- **Descripción breve del código:**  
-  Crear un grafo con varias componentes y colorearlas por grupos.
+Ejemplo:
 
-- **GUI / resultado visual esperado:**  
-  Figura con cada componente conexa diferenciada y una lista de conjuntos.
+```text
+A — B — C
 
-- **Vídeo:**  
-  Opcional.
+D — E
 
-- **Imágenes:**  
-  Sí, imagen de componentes conectadas.
+F
+```
 
-- **Conexiones recomendadas:**  
-  Kruskal, fusión de grafos, multi-robot SLAM.
+Este grafo tiene tres componentes conectadas:
 
-- **Material pendiente:**  
-  - TODO: añadir explicación completa.
-  - TODO: añadir enlace al código real del repositorio.
-  - TODO: añadir imagen de resultado.
-  - TODO: añadir vídeo demostrativo si corresponde.
+```text
+{A, B, C}
+{D, E}
+{F}
+```
+
+La estructura **Union-Find**, también llamada **Disjoint Set Union** o **DSU**, permite mantener conjuntos disjuntos y responder de forma eficiente a preguntas como:
+
+```text
+¿Pertenecen dos vértices a la misma componente?
+¿Qué ocurre al añadir una nueva arista?
+¿La nueva arista une dos componentes?
+¿La nueva arista forma un ciclo?
+```
+
+Union-Find es especialmente importante en el algoritmo de Kruskal, pero también aparece en problemas de conectividad dinámica, agrupación, fusión de mapas y coordinación entre robots.
+
+> **Idea principal:**  
+> Las componentes conectadas describen qué partes de un grafo están comunicadas. Union-Find permite mantener y fusionar esas partes de forma muy eficiente cuando se añaden conexiones.
+
+---
+
+### 3.7.1. Mapa del apartado
+
+```mermaid
+%%{init: {"flowchart": {"useMaxWidth": true, "htmlLabels": true, "curve": "basis"}, "theme": "default"}}%%
+flowchart LR
+    SEC3["3. Algoritmos fundamentales en grafos"]
+    SEC37["3.7. Union-Find y componentes conectadas"]
+
+    SEC3 --> SEC37
+
+    SEC37 --> CC["Componentes conectadas"]
+    SEC37 --> SEARCH["Detección con BFS y DFS"]
+    SEC37 --> UF["Estructura Union-Find"]
+    SEC37 --> FIND["Operación find"]
+    SEC37 --> UNION["Operación union"]
+    SEC37 --> OPT["Optimizaciones"]
+    SEC37 --> CYCLE["Detección de ciclos"]
+    SEC37 --> DYN["Conectividad dinámica"]
+    SEC37 --> ROB["Aplicaciones en robótica"]
+    SEC37 --> CODE["Código, imagen y vídeo"]
+
+    OPT --> PC["Compresión de caminos"]
+    OPT --> RANK["Unión por rango o tamaño"]
+    CYCLE --> KRUSKAL["Relación con Kruskal"]
+
+    classDef section fill:#eef6ff,stroke:#0969da,stroke-width:1.5px;
+    classDef item fill:#ffffff,stroke:#8c959f,stroke-width:1px;
+
+    class SEC3,SEC37 section;
+    class CC,SEARCH,UF,FIND,UNION,OPT,CYCLE,DYN,ROB,CODE,PC,RANK,KRUSKAL item;
+
+    click SEC3 "https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos#3-algoritmos-fundamentales-en-grafos" "Ir a 3. Algoritmos fundamentales en grafos"
+    click SEC37 "https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos#37-union-find-y-componentes-conectadas" "Ir a 3.7. Union-Find y componentes conectadas"
+    click CC "https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos#374-qué-es-una-componente-conectada" "Ir a componentes conectadas"
+    click SEARCH "https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos#379-componentes-mediante-bfs-o-dfs" "Ir a detección con BFS o DFS"
+    click UF "https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos#3713-estructura-union-find" "Ir a Union-Find"
+    click FIND "https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos#3716-operación-find" "Ir a find"
+    click UNION "https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos#3717-operación-union" "Ir a union"
+    click OPT "https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos#3719-optimizaciones-de-union-find" "Ir a las optimizaciones"
+    click CYCLE "https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos#3724-detección-de-ciclos-con-union-find" "Ir a detección de ciclos"
+    click DYN "https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos#3728-conectividad-dinámica" "Ir a conectividad dinámica"
+    click ROB "https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos#3732-aplicaciones-en-robótica" "Ir a aplicaciones en robótica"
+    click CODE "https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos#3735-código-del-apartado" "Ir al código"
+```
+
+---
+
+### 3.7.2. Objetivo del apartado
+
+El objetivo de este apartado es comprender cómo se identifican las componentes conectadas y cómo Union-Find permite mantenerlas cuando se añaden aristas.
+
+Al finalizar deberías poder responder a preguntas como:
+
+- ¿Qué es una componente conectada?
+- ¿Qué significa que una componente sea máxima?
+- ¿Qué diferencia existe entre un grafo conexo y uno no conexo?
+- ¿Qué es un vértice aislado?
+- ¿Cómo se calculan las componentes con BFS o DFS?
+- ¿Qué diferencia existe entre componentes débiles y fuertes en grafos dirigidos?
+- ¿Qué representa un conjunto disjunto?
+- ¿Qué almacena el vector `parent`?
+- ¿Qué devuelve la operación `find`?
+- ¿Qué hace la operación `union`?
+- ¿Cómo se detecta que dos vértices ya están conectados?
+- ¿Cómo se determina si una arista formará un ciclo?
+- ¿Qué es la compresión de caminos?
+- ¿Qué es la unión por rango o por tamaño?
+- ¿Por qué Union-Find es casi constante en la práctica?
+- ¿Qué relación tiene con Kruskal?
+- ¿Qué tipo de conectividad dinámica puede resolver?
+- ¿Por qué eliminar aristas es más difícil?
+- ¿Cómo puede aplicarse a mapas separados, fusión de grafos y multi-robot SLAM?
+
+---
+
+### 3.7.3. Motivación: identificar regiones separadas
+
+Supongamos que un robot dispone de un mapa topológico con varias zonas.
+
+```text
+Zona 1:
+Entrada — Pasillo — Cocina
+
+Zona 2:
+Garaje — Almacén
+
+Zona 3:
+Exterior
+```
+
+Si no existe ninguna conexión entre las zonas, el robot no puede desplazarse de una a otra.
+
+Antes de planificar una ruta conviene responder:
+
+```text
+¿El origen y el destino pertenecen a la misma componente?
+```
+
+Si la respuesta es no, ningún algoritmo de caminos mínimos encontrará una ruta.
+
+Las componentes conectadas también permiten detectar:
+
+- mapas fragmentados;
+- grupos de sensores aislados;
+- robots sin comunicación con el resto;
+- regiones separadas por obstáculos;
+- subgrafos independientes;
+- partes de un mapa todavía no fusionadas.
+
+---
+
+### 3.7.4. Qué es una componente conectada
+
+Sea un grafo no dirigido:
+
+```text
+G = (V, E)
+```
+
+Una componente conectada es un subconjunto de vértices:
+
+```text
+C ⊆ V
+```
+
+tal que:
+
+1. existe un camino entre cualquier par de vértices de `C`;
+2. no puede añadirse ningún otro vértice de `V` manteniendo esa propiedad.
+
+La segunda condición significa que la componente es **máxima**.
+
+Ejemplo:
+
+```text
+A — B — C — D
+```
+
+El conjunto:
+
+```text
+{A, B, C}
+```
+
+es conectado, pero no es una componente máxima porque puede añadirse `D`.
+
+La componente completa es:
+
+```text
+{A, B, C, D}
+```
+
+---
+
+### 3.7.5. Grafo conexo y grafo no conexo
+
+Un grafo es **conexo** si tiene una sola componente conectada.
+
+```text
+A — B
+|   |
+C — D
+```
+
+Todos los vértices pueden alcanzarse entre sí.
+
+Un grafo es **no conexo** si tiene dos o más componentes.
+
+```text
+A — B — C
+
+D — E
+
+F
+```
+
+En este caso:
+
+```text
+número de componentes = 3
+```
+
+Un grafo no dirigido con `n` vértices puede tener entre:
+
+```text
+1 y n
+```
+
+componentes.
+
+- una componente si es conexo;
+- `n` componentes si todos los vértices están aislados.
+
+---
+
+### 3.7.6. Vértices aislados
+
+Un vértice aislado tiene grado cero:
+
+```text
+grado(v) = 0
+```
+
+No está conectado mediante ninguna arista.
+
+Ejemplo:
+
+```text
+A — B
+
+C
+```
+
+Las componentes son:
+
+```text
+{A, B}
+{C}
+```
+
+Por tanto, un vértice aislado constituye por sí mismo una componente conectada.
+
+Esto es importante al implementar algoritmos: no deben ignorarse los vértices que no aparecen en ninguna arista.
+
+---
+
+### 3.7.7. Partición del conjunto de vértices
+
+Las componentes conectadas forman una partición de `V`.
+
+Esto significa que:
+
+- cada vértice pertenece a una única componente;
+- las componentes no se solapan;
+- la unión de todas las componentes es `V`.
+
+Formalmente:
+
+```text
+C₁ ∪ C₂ ∪ ... ∪ Cₖ = V
+```
+
+y para componentes diferentes:
+
+```text
+Cᵢ ∩ Cⱼ = ∅
+```
+
+Esta idea conecta directamente con Union-Find, que mantiene una colección de conjuntos disjuntos.
+
+---
+
+### 3.7.8. Relación de equivalencia
+
+En un grafo no dirigido puede definirse la relación:
+
+```text
+u ~ v
+```
+
+si existe un camino entre `u` y `v`.
+
+Esta relación es:
+
+#### Reflexiva
+
+Todo vértice está conectado consigo mismo mediante un camino de longitud cero.
+
+```text
+u ~ u
+```
+
+#### Simétrica
+
+Si existe un camino de `u` a `v`, también puede recorrerse en sentido contrario.
+
+```text
+u ~ v  ⇒  v ~ u
+```
+
+#### Transitiva
+
+Si `u` está conectado con `v` y `v` con `w`, entonces `u` está conectado con `w`.
+
+```text
+u ~ v y v ~ w  ⇒  u ~ w
+```
+
+Por tanto, la conectividad define clases de equivalencia. Cada clase es una componente conectada.
+
+---
+
+### 3.7.9. Componentes mediante BFS o DFS
+
+Las componentes de un grafo estático pueden calcularse mediante BFS o DFS.
+
+Procedimiento:
+
+1. marcar todos los vértices como no visitados;
+2. elegir un vértice no visitado;
+3. ejecutar BFS o DFS desde él;
+4. todos los vértices alcanzados forman una componente;
+5. repetir desde otro vértice no visitado;
+6. terminar cuando todos hayan sido visitados.
+
+Pseudocódigo:
+
+```text
+COMPONENTES(grafo):
+
+    visitados = conjunto vacío
+    componentes = lista vacía
+
+    para cada vértice v:
+
+        si v no está visitado:
+
+            componente = BFS_o_DFS(v)
+            añadir componente
+            marcar sus vértices como visitados
+
+    devolver componentes
+```
+
+Complejidad:
+
+```text
+O(V + E)
+```
+
+porque cada vértice y cada arista se procesan un número constante de veces.
+
+---
+
+### 3.7.10. Ejemplo de componentes con DFS
+
+Consideremos:
+
+```text
+A — B — C
+
+D — E
+|   |
+F — G
+
+H
+```
+
+#### Primera DFS desde A
+
+Visita:
+
+```text
+A, B, C
+```
+
+Primera componente:
+
+```text
+{A, B, C}
+```
+
+#### Siguiente vértice no visitado: D
+
+Visita:
+
+```text
+D, E, F, G
+```
+
+Segunda componente:
+
+```text
+{D, E, F, G}
+```
+
+#### Siguiente vértice no visitado: H
+
+Visita:
+
+```text
+H
+```
+
+Tercera componente:
+
+```text
+{H}
+```
+
+Resultado:
+
+```text
+3 componentes
+```
+
+---
+
+### 3.7.11. Componentes en grafos dirigidos
+
+En grafos dirigidos la conectividad requiere una distinción adicional.
+
+#### Componente débilmente conectada
+
+Se ignora temporalmente la dirección de las aristas.
+
+Si el subgrafo resultante es conexo, los vértices pertenecen a la misma componente débil.
+
+Ejemplo:
+
+```text
+A → B ← C
+```
+
+Ignorando las flechas:
+
+```text
+A — B — C
+```
+
+Los tres vértices forman una componente débil.
+
+#### Componente fuertemente conectada
+
+Para cualquier par `u`, `v` deben existir caminos dirigidos:
+
+```text
+u → ... → v
+v → ... → u
+```
+
+Ejemplo:
+
+```text
+A → B → C
+↑       ↓
+└───────┘
+```
+
+Los tres vértices forman una componente fuertemente conectada.
+
+Union-Find clásico representa conectividad no dirigida. No calcula componentes fuertemente conectadas.
+
+---
+
+### 3.7.12. Cuándo usar BFS/DFS y cuándo Union-Find
+
+| Situación | Método apropiado |
+|---|---|
+| Grafo estático completo | BFS o DFS |
+| Calcular todas las componentes una vez | BFS o DFS |
+| Añadir aristas progresivamente | Union-Find |
+| Muchas consultas `¿u y v están conectados?` | Union-Find |
+| Detectar ciclos al añadir aristas | Union-Find |
+| Componentes fuertemente conectadas | Tarjan o Kosaraju |
+| Eliminar aristas dinámicamente | Union-Find clásico no es suficiente |
+| Recorrer los vértices de cada componente | BFS, DFS o agrupación posterior |
+
+BFS y DFS exploran explícitamente el grafo.
+
+Union-Find mantiene una representación compacta de la partición en componentes.
+
+---
+
+### 3.7.13. Estructura Union-Find
+
+Union-Find mantiene varios conjuntos que no se solapan.
+
+Estado inicial para:
+
+```text
+A, B, C, D, E
+```
+
+```text
+{A} {B} {C} {D} {E}
+```
+
+Cada elemento comienza en su propio conjunto.
+
+Al procesar conexiones:
+
+```text
+union(A, B)
+union(C, D)
+union(B, C)
+```
+
+las componentes evolucionan:
+
+```text
+{A, B} {C} {D} {E}
+{A, B} {C, D} {E}
+{A, B, C, D} {E}
+```
+
+Union-Find no necesita almacenar todos los caminos del grafo. Solo necesita saber qué elementos comparten representante.
+
+---
+
+### 3.7.14. Representación mediante árboles
+
+Cada conjunto se representa internamente mediante un árbol.
+
+Ejemplo:
+
+```text
+A
+├── B
+└── C
+    └── D
+```
+
+El vértice raíz actúa como representante.
+
+Puede almacenarse mediante un diccionario o vector:
+
+```text
+parent[A] = A
+parent[B] = A
+parent[C] = A
+parent[D] = C
+```
+
+Un elemento es raíz cuando:
+
+```text
+parent[x] = x
+```
+
+Los árboles de Union-Find son estructuras internas. No son necesariamente subgrafos del grafo original.
+
+---
+
+### 3.7.15. Representante de una componente
+
+Cada componente tiene un representante.
+
+Ejemplo:
+
+```text
+Componente = {A, B, C, D}
+Representante = A
+```
+
+El representante no tiene por qué poseer un significado especial en el problema.
+
+Sirve como etiqueta interna para comparar componentes.
+
+Dos vértices están conectados si:
+
+```text
+find(u) = find(v)
+```
+
+El representante puede cambiar después de una unión.
+
+Por eso no debe asumirse que siempre será el menor vértice, salvo que la implementación lo garantice explícitamente.
+
+---
+
+### 3.7.16. Operación `find`
+
+La operación:
+
+```text
+find(x)
+```
+
+recorre los enlaces `parent` hasta llegar a la raíz.
+
+Pseudocódigo básico:
+
+```text
+FIND(x):
+
+    mientras parent[x] != x:
+        x = parent[x]
+
+    devolver x
+```
+
+Ejemplo:
+
+```text
+parent[D] = C
+parent[C] = A
+parent[A] = A
+```
+
+Entonces:
+
+```text
+find(D) = A
+```
+
+porque el recorrido es:
+
+```text
+D → C → A
+```
+
+---
+
+### 3.7.17. Operación `union`
+
+La operación:
+
+```text
+union(x, y)
+```
+
+fusiona las componentes de `x` e `y`.
+
+Proceso:
+
+1. calcular `raíz_x = find(x)`;
+2. calcular `raíz_y = find(y)`;
+3. si son iguales, ya pertenecen al mismo conjunto;
+4. si son diferentes, conectar una raíz bajo la otra.
+
+Pseudocódigo básico:
+
+```text
+UNION(x, y):
+
+    raíz_x = FIND(x)
+    raíz_y = FIND(y)
+
+    si raíz_x == raíz_y:
+        devolver falso
+
+    parent[raíz_y] = raíz_x
+    devolver verdadero
+```
+
+El valor devuelto puede indicar si realmente se produjo una fusión.
+
+---
+
+### 3.7.18. Consulta de conectividad
+
+Para saber si dos vértices pertenecen a la misma componente:
+
+```text
+conectados(u, v) =
+    find(u) == find(v)
+```
+
+Ejemplo:
+
+```text
+find(A) = A
+find(C) = A
+find(E) = E
+```
+
+Entonces:
+
+```text
+A y C están conectados
+A y E no están conectados
+```
+
+Esta consulta es la base de:
+
+- detección de ciclos;
+- Kruskal;
+- fusión de componentes;
+- validación de conectividad;
+- consultas dinámicas.
+
+---
+
+### 3.7.19. Optimizaciones de Union-Find
+
+Una implementación básica puede crear árboles muy altos.
+
+Ejemplo desfavorable:
+
+```text
+A ← B ← C ← D ← E ← F
+```
+
+La consulta:
+
+```text
+find(F)
+```
+
+debe recorrer muchos enlaces.
+
+Las dos optimizaciones clásicas son:
+
+1. compresión de caminos;
+2. unión por rango o tamaño.
+
+Juntas hacen que las operaciones sean extremadamente eficientes.
+
+---
+
+### 3.7.20. Compresión de caminos
+
+La compresión de caminos modifica `find`.
+
+Después de localizar la raíz, todos los elementos visitados pasan a apuntar directamente a ella.
+
+Antes:
+
+```text
+F → E → D → C → A
+```
+
+Después de:
+
+```text
+find(F)
+```
+
+puede quedar:
+
+```text
+F → A
+E → A
+D → A
+C → A
+```
+
+Pseudocódigo recursivo:
+
+```text
+FIND(x):
+
+    si parent[x] != x:
+        parent[x] = FIND(parent[x])
+
+    devolver parent[x]
+```
+
+La consulta no solo devuelve el representante: también acelera consultas futuras.
+
+---
+
+### 3.7.21. Unión por rango
+
+El rango aproxima la altura del árbol.
+
+Al fusionar dos componentes, la raíz de menor rango se coloca debajo de la de mayor rango.
+
+```text
+si rank[raíz_x] < rank[raíz_y]:
+    parent[raíz_x] = raíz_y
+
+si rank[raíz_x] > rank[raíz_y]:
+    parent[raíz_y] = raíz_x
+
+si son iguales:
+    parent[raíz_y] = raíz_x
+    rank[raíz_x] += 1
+```
+
+Esta técnica evita que los árboles crezcan innecesariamente.
+
+El rango no siempre coincide con la altura real después de aplicar compresión de caminos.
+
+---
+
+### 3.7.22. Unión por tamaño
+
+Una alternativa al rango consiste en almacenar:
+
+```text
+size[raíz] = número de elementos
+```
+
+Al unir:
+
+```text
+componente pequeña → debajo de componente grande
+```
+
+Pseudocódigo:
+
+```text
+si size[raíz_x] < size[raíz_y]:
+    intercambiar raíces
+
+parent[raíz_y] = raíz_x
+size[raíz_x] += size[raíz_y]
+```
+
+Unión por rango y unión por tamaño cumplen un objetivo similar.
+
+Normalmente se elige una de las dos, no ambas simultáneamente.
+
+---
+
+### 3.7.23. Complejidad de Union-Find
+
+Con compresión de caminos y unión por rango o tamaño, una secuencia de operaciones tiene coste amortizado:
+
+```text
+O(α(V))
+```
+
+donde `α` es la función inversa de Ackermann.
+
+Esta función crece tan lentamente que, para tamaños prácticos, su valor es muy pequeño.
+
+Por ello suele describirse Union-Find como una estructura de coste:
+
+```text
+casi constante
+```
+
+Inicialización:
+
+```text
+O(V)
+```
+
+Memoria:
+
+```text
+O(V)
+```
+
+Cada elemento necesita al menos un padre y, normalmente, rango o tamaño.
+
+---
+
+### 3.7.24. Detección de ciclos con Union-Find
+
+En un grafo no dirigido, una arista:
+
+```text
+u — v
+```
+
+forma un ciclo si `u` y `v` ya pertenecen a la misma componente antes de añadirla.
+
+Criterio:
+
+```text
+si find(u) == find(v):
+    la arista forma un ciclo
+si no:
+    union(u, v)
+```
+
+Pseudocódigo:
+
+```text
+para cada arista (u, v):
+
+    si FIND(u) == FIND(v):
+        ciclo detectado
+
+    si no:
+        UNION(u, v)
+```
+
+Union-Find detecta el momento en que una nueva arista conecta dos vértices que ya tenían algún camino entre sí.
+
+---
+
+### 3.7.25. Ejemplo de detección de ciclos
+
+Procesamos:
+
+```text
+A—B
+B—C
+C—D
+A—D
+```
+
+#### Arista `A—B`
+
+```text
+find(A) != find(B)
+```
+
+Se fusionan:
+
+```text
+{A, B}
+```
+
+#### Arista `B—C`
+
+```text
+find(B) != find(C)
+```
+
+Resultado:
+
+```text
+{A, B, C}
+```
+
+#### Arista `C—D`
+
+Resultado:
+
+```text
+{A, B, C, D}
+```
+
+#### Arista `A—D`
+
+Ahora:
+
+```text
+find(A) == find(D)
+```
+
+Ya existe un camino:
+
+```text
+A — B — C — D
+```
+
+La nueva arista cierra el ciclo:
+
+```text
+A — B — C — D — A
+```
+
+---
+
+### 3.7.26. Relación con Kruskal
+
+Kruskal procesa las aristas por peso ascendente.
+
+Para cada arista:
+
+```text
+(u, v, peso)
+```
+
+consulta:
+
+```text
+find(u)
+find(v)
+```
+
+#### Componentes diferentes
+
+```text
+find(u) != find(v)
+```
+
+La arista:
+
+- no forma un ciclo;
+- une dos componentes;
+- puede seleccionarse;
+- provoca `union(u, v)`.
+
+#### Misma componente
+
+```text
+find(u) == find(v)
+```
+
+La arista formaría un ciclo y se rechaza.
+
+Por tanto, Union-Find es la estructura que permite a Kruskal mantener eficientemente el bosque de componentes.
+
+---
+
+### 3.7.27. Componentes finales a partir de Union-Find
+
+Después de procesar todas las aristas, puede obtenerse la componente de cada vértice mediante:
+
+```text
+find(v)
+```
+
+Ejemplo:
+
+| Vértice | Representante |
+|---|---|
+| A | A |
+| B | A |
+| C | A |
+| D | D |
+| E | D |
+| F | F |
+
+Agrupando por representante:
+
+```text
+A → {A, B, C}
+D → {D, E}
+F → {F}
+```
+
+Para producir una salida estable puede utilizarse una etiqueta canónica, por ejemplo el menor vértice de cada componente.
+
+La estructura interna puede tener otra raíz, pero la presentación puede utilizar una etiqueta legible.
+
+---
+
+### 3.7.28. Conectividad dinámica
+
+Un problema de conectividad dinámica recibe operaciones a lo largo del tiempo.
+
+Ejemplo:
+
+```text
+añadir A—B
+consultar A y C
+añadir B—C
+consultar A y C
+```
+
+Union-Find responde:
+
+```text
+tras A—B:
+A y C no están conectados
+
+tras B—C:
+A y C sí están conectados
+```
+
+Este modelo se denomina a veces conectividad dinámica incremental porque solo se añaden aristas.
+
+Union-Find puede procesar grandes secuencias de:
+
+```text
+union
+find
+connected
+```
+
+de forma muy eficiente.
+
+---
+
+### 3.7.29. Limitación: eliminar aristas
+
+Union-Find clásico maneja bien:
+
+```text
+añadir conexiones
+fusionar componentes
+```
+
+pero no maneja directamente:
+
+```text
+eliminar una arista
+dividir una componente
+```
+
+Supongamos:
+
+```text
+A — B — C
+```
+
+Después de fusionar los tres vértices, se elimina:
+
+```text
+B — C
+```
+
+La estructura Union-Find no conserva suficiente información para saber automáticamente que `C` debe separarse.
+
+Para problemas con inserciones y eliminaciones pueden utilizarse:
+
+- reconstrucción periódica;
+- procesamiento offline;
+- segment trees temporales con rollback;
+- árboles dinámicos;
+- algoritmos específicos de conectividad dinámica.
+
+---
+
+### 3.7.30. Procesamiento offline y rollback
+
+Algunos problemas conocen todas las consultas por adelantado.
+
+En ese caso pueden reorganizarse temporalmente y procesarse de forma offline.
+
+Una variante denominada **Union-Find con rollback** permite deshacer uniones.
+
+En lugar de aplicar compresión de caminos, guarda cambios en una pila:
+
+```text
+union
+union
+rollback
+union
+```
+
+Esto resulta útil en:
+
+- consultas temporales;
+- divide y vencerás;
+- segmentos de tiempo;
+- conectividad con aristas activas durante intervalos.
+
+Esta variante es más avanzada y no sustituye al Union-Find clásico en problemas sencillos.
+
+---
+
+### 3.7.31. Componentes en mapas y navegación
+
+Un mapa de ocupación puede generar varias regiones libres separadas.
+
+Ejemplo:
+
+```text
+████████████
+█ S   █    █
+█     █    █
+███████    █
+█        G █
+████████████
+```
+
+Si una pared divide completamente el espacio, las celdas libres pueden pertenecer a componentes diferentes.
+
+Antes de ejecutar A* o Dijkstra puede comprobarse:
+
+```text
+componente(inicio) == componente(objetivo)
+```
+
+Si son distintas:
+
+- no existe camino;
+- el planificador puede terminar inmediatamente;
+- debe abrirse una conexión o cambiar el mapa.
+
+En grids estáticos suele utilizarse BFS/DFS para etiquetar regiones. Union-Find es útil cuando las celdas o conexiones se habilitan progresivamente.
+
+---
+
+### 3.7.32. Aplicaciones en robótica
+
+Union-Find y las componentes conectadas aparecen en varios problemas robóticos.
+
+#### Mapas separados
+
+Detectar regiones que todavía no están conectadas en un mapa topológico.
+
+#### Fusión de grafos
+
+Cuando dos subgrafos comparten una correspondencia fiable, pueden fusionarse sus componentes.
+
+#### Redes multi-robot
+
+Determinar qué robots pueden comunicarse entre sí.
+
+```text
+Robot A ↔ Robot B
+Robot B ↔ Robot C
+Robot D aislado
+```
+
+Componentes:
+
+```text
+{A, B, C}
+{D}
+```
+
+#### Sensores y balizas
+
+Comprobar qué sensores pertenecen a una misma red de comunicación.
+
+#### Exploración
+
+Agrupar regiones alcanzables y separar fronteras que pertenecen a espacios distintos.
+
+#### Planificación
+
+Evitar ejecutar un algoritmo de caminos mínimos entre regiones desconectadas.
+
+#### Procesamiento de nubes de puntos
+
+Agrupar elementos conectados según una relación de proximidad.
+
+#### Segmentación
+
+Fusionar regiones vecinas que cumplen un criterio común.
+
+---
+
+### 3.7.33. Unión de mapas y multi-robot SLAM
+
+En multi-robot SLAM, cada robot puede construir inicialmente su propio grafo.
+
+```text
+Grafo del robot 1
+Grafo del robot 2
+Grafo del robot 3
+```
+
+Mientras no exista una observación común, los grafos pueden considerarse componentes independientes.
+
+Cuando se detecta una correspondencia entre robots:
+
+```text
+landmark compartido
+cierre de bucle inter-robot
+pose relativa entre mapas
+```
+
+puede establecerse una conexión entre componentes.
+
+Union-Find puede utilizarse para mantener una visión de alto nivel:
+
+```text
+¿Qué mapas ya están relacionados?
+¿Qué robots pertenecen al mismo grupo de estimación?
+¿Esta nueva correspondencia une dos mapas separados?
+¿La observación crea una restricción redundante dentro de un grupo ya unido?
+```
+
+Sin embargo, Union-Find no calcula las transformaciones geométricas ni optimiza las poses.
+
+Solo mantiene información de conectividad.
+
+---
+
+### 3.7.34. Union-Find no sustituye a la optimización de grafos
+
+En Graph SLAM, una nueva arista puede representar una restricción geométrica:
+
+```text
+zᵢⱼ ≈ xᵢ⁻¹xⱼ
+```
+
+Union-Find puede indicar si las poses `i` y `j` ya pertenecen a la misma componente.
+
+Pero no calcula:
+
+- error residual;
+- jacobianos;
+- matrices de información;
+- correcciones de pose;
+- optimización no lineal;
+- consistencia geométrica.
+
+Por tanto:
+
+```text
+Union-Find
+→ conectividad discreta
+
+Optimización de grafos
+→ estimación geométrica continua
+```
+
+Ambas herramientas pueden colaborar, pero resuelven problemas diferentes.
+
+---
+
+### 3.7.35. Código del apartado
+
+`07_union_find_componentes.py`: se hará más adelante cuando se cree el código del apartado.
+
+La idea prevista para el script será:
+
+- crear un grafo no dirigido con varias componentes;
+- incluir una componente grande;
+- incluir una segunda componente más pequeña;
+- incluir uno o varios vértices aislados;
+- calcular componentes mediante BFS o DFS;
+- implementar una clase `UnionFind`;
+- inicializar un conjunto por vértice;
+- procesar las aristas progresivamente;
+- ejecutar `find` y `union`;
+- aplicar compresión de caminos;
+- aplicar unión por rango o tamaño;
+- detectar cuándo una arista une componentes;
+- detectar cuándo una arista forma un ciclo;
+- agrupar los vértices por representante;
+- comparar las componentes con NetworkX;
+- registrar los estados necesarios para la animación;
+- colorear visualmente cada componente.
+
+El script se guardará previsiblemente en:
+
+```text
+Grafos/03_algoritmos/07_union_find_componentes.py
+```
+
+---
+
+### 3.7.36. Resultado visual previsto
+
+`07_union_find_componentes.py`: se hará más adelante cuando se cree el código del apartado.
+
+La imagen final debería mostrar:
+
+- el grafo completo;
+- cada componente con un estilo diferente;
+- vértices aislados claramente identificados;
+- una lista de componentes;
+- el representante de cada vértice;
+- el número total de componentes;
+- las aristas que unieron componentes;
+- las aristas que habrían formado ciclos;
+- una comparación entre el resultado de BFS/DFS y Union-Find.
+
+Ejemplo de resumen:
+
+| Componente | Vértices | Tamaño |
+|---|---|---:|
+| C₁ | A, B, C, D | 4 |
+| C₂ | E, F, G | 3 |
+| C₃ | H | 1 |
+
+También sería útil mostrar:
+
+```text
+find(A) = representante de C₁
+find(F) = representante de C₂
+find(H) = H
+```
+
+La figura debería dejar claro que el color representa pertenencia a una componente, no orden de visita ni distancia.
+
+---
+
+### 3.7.37. Vídeo o demostración visual
+
+`07_union_find_componentes.py`: se hará más adelante cuando se cree el código del apartado.
+
+El vídeo es opcional, pero una animación completa podría mostrar:
+
+1. un conjunto independiente por vértice;
+2. la lista de aristas que se procesarán;
+3. la consulta `find` sobre los extremos;
+4. la comparación de representantes;
+5. la unión de dos componentes;
+6. el cambio de color de los grupos;
+7. la actualización de padres;
+8. la compresión de caminos;
+9. la unión por rango o tamaño;
+10. el crecimiento de las componentes;
+11. la detección de una arista redundante;
+12. la identificación de un ciclo;
+13. las componentes finales;
+14. la comparación con BFS o DFS.
+
+La animación debería diferenciar:
+
+```text
+Arista aceptada
+→ une dos componentes
+
+Arista rechazada
+→ sus extremos ya estaban conectados
+```
+
+---
+
+### 3.7.38. Comparación entre BFS, DFS y Union-Find
+
+| Característica | BFS | DFS | Union-Find |
+|---|---|---|---|
+| Recorre el grafo | Sí | Sí | No de forma explícita |
+| Calcula componentes estáticas | Sí | Sí | Sí al procesar aristas |
+| Consulta de conectividad repetida | Requiere búsqueda o etiquetas | Requiere búsqueda o etiquetas | Muy eficiente |
+| Añadir aristas | Puede requerir nuevo recorrido | Puede requerir nuevo recorrido | Unión eficiente |
+| Eliminar aristas | Recalcular puede ser necesario | Recalcular puede ser necesario | No soportado directamente |
+| Devuelve orden de exploración | Sí | Sí | No |
+| Detecta ciclos no dirigidos | Sí | Sí | Sí al añadir aristas |
+| Componentes fuertes dirigidas | No directamente | Con algoritmos específicos | No |
+| Memoria principal | Cola y visitados | Pila y visitados | Padres y rangos/tamaños |
+
+Union-Find no reemplaza BFS o DFS en todos los contextos.
+
+Cada herramienta conserva información diferente.
+
+---
+
+### 3.7.39. Errores comunes
+
+| Error | Consecuencia |
+|---|---|
+| Ignorar vértices aislados | Se pierde una componente |
+| Confundir conjunto conectado con componente máxima | Se devuelven subconjuntos incompletos |
+| Usar Union-Find para componentes fuertes | El resultado es incorrecto |
+| Comparar `parent[u]` y `parent[v]` sin ejecutar `find` | Pueden parecer distintos aunque compartan raíz |
+| Aplicar `union` sin obtener las raíces | Se crean estructuras incorrectas |
+| Unir siempre en una dirección | Pueden aparecer árboles altos |
+| No aplicar rango o tamaño | Empeora el rendimiento |
+| Interpretar el rango como tamaño exacto | Se usa incorrectamente la estructura |
+| Suponer que el representante es estable | Puede cambiar después de una unión |
+| Suponer que la raíz es el menor elemento | No está garantizado |
+| Aplicar compresión de caminos incorrectamente | Se rompen enlaces internos |
+| Añadir una arista antes de comprobar sus raíces | Puede ocultarse la detección del ciclo |
+| Usar Union-Find para eliminar aristas | La estructura no puede separar componentes |
+| Confundir árbol interno con aristas del grafo | `parent` no representa necesariamente conexiones reales |
+| No normalizar resultados para mostrarlos | Las etiquetas pueden cambiar entre ejecuciones |
+| Ejecutar caminos mínimos entre componentes distintas | Se realiza trabajo innecesario |
+| Confundir conectividad con consistencia geométrica | Un grafo conectado puede contener restricciones erróneas |
+
+---
+
+### 3.7.40. Correctitud intuitiva
+
+Union-Find mantiene el siguiente invariante:
+
+```text
+dos elementos tienen la misma raíz
+si y solo si pertenecen al mismo conjunto
+```
+
+Inicialmente, cada elemento es su propia raíz.
+
+```text
+find(x) = x
+```
+
+Cuando se ejecuta:
+
+```text
+union(x, y)
+```
+
+se fusionan exactamente las dos componentes que contienen a `x` e `y`.
+
+La compresión de caminos cambia la forma interna, pero no cambia qué elementos pertenecen a cada conjunto.
+
+La unión por rango o tamaño también modifica la estructura interna sin alterar la partición.
+
+Por tanto, las consultas de conectividad permanecen correctas.
+
+---
+
+### 3.7.41. Variantes y extensiones
+
+Union-Find puede ampliarse para almacenar información adicional por componente.
+
+Ejemplos:
+
+- tamaño;
+- peso total;
+- mínimo o máximo;
+- número de aristas;
+- etiqueta semántica;
+- estado activo;
+- suma de valores;
+- paridad;
+- diferencias relativas.
+
+Algunas variantes permiten mantener relaciones adicionales entre un nodo y su raíz.
+
+Sin embargo, cada ampliación debe preservar correctamente las actualizaciones durante `find` y `union`.
+
+---
+
+### 3.7.42. Resumen del apartado
+
+Ideas principales:
+
+- Una componente conectada es un conjunto máximo de vértices mutuamente alcanzables.
+- Un grafo conexo tiene una sola componente.
+- Un vértice aislado forma una componente de tamaño uno.
+- Las componentes forman una partición del conjunto de vértices.
+- BFS y DFS calculan componentes estáticas en `O(V + E)`.
+- En grafos dirigidos existen componentes débiles y fuertes.
+- Union-Find mantiene conjuntos disjuntos.
+- Cada conjunto se representa mediante un árbol interno.
+- `find` devuelve el representante.
+- `union` fusiona dos componentes.
+- Dos vértices están conectados si tienen la misma raíz.
+- La compresión de caminos aplana los árboles.
+- La unión por rango o tamaño evita árboles profundos.
+- El coste amortizado es `O(α(V))`.
+- Una arista forma un ciclo si sus extremos ya comparten representante.
+- Kruskal utiliza Union-Find para evitar ciclos.
+- Union-Find funciona especialmente bien al añadir aristas.
+- Union-Find clásico no permite eliminar conexiones de forma directa.
+- En mapas puede detectar regiones separadas.
+- En multi-robot SLAM puede indicar qué grafos ya están relacionados.
+- Union-Find no sustituye a la optimización geométrica.
+
+---
+
+### 3.7.43. Conexiones con otras páginas
+
+| Página / apartado | Relación |
+|---|---|
+| [1.2. Elementos básicos de un grafo](https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos#12-elementos-básicos-de-un-grafo) | Utiliza vértices, aristas, vecinos y grados |
+| [1.3. Tipos de grafos](https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos#13-tipos-de-grafos) | Distingue grafos dirigidos y no dirigidos |
+| [1.4. Caminos, ciclos, conectividad y árboles](https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos#14-caminos-ciclos-conectividad-y-árboles) | Introduce conectividad, componentes y ciclos |
+| [2.1. Cómo representar un grafo en un ordenador](https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos#21-cómo-representar-un-grafo-en-un-ordenador) | Union-Find utiliza vectores o diccionarios de padres |
+| [3.1. Búsqueda en anchura: BFS](https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos#31-búsqueda-en-anchura-bfs) | BFS puede identificar una componente completa |
+| [3.2. Búsqueda en profundidad: DFS](https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos#32-búsqueda-en-profundidad-dfs) | DFS puede recorrer todas las componentes |
+| [3.6. Árboles de expansión mínima: Prim y Kruskal](https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos#36-árboles-de-expansión-mínima-prim-y-kruskal) | Kruskal utiliza Union-Find |
+| [3.8. Grafos dirigidos acíclicos y ordenamiento topológico](https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos#38-grafos-dirigidos-acíclicos-y-ordenamiento-topológico) | Permite contrastar conectividad no dirigida con estructura dirigida |
+| [4.2. Grafos para navegación](https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos#42-grafos-para-navegación) | Las componentes indican regiones alcanzables |
+| [4.3. Grafos para planificación de movimiento](https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos#43-grafos-para-planificación-de-movimiento) | Evita planificar entre estados desconectados |
+| [6.1. Introducción a SLAM](https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos#61-introducción-a-slam) | Un mapa puede contener regiones todavía no relacionadas |
+| [6.2. Pose Graph SLAM](https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos#62-pose-graph-slam) | Union-Find puede mantener conectividad entre subgrafos |
+| [6.5. SLAM multi-robot](https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos#65-slam-multi-robot) | Las correspondencias pueden fusionar componentes de mapas |
+
+---
+
+### 3.7.44. Siguiente lectura recomendada
+
+Después de estudiar Union-Find y componentes conectadas, las siguientes lecturas recomendadas son:
+
+1. [3.8. Grafos dirigidos acíclicos y ordenamiento topológico](https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos#38-grafos-dirigidos-acíclicos-y-ordenamiento-topológico)  
+   Para estudiar dependencias dirigidas sin ciclos.
+
+2. [3.9. Flujo máximo y cortes mínimos](https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos#39-flujo-máximo-y-cortes-mínimos)  
+   Para profundizar en cortes y capacidad de conexión.
+
+3. [4.2. Grafos para navegación](https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos#42-grafos-para-navegación)  
+   Para aplicar componentes a regiones alcanzables.
+
+4. [6.5. SLAM multi-robot](https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos#65-slam-multi-robot)  
+   Para analizar la fusión de submapas y grafos de distintos robots.
+
+> **Idea de continuidad:**  
+> Union-Find organiza conectividad no dirigida mediante conjuntos disjuntos. El siguiente apartado estudiará grafos dirigidos acíclicos, donde la ausencia de ciclos permite ordenar dependencias.
+
+---
 
 <a id="3-8-grafos-dirigidos-aciclicos-y-ordenamiento-topologico"></a>
 
@@ -17688,889 +19231,4 @@ Después de estudiar Prim y Kruskal, la lectura más directa es:
 
 - **Material pendiente:**  
   - TODO: añadir explicación completa.
-  - TODO: añadir enlace al código real del repositorio.
-  - TODO: añadir imagen de resultado.
-  - TODO: añadir vídeo demostrativo si corresponde.
-
-<a id="3-10-centralidad-pagerank-y-comunidades"></a>
-
-## 3.10. Centralidad, PageRank y comunidades
-
-- **Descripción breve:**  
-  Explicar importancia de nodos y detección de grupos dentro de una red.
-
-- **Código previsto:**  
-  `15_centralidad_comunidades.py`
-
-- **Descripción breve del código:**  
-  Crear una red y calcular centralidad de grado, PageRank y comunidades.
-
-- **GUI / resultado visual esperado:**  
-  Figura con paneles para grado, PageRank y comunidades coloreadas.
-
-- **Vídeo:**  
-  Opcional.
-
-- **Imágenes:**  
-  Sí, imagen comparativa.
-
-- **Conexiones recomendadas:**  
-  Mapas topológicos, grafos semánticos, análisis de redes.
-
-- **Material pendiente:**  
-  - TODO: añadir explicación completa.
-  - TODO: añadir enlace al código real del repositorio.
-  - TODO: añadir imagen de resultado.
-  - TODO: añadir vídeo demostrativo si corresponde.
-
----
-
-<a id="4-grafos-aplicados-a-robotica"></a>
-
-# 4. Grafos aplicados a robótica
-
-Uso de grafos para navegación, planificación de movimiento, planificación de tareas y representación semántica del entorno.
-
-## Mapa del apartado
-
-```mermaid
-%%{init: {"flowchart": {"useMaxWidth": true, "htmlLabels": true, "curve": "basis"}, "theme": "default"}}%%
-flowchart LR
-    G([Grafos])
-    SEC4["4. Grafos aplicados a robótica"]
-    G --> SEC4
-    SEC4 --> SEC4_1["4.1. Por qué los grafos son importantes en robótica"]
-    SEC4 --> SEC4_2["4.2. Grafos para navegación"]
-    SEC4 --> SEC4_3["4.3. Grafos para planificación de movimiento"]
-    SEC4 --> SEC4_4["4.4. Grafos para planificación de tareas"]
-    SEC4 --> SEC4_5["4.5. Grafos de conocimiento<br/>y grafos semánticos"]
-
-    classDef root fill:#f3f0ff,stroke:#6f42c1,stroke-width:2px;
-    classDef section fill:#eef6ff,stroke:#0969da,stroke-width:1.5px;
-    classDef item fill:#ffffff,stroke:#8c959f,stroke-width:1px;
-    class G root;
-    class SEC4 section;
-    class SEC4_1 item;
-    class SEC4_2 item;
-    class SEC4_3 item;
-    class SEC4_4 item;
-    class SEC4_5 item;
-    click G "https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos#grafos" "Ir a Grafos"
-    click SEC4 "https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos#4-grafos-aplicados-a-robotica" "Ir a 4. Grafos aplicados a robótica"
-    click SEC4_1 "https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos#4-1-por-que-los-grafos-son-importantes-en-robotica" "Ir a 4.1. Por qué los grafos son importantes en robótica"
-    click SEC4_2 "https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos#4-2-grafos-para-navegacion" "Ir a 4.2. Grafos para navegación"
-    click SEC4_3 "https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos#4-3-grafos-para-planificacion-de-movimiento" "Ir a 4.3. Grafos para planificación de movimiento"
-    click SEC4_4 "https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos#4-4-grafos-para-planificacion-de-tareas" "Ir a 4.4. Grafos para planificación de tareas"
-    click SEC4_5 "https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos#4-5-grafos-de-conocimiento-y-grafos-semanticos" "Ir a 4.5. Grafos de conocimiento y grafos semánticos"
-```
-
-<a id="4-1-por-que-los-grafos-son-importantes-en-robotica"></a>
-
-## 4.1. Por qué los grafos son importantes en robótica
-
-- **Descripción breve:**  
-  Explicar los grafos como estructura común para navegación, planificación, percepción, SLAM, tareas y conocimiento.
-
-- **Código previsto:**  
-  `16_grafos_en_robotica_resumen.py`
-
-- **Descripción breve del código:**  
-  Generar una figura resumen con mini grafos robóticos.
-
-- **GUI / resultado visual esperado:**  
-  Mapa visual con mini grafos: navegación, manipulación, SLAM, tareas y conocimiento.
-
-- **Vídeo:**  
-  No necesario.
-
-- **Imágenes:**  
-  Sí, imagen resumen.
-
-- **Conexiones recomendadas:**  
-  ROS2, Gazebo, OpenCV, Robot Manipulador, TFG.
-
-- **Material pendiente:**  
-  - TODO: añadir explicación completa.
-  - TODO: añadir enlace al código real del repositorio.
-  - TODO: añadir imagen de resultado.
-  - TODO: añadir vídeo demostrativo si corresponde.
-
-<a id="4-2-grafos-para-navegacion"></a>
-
-## 4.2. Grafos para navegación
-
-- **Descripción breve:**  
-  Representar lugares como nodos y caminos transitables como aristas.
-
-- **Código previsto:**  
-  `17_navegacion_topologica.py`
-
-- **Descripción breve del código:**  
-  Crear un mapa topológico de casa/almacén y calcular una ruta.
-
-- **GUI / resultado visual esperado:**  
-  Grafo de habitaciones o zonas con una ruta resaltada.
-
-- **Vídeo:**  
-  Sí, recomendable.
-
-- **Imágenes:**  
-  Sí, imagen del mapa topológico.
-
-- **Conexiones recomendadas:**  
-  Dijkstra, A*, ROS2, Gazebo, Nav2.
-
-- **Material pendiente:**  
-  - TODO: añadir explicación completa.
-  - TODO: añadir enlace al código real del repositorio.
-  - TODO: añadir imagen de resultado.
-  - TODO: añadir vídeo demostrativo si corresponde.
-
-<a id="4-3-grafos-para-planificacion-de-movimiento"></a>
-
-## 4.3. Grafos para planificación de movimiento
-
-- **Descripción breve:**  
-  Representar configuraciones posibles como nodos y movimientos válidos como aristas.
-
-- **Código previsto:**  
-  `18_prm_robot_movil.py` y opcional `18_brazo_2d_configuraciones.py`
-
-- **Descripción breve del código:**  
-  Crear un PRM 2D con obstáculos o una demo de brazo planar con configuraciones.
-
-- **GUI / resultado visual esperado:**  
-  Roadmap con obstáculos, nodos, aristas válidas y camino final; opcionalmente brazo 2D en varias configuraciones.
-
-- **Vídeo:**  
-  Sí, especialmente si hay animación.
-
-- **Imágenes:**  
-  Sí, imagen del roadmap o brazo.
-
-- **Conexiones recomendadas:**  
-  Robot Manipulador, cinemática, Gazebo, planificación de trayectorias.
-
-- **Material pendiente:**  
-  - TODO: añadir explicación completa.
-  - TODO: añadir enlace al código real del repositorio.
-  - TODO: añadir imagen de resultado.
-  - TODO: añadir vídeo demostrativo si corresponde.
-
-<a id="4-4-grafos-para-planificacion-de-tareas"></a>
-
-## 4.4. Grafos para planificación de tareas
-
-- **Descripción breve:**  
-  Representar acciones y dependencias de una misión robótica mediante un grafo dirigido.
-
-- **Código previsto:**  
-  `19_planificacion_tareas_robot.py`
-
-- **Descripción breve del código:**  
-  Crear un grafo de acciones: detectar, acercarse, agarrar, transportar y soltar.
-
-- **GUI / resultado visual esperado:**  
-  Grafo de tareas y orden de ejecución.
-
-- **Vídeo:**  
-  Opcional.
-
-- **Imágenes:**  
-  Sí, imagen del grafo de tareas.
-
-- **Conexiones recomendadas:**  
-  ROS2 Actions, planificación simbólica, automatización.
-
-- **Material pendiente:**  
-  - TODO: añadir explicación completa.
-  - TODO: añadir enlace al código real del repositorio.
-  - TODO: añadir imagen de resultado.
-  - TODO: añadir vídeo demostrativo si corresponde.
-
-<a id="4-5-grafos-de-conocimiento-y-grafos-semanticos"></a>
-
-## 4.5. Grafos de conocimiento y grafos semánticos
-
-- **Descripción breve:**  
-  Representar objetos, lugares y relaciones semánticas con un grafo.
-
-- **Código previsto:**  
-  `20_grafo_conocimiento_robot.py`
-
-- **Descripción breve del código:**  
-  Crear un grafo con taza, mesa, cocina, robot y persona, usando relaciones etiquetadas.
-
-- **GUI / resultado visual esperado:**  
-  Grafo semántico con aristas etiquetadas como `está en`, `encima de`, `quiere` o `puede agarrar`.
-
-- **Vídeo:**  
-  Opcional.
-
-- **Imágenes:**  
-  Sí, imagen del grafo semántico.
-
-- **Conexiones recomendadas:**  
-  OpenCV, percepción, IA, robots domésticos.
-
-- **Material pendiente:**  
-  - TODO: añadir explicación completa.
-  - TODO: añadir enlace al código real del repositorio.
-  - TODO: añadir imagen de resultado.
-  - TODO: añadir vídeo demostrativo si corresponde.
-
----
-
-<a id="5-matematicas-para-optimizacion-en-grafos"></a>
-
-# 5. Matemáticas para optimización en grafos
-
-Transición desde grafos de relaciones hacia grafos de restricciones usados en optimización y Graph SLAM.
-
-## Mapa del apartado
-
-```mermaid
-%%{init: {"flowchart": {"useMaxWidth": true, "htmlLabels": true, "curve": "basis"}, "theme": "default"}}%%
-flowchart LR
-    G([Grafos])
-    SEC5["5. Matemáticas para optimización en grafos"]
-    G --> SEC5
-    SEC5 --> SEC5_1["5.1. De grafos normales a grafos de restricciones"]
-    SEC5 --> SEC5_2["5.2. Variables, mediciones, predicciones<br/>y errores"]
-    SEC5 --> SEC5_3["5.3. Funciones de coste<br/>y mínimos cuadrados"]
-    SEC5 --> SEC5_4["5.4. Incertidumbre, covarianza<br/>y matriz de información"]
-    SEC5 --> SEC5_5["5.5. Priors y anclaje del grafo"]
-    SEC5 --> SEC5_6["5.6. Optimización no lineal"]
-    SEC5 --> SEC5_7["5.7. Jacobianos y estructura dispersa"]
-
-    classDef root fill:#f3f0ff,stroke:#6f42c1,stroke-width:2px;
-    classDef section fill:#eef6ff,stroke:#0969da,stroke-width:1.5px;
-    classDef item fill:#ffffff,stroke:#8c959f,stroke-width:1px;
-    class G root;
-    class SEC5 section;
-    class SEC5_1 item;
-    class SEC5_2 item;
-    class SEC5_3 item;
-    class SEC5_4 item;
-    class SEC5_5 item;
-    class SEC5_6 item;
-    class SEC5_7 item;
-    click G "https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos#grafos" "Ir a Grafos"
-    click SEC5 "https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos#5-matematicas-para-optimizacion-en-grafos" "Ir a 5. Matemáticas para optimización en grafos"
-    click SEC5_1 "https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos#5-1-de-grafos-normales-a-grafos-de-restricciones" "Ir a 5.1. De grafos normales a grafos de restricciones"
-    click SEC5_2 "https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos#5-2-variables-mediciones-predicciones-y-errores" "Ir a 5.2. Variables, mediciones, predicciones y errores"
-    click SEC5_3 "https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos#5-3-funciones-de-coste-y-minimos-cuadrados" "Ir a 5.3. Funciones de coste y mínimos cuadrados"
-    click SEC5_4 "https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos#5-4-incertidumbre-covarianza-y-matriz-de-informacion" "Ir a 5.4. Incertidumbre, covarianza y matriz de información"
-    click SEC5_5 "https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos#5-5-priors-y-anclaje-del-grafo" "Ir a 5.5. Priors y anclaje del grafo"
-    click SEC5_6 "https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos#5-6-optimizacion-no-lineal" "Ir a 5.6. Optimización no lineal"
-    click SEC5_7 "https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos#5-7-jacobianos-y-estructura-dispersa" "Ir a 5.7. Jacobianos y estructura dispersa"
-```
-
-<a id="5-1-de-grafos-normales-a-grafos-de-restricciones"></a>
-
-## 5.1. De grafos normales a grafos de restricciones
-
-- **Descripción breve:**  
-  Explicar que una arista puede imponer una restricción entre variables, no solo conectar nodos.
-
-- **Código previsto:**  
-  `21_grafo_restricciones_basico.py`
-
-- **Descripción breve del código:**  
-  Crear dos poses conectadas por una medición relativa.
-
-- **GUI / resultado visual esperado:**  
-  Dos poses, flecha de medición esperada, flecha de relación actual y error.
-
-- **Vídeo:**  
-  Sí, recomendable.
-
-- **Imágenes:**  
-  Sí, imagen del grafo de restricciones.
-
-- **Conexiones recomendadas:**  
-  Pose Graph SLAM, sensores, odometría, optimización.
-
-- **Material pendiente:**  
-  - TODO: añadir explicación completa.
-  - TODO: añadir enlace al código real del repositorio.
-  - TODO: añadir imagen de resultado.
-  - TODO: añadir vídeo demostrativo si corresponde.
-
-<a id="5-2-variables-mediciones-predicciones-y-errores"></a>
-
-## 5.2. Variables, mediciones, predicciones y errores
-
-- **Descripción breve:**  
-  Diferenciar variable estimada, medición del sensor, predicción del modelo y error.
-
-- **Código previsto:**  
-  `22_medicion_prediccion_error.py`
-
-- **Descripción breve del código:**  
-  Crear un ejemplo 2D con dos poses y una medición relativa.
-
-- **GUI / resultado visual esperado:**  
-  Figura con medición, predicción y error entre ambas.
-
-- **Vídeo:**  
-  Sí, muy útil.
-
-- **Imágenes:**  
-  Sí, imagen con flechas de medición/predicción/error.
-
-- **Conexiones recomendadas:**  
-  Función de coste, mínimos cuadrados, SLAM.
-
-- **Material pendiente:**  
-  - TODO: añadir explicación completa.
-  - TODO: añadir enlace al código real del repositorio.
-  - TODO: añadir imagen de resultado.
-  - TODO: añadir vídeo demostrativo si corresponde.
-
-<a id="5-3-funciones-de-coste-y-minimos-cuadrados"></a>
-
-## 5.3. Funciones de coste y mínimos cuadrados
-
-- **Descripción breve:**  
-  Explicar que optimizar es minimizar una función de coste basada en errores.
-
-- **Código previsto:**  
-  `23_funcion_coste_minimos_cuadrados.py`
-
-- **Descripción breve del código:**  
-  Dibujar una función de coste simple y marcar el mínimo.
-
-- **GUI / resultado visual esperado:**  
-  Gráfica de coste frente a variable, con punto mínimo resaltado.
-
-- **Vídeo:**  
-  Opcional.
-
-- **Imágenes:**  
-  Sí, gráfica de coste.
-
-- **Conexiones recomendadas:**  
-  Optimización no lineal, Graph SLAM, mínimos cuadrados ponderados.
-
-- **Material pendiente:**  
-  - TODO: añadir explicación completa.
-  - TODO: añadir enlace al código real del repositorio.
-  - TODO: añadir imagen de resultado.
-  - TODO: añadir vídeo demostrativo si corresponde.
-
-<a id="5-4-incertidumbre-covarianza-y-matriz-de-informacion"></a>
-
-## 5.4. Incertidumbre, covarianza y matriz de información
-
-- **Descripción breve:**  
-  Explicar incertidumbre, covarianza, información y peso de las mediciones.
-
-- **Código previsto:**  
-  `24_incertidumbre_pesos.py`
-
-- **Descripción breve del código:**  
-  Mostrar dos mediciones con distinta incertidumbre.
-
-- **GUI / resultado visual esperado:**  
-  Puntos medidos con círculos/elipses de incertidumbre y pesos asociados.
-
-- **Vídeo:**  
-  Sí, recomendable.
-
-- **Imágenes:**  
-  Sí, imagen con medición fiable y poco fiable.
-
-- **Conexiones recomendadas:**  
-  Sensores, LiDAR, cámara, IMU, pesos de aristas en SLAM.
-
-- **Material pendiente:**  
-  - TODO: añadir explicación completa.
-  - TODO: añadir enlace al código real del repositorio.
-  - TODO: añadir imagen de resultado.
-  - TODO: añadir vídeo demostrativo si corresponde.
-
-<a id="5-5-priors-y-anclaje-del-grafo"></a>
-
-## 5.5. Priors y anclaje del grafo
-
-- **Descripción breve:**  
-  Explicar por qué un grafo con restricciones relativas necesita anclarse mediante un prior.
-
-- **Código previsto:**  
-  `25_prior_anclaje_grafo.py`
-
-- **Descripción breve del código:**  
-  Comparar un grafo de poses sin prior y con prior en la primera pose.
-
-- **GUI / resultado visual esperado:**  
-  Dos paneles: grafo flotante sin prior y grafo anclado con prior.
-
-- **Vídeo:**  
-  Sí, recomendable.
-
-- **Imágenes:**  
-  Sí, imagen comparativa.
-
-- **Conexiones recomendadas:**  
-  Pose Graph SLAM, origen del mapa, landmarks conocidos.
-
-- **Material pendiente:**  
-  - TODO: añadir explicación completa.
-  - TODO: añadir enlace al código real del repositorio.
-  - TODO: añadir imagen de resultado.
-  - TODO: añadir vídeo demostrativo si corresponde.
-
-<a id="5-6-optimizacion-no-lineal"></a>
-
-## 5.6. Optimización no lineal
-
-- **Descripción breve:**  
-  Explicar de forma intuitiva que muchos problemas de SLAM son no lineales y se resuelven iterativamente.
-
-- **Código previsto:**  
-  `26_optimizacion_iterativa.py`
-
-- **Descripción breve del código:**  
-  Ajustar una curva a puntos con ruido y mostrar cómo baja el coste por iteración.
-
-- **GUI / resultado visual esperado:**  
-  Puntos con ruido, curva inicial, curva final y gráfica de coste por iteración.
-
-- **Vídeo:**  
-  Sí, como animación sencilla.
-
-- **Imágenes:**  
-  Sí, imagen inicial/final y coste.
-
-- **Conexiones recomendadas:**  
-  Gauss-Newton, Levenberg-Marquardt, Graph SLAM.
-
-- **Material pendiente:**  
-  - TODO: añadir explicación completa.
-  - TODO: añadir enlace al código real del repositorio.
-  - TODO: añadir imagen de resultado.
-  - TODO: añadir vídeo demostrativo si corresponde.
-
-<a id="5-7-jacobianos-y-estructura-dispersa"></a>
-
-## 5.7. Jacobianos y estructura dispersa
-
-- **Descripción breve:**  
-  Explicar que cada restricción afecta a pocas variables y por eso las matrices de SLAM son dispersas.
-
-- **Código previsto:**  
-  `27_matriz_dispersa_slam.py`
-
-- **Descripción breve del código:**  
-  Crear un pose graph pequeño y mostrar la matriz dispersa asociada.
-
-- **GUI / resultado visual esperado:**  
-  Grafo de poses a la izquierda y matriz dispersa a la derecha.
-
-- **Vídeo:**  
-  Opcional.
-
-- **Imágenes:**  
-  Sí, imagen grafo/matriz.
-
-- **Conexiones recomendadas:**  
-  Optimización de grafos, SLAM a gran escala, GTSAM, g2o, Ceres.
-
-- **Material pendiente:**  
-  - TODO: añadir explicación completa.
-  - TODO: añadir enlace al código real del repositorio.
-  - TODO: añadir imagen de resultado.
-  - TODO: añadir vídeo demostrativo si corresponde.
-
----
-
-<a id="6-graph-slam-y-slam-basado-en-grafos"></a>
-
-# 6. Graph SLAM y SLAM basado en grafos
-
-Aplicación principal avanzada: usar grafos para representar poses, mediciones, landmarks, cierres de bucle e incertidumbre en SLAM.
-
-## Mapa del apartado
-
-```mermaid
-%%{init: {"flowchart": {"useMaxWidth": true, "htmlLabels": true, "curve": "basis"}, "theme": "default"}}%%
-flowchart LR
-    G([Grafos])
-    SEC6["6. Graph SLAM y SLAM basado en grafos"]
-    G --> SEC6
-    SEC6 --> SEC6_1["6.1. Introducción a SLAM"]
-    SEC6 --> SEC6_2["6.2. Pose Graph SLAM"]
-    SEC6 --> SEC6_3["6.3. Loop closure o cierre de bucle"]
-    SEC6 --> SEC6_4["6.4. Landmarks en SLAM"]
-    SEC6 --> SEC6_5["6.5. Error de observación pose-landmark"]
-    SEC6 --> SEC6_6["6.6. Asociación de datos"]
-    SEC6 --> SEC6_7["6.7. Funciones robustas"]
-    SEC6 --> SEC6_8["6.8. SLAM multi-robot"]
-
-    classDef root fill:#f3f0ff,stroke:#6f42c1,stroke-width:2px;
-    classDef section fill:#eef6ff,stroke:#0969da,stroke-width:1.5px;
-    classDef item fill:#ffffff,stroke:#8c959f,stroke-width:1px;
-    class G root;
-    class SEC6 section;
-    class SEC6_1 item;
-    class SEC6_2 item;
-    class SEC6_3 item;
-    class SEC6_4 item;
-    class SEC6_5 item;
-    class SEC6_6 item;
-    class SEC6_7 item;
-    class SEC6_8 item;
-    click G "https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos#grafos" "Ir a Grafos"
-    click SEC6 "https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos#6-graph-slam-y-slam-basado-en-grafos" "Ir a 6. Graph SLAM y SLAM basado en grafos"
-    click SEC6_1 "https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos#6-1-introduccion-a-slam" "Ir a 6.1. Introducción a SLAM"
-    click SEC6_2 "https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos#6-2-pose-graph-slam" "Ir a 6.2. Pose Graph SLAM"
-    click SEC6_3 "https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos#6-3-loop-closure-o-cierre-de-bucle" "Ir a 6.3. Loop closure o cierre de bucle"
-    click SEC6_4 "https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos#6-4-landmarks-en-slam" "Ir a 6.4. Landmarks en SLAM"
-    click SEC6_5 "https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos#6-5-error-de-observacion-pose-landmark" "Ir a 6.5. Error de observación pose-landmark"
-    click SEC6_6 "https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos#6-6-asociacion-de-datos" "Ir a 6.6. Asociación de datos"
-    click SEC6_7 "https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos#6-7-funciones-robustas" "Ir a 6.7. Funciones robustas"
-    click SEC6_8 "https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos#6-8-slam-multi-robot" "Ir a 6.8. SLAM multi-robot"
-```
-
-<a id="6-1-introduccion-a-slam"></a>
-
-## 6.1. Introducción a SLAM
-
-- **Descripción breve:**  
-  Explicar el problema de localización y mapeado simultáneo y la aparición de deriva.
-
-- **Código previsto:**  
-  `28_slam_deriva_odometria.py`
-
-- **Descripción breve del código:**  
-  Simular trayectoria real y trayectoria estimada con odometría ruidosa.
-
-- **GUI / resultado visual esperado:**  
-  Figura comparando trayectoria real, estimada y error acumulado.
-
-- **Vídeo:**  
-  Sí, muy recomendable.
-
-- **Imágenes:**  
-  Sí, imagen real vs deriva.
-
-- **Conexiones recomendadas:**  
-  ORB-SLAM3, TFG, OpenCV, ROS2, Gazebo.
-
-- **Material pendiente:**  
-  - TODO: añadir explicación completa.
-  - TODO: añadir enlace al código real del repositorio.
-  - TODO: añadir imagen de resultado.
-  - TODO: añadir vídeo demostrativo si corresponde.
-
-<a id="6-2-pose-graph-slam"></a>
-
-## 6.2. Pose Graph SLAM
-
-- **Descripción breve:**  
-  Explicar poses como vértices y mediciones relativas como aristas.
-
-- **Código previsto:**  
-  `29_pose_graph_slam_basico.py`
-
-- **Descripción breve del código:**  
-  Crear pose graph 2D con odometría, prior y optimización sencilla.
-
-- **GUI / resultado visual esperado:**  
-  Dos paneles: trayectoria antes y después de optimizar.
-
-- **Vídeo:**  
-  Sí, principal.
-
-- **Imágenes:**  
-  Sí, imagen antes/después.
-
-- **Conexiones recomendadas:**  
-  Odometría, optimización, priors, loop closure.
-
-- **Material pendiente:**  
-  - TODO: añadir explicación completa.
-  - TODO: añadir enlace al código real del repositorio.
-  - TODO: añadir imagen de resultado.
-  - TODO: añadir vídeo demostrativo si corresponde.
-
-<a id="6-3-loop-closure-o-cierre-de-bucle"></a>
-
-## 6.3. Loop closure o cierre de bucle
-
-- **Descripción breve:**  
-  Explicar cómo reconocer un lugar ya visitado añade una restricción que corrige deriva.
-
-- **Código previsto:**  
-  `30_loop_closure.py`
-
-- **Descripción breve del código:**  
-  Simular trayectoria cuadrada/circular que no cierra y corregirla con loop closure.
-
-- **GUI / resultado visual esperado:**  
-  Trayectoria con deriva, arista de loop closure y trayectoria corregida.
-
-- **Vídeo:**  
-  Sí, imprescindible.
-
-- **Imágenes:**  
-  Sí, imagen antes/después.
-
-- **Conexiones recomendadas:**  
-  ORB-SLAM3, reconocimiento de lugares, asociación de datos, robust kernels.
-
-- **Material pendiente:**  
-  - TODO: añadir explicación completa.
-  - TODO: añadir enlace al código real del repositorio.
-  - TODO: añadir imagen de resultado.
-  - TODO: añadir vídeo demostrativo si corresponde.
-
-<a id="6-4-landmarks-en-slam"></a>
-
-## 6.4. Landmarks en SLAM
-
-- **Descripción breve:**  
-  Explicar landmarks conocidos y desconocidos en el grafo.
-
-- **Código previsto:**  
-  `31_landmarks_slam.py`
-
-- **Descripción breve del código:**  
-  Crear trayectoria con observaciones hacia varios landmarks.
-
-- **GUI / resultado visual esperado:**  
-  Poses, landmarks y líneas de observación pose-landmark.
-
-- **Vídeo:**  
-  Opcional/recomendable.
-
-- **Imágenes:**  
-  Sí, imagen de observaciones.
-
-- **Conexiones recomendadas:**  
-  OpenCV, AprilTags, características visuales, mapas semánticos.
-
-- **Material pendiente:**  
-  - TODO: añadir explicación completa.
-  - TODO: añadir enlace al código real del repositorio.
-  - TODO: añadir imagen de resultado.
-  - TODO: añadir vídeo demostrativo si corresponde.
-
-<a id="6-5-error-de-observacion-pose-landmark"></a>
-
-## 6.5. Error de observación pose-landmark
-
-- **Descripción breve:**  
-  Explicar el error entre observación medida y observación predicha.
-
-- **Código previsto:**  
-  `32_error_pose_landmark.py`
-
-- **Descripción breve del código:**  
-  Crear pose, landmark y representar distancia/ángulo medidos frente a predichos.
-
-- **GUI / resultado visual esperado:**  
-  Robot como flecha, landmark, distancia, ángulo y errores.
-
-- **Vídeo:**  
-  Opcional.
-
-- **Imágenes:**  
-  Sí, imagen geométrica.
-
-- **Conexiones recomendadas:**  
-  Calibración, geometría, visión, optimización de landmarks.
-
-- **Material pendiente:**  
-  - TODO: añadir explicación completa.
-  - TODO: añadir enlace al código real del repositorio.
-  - TODO: añadir imagen de resultado.
-  - TODO: añadir vídeo demostrativo si corresponde.
-
-<a id="6-6-asociacion-de-datos"></a>
-
-## 6.6. Asociación de datos
-
-- **Descripción breve:**  
-  Explicar cómo decidir si una observación corresponde a un lugar o landmark ya visto.
-
-- **Código previsto:**  
-  `33_asociacion_datos.py`
-
-- **Descripción breve del código:**  
-  Simular landmarks conocidos y observaciones ruidosas.
-
-- **GUI / resultado visual esperado:**  
-  Landmarks, observaciones y asociaciones correctas/dudosas/falsas.
-
-- **Vídeo:**  
-  Sí, recomendable.
-
-- **Imágenes:**  
-  Sí, imagen de asociaciones.
-
-- **Conexiones recomendadas:**  
-  Loop closure, OpenCV, matching, ICP, scan matching.
-
-- **Material pendiente:**  
-  - TODO: añadir explicación completa.
-  - TODO: añadir enlace al código real del repositorio.
-  - TODO: añadir imagen de resultado.
-  - TODO: añadir vídeo demostrativo si corresponde.
-
-<a id="6-7-funciones-robustas"></a>
-
-## 6.7. Funciones robustas
-
-- **Descripción breve:**  
-  Explicar cómo reducir el efecto de mediciones falsas o outliers.
-
-- **Código previsto:**  
-  `34_funciones_robustas.py`
-
-- **Descripción breve del código:**  
-  Comparar optimización normal con optimización robusta usando una arista falsa.
-
-- **GUI / resultado visual esperado:**  
-  Dos paneles: sin robustez y con robustez; gráfica coste cuadrático vs robusto.
-
-- **Vídeo:**  
-  Sí, muy recomendable.
-
-- **Imágenes:**  
-  Sí, imagen comparativa y gráfica.
-
-- **Conexiones recomendadas:**  
-  Loop closures falsos, asociación de datos, SLAM real.
-
-- **Material pendiente:**  
-  - TODO: añadir explicación completa.
-  - TODO: añadir enlace al código real del repositorio.
-  - TODO: añadir imagen de resultado.
-  - TODO: añadir vídeo demostrativo si corresponde.
-
-<a id="6-8-slam-multi-robot"></a>
-
-## 6.8. SLAM multi-robot
-
-- **Descripción breve:**  
-  Explicar fusión de grafos de varios robots mediante restricciones entre robots.
-
-- **Código previsto:**  
-  `35_multi_robot_slam.py`
-
-- **Descripción breve del código:**  
-  Simular dos trayectorias independientes y alinearlas con inter-robot loop closures.
-
-- **GUI / resultado visual esperado:**  
-  Tres fases: mapas separados, detección de lugares comunes y mapas alineados.
-
-- **Vídeo:**  
-  Sí, demo avanzada.
-
-- **Imágenes:**  
-  Sí, imagen antes/después.
-
-- **Conexiones recomendadas:**  
-  Multi-robot, transformación entre mapas, ROS2, fusión de mapas.
-
-- **Material pendiente:**  
-  - TODO: añadir explicación completa.
-  - TODO: añadir enlace al código real del repositorio.
-  - TODO: añadir imagen de resultado.
-  - TODO: añadir vídeo demostrativo si corresponde.
-
----
-
-<a id="7-herramientas-ejercicios-y-proyecto-final"></a>
-
-# 7. Herramientas, ejercicios y proyecto final
-
-Cierre práctico de la hoja con herramientas reales, ejercicios visuales y un proyecto guiado de Graph SLAM 2D.
-
-## Mapa del apartado
-
-```mermaid
-%%{init: {"flowchart": {"useMaxWidth": true, "htmlLabels": true, "curve": "basis"}, "theme": "default"}}%%
-flowchart LR
-    G([Grafos])
-    SEC7["7. Herramientas, ejercicios y proyecto final"]
-    G --> SEC7
-    SEC7 --> SEC7_1["7.1. Librerías<br/>y herramientas de optimización de grafos"]
-    SEC7 --> SEC7_2["7.2. Ejemplos visuales<br/>y ejercicios básicos"]
-    SEC7 --> SEC7_3["7.3. Proyecto final: Graph SLAM 2D guiado"]
-
-    classDef root fill:#f3f0ff,stroke:#6f42c1,stroke-width:2px;
-    classDef section fill:#eef6ff,stroke:#0969da,stroke-width:1.5px;
-    classDef item fill:#ffffff,stroke:#8c959f,stroke-width:1px;
-    class G root;
-    class SEC7 section;
-    class SEC7_1 item;
-    class SEC7_2 item;
-    class SEC7_3 item;
-    click G "https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos#grafos" "Ir a Grafos"
-    click SEC7 "https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos#7-herramientas-ejercicios-y-proyecto-final" "Ir a 7. Herramientas, ejercicios y proyecto final"
-    click SEC7_1 "https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos#7-1-librerias-y-herramientas-de-optimizacion-de-grafos" "Ir a 7.1. Librerías y herramientas de optimización de grafos"
-    click SEC7_2 "https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos#7-2-ejemplos-visuales-y-ejercicios-basicos" "Ir a 7.2. Ejemplos visuales y ejercicios básicos"
-    click SEC7_3 "https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos#7-3-proyecto-final-graph-slam-2d-guiado" "Ir a 7.3. Proyecto final: Graph SLAM 2D guiado"
-```
-
-<a id="7-1-librerias-y-herramientas-de-optimizacion-de-grafos"></a>
-
-## 7.1. Librerías y herramientas de optimización de grafos
-
-- **Descripción breve:**  
-  Presentar g2o, GTSAM, Ceres, SciPy, ORB-SLAM3, Cartographer y RTAB-Map.
-
-- **Código previsto:**  
-  No obligatorio al principio
-
-- **Descripción breve del código:**  
-  No hacer código complejo inicialmente; dejarlo como ampliación futura con `TODO`.
-
-- **GUI / resultado visual esperado:**  
-  Pipeline visual: Sensores → Grafo → Factores → Optimizador → Trayectoria corregida.
-
-- **Vídeo:**  
-  No necesario inicialmente.
-
-- **Imágenes:**  
-  Sí, imagen/pipeline.
-
-- **Conexiones recomendadas:**  
-  TFG, ORB-SLAM3, ROS2, OpenCV, Gazebo.
-
-- **Material pendiente:**  
-  - TODO: añadir explicación completa.
-  - TODO: añadir enlace al código real del repositorio.
-  - TODO: añadir imagen de resultado.
-  - TODO: añadir vídeo demostrativo si corresponde.
-
-<a id="7-2-ejemplos-visuales-y-ejercicios-basicos"></a>
-
-## 7.2. Ejemplos visuales y ejercicios básicos
-
-- **Descripción breve:**  
-  Crear ejercicios visuales de repaso sobre grados, recorridos, caminos, ciclos y pose graphs.
-
-- **Código previsto:**  
-  `37_laboratorio_ejercicios_grafos.py`
-
-- **Descripción breve del código:**  
-  Generar varias figuras de ejercicios resueltos.
-
-- **GUI / resultado visual esperado:**  
-  Figuras de ejercicios con enunciado y solución visual.
-
-- **Vídeo:**  
-  Opcional.
-
-- **Imágenes:**  
-  Sí, varias imágenes de ejercicios.
-
-- **Conexiones recomendadas:**  
-  Todos los apartados anteriores.
-
-- **Material pendiente:**  
-  - TODO: añadir explicación 
+  - TODO: añadir enlace al cód
