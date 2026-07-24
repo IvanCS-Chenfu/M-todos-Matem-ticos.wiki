@@ -10542,125 +10542,1425 @@ Debe validarse con conocimiento del dominio.
 
 ### 3.10.48. Código del apartado
 
-`10_centralidad_pagerank_comunidades.py`: se hará más adelante cuando se cree el código del apartado.
+El código completo del ejemplo se encuentra en:
 
-La idea prevista para el script será:
+- [Ver `10_centralidad_pagerank_comunidades.py` en el repositorio](https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/blob/main/Grafos/03_algoritmos/10_centralidad_pagerank_comunidades.py)
 
-- crear una red con varias comunidades visibles;
-- incluir conexiones internas densas;
-- incluir algunos enlaces entre comunidades;
-- incluir uno o varios vértices puente;
-- fijar posiciones manuales para facilitar la comparación;
-- calcular centralidad de grado;
-- calcular cercanía;
-- calcular intermediación;
-- calcular centralidad de autovector;
-- construir una versión dirigida adecuada para PageRank;
-- calcular PageRank;
-- controlar el factor de amortiguación;
-- comprobar que la suma de PageRank sea aproximadamente uno;
-- detectar comunidades mediante un método de modularidad;
-- calcular la modularidad de la partición;
-- ordenar los vértices por cada métrica;
-- comparar los nodos mejor clasificados;
-- comprobar resultados con NetworkX;
-- registrar estados para una animación;
-- generar una figura comparativa con varios paneles.
-
-El script se guardará previsiblemente en:
+El script está guardado en:
 
 ```text
 Grafos/03_algoritmos/10_centralidad_pagerank_comunidades.py
 ```
 
+Este archivo se encarga de:
+
+1. crear un grafo no dirigido con tres grupos densamente conectados;
+2. añadir dos conexiones entre grupos;
+3. calcular la centralidad de grado;
+4. calcular la centralidad de cercanía;
+5. calcular la cercanía armónica;
+6. implementar la intermediación mediante el algoritmo de Brandes;
+7. calcular la centralidad de autovector mediante el método de potencias;
+8. crear una versión dirigida y ponderada para PageRank;
+9. incluir un vértice colgante;
+10. calcular PageRank iterativamente;
+11. detectar comunidades mediante una optimización voraz de modularidad;
+12. calcular la modularidad de la partición;
+13. calcular la intermediación de las aristas;
+14. ordenar los vértices según cada métrica;
+15. comparar los resultados con NetworkX;
+16. verificar que PageRank suma uno;
+17. verificar que se recuperan las tres comunidades previstas.
+
+En este apartado solo se hace referencia al script que crea los grafos y calcula las métricas. No se incluye ni se referencia el archivo encargado de representar la animación.
+
+Las constantes principales son:
+
+```python
+DAMPING_FACTOR = 0.85
+PAGERANK_TOLERANCE = 1e-10
+EIGENVECTOR_TOLERANCE = 1e-10
+TARGET_COMMUNITIES = 3
+```
+
 ---
 
-### 3.10.49. Resultado visual previsto
+#### Construcción de la red estructural
 
-`10_centralidad_pagerank_comunidades.py`: se hará más adelante cuando se cree el código del apartado.
+La función `obtener_aristas_red_estructural()` crea tres grupos completos de cinco vértices:
 
-La figura final debería contener varios paneles comparables.
+```python
+def obtener_aristas_red_estructural():
+    """
+    Devuelve una red no dirigida con tres grupos densos.
 
-#### Panel de centralidad de grado
+    Cada grupo contiene cinco vértices y forma un K5. Los enlaces E—F y
+    J—K conectan las comunidades y hacen que algunos vértices actúen como
+    puentes estructurales.
+    """
 
-```text
-tamaño del vértice
-→ centralidad de grado
+    community_1 = list("ABCDE")
+    community_2 = list("FGHIJ")
+    community_3 = list("KLMNO")
+
+    edges = []
+    for community in (community_1, community_2, community_3):
+        edges.extend(combinations(community, 2))
+
+    edges.extend([
+        ("E", "F"),
+        ("J", "K"),
+    ])
+
+    return list(edges)
 ```
 
-Permitirá reconocer nodos con muchas conexiones directas.
-
-#### Panel de intermediación
+Los grupos son:
 
 ```text
-tamaño del vértice
-→ centralidad de intermediación
+C1 = {A, B, C, D, E}
+C2 = {F, G, H, I, J}
+C3 = {K, L, M, N, O}
 ```
 
-Permitirá destacar vértices puente.
+Cada grupo forma un grafo completo `K5`.
 
-#### Panel de PageRank
+Un `K5` contiene:
+
+```text
+5 · 4 / 2 = 10 aristas
+```
+
+Por tanto, los tres grupos aportan:
+
+```text
+3 · 10 = 30 aristas internas
+```
+
+Después se añaden dos conexiones entre comunidades:
+
+```text
+E — F
+J — K
+```
+
+El grafo completo contiene:
+
+```text
+15 vértices
+32 aristas
+```
+
+Las dos aristas externas permiten estudiar nodos puente y conexiones con alta intermediación.
+
+---
+
+#### Creación del grafo base
+
+La función `crear_grafo_estructural()` construye el grafo no dirigido:
+
+```python
+def crear_grafo_estructural():
+    """Crea el grafo base usado por centralidades y comunidades."""
+
+    graph = nx.Graph()
+    graph.add_nodes_from(list("ABCDEFGHIJKLMNO"))
+    graph.add_edges_from(obtener_aristas_red_estructural())
+
+    graph.graph["expected_communities"] = [
+        frozenset("ABCDE"),
+        frozenset("FGHIJ"),
+        frozenset("KLMNO"),
+    ]
+    graph.graph["bridge_edges"] = [
+        ("E", "F"),
+        ("J", "K"),
+    ]
+
+    return graph
+```
+
+Se utiliza:
+
+```python
+nx.Graph()
+```
+
+porque las primeras métricas y la detección de comunidades se aplican sobre una red estructural no dirigida.
+
+El grafo guarda dos datos auxiliares:
+
+```text
+expected_communities
+→ partición que se espera recuperar
+
+bridge_edges
+→ aristas que enlazan comunidades distintas
+```
+
+Las aristas puente registradas son:
+
+```text
+E — F
+J — K
+```
+
+---
+
+#### Validación del grafo estructural
+
+La función `validar_grafo_estructural()` comprueba las condiciones básicas:
+
+```python
+def validar_grafo_estructural(graph):
+    """Comprueba las propiedades básicas del ejemplo."""
+
+    if graph.is_directed():
+        raise ValueError("El grafo base debe ser no dirigido.")
+    if graph.number_of_nodes() == 0:
+        raise ValueError("El grafo no puede estar vacío.")
+    if not nx.is_connected(graph):
+        raise ValueError("El ejemplo debe ser conexo.")
+    if nx.number_of_selfloops(graph) != 0:
+        raise ValueError("El ejemplo no debe contener bucles propios.")
+```
+
+Se verifica que:
+
+- el grafo sea no dirigido;
+- exista al menos un vértice;
+- toda la red sea conexa;
+- no existan bucles propios.
+
+La red es una sola componente conectada, pero contiene tres comunidades internas.
+
+Esto permite distinguir:
+
+```text
+componente conectada
+→ grupo completamente separado del resto
+
+comunidad
+→ grupo denso que puede conservar enlaces externos
+```
+
+---
+
+#### Ordenación de las puntuaciones
+
+La función `ordenar_puntuaciones()` genera los rankings:
+
+```python
+def ordenar_puntuaciones(scores):
+    """Ordena de mayor a menor y usa el nombre como desempate."""
+
+    return sorted(
+        scores.items(),
+        key=lambda item: (-item[1], str(item[0])),
+    )
+```
+
+La ordenación utiliza:
+
+```text
+primero
+→ puntuación descendente
+
+después
+→ identificador ascendente
+```
+
+El segundo criterio resuelve los empates de forma determinista.
+
+---
+
+#### Centralidad de grado
+
+La función `calcular_centralidad_grado()` implementa:
+
+```text
+C_D(v) = deg(v) / (n - 1)
+```
+
+```python
+def calcular_centralidad_grado(graph):
+    """Calcula grado normalizado: deg(v)/(n-1)."""
+
+    n = graph.number_of_nodes()
+    denominator = max(n - 1, 1)
+    return {
+        node: graph.degree(node) / denominator
+        for node in graph.nodes()
+    }
+```
+
+En el ejemplo:
+
+```text
+n = 15
+n - 1 = 14
+```
+
+Los vértices internos de un `K5` tienen grado cuatro:
+
+```text
+4 / 14 = 0,28571429
+```
+
+Los vértices `E`, `F`, `J` y `K` también tienen una conexión entre comunidades, por lo que alcanzan grado cinco:
+
+```text
+5 / 14 = 0,35714286
+```
+
+El ranking comienza con:
+
+```text
+E = 0,35714286
+F = 0,35714286
+J = 0,35714286
+K = 0,35714286
+```
+
+El desempate alfabético coloca a `E` en la primera posición.
+
+---
+
+#### Centralidad de cercanía
+
+La función `calcular_centralidad_cercania()` calcula la proximidad de cada nodo al resto:
+
+```python
+def calcular_centralidad_cercania(graph):
+    """
+    Calcula cercanía con la corrección habitual para desconexión.
+
+    En este ejemplo el grafo es conexo, pero la fórmula también funciona
+    por componentes.
+    """
+
+    n = graph.number_of_nodes()
+    closeness = {}
+
+    for source in graph.nodes():
+        distances = dict(nx.single_source_shortest_path_length(graph, source))
+        reachable = len(distances)
+        total_distance = sum(distances.values())
+
+        if total_distance == 0 or n <= 1:
+            closeness[source] = 0.0
+            continue
+
+        local = (reachable - 1) / total_distance
+        correction = (reachable - 1) / (n - 1)
+        closeness[source] = local * correction
+
+    return closeness
+```
+
+La fórmula local es:
+
+```text
+vértices alcanzables - 1
+────────────────────────
+suma de distancias
+```
+
+Después se aplica una corrección por el tamaño de la componente alcanzable.
+
+Aunque el ejemplo es conexo, la implementación también puede trabajar con componentes separadas.
+
+Los mayores valores son:
+
+```text
+F = 0,51851852
+J = 0,51851852
+```
+
+`F` y `J` se encuentran en la comunidad central y reducen la distancia media hacia los grupos situados a ambos lados.
+
+---
+
+#### Cercanía armónica
+
+La función `calcular_cercania_armonica()` suma los inversos de las distancias:
+
+```python
+def calcular_cercania_armonica(graph):
+    """Calcula cercanía armónica normalizada."""
+
+    n = graph.number_of_nodes()
+    denominator = max(n - 1, 1)
+    harmonic = {}
+
+    for source in graph.nodes():
+        distances = nx.single_source_shortest_path_length(graph, source)
+        harmonic[source] = sum(
+            1.0 / distance
+            for node, distance in distances.items()
+            if node != source and distance > 0
+        ) / denominator
+
+    return harmonic
+```
+
+La expresión utilizada es:
+
+```text
+H(v) =
+1
+───── · Σ 1 / d(v, u)
+n - 1
+```
+
+Los vértices inalcanzables aportarían cero.
+
+En el grafo conexo del ejemplo, los primeros valores son:
+
+```text
+F = 0,63095238
+J = 0,63095238
+E = 0,59523810
+K = 0,59523810
+```
+
+---
+
+#### Centralidad de intermediación mediante Brandes
+
+La función `calcular_intermediacion_brandes()` implementa el algoritmo de Brandes para un grafo no ponderado:
+
+```python
+def calcular_intermediacion_brandes(graph):
+    """Implementa Brandes para un grafo no ponderado y no dirigido."""
+
+    nodes = list(graph.nodes())
+    centrality = dict.fromkeys(nodes, 0.0)
+
+    for source in nodes:
+        stack = []
+        predecessors = {node: [] for node in nodes}
+        sigma = dict.fromkeys(nodes, 0.0)
+        sigma[source] = 1.0
+        distance = dict.fromkeys(nodes, -1)
+        distance[source] = 0
+        queue = deque([source])
+
+        while queue:
+            vertex = queue.popleft()
+            stack.append(vertex)
+
+            for neighbor in sorted(graph.neighbors(vertex)):
+                if distance[neighbor] < 0:
+                    queue.append(neighbor)
+                    distance[neighbor] = distance[vertex] + 1
+
+                if distance[neighbor] == distance[vertex] + 1:
+                    sigma[neighbor] += sigma[vertex]
+                    predecessors[neighbor].append(vertex)
+
+        dependency = dict.fromkeys(nodes, 0.0)
+
+        while stack:
+            vertex = stack.pop()
+            for predecessor in predecessors[vertex]:
+                if sigma[vertex] > 0:
+                    dependency[predecessor] += (
+                        sigma[predecessor] / sigma[vertex]
+                    ) * (1.0 + dependency[vertex])
+
+            if vertex != source:
+                centrality[vertex] += dependency[vertex]
+
+    for node in centrality:
+        centrality[node] /= 2.0
+
+    n = len(nodes)
+    if n > 2:
+        normalization = 2.0 / ((n - 1) * (n - 2))
+        for node in centrality:
+            centrality[node] *= normalization
+
+    return centrality
+```
+
+Para cada origen se calculan:
+
+```text
+distance
+→ distancia mínima
+
+sigma
+→ número de caminos mínimos
+
+predecessors
+→ predecesores de los caminos mínimos
+
+dependency
+→ dependencia acumulada
+```
+
+La primera fase ejecuta una BFS desde cada origen.
+
+La segunda recorre la pila en orden inverso y distribuye las dependencias.
+
+Como el grafo es no dirigido, cada par se cuenta dos veces y se corrige mediante:
+
+```python
+centrality[node] /= 2.0
+```
+
+Después se aplica la normalización:
+
+```text
+2 / ((n - 1)(n - 2))
+```
+
+Los valores más altos son:
+
+```text
+F = 0,49450549
+J = 0,49450549
+E = 0,43956044
+K = 0,43956044
+```
+
+`F` y `J` dominan porque muchos caminos mínimos entre la primera y la tercera comunidad atraviesan la comunidad central.
+
+---
+
+#### Centralidad de autovector
+
+La función `calcular_autovector_iterativo()` utiliza el método de potencias:
+
+```python
+def calcular_autovector_iterativo(
+    graph,
+    tolerance=EIGENVECTOR_TOLERANCE,
+    max_iterations=500,
+):
+    """Calcula centralidad de autovector mediante el método de potencias."""
+
+    nodes = sorted(graph.nodes())
+    initial = 1.0 / sqrt(len(nodes))
+    scores = {node: initial for node in nodes}
+    trace = [(0, dict(scores), float("inf"))]
+
+    for iteration in range(1, max_iterations + 1):
+        new_scores = {
+            node: sum(scores[neighbor] for neighbor in graph.neighbors(node))
+            for node in nodes
+        }
+        norm = sqrt(sum(value * value for value in new_scores.values()))
+        if norm == 0:
+            raise ValueError("No puede normalizarse el autovector.")
+
+        new_scores = {
+            node: value / norm
+            for node, value in new_scores.items()
+        }
+        delta = max(
+            abs(new_scores[node] - scores[node])
+            for node in nodes
+        )
+        scores = new_scores
+        trace.append((iteration, dict(scores), delta))
+
+        if delta < tolerance:
+            break
+    else:
+        raise RuntimeError("La centralidad de autovector no convergió.")
+
+    return scores, trace
+```
+
+La puntuación inicial es uniforme en norma euclídea:
+
+```text
+1 / √n
+```
+
+En cada iteración:
+
+1. cada vértice suma las puntuaciones de sus vecinos;
+2. se calcula la norma del nuevo vector;
+3. se normaliza;
+4. se obtiene el cambio máximo;
+5. se comprueba la tolerancia.
+
+El criterio de parada es:
+
+```text
+delta < 10⁻¹⁰
+```
+
+Los mayores valores son:
+
+```text
+F = 0,35506274
+J = 0,35506274
+G = 0,30473330
+H = 0,30473330
+I = 0,30473330
+```
+
+La importancia se concentra en la comunidad central porque conecta las otras dos regiones.
+
+---
+
+#### Grafo dirigido para PageRank
+
+PageRank no se calcula sobre el grafo no dirigido original.
+
+La función `crear_grafo_dirigido_pagerank()` construye una versión dirigida y ponderada:
+
+```python
+def crear_grafo_dirigido_pagerank(graph):
+    """
+    Crea una versión dirigida y ponderada para PageRank.
+
+    Cada arista base se añade en ambos sentidos. Después se refuerzan
+    enlaces entrantes hacia E, H y L. El vértice O queda sin salidas para
+    mostrar el tratamiento de vértices colgantes.
+    """
+
+    directed = nx.DiGraph()
+    directed.add_nodes_from(graph.nodes())
+
+    for origin, destination in graph.edges():
+        directed.add_edge(origin, destination, weight=1.0)
+        directed.add_edge(destination, origin, weight=1.0)
+
+    for target, boosted_weight in (("E", 1.8), ("H", 3.0), ("L", 2.2)):
+        for origin in graph.neighbors(target):
+            if directed.has_edge(origin, target):
+                directed[origin][target]["weight"] = boosted_weight
+
+    for destination in list(directed.successors("O")):
+        directed.remove_edge("O", destination)
+
+    return directed
+```
+
+Cada arista no dirigida se convierte inicialmente en dos aristas:
+
+```text
+u → v
+v → u
+```
+
+con peso:
+
+```text
+1,0
+```
+
+Después se refuerzan las conexiones entrantes hacia:
+
+```text
+E → peso 1,8
+H → peso 3,0
+L → peso 2,2
+```
+
+Finalmente se eliminan todas las salidas de `O`.
+
+Por tanto:
+
+```text
+O es un vértice colgante
+```
+
+El vértice sigue recibiendo enlaces, pero no reparte directamente su puntuación mediante aristas salientes.
+
+---
+
+#### PageRank iterativo
+
+La función `ejecutar_pagerank_iterativo()` implementa PageRank ponderado:
+
+```python
+def ejecutar_pagerank_iterativo(
+    graph,
+    damping=DAMPING_FACTOR,
+    tolerance=PAGERANK_TOLERANCE,
+    max_iterations=500,
+):
+    """Calcula PageRank ponderado, incluyendo la masa de nodos colgantes."""
+
+    if not graph.is_directed():
+        raise ValueError("PageRank se ejecuta sobre el grafo dirigido.")
+
+    nodes = sorted(graph.nodes())
+    n = len(nodes)
+    scores = {node: 1.0 / n for node in nodes}
+    trace = [(0, dict(scores), float("inf"))]
+
+    out_weight = {
+        node: sum(
+            float(data.get("weight", 1.0))
+            for _, _, data in graph.out_edges(node, data=True)
+        )
+        for node in nodes
+    }
+
+    for iteration in range(1, max_iterations + 1):
+        dangling_mass = sum(
+            scores[node]
+            for node in nodes
+            if out_weight[node] == 0
+        )
+
+        new_scores = {}
+        for node in nodes:
+            incoming = 0.0
+            for predecessor, _, data in graph.in_edges(node, data=True):
+                if out_weight[predecessor] > 0:
+                    incoming += (
+                        scores[predecessor]
+                        * float(data.get("weight", 1.0))
+                        / out_weight[predecessor]
+                    )
+
+            new_scores[node] = (
+                (1.0 - damping) / n
+                + damping * dangling_mass / n
+                + damping * incoming
+            )
+
+        total = sum(new_scores.values())
+        new_scores = {
+            node: value / total
+            for node, value in new_scores.items()
+        }
+        delta = sum(
+            abs(new_scores[node] - scores[node])
+            for node in nodes
+        )
+        scores = new_scores
+        trace.append((iteration, dict(scores), delta))
+
+        if delta < tolerance:
+            break
+    else:
+        raise RuntimeError("PageRank no convergió.")
+
+    return scores, trace
+```
+
+La inicialización es uniforme:
+
+```text
+PR₀(v) = 1 / n
+```
+
+Para cada vértice se calcula el peso total saliente:
+
+```text
+out_weight(v)
+```
+
+En cada iteración también se calcula la masa de los vértices colgantes:
+
+```text
+dangling_mass
+```
+
+La actualización contiene tres términos:
+
+```text
+salto aleatorio
++
+masa redistribuida de nodos colgantes
++
+importancia recibida por aristas entrantes
+```
+
+La fórmula implementada es:
+
+```text
+PR(v) =
+(1 - d) / n
++
+d · masa_colgante / n
++
+d · importancia_entrante
+```
+
+con:
+
+```text
+d = 0,85
+```
+
+Después de cada iteración se normaliza para mantener:
+
+```text
+Σ PR(v) = 1
+```
+
+El cambio utilizado para detener el cálculo es la distancia `L1`:
+
+```text
+Σ |PR_nuevo(v) - PR_anterior(v)|
+```
+
+Los cinco primeros vértices son:
+
+```text
+H = 0,12191513
+E = 0,11593753
+F = 0,08515190
+J = 0,07186620
+A = 0,06821163
+```
+
+`H` obtiene la mayor puntuación porque recibe enlaces reforzados con peso `3,0`.
+
+---
+
+#### Normalización de particiones
+
+La función `normalizar_particion()` permite comparar comunidades independientemente del orden:
+
+```python
+def normalizar_particion(communities):
+    """Convierte una partición en un conjunto comparable de frozenset."""
+
+    return frozenset(frozenset(community) for community in communities)
+```
+
+Cada comunidad se convierte en un `frozenset`, y la partición completa también se convierte en un conjunto inmutable.
+
+Por tanto:
+
+```text
+{A, B, C}
+```
+
+y:
+
+```text
+{C, A, B}
+```
+
+se consideran la misma comunidad.
+
+---
+
+#### Detección voraz de comunidades
+
+La función `detectar_comunidades_voraz()` comienza con una comunidad por vértice:
+
+```python
+def detectar_comunidades_voraz(
+    graph,
+    target_communities=TARGET_COMMUNITIES,
+):
+    """
+    Fusiona comunidades eligiendo en cada paso la partición de mayor Q.
+
+    Se detiene al alcanzar el número objetivo de comunidades. El ejemplo
+    se ha construido con tres grupos densos, por lo que el objetivo es 3.
+    """
+
+    communities = [frozenset([node]) for node in sorted(graph.nodes())]
+    initial_modularity = nx.community.modularity(graph, communities)
+    trace = [
+        {
+            "communities": list(communities),
+            "modularity": initial_modularity,
+            "merged": None,
+        }
+    ]
+
+    while len(communities) > target_communities:
+        best = None
+
+        for first_index, second_index in combinations(range(len(communities)), 2):
+            first = communities[first_index]
+            second = communities[second_index]
+
+            if not any(
+                graph.has_edge(origin, destination)
+                for origin in first
+                for destination in second
+            ):
+                continue
+
+            merged = first | second
+            candidate = [
+                community
+                for index, community in enumerate(communities)
+                if index not in {first_index, second_index}
+            ] + [merged]
+            candidate = sorted(candidate, key=lambda group: tuple(sorted(group)))
+            modularity = nx.community.modularity(graph, candidate)
+            tie_key = (
+                tuple(sorted(first)),
+                tuple(sorted(second)),
+            )
+
+            if (
+                best is None
+                or modularity > best[0] + 1e-15
+                or (
+                    abs(modularity - best[0]) <= 1e-15
+                    and tie_key < best[1]
+                )
+            ):
+                best = (
+                    modularity,
+                    tie_key,
+                    candidate,
+                    (first, second),
+                )
+
+        if best is None:
+            raise RuntimeError("No se encontró una fusión válida.")
+
+        modularity, _, communities, merged_pair = best
+        trace.append(
+            {
+                "communities": list(communities),
+                "modularity": modularity,
+                "merged": merged_pair,
+            }
+        )
+
+    return communities, trace
+```
+
+En cada paso:
+
+1. se examinan pares de comunidades;
+2. solo se consideran pares conectados por alguna arista;
+3. se fusiona temporalmente el par;
+4. se calcula la modularidad;
+5. se conserva la fusión con mayor valor;
+6. se resuelven empates de forma determinista;
+7. se repite hasta obtener tres comunidades.
+
+El algoritmo parte de:
+
+```text
+15 comunidades
+```
+
+y realiza:
+
+```text
+12 fusiones
+```
+
+hasta alcanzar:
+
+```text
+3 comunidades
+```
+
+La partición final es:
+
+```text
+C1 = {A, B, C, D, E}
+C2 = {F, G, H, I, J}
+C3 = {K, L, M, N, O}
+```
+
+La modularidad obtenida es:
+
+```text
+Q = 0,60400391
+```
+
+---
+
+#### Etiquetas canónicas de comunidad
+
+La función `calcular_mapa_comunidades()` asigna números estables:
+
+```python
+def calcular_mapa_comunidades(communities):
+    """Asigna una etiqueta canónica C1, C2, ... a cada vértice."""
+
+    ordered = sorted(communities, key=lambda group: tuple(sorted(group)))
+    return {
+        node: index + 1
+        for index, community in enumerate(ordered)
+        for node in community
+    }
+```
+
+El resultado es:
+
+```text
+A, B, C, D, E → C1
+F, G, H, I, J → C2
+K, L, M, N, O → C3
+```
+
+La etiqueta depende del orden alfabético de los grupos y no de una identidad interna cambiante.
+
+---
+
+#### Comprobación de PageRank sin depender de SciPy
+
+La función `calcular_pagerank_referencia_networkx_sin_scipy()` utiliza la implementación iterativa pura incluida en NetworkX:
+
+```python
+def calcular_pagerank_referencia_networkx_sin_scipy(graph):
+    """
+    Calcula PageRank con la implementación iterativa pura de NetworkX.
+
+    ``nx.pagerank`` delega en algunas versiones de NetworkX en una
+    implementación basada en SciPy. En entornos donde SciPy está incompleto,
+    mal instalado o sombreado por otro módulo, esa llamada puede fallar antes
+    de comenzar el cálculo con un error similar a::
+
+        AttributeError: module 'scipy' has no attribute 'sparse'
+
+    Para que este ejemplo educativo no dependa de ``scipy.sparse``, se usa
+    directamente la implementación de iteración de potencias escrita en
+    Python que NetworkX incluye en el mismo módulo de PageRank.
+    """
+
+    try:
+        from networkx.algorithms.link_analysis.pagerank_alg import (
+            _pagerank_python,
+        )
+    except ImportError as error:
+        raise RuntimeError(
+            "La versión instalada de NetworkX no contiene la implementación "
+            "iterativa pura de PageRank. Actualiza NetworkX o repara SciPy."
+        ) from error
+
+    return _pagerank_python(
+        graph,
+        alpha=DAMPING_FACTOR,
+        max_iter=1000,
+        tol=1e-12,
+        weight="weight",
+    )
+```
+
+Esta función evita que la comprobación dependa de:
+
+```text
+scipy.sparse
+```
+
+La implementación propia de PageRank sigue siendo la función:
+
+```text
+ejecutar_pagerank_iterativo()
+```
+
+La función de referencia solo se utiliza para verificar que el resultado coincide con NetworkX.
+
+---
+
+#### Comparación con NetworkX
+
+La función `comprobar_con_networkx()` compara todas las métricas:
+
+```python
+def comprobar_con_networkx(graph, directed_graph, results):
+    """Compara todas las métricas con implementaciones de referencia."""
+
+    nx_degree = nx.degree_centrality(graph)
+    nx_closeness = nx.closeness_centrality(graph)
+    nx_betweenness = nx.betweenness_centrality(graph, normalized=True)
+    nx_eigenvector = nx.eigenvector_centrality(graph, max_iter=1000, tol=1e-12)
+    nx_pagerank = calcular_pagerank_referencia_networkx_sin_scipy(
+        directed_graph
+    )
+    nx_communities = nx.community.greedy_modularity_communities(
+        graph,
+        cutoff=TARGET_COMMUNITIES,
+        best_n=TARGET_COMMUNITIES,
+    )
+
+    def close_dict(first, second, tolerance=1e-7):
+        return all(
+            abs(first[node] - second[node]) <= tolerance
+            for node in first
+        )
+
+    expected = normalizar_particion(graph.graph["expected_communities"])
+    obtained = normalizar_particion(results["communities"])
+    networkx_partition = normalizar_particion(nx_communities)
+
+    return {
+        "degree_matches": close_dict(results["degree"], nx_degree),
+        "closeness_matches": close_dict(results["closeness"], nx_closeness),
+        "betweenness_matches": close_dict(results["betweenness"], nx_betweenness),
+        "eigenvector_matches": close_dict(results["eigenvector"], nx_eigenvector, 1e-6),
+        "pagerank_matches": close_dict(results["pagerank"], nx_pagerank, 1e-7),
+        "pagerank_sums_to_one": abs(sum(results["pagerank"].values()) - 1.0) <= 1e-10,
+        "expected_communities_match": obtained == expected,
+        "networkx_communities_match": obtained == networkx_partition,
+        "modularity_matches": abs(
+            results["modularity"]
+            - nx.community.modularity(graph, nx_communities)
+        ) <= 1e-12,
+    }
+```
+
+Las comprobaciones son:
+
+```text
+degree_matches
+closeness_matches
+betweenness_matches
+eigenvector_matches
+pagerank_matches
+pagerank_sums_to_one
+expected_communities_match
+networkx_communities_match
+modularity_matches
+```
+
+Todas deben devolver:
+
+```text
+True
+```
+
+La comparación de comunidades se realiza contra:
+
+```python
+nx.community.greedy_modularity_communities(...)
+```
+
+La modularidad también se compara con la calculada directamente por NetworkX.
+
+---
+
+#### Cálculo conjunto de los resultados
+
+La función `calcular_resultados()` ejecuta el análisis completo:
+
+```python
+def calcular_resultados(graph):
+    """Ejecuta todas las métricas y la detección de comunidades."""
+
+    validar_grafo_estructural(graph)
+    directed_graph = crear_grafo_dirigido_pagerank(graph)
+
+    degree = calcular_centralidad_grado(graph)
+    closeness = calcular_centralidad_cercania(graph)
+    harmonic = calcular_cercania_armonica(graph)
+    betweenness = calcular_intermediacion_brandes(graph)
+    eigenvector, eigenvector_trace = calcular_autovector_iterativo(graph)
+    pagerank, pagerank_trace = ejecutar_pagerank_iterativo(directed_graph)
+    communities, community_trace = detectar_comunidades_voraz(graph)
+    modularity = nx.community.modularity(graph, communities)
+    edge_betweenness = nx.edge_betweenness_centrality(graph, normalized=True)
+
+    results = {
+        "degree": degree,
+        "closeness": closeness,
+        "harmonic": harmonic,
+        "betweenness": betweenness,
+        "eigenvector": eigenvector,
+        "eigenvector_trace": eigenvector_trace,
+        "pagerank": pagerank,
+        "pagerank_trace": pagerank_trace,
+        "communities": communities,
+        "community_trace": community_trace,
+        "modularity": modularity,
+        "edge_betweenness": edge_betweenness,
+        "directed_graph": directed_graph,
+    }
+    results["states"] = crear_estados_animacion(graph, results)
+    return results
+```
+
+El diccionario final contiene:
+
+| Campo | Resultado |
+|---|---|
+| `degree` | Centralidad de grado |
+| `closeness` | Centralidad de cercanía |
+| `harmonic` | Cercanía armónica |
+| `betweenness` | Intermediación de vértices |
+| `eigenvector` | Centralidad de autovector |
+| `eigenvector_trace` | Evolución del método de potencias |
+| `pagerank` | PageRank final |
+| `pagerank_trace` | Evolución iterativa de PageRank |
+| `communities` | Comunidades finales |
+| `community_trace` | Fusiones realizadas |
+| `modularity` | Modularidad final |
+| `edge_betweenness` | Intermediación de aristas |
+| `directed_graph` | Grafo dirigido utilizado por PageRank |
+
+---
+
+#### Resultados principales
+
+Los ganadores de cada métrica son:
+
+| Métrica | Vértice | Valor |
+|---|---|---:|
+| Grado | E | 0,35714286 |
+| Cercanía | F | 0,51851852 |
+| Cercanía armónica | F | 0,63095238 |
+| Intermediación | F | 0,49450549 |
+| Autovector | F | 0,35506274 |
+| PageRank | H | 0,12191513 |
+
+Existen empates relevantes:
+
+```text
+Grado
+→ E, F, J y K
+
+Cercanía
+→ F y J
+
+Cercanía armónica
+→ F y J
+
+Intermediación
+→ F y J
+
+Autovector
+→ F y J
+```
+
+El orden alfabético se utiliza únicamente para ordenar esos empates.
+
+Las aristas con mayor intermediación son:
+
+```text
+E — F = 0,47619048
+J — K = 0,47619048
+F — J = 0,34285714
+```
+
+Las dos primeras son precisamente las conexiones entre comunidades.
+
+> **Idea clave:**  
+> Las métricas no responden a la misma pregunta. `E` destaca por conexiones directas, `F` por su posición global y `H` por la importancia dirigida que recibe en PageRank. Los colores de comunidad describen grupos, no una puntuación de centralidad.
+
+---
+
+### 3.10.49. Resultado visual
+
+La imagen final generada por el script se encuentra en:
+
+- [Ver `10_centralidad_pagerank_comunidades.png` en el repositorio](https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/blob/main/Grafos/assets/03_algoritmos/10_centralidad_pagerank_comunidades.png)
+
+![Comparación final de centralidad, PageRank y comunidades](https://raw.githubusercontent.com/IvanCS-Chenfu/M-todos-Matem-ticos/main/Grafos/assets/03_algoritmos/10_centralidad_pagerank_comunidades.png)
+
+La imagen reúne los resultados finales en tres zonas.
+
+#### Tabla de métricas
+
+El panel izquierdo presenta para cada vértice:
+
+```text
+grado
+cercanía
+intermediación
+autovector
+PageRank
+comunidad
+```
+
+Esto permite comprobar que un mismo vértice puede ocupar posiciones diferentes según la métrica utilizada.
+
+#### Grafo estructural
+
+En el panel principal:
 
 ```text
 tamaño del vértice
 → PageRank
+
+color
+→ comunidad
+
+arista roja
+→ enlace entre comunidades
 ```
 
-Permitirá comparar popularidad directa e importancia recibida.
-
-#### Panel de comunidades
+Las tres comunidades son:
 
 ```text
-color
-→ comunidad detectada
+C1 = {A, B, C, D, E}
+C2 = {F, G, H, I, J}
+C3 = {K, L, M, N, O}
 ```
 
-Las conexiones entre colores mostrarán los enlaces entre grupos.
+Las conexiones rojas:
 
-La figura también debería incluir una tabla resumen:
+```text
+E — F
+J — K
+```
 
-| Vértice | Grado | Cercanía | Intermediación | Autovector | PageRank | Comunidad |
-|---|---:|---:|---:|---:|---:|---:|
+unen los tres grupos.
 
-La misma posición de los vértices debería conservarse en todos los paneles para que la comparación sea inmediata.
+`H` es el vértice de mayor tamaño porque obtiene el PageRank más alto.
+
+#### Comparación de ganadores
+
+El panel inferior resume:
+
+```text
+Grado         → E
+Cercanía      → F
+Intermediación→ F
+Autovector    → F
+PageRank      → H
+```
+
+También se muestra:
+
+```text
+Comunidades = 3
+Modularidad = 0,6040
+```
+
+> **Interpretación:**  
+> La figura permite distinguir tres conceptos simultáneos: la puntuación numérica de cada métrica, la importancia dirigida representada por PageRank y la pertenencia estructural a una comunidad.
 
 ---
 
 ### 3.10.50. Vídeo o demostración visual
 
-`10_centralidad_pagerank_comunidades.py`: se hará más adelante cuando se cree el código del apartado.
+[10_centralidad_pagerank_comunidades.webm](https://github.com/user-attachments/assets/6530ab9a-95ca-4b53-9b74-ed2dc95aad75)
 
-El vídeo es opcional, pero una animación completa podría mostrar:
+El vídeo muestra la animación completa desde la red estructural inicial hasta la comparación final.
 
-1. la red original;
-2. el cálculo de grados;
-3. el cambio de tamaño según grado;
-4. el cálculo de distancias para cercanía;
-5. la acumulación de caminos para intermediación;
-6. la propagación iterativa de centralidad de autovector;
-7. la inicialización uniforme de PageRank;
-8. la transferencia de importancia por enlaces;
-9. el efecto del amortiguamiento;
-10. el tratamiento de vértices sin salidas;
-11. la convergencia de PageRank;
-12. la clasificación final de vértices;
-13. el estado inicial de una comunidad por vértice;
-14. las fusiones que aumentan modularidad;
-15. la partición final;
-16. la comparación entre métricas;
-17. la diferencia entre nodo popular y nodo puente.
-
-La animación debería dejar claro que:
+La secuencia recorre:
 
 ```text
-el tamaño
-→ representa una puntuación
-
-el color
-→ representa pertenencia a una comunidad
+centralidad de grado
+        ↓
+centralidad de cercanía
+        ↓
+centralidad de intermediación
+        ↓
+centralidad de autovector
+        ↓
+PageRank
+        ↓
+detección de comunidades
+        ↓
+comparación final
 ```
 
-No deben confundirse ambos significados.
+Durante la animación se observa:
+
+1. la creación de los tres grupos densos;
+2. la incorporación de las aristas `E—F` y `J—K`;
+3. el cálculo del grado de todos los vértices;
+4. el ranking de los cinco primeros por grado;
+5. el cálculo de distancias para cercanía;
+6. la aparición de `F` y `J` como vértices centrales;
+7. el cálculo de intermediación mediante caminos mínimos;
+8. la importancia de los nodos puente;
+9. la propagación iterativa de la centralidad de autovector;
+10. la normalización en cada paso;
+11. la convergencia del método de potencias;
+12. la transformación a un grafo dirigido;
+13. el refuerzo de enlaces entrantes hacia `E`, `H` y `L`;
+14. la aparición de `O` como vértice colgante;
+15. la inicialización uniforme de PageRank;
+16. la redistribución de la masa colgante;
+17. la transferencia ponderada de importancia;
+18. la disminución progresiva del cambio `L1`;
+19. la convergencia de PageRank;
+20. el comienzo con una comunidad por vértice;
+21. las fusiones voraces;
+22. la evolución de la modularidad;
+23. la obtención de tres comunidades;
+24. la comparación final de las métricas.
+
+En las fases de centralidad:
+
+```text
+tamaño del vértice
+→ puntuación de la métrica actual
+
+tono del vértice
+→ magnitud relativa
+
+vértice destacado
+→ posición actual del ranking
+```
+
+Durante la fase de PageRank:
+
+```text
+flechas
+→ enlaces dirigidos
+
+grosor
+→ peso del enlace
+
+tamaño
+→ PageRank actual
+
+delta
+→ cambio entre iteraciones
+```
+
+La animación permite observar que PageRank comienza con:
+
+```text
+PR₀(v) = 1/15
+```
+
+y termina con:
+
+```text
+H = 0,12191513
+```
+
+Durante la detección de comunidades:
+
+```text
+color
+→ comunidad actual
+
+resaltado
+→ grupos que se fusionan
+
+Q
+→ modularidad de la partición
+```
+
+El proceso comienza con:
+
+```text
+15 comunidades
+```
+
+y termina con:
+
+```text
+3 comunidades
+Q = 0,60400391
+```
+
+La comparación final muestra que:
+
+```text
+E
+→ mayor grado según el desempate
+
+F
+→ mayor cercanía, intermediación y autovector
+
+H
+→ mayor PageRank
+```
+
+> **Idea visual principal:**  
+> El tamaño de un nodo y su color representan conceptos distintos. El tamaño expresa una puntuación de importancia, mientras que el color expresa la comunidad a la que pertenece.
 
 ---
 
