@@ -14795,32 +14795,1657 @@ Después de estudiar Bellman-Ford y Floyd-Warshall, las siguientes lecturas reco
 
 ## 3.6. Árboles de expansión mínima: Prim y Kruskal
 
-- **Descripción breve:**  
-  Explicar cómo conectar todos los nodos con el menor coste total sin formar ciclos.
+Un **árbol de expansión mínima** permite conectar todos los vértices de un grafo ponderado utilizando un subconjunto de sus aristas cuyo coste total sea el menor posible.
 
-- **Código previsto:**  
-  `11_arbol_expansion_minima.py`
+La estructura obtenida debe cumplir simultáneamente tres condiciones:
 
-- **Descripción breve del código:**  
-  Crear un grafo ponderado y calcular su árbol de expansión mínima.
+1. contiene todos los vértices del grafo;
+2. permanece conectada;
+3. no contiene ciclos.
 
-- **GUI / resultado visual esperado:**  
-  Dos paneles: grafo original y árbol de expansión mínima.
+Si el grafo tiene `|V|` vértices, cualquier árbol de expansión contiene exactamente:
 
-- **Vídeo:**  
-  Opcional.
+```text
+|V| - 1
+```
 
-- **Imágenes:**  
-  Sí, imagen comparativa.
+aristas.
 
-- **Conexiones recomendadas:**  
-  Union-Find, diseño de redes, conexión de sensores.
+Entre todos los árboles de expansión posibles, se busca aquel cuya suma de pesos sea mínima.
 
-- **Material pendiente:**  
-  - TODO: añadir explicación completa.
-  - TODO: añadir enlace al código real del repositorio.
-  - TODO: añadir imagen de resultado.
-  - TODO: añadir vídeo demostrativo si corresponde.
+Los dos algoritmos clásicos estudiados en este apartado son:
+
+- **Prim**, que hace crecer un único árbol desde un vértice inicial;
+- **Kruskal**, que ordena las aristas y une progresivamente componentes diferentes.
+
+> **Idea principal:**  
+> No se busca el camino más barato entre dos vértices concretos. Se busca una estructura que conecte todos los vértices con el menor coste total y sin formar ciclos.
+
+---
+
+### 3.6.1. Mapa del apartado
+
+```mermaid
+%%{init: {"flowchart": {"useMaxWidth": true, "htmlLabels": true, "curve": "basis"}, "theme": "default"}}%%
+flowchart LR
+    SEC3["3. Algoritmos fundamentales en grafos"]
+    MST["3.6. Árboles de expansión mínima"]
+
+    SEC3 --> MST
+
+    MST --> BASE["Árbol de expansión"]
+    MST --> PROP["Propiedades de corte y ciclo"]
+    MST --> PRIM["Algoritmo de Prim"]
+    MST --> KRUSKAL["Algoritmo de Kruskal"]
+    MST --> UF["Union-Find"]
+    MST --> COMP["Comparación"]
+    MST --> APP["Aplicaciones"]
+    MST --> CODE["Código, imagen y vídeo"]
+
+    PRIM --> FRONT["Frontera del árbol"]
+    KRUSKAL --> SORT["Ordenación de aristas"]
+    UF --> CYCLE["Detección de ciclos"]
+
+    classDef section fill:#eef6ff,stroke:#0969da,stroke-width:1.5px;
+    classDef item fill:#ffffff,stroke:#8c959f,stroke-width:1px;
+
+    class SEC3,MST section;
+    class BASE,PROP,PRIM,KRUSKAL,UF,COMP,APP,CODE,FRONT,SORT,CYCLE item;
+
+    click SEC3 "https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos#3-algoritmos-fundamentales-en-grafos" "Ir a 3. Algoritmos fundamentales en grafos"
+    click MST "https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos#36-árboles-de-expansión-mínima-prim-y-kruskal" "Ir a 3.6. Árboles de expansión mínima"
+    click BASE "https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos#364-qué-es-un-árbol-de-expansión" "Ir a 3.6.4. Qué es un árbol de expansión"
+    click PROP "https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos#3610-propiedad-del-corte" "Ir a 3.6.10. Propiedad del corte"
+    click PRIM "https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos#3613-algoritmo-de-prim" "Ir a 3.6.13. Algoritmo de Prim"
+    click KRUSKAL "https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos#3619-algoritmo-de-kruskal" "Ir a 3.6.19. Algoritmo de Kruskal"
+    click UF "https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos#3621-union-find-en-kruskal" "Ir a 3.6.21. Union-Find en Kruskal"
+    click COMP "https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos#3625-comparación-entre-prim-y-kruskal" "Ir a 3.6.25. Comparación"
+    click APP "https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos#3626-aplicaciones-generales" "Ir a 3.6.26. Aplicaciones"
+    click CODE "https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos#3629-código-del-apartado" "Ir a 3.6.29. Código del apartado"
+```
+
+---
+
+### 3.6.2. Objetivo del apartado
+
+El objetivo de este apartado es comprender qué es un árbol de expansión mínima y cómo lo construyen Prim y Kruskal.
+
+Al finalizar deberías poder responder a preguntas como:
+
+- ¿Qué diferencia existe entre un árbol y un árbol de expansión?
+- ¿Por qué un árbol de expansión tiene `|V| - 1` aristas?
+- ¿Qué significa minimizar el coste total de conexión?
+- ¿En qué se diferencia un árbol de expansión mínima de un camino mínimo?
+- ¿Cuándo existe un árbol de expansión?
+- ¿Puede haber varios árboles de expansión mínima?
+- ¿Qué es una arista segura?
+- ¿Qué expresa la propiedad del corte?
+- ¿Qué expresa la propiedad del ciclo?
+- ¿Cómo hace crecer Prim un único árbol?
+- ¿Qué contiene la frontera de Prim?
+- ¿Cómo procesa Kruskal las aristas?
+- ¿Cómo detecta Kruskal que una arista formaría un ciclo?
+- ¿Qué papel desempeña Union-Find?
+- ¿Qué complejidad tienen ambos algoritmos?
+- ¿Qué ocurre si el grafo no es conexo?
+- ¿Se admiten pesos negativos?
+- ¿Qué algoritmo conviene utilizar según la representación del grafo?
+- ¿Cómo se aplican estos conceptos al diseño de redes y a la robótica?
+
+---
+
+### 3.6.3. Motivación: conectar todo con el menor coste
+
+Supongamos que se quiere conectar un conjunto de instalaciones mediante cable.
+
+Cada instalación es un vértice.
+
+Cada conexión posible es una arista.
+
+El peso representa el coste de instalar esa conexión.
+
+Ejemplo:
+
+```text
+A ---4--- B
+|         |
+2         5
+|         |
+C ---3--- D
+```
+
+El objetivo no es encontrar una ruta entre `A` y `D`.
+
+El objetivo es conectar:
+
+```text
+A, B, C y D
+```
+
+gastando lo mínimo posible.
+
+No hace falta conservar todas las conexiones disponibles. Basta con seleccionar las necesarias para que cualquier instalación pueda alcanzar a las demás.
+
+Además, una conexión redundante que forme un ciclo puede eliminarse sin perder conectividad.
+
+Por eso la solución óptima tiene forma de árbol.
+
+---
+
+### 3.6.4. Qué es un árbol de expansión
+
+Sea un grafo no dirigido y conexo:
+
+```text
+G = (V, E)
+```
+
+Un **árbol de expansión** de `G` es un subgrafo:
+
+```text
+T = (V, E_T)
+```
+
+que cumple:
+
+```text
+E_T ⊆ E
+```
+
+y además:
+
+- contiene todos los vértices de `G`;
+- es conexo;
+- no contiene ciclos.
+
+La palabra **expansión** indica que el árbol abarca o cubre todos los vértices del grafo original.
+
+La palabra **árbol** indica que la estructura resultante es conexa y acíclica.
+
+---
+
+### 3.6.5. Número de aristas de un árbol de expansión
+
+Todo árbol con `|V|` vértices tiene exactamente:
+
+```text
+|V| - 1
+```
+
+aristas.
+
+Ejemplos:
+
+| Vértices | Aristas de cualquier árbol |
+|---:|---:|
+| 1 | 0 |
+| 2 | 1 |
+| 3 | 2 |
+| 5 | 4 |
+| 10 | 9 |
+| 100 | 99 |
+
+Si una estructura conexa tiene menos de `|V| - 1` aristas, no puede conectar todos los vértices.
+
+Si una estructura conexa tiene más de `|V| - 1` aristas, contiene al menos un ciclo.
+
+Por tanto, en un árbol de expansión:
+
+```text
+número de aristas seleccionadas = número de vértices - 1
+```
+
+Esta igualdad es también una condición de parada útil para Prim y Kruskal.
+
+---
+
+### 3.6.6. Qué es un árbol de expansión mínima
+
+En un grafo ponderado, cada arista tiene un peso:
+
+```text
+w(u, v)
+```
+
+El coste de un árbol de expansión es:
+
+```text
+coste(T) = Σ w(e)
+           e ∈ T
+```
+
+Un **árbol de expansión mínima**, abreviado normalmente como **MST** por *Minimum Spanning Tree*, es un árbol de expansión cuyo coste total es menor o igual que el de cualquier otro árbol de expansión.
+
+Formalmente:
+
+```text
+T* = arg min coste(T)
+```
+
+entre todos los árboles de expansión posibles.
+
+El objetivo es minimizar la suma global de las aristas seleccionadas.
+
+---
+
+### 3.6.7. Condiciones del problema
+
+El problema clásico de árbol de expansión mínima se define sobre un grafo:
+
+- no dirigido;
+- ponderado;
+- conexo.
+
+#### Grafo no dirigido
+
+Una conexión:
+
+```text
+u — v
+```
+
+puede utilizarse en ambos sentidos.
+
+#### Grafo ponderado
+
+Cada arista tiene un coste, distancia, tiempo o medida equivalente.
+
+#### Grafo conexo
+
+Debe existir algún camino entre cualquier par de vértices.
+
+Si el grafo no es conexo, no existe un único árbol que abarque todos sus vértices. En ese caso se obtiene un **bosque de expansión mínima**.
+
+---
+
+### 3.6.8. Diferencia entre camino mínimo y árbol de expansión mínima
+
+Aunque ambos problemas utilizan grafos ponderados, sus objetivos son diferentes.
+
+| Problema | Objetivo |
+|---|---|
+| Camino mínimo | Conectar un origen con un destino |
+| Dijkstra desde un origen | Obtener distancias desde un origen |
+| A* | Llegar a un objetivo guiado por una heurística |
+| Árbol de expansión mínima | Conectar todos los vértices con coste total mínimo |
+
+Un MST no garantiza que el camino entre dos vértices dentro del árbol sea el camino más corto que existía en el grafo original.
+
+Ejemplo conceptual:
+
+```text
+A —1— B —1— C
+ \         /
+  \———2——/
+```
+
+Un árbol mínimo puede seleccionar:
+
+```text
+A — B — C
+```
+
+con coste total:
+
+```text
+2
+```
+
+Pero el camino entre `A` y `C` dentro del árbol cuesta:
+
+```text
+1 + 1 = 2
+```
+
+En otros ejemplos, el camino dentro del MST puede ser mayor que una arista directa descartada.
+
+> **Conclusión:**  
+> Un MST minimiza el coste total de la red, no necesariamente cada ruta individual.
+
+---
+
+### 3.6.9. ¿Puede haber varios árboles mínimos?
+
+Sí.
+
+Si existen empates entre pesos, varios árboles diferentes pueden tener el mismo coste mínimo.
+
+Ejemplo:
+
+```text
+A —1— B
+|     / |
+1   1   1
+| /     |
+C —1— D
+```
+
+Con varios pesos iguales, pueden seleccionarse distintas combinaciones de tres aristas sin formar ciclos y obtener el mismo coste.
+
+Si todos los pesos del grafo son diferentes, el árbol de expansión mínima es único.
+
+La afirmación inversa no siempre es necesaria: un grafo puede tener pesos repetidos y aun así poseer un MST único.
+
+---
+
+### 3.6.10. Propiedad del corte
+
+Un **corte** divide los vértices en dos conjuntos no vacíos:
+
+```text
+S
+V - S
+```
+
+Una arista cruza el corte si conecta un vértice de `S` con uno de `V - S`.
+
+La propiedad del corte afirma, de forma simplificada:
+
+> La arista de menor peso que cruza un corte compatible con la solución parcial es segura para algún árbol de expansión mínima.
+
+Ejemplo:
+
+```text
+S = {A, B, C}
+V - S = {D, E, F}
+```
+
+Aristas que cruzan:
+
+```text
+C — D = 4
+B — E = 7
+A — F = 9
+```
+
+La arista:
+
+```text
+C — D = 4
+```
+
+es la más barata del corte y puede incorporarse de manera segura.
+
+Prim aplica esta idea continuamente: el conjunto `S` contiene los vértices ya incluidos en el árbol.
+
+Kruskal también puede interpretarse mediante cortes entre componentes diferentes.
+
+---
+
+### 3.6.11. Propiedad del ciclo
+
+Supongamos que un ciclo contiene una arista cuyo peso es estrictamente mayor que el de todas las demás aristas del ciclo.
+
+La propiedad del ciclo afirma:
+
+> Esa arista más pesada no pertenece a ningún árbol de expansión mínima.
+
+Ejemplo:
+
+```text
+A —2— B
+|     / 
+6   3
+| /
+C
+```
+
+El ciclo contiene pesos:
+
+```text
+2, 3, 6
+```
+
+La arista de peso `6` puede descartarse.
+
+Al eliminarla, `A`, `B` y `C` siguen conectados mediante las otras dos aristas, y el coste total disminuye.
+
+Kruskal evita formar ciclos precisamente porque una arista que cierra un ciclo es redundante para la conectividad.
+
+---
+
+### 3.6.12. Aristas seguras y solución parcial
+
+Durante la ejecución no se conoce todavía el árbol completo.
+
+Se mantiene un conjunto de aristas seleccionadas:
+
+```text
+A
+```
+
+Una arista es **segura** si puede añadirse sin impedir que la solución parcial se complete hasta formar algún MST.
+
+Prim y Kruskal siguen estrategias voraces:
+
+```text
+seleccionar una arista localmente barata y segura
+```
+
+La elección voraz es correcta gracias a las propiedades del corte y del ciclo.
+
+---
+
+### 3.6.13. Algoritmo de Prim
+
+Prim construye un único árbol que crece desde un vértice inicial.
+
+Proceso conceptual:
+
+1. elegir un vértice inicial;
+2. marcarlo como incluido;
+3. considerar las aristas que salen del árbol hacia vértices externos;
+4. seleccionar la arista de menor peso;
+5. incorporar el nuevo vértice y la arista;
+6. repetir hasta incluir todos los vértices.
+
+El conjunto de vértices incluidos permanece conectado durante toda la ejecución.
+
+> **Idea de Prim:**  
+> Hacer crecer una única región conectada añadiendo siempre la conexión más barata hacia el exterior.
+
+---
+
+### 3.6.14. Frontera de Prim
+
+Sea:
+
+```text
+S = vértices ya incluidos
+```
+
+La frontera contiene las aristas:
+
+```text
+(u, v)
+```
+
+tales que:
+
+```text
+u ∈ S
+v ∉ S
+```
+
+Solo estas aristas pueden añadir un vértice nuevo sin desconectar el árbol.
+
+Ejemplo:
+
+```text
+S = {A, C}
+```
+
+Aristas de frontera:
+
+```text
+A — B
+A — D
+C — B
+C — E
+```
+
+No se consideran como candidatas:
+
+- aristas cuyos dos extremos están dentro de `S`;
+- aristas cuyos dos extremos están fuera de `S`.
+
+---
+
+### 3.6.15. Cola de prioridad en Prim
+
+Una implementación eficiente utiliza una cola de prioridad.
+
+Cada entrada puede contener:
+
+```text
+(peso, origen, destino)
+```
+
+La cola devuelve la arista de frontera con menor peso.
+
+Cuando una arista conecta dos vértices ya incluidos, su entrada queda obsoleta y se descarta.
+
+Otra implementación mantiene para cada vértice externo:
+
+```text
+clave[v] = menor peso conocido para conectarlo al árbol
+padre[v] = vértice que proporciona esa conexión
+```
+
+En este formato, la cola almacena:
+
+```text
+(clave[v], v)
+```
+
+Este segundo enfoque recuerda a Dijkstra, pero la interpretación de la clave es diferente.
+
+---
+
+### 3.6.16. Prim frente a Dijkstra
+
+Prim y Dijkstra pueden parecer similares porque ambos:
+
+- comienzan en un vértice;
+- utilizan una cola de prioridad;
+- añaden un vértice en cada iteración;
+- mantienen padres o predecesores.
+
+Sin embargo, su prioridad representa cantidades diferentes.
+
+#### Dijkstra
+
+```text
+prioridad[v] =
+distancia acumulada desde el origen hasta v
+```
+
+#### Prim
+
+```text
+prioridad[v] =
+peso de la arista más barata que conecta v con el árbol
+```
+
+Ejemplo:
+
+```text
+origen → ... → u —peso— v
+```
+
+Dijkstra utiliza:
+
+```text
+distancia[u] + peso(u, v)
+```
+
+Prim utiliza únicamente:
+
+```text
+peso(u, v)
+```
+
+> Prim minimiza el coste total del árbol.  
+> Dijkstra minimiza distancias acumuladas desde un origen.
+
+---
+
+### 3.6.17. Pseudocódigo de Prim
+
+Versión basada en aristas de frontera:
+
+```text
+PRIM(grafo, inicio):
+
+    incluidos = {inicio}
+    arbol = []
+    coste_total = 0
+
+    insertar en la cola
+    todas las aristas que salen de inicio
+
+    mientras la cola no esté vacía
+    y falten vértices por incluir:
+
+        (peso, u, v) =
+            extraer arista de menor peso
+
+        si v ya está incluido:
+            continuar
+
+        añadir (u, v) al árbol
+        añadir v a incluidos
+        coste_total += peso
+
+        para cada vecino x de v:
+
+            si x no está incluido:
+                insertar (peso(v, x), v, x)
+
+    devolver arbol y coste_total
+```
+
+Si el grafo es conexo, el resultado contiene:
+
+```text
+|V| - 1
+```
+
+aristas.
+
+---
+
+### 3.6.18. Ejemplo paso a paso de Prim
+
+Consideremos:
+
+```text
+A —6— B
+| \    |
+2  7   5
+|   \  |
+C —4— D —1— E
+ \3
+  B
+```
+
+Usaremos las aristas:
+
+| Arista | Peso |
+|---|---:|
+| A—B | 6 |
+| A—C | 2 |
+| A—D | 7 |
+| B—C | 3 |
+| B—E | 5 |
+| C—D | 4 |
+| D—E | 1 |
+| D—F | 9 |
+| E—F | 11 |
+
+Inicio:
+
+```text
+A
+```
+
+#### Paso 1
+
+Frontera:
+
+```text
+A—C = 2
+A—B = 6
+A—D = 7
+```
+
+Se elige:
+
+```text
+A—C = 2
+```
+
+#### Paso 2
+
+Vértices incluidos:
+
+```text
+A, C
+```
+
+Candidatas relevantes:
+
+```text
+C—B = 3
+C—D = 4
+A—B = 6
+A—D = 7
+```
+
+Se elige:
+
+```text
+C—B = 3
+```
+
+#### Paso 3
+
+Incluidos:
+
+```text
+A, B, C
+```
+
+Candidatas:
+
+```text
+C—D = 4
+B—E = 5
+A—D = 7
+```
+
+Se elige:
+
+```text
+C—D = 4
+```
+
+#### Paso 4
+
+Incluidos:
+
+```text
+A, B, C, D
+```
+
+Candidatas:
+
+```text
+D—E = 1
+B—E = 5
+D—F = 9
+```
+
+Se elige:
+
+```text
+D—E = 1
+```
+
+#### Paso 5
+
+Incluidos:
+
+```text
+A, B, C, D, E
+```
+
+Para conectar `F`:
+
+```text
+D—F = 9
+E—F = 11
+```
+
+Se elige:
+
+```text
+D—F = 9
+```
+
+Árbol obtenido:
+
+```text
+A—C
+C—B
+C—D
+D—E
+D—F
+```
+
+Coste:
+
+```text
+2 + 3 + 4 + 1 + 9 = 19
+```
+
+---
+
+### 3.6.19. Algoritmo de Kruskal
+
+Kruskal no comienza en un vértice concreto.
+
+Inicialmente, cada vértice es una componente independiente.
+
+Proceso:
+
+1. ordenar todas las aristas de menor a mayor peso;
+2. examinar las aristas en ese orden;
+3. añadir una arista si conecta dos componentes diferentes;
+4. rechazarla si sus extremos ya están conectados;
+5. detenerse cuando se hayan seleccionado `|V| - 1` aristas.
+
+Al principio existe un bosque:
+
+```text
+{A} {B} {C} {D} ...
+```
+
+Las componentes se van fusionando hasta formar un único árbol.
+
+> **Idea de Kruskal:**  
+> Seleccionar globalmente las aristas más baratas que no formen ciclos.
+
+---
+
+### 3.6.20. Ordenación de aristas en Kruskal
+
+La lista de aristas se ordena por peso:
+
+```text
+peso menor → peso mayor
+```
+
+Ejemplo:
+
+```text
+D—E = 1
+A—C = 2
+B—C = 3
+C—D = 4
+B—E = 5
+A—B = 6
+A—D = 7
+D—F = 9
+E—F = 11
+```
+
+Kruskal examina exactamente ese orden.
+
+Las aristas con el mismo peso pueden procesarse en distintos órdenes. Esto puede producir árboles diferentes con el mismo coste mínimo.
+
+---
+
+### 3.6.21. Union-Find en Kruskal
+
+Kruskal necesita responder repetidamente:
+
+```text
+¿u y v pertenecen ya a la misma componente?
+```
+
+Si la respuesta es sí, añadir `u—v` formaría un ciclo.
+
+La estructura **Union-Find**, también llamada **Disjoint Set Union**, ofrece dos operaciones principales.
+
+#### `find(x)`
+
+Devuelve el representante de la componente que contiene a `x`.
+
+#### `union(x, y)`
+
+Fusiona las componentes de `x` e `y`.
+
+Criterio:
+
+```text
+si find(u) != find(v):
+    seleccionar arista
+    union(u, v)
+si no:
+    rechazar arista
+```
+
+Union-Find se estudiará con más detalle en el siguiente apartado.
+
+---
+
+### 3.6.22. Compresión de caminos y unión por rango
+
+Union-Find puede optimizarse mediante dos técnicas.
+
+#### Compresión de caminos
+
+Al ejecutar:
+
+```text
+find(x)
+```
+
+los nodos visitados apuntan directamente al representante.
+
+Esto aplana la estructura.
+
+#### Unión por rango o tamaño
+
+La componente más pequeña se conecta debajo de la más grande.
+
+Esto evita árboles internos demasiado profundos.
+
+Con ambas optimizaciones, las operaciones tienen un coste amortizado casi constante:
+
+```text
+O(α(V))
+```
+
+donde `α` es la función inversa de Ackermann, que crece extremadamente despacio.
+
+---
+
+### 3.6.23. Pseudocódigo de Kruskal
+
+```text
+KRUSKAL(grafo):
+
+    aristas_ordenadas =
+        ordenar aristas por peso ascendente
+
+    crear una componente para cada vértice
+
+    arbol = []
+    coste_total = 0
+
+    para cada arista (u, v, peso)
+    en aristas_ordenadas:
+
+        si find(u) != find(v):
+
+            añadir (u, v) al árbol
+            coste_total += peso
+
+            union(u, v)
+
+        si tamaño(arbol) == |V| - 1:
+            terminar
+
+    devolver arbol y coste_total
+```
+
+La condición:
+
+```text
+find(u) != find(v)
+```
+
+garantiza que la arista seleccionada no cierre un ciclo.
+
+---
+
+### 3.6.24. Ejemplo paso a paso de Kruskal
+
+Con las aristas anteriores:
+
+```text
+D—E = 1
+A—C = 2
+B—C = 3
+C—D = 4
+B—E = 5
+A—B = 6
+A—D = 7
+D—F = 9
+E—F = 11
+```
+
+#### Estado inicial
+
+```text
+{A} {B} {C} {D} {E} {F}
+```
+
+#### Arista `D—E = 1`
+
+Componentes diferentes.
+
+Se selecciona:
+
+```text
+{D, E}
+```
+
+#### Arista `A—C = 2`
+
+Componentes diferentes.
+
+Se selecciona:
+
+```text
+{A, C}
+```
+
+#### Arista `B—C = 3`
+
+`B` y `C` están en componentes diferentes.
+
+Se selecciona:
+
+```text
+{A, B, C}
+```
+
+#### Arista `C—D = 4`
+
+Une:
+
+```text
+{A, B, C}
+```
+
+con:
+
+```text
+{D, E}
+```
+
+Se selecciona:
+
+```text
+{A, B, C, D, E}
+```
+
+#### Arista `B—E = 5`
+
+Ambos extremos ya pertenecen a la misma componente.
+
+Se rechaza porque formaría un ciclo.
+
+#### Aristas `A—B = 6` y `A—D = 7`
+
+También se rechazan por formar ciclos.
+
+#### Arista `D—F = 9`
+
+`F` sigue aislado.
+
+Se selecciona.
+
+Resultado:
+
+```text
+D—E
+A—C
+B—C
+C—D
+D—F
+```
+
+Coste total:
+
+```text
+1 + 2 + 3 + 4 + 9 = 19
+```
+
+El resultado coincide con Prim.
+
+---
+
+### 3.6.25. Comparación entre Prim y Kruskal
+
+| Característica | Prim | Kruskal |
+|---|---|---|
+| Estrategia | Hace crecer un árbol | Fusiona componentes |
+| Inicio | Necesita vértice inicial | No necesita inicio |
+| Elección | Menor arista de la frontera | Menor arista global segura |
+| Estructura principal | Cola de prioridad | Ordenación + Union-Find |
+| Estado intermedio | Un árbol conectado | Un bosque |
+| Detección de ciclos | Evita destinos ya incluidos | Compara componentes |
+| Grafos densos | Puede ser muy conveniente | Debe ordenar muchas aristas |
+| Grafos dispersos | También eficiente con heap | Suele ser muy natural |
+| Resultado | MST | MST |
+| Coste final | El mismo mínimo | El mismo mínimo |
+
+#### Cuándo puede ser más natural Prim
+
+- grafo representado mediante listas de adyacencia;
+- se desea crecer desde una región concreta;
+- grafo relativamente denso;
+- ya existe una cola de prioridad disponible.
+
+#### Cuándo puede ser más natural Kruskal
+
+- se dispone de una lista de aristas;
+- el grafo es disperso;
+- las aristas pueden ordenarse fácilmente;
+- se quiere mostrar explícitamente la evolución de las componentes;
+- ya se dispone de Union-Find.
+
+---
+
+### 3.6.26. Aplicaciones generales
+
+Los árboles de expansión mínima aparecen en problemas de diseño de redes.
+
+#### Redes de comunicación
+
+Conectar edificios, routers o estaciones reduciendo la longitud total de cable.
+
+#### Redes eléctricas
+
+Seleccionar conexiones que unan todos los puntos con un coste global pequeño.
+
+#### Carreteras y caminos
+
+Diseñar una red básica de conexión entre poblaciones.
+
+#### Tuberías
+
+Unir depósitos, plantas y puntos de distribución.
+
+#### Redes de sensores
+
+Conectar sensores reduciendo consumo o longitud total de enlace.
+
+#### Clustering
+
+Kruskal está relacionado con el clustering jerárquico de enlace simple.
+
+Si se construye un MST y se eliminan las aristas más pesadas, aparecen grupos separados.
+
+#### Procesamiento de imágenes
+
+Algunas técnicas representan píxeles o regiones como vértices y utilizan árboles mínimos para segmentación.
+
+#### Aproximaciones
+
+Un MST puede formar parte de algoritmos aproximados para otros problemas, como algunas variantes del viajante.
+
+---
+
+### 3.6.27. Aplicaciones en robótica
+
+En robótica, un MST puede utilizarse para construir una estructura de conexión global barata.
+
+Ejemplos:
+
+- conectar una red de sensores desplegados;
+- elegir enlaces mínimos entre balizas;
+- diseñar una red de comunicación entre robots;
+- organizar puntos de interés;
+- construir una estructura básica sobre un mapa topológico;
+- reducir redundancia en un conjunto de conexiones;
+- planificar una visita aproximada a múltiples regiones;
+- crear jerarquías de agrupación espacial;
+- seleccionar enlaces para una red de carga o mantenimiento.
+
+Ejemplo conceptual:
+
+```text
+Robots o estaciones
+        ↓
+Grafo completo de conexiones posibles
+        ↓
+Peso = distancia, energía o coste
+        ↓
+Prim o Kruskal
+        ↓
+Red conectada de coste total mínimo
+```
+
+Debe recordarse que el MST no optimiza el tiempo de viaje entre cada pareja.
+
+Puede producir rutas internas largas aunque el coste total de la infraestructura sea mínimo.
+
+---
+
+### 3.6.28. Ejemplo comparativo previsto
+
+Para el futuro código del apartado se utilizará un grafo ponderado con suficientes aristas alternativas para mostrar:
+
+- aristas seleccionadas;
+- aristas rechazadas;
+- ciclos evitados;
+- cola de prioridad de Prim;
+- componentes de Kruskal;
+- coste acumulado;
+- mismo resultado final por ambos algoritmos.
+
+La comparación ideal tendrá dos procesos sobre el mismo grafo:
+
+```text
+Prim
+    ↓
+crece desde un origen
+
+Kruskal
+    ↓
+fusiona componentes
+```
+
+Ambos deberán terminar con:
+
+```text
+|V| - 1 aristas
+```
+
+y el mismo coste mínimo.
+
+El árbol concreto puede diferir si existen pesos repetidos.
+
+---
+
+### 3.6.29. Código del apartado
+
+`06_arbol_expansion_minima_prim_kruskal.py`: se hará más adelante cuando se cree el código del apartado.
+
+La idea prevista para el script será:
+
+- crear un grafo no dirigido y ponderado;
+- utilizar el mismo grafo para Prim y Kruskal;
+- implementar Prim paso a paso;
+- mantener el conjunto de vértices incluidos;
+- mantener una cola de aristas de frontera;
+- registrar aristas seleccionadas y descartadas;
+- implementar Kruskal paso a paso;
+- ordenar todas las aristas;
+- utilizar Union-Find;
+- registrar las componentes;
+- detectar las aristas que formarían ciclos;
+- calcular el coste acumulado;
+- comprobar que ambos resultados tienen `|V| - 1` aristas;
+- comparar el coste de Prim y Kruskal;
+- verificar el resultado con NetworkX;
+- guardar los estados necesarios para una animación.
+
+El script se guardará previsiblemente en:
+
+```text
+Grafos/03_algoritmos/06_arbol_expansion_minima_prim_kruskal.py
+```
+
+---
+
+### 3.6.30. Resultado visual previsto
+
+`06_arbol_expansion_minima_prim_kruskal.py`: se hará más adelante cuando se cree el código del apartado.
+
+La imagen final debería incluir dos paneles principales.
+
+#### Panel de Prim
+
+- grafo original;
+- vértice inicial;
+- vértices incluidos;
+- aristas del árbol;
+- aristas de frontera;
+- cola de prioridad;
+- coste acumulado.
+
+#### Panel de Kruskal
+
+- grafo original;
+- aristas ordenadas;
+- componentes actuales;
+- aristas seleccionadas;
+- aristas rechazadas por ciclo;
+- coste acumulado.
+
+También sería útil incluir una comparación final:
+
+| Resultado | Prim | Kruskal |
+|---|---:|---:|
+| Aristas seleccionadas | `|V| - 1` | `|V| - 1` |
+| Coste total | Mínimo | Mismo mínimo |
+| Estructura intermedia | Árbol | Bosque |
+
+La imagen comparativa debería permitir reconocer que ambos algoritmos llegan a una estructura mínima aunque sigan procesos diferentes.
+
+---
+
+### 3.6.31. Vídeo o demostración visual
+
+`06_arbol_expansion_minima_prim_kruskal.py`: se hará más adelante cuando se cree el código del apartado.
+
+La animación prevista debería mostrar primero Prim y después Kruskal, o ambos en paralelo.
+
+#### Animación de Prim
+
+1. selección del vértice inicial;
+2. incorporación de las aristas de frontera;
+3. extracción de la arista más barata;
+4. descarte de entradas obsoletas;
+5. incorporación de un nuevo vértice;
+6. crecimiento del árbol;
+7. actualización del coste;
+8. finalización con `|V| - 1` aristas.
+
+#### Animación de Kruskal
+
+1. ordenación de las aristas;
+2. creación de una componente por vértice;
+3. examen de la arista más barata;
+4. consulta de representantes;
+5. unión de componentes;
+6. rechazo de aristas que forman ciclos;
+7. actualización del coste;
+8. finalización con una única componente.
+
+El vídeo será especialmente útil para comparar:
+
+```text
+Prim    → un árbol que crece
+Kruskal → un bosque que se fusiona
+```
+
+---
+
+### 3.6.32. Complejidad de Prim
+
+La complejidad depende de la representación.
+
+#### Matriz de adyacencia
+
+Buscar el siguiente vértice mínimo puede requerir recorrer todos los vértices.
+
+Complejidad:
+
+```text
+O(V²)
+```
+
+Puede ser adecuada para grafos densos.
+
+#### Lista de adyacencia y montículo binario
+
+Las aristas se insertan y extraen de una cola de prioridad.
+
+Complejidad habitual:
+
+```text
+O(E log V)
+```
+
+También puede expresarse como:
+
+```text
+O(E log E)
+```
+
+en una implementación basada directamente en aristas.
+
+#### Montículo de Fibonacci
+
+Complejidad teórica:
+
+```text
+O(E + V log V)
+```
+
+aunque su implementación es más compleja y no siempre resulta ventajosa en la práctica.
+
+---
+
+### 3.6.33. Complejidad de Kruskal
+
+La operación dominante suele ser ordenar las aristas:
+
+```text
+O(E log E)
+```
+
+Como:
+
+```text
+E ≤ V²
+```
+
+también puede relacionarse con:
+
+```text
+O(E log V)
+```
+
+Las operaciones de Union-Find tienen coste amortizado:
+
+```text
+O(α(V))
+```
+
+por operación con compresión de caminos y unión por rango.
+
+Por tanto, la ordenación domina el coste total.
+
+Memoria aproximada:
+
+```text
+O(V + E)
+```
+
+contando la lista de aristas y Union-Find.
+
+---
+
+### 3.6.34. Grafos no conexos y bosque de expansión mínima
+
+Si el grafo no es conexo, no existe un árbol que abarque todos los vértices.
+
+Ejemplo:
+
+```text
+A — B — C
+
+D — E
+
+F
+```
+
+Hay tres componentes.
+
+El resultado apropiado es un **bosque de expansión mínima**.
+
+Cada componente conexa recibe su propio árbol mínimo.
+
+Kruskal produce este bosque de forma natural si procesa todas las aristas.
+
+Prim debe ejecutarse nuevamente desde un vértice no visitado de cada componente.
+
+Número de árboles del bosque:
+
+```text
+número de componentes conexas
+```
+
+Número total de aristas:
+
+```text
+|V| - número de componentes
+```
+
+---
+
+### 3.6.35. Pesos negativos, cero y repetidos
+
+A diferencia de Dijkstra, Prim y Kruskal pueden trabajar con pesos negativos.
+
+Una arista negativa es especialmente atractiva porque reduce el coste total.
+
+Ejemplo:
+
+```text
+A —(-3)— B
+```
+
+No existe el problema de recorrer un ciclo negativo repetidamente, porque un árbol no contiene ciclos.
+
+#### Pesos iguales a cero
+
+También son válidos.
+
+#### Pesos repetidos
+
+Pueden generar varios MST.
+
+#### Bucles
+
+Una arista:
+
+```text
+A — A
+```
+
+no sirve para conectar vértices distintos y debe ignorarse.
+
+#### Aristas paralelas
+
+Si existen varias conexiones entre los mismos extremos, puede seleccionarse la de menor coste, siempre respetando la estructura del grafo.
+
+---
+
+### 3.6.36. Correctitud intuitiva de Prim
+
+Prim mantiene un conjunto conectado:
+
+```text
+S
+```
+
+En cada paso selecciona la arista más barata que cruza el corte:
+
+```text
+(S, V - S)
+```
+
+Por la propiedad del corte, esa arista es segura.
+
+Al añadirla:
+
+- el árbol sigue siendo conexo;
+- no aparece un ciclo porque el nuevo extremo estaba fuera;
+- la solución parcial puede ampliarse hasta un MST.
+
+Tras incorporar todos los vértices, se obtiene un árbol de expansión mínima.
+
+---
+
+### 3.6.37. Correctitud intuitiva de Kruskal
+
+Kruskal mantiene un bosque.
+
+Cada componente del bosque forma parte de alguna posible solución mínima.
+
+Cuando examina una arista:
+
+```text
+u — v
+```
+
+si `u` y `v` pertenecen a componentes diferentes, la arista más barata disponible que las conecta es segura por la propiedad del corte.
+
+Si ya pertenecen a la misma componente, añadirla formaría un ciclo.
+
+La arista se rechaza.
+
+Al terminar, todas las componentes se han fusionado y el bosque se convierte en un MST.
+
+---
+
+### 3.6.38. Errores comunes
+
+| Error | Consecuencia |
+|---|---|
+| Confundir MST con camino mínimo | Se interpreta incorrectamente el objetivo |
+| Sumar distancias desde un origen en Prim | Se implementa algo parecido a Dijkstra |
+| Añadir la arista global más barata en Prim | Puede no pertenecer a la frontera |
+| No descartar aristas obsoletas en Prim | Se pueden formar ciclos |
+| No ordenar las aristas en Kruskal | Se pierde la estrategia voraz |
+| No utilizar una estructura de componentes | La detección de ciclos es ineficiente |
+| Añadir una arista entre vértices ya conectados | Se forma un ciclo |
+| Detenerse antes de `V - 1` aristas | El resultado puede quedar desconectado |
+| Añadir más de `V - 1` aristas | El resultado contiene ciclos |
+| Suponer que el MST siempre es único | Los empates pueden producir varias soluciones |
+| Rechazar pesos negativos | Los MST sí admiten pesos negativos |
+| Ejecutar Prim una sola vez en un grafo no conexo | Solo se cubre una componente |
+| Confundir coste total de red con distancias internas | El MST no minimiza cada ruta |
+| Usar un grafo dirigido sin adaptación | El problema clásico no se aplica directamente |
+| Ignorar bucles | Pueden introducirse aristas inútiles |
+| No verificar la conectividad | Puede afirmarse erróneamente que existe un árbol global |
+
+---
+
+### 3.6.39. Relación con navegación y mapas
+
+Un grafo de navegación puede contener muchas conexiones redundantes.
+
+Un MST puede reducirlo a una estructura básica conectada.
+
+Sin embargo, eliminar todas las aristas adicionales puede ser una mala decisión para navegación real.
+
+Una red con forma de árbol:
+
+- no tiene rutas alternativas;
+- es vulnerable a la eliminación de una arista;
+- puede producir trayectos largos;
+- puede concentrar tráfico;
+- carece de redundancia.
+
+Por tanto, un MST puede servir como:
+
+- estructura inicial;
+- esqueleto de conectividad;
+- referencia de coste mínimo;
+- herramienta de reducción;
+- base para añadir después enlaces redundantes.
+
+No siempre debe utilizarse como red final.
+
+---
+
+### 3.6.40. Relación con Graph SLAM
+
+Un grafo de poses de SLAM contiene:
+
+- vértices que representan poses;
+- aristas que representan restricciones;
+- ciclos que aportan información de cierre.
+
+Eliminar todas las aristas hasta dejar un árbol reduciría el coste estructural, pero también eliminaría restricciones redundantes importantes para la optimización.
+
+Especialmente, los cierres de bucle son fundamentales para corregir deriva.
+
+Por eso un MST no sustituye al grafo completo de SLAM.
+
+Puede utilizarse como:
+
+- estructura de inicialización;
+- esqueleto para recorrer el grafo;
+- aproximación para ciertos cálculos;
+- herramienta auxiliar para seleccionar una base conectada.
+
+> En navegación se busca una red útil para desplazarse.  
+> En Graph SLAM se busca una red de restricciones útil para estimar poses.  
+> En un MST se busca minimizar el coste total de conexión.
+
+---
+
+### 3.6.41. Resumen del apartado
+
+Ideas principales:
+
+- Un árbol de expansión contiene todos los vértices.
+- Debe ser conexo y no contener ciclos.
+- Tiene exactamente `|V| - 1` aristas.
+- Un MST minimiza la suma de pesos.
+- No minimiza necesariamente las rutas entre cada par.
+- El problema clásico utiliza grafos no dirigidos y conexos.
+- Puede haber varios MST con el mismo coste.
+- Con pesos distintos, el MST es único.
+- La propiedad del corte identifica aristas seguras.
+- La propiedad del ciclo permite descartar aristas pesadas.
+- Prim hace crecer un único árbol.
+- Prim selecciona la arista de frontera más barata.
+- Prim puede utilizar una cola de prioridad.
+- La prioridad de Prim no es una distancia acumulada.
+- Kruskal ordena globalmente las aristas.
+- Kruskal mantiene un bosque de componentes.
+- Union-Find detecta si una arista formaría un ciclo.
+- Prim y Kruskal obtienen el mismo coste mínimo.
+- En un grafo no conexo se obtiene un bosque mínimo.
+- Los pesos negativos y cero son válidos.
+- Los empates pueden producir soluciones diferentes.
+- El MST se aplica al diseño de redes.
+- En robótica puede ayudar a conectar sensores, estaciones o robots.
+- Un MST no debe confundirse con una red de navegación robusta.
+- Un árbol no sustituye las restricciones redundantes de Graph SLAM.
+
+---
+
+### 3.6.42. Conexiones con otras páginas
+
+| Página / apartado | Relación |
+|---|---|
+| [1.2. Elementos básicos de un grafo](https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos#12-elementos-básicos-de-un-grafo) | Utiliza vértices, aristas, pesos y grados |
+| [1.3. Tipos de grafos](https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos#13-tipos-de-grafos) | Trabaja principalmente con grafos no dirigidos y ponderados |
+| [1.4. Caminos, ciclos, conectividad y árboles](https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos#14-caminos-ciclos-conectividad-y-árboles) | Introduce árboles, ciclos y conectividad |
+| [2.1. Cómo representar un grafo en un ordenador](https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos#21-cómo-representar-un-grafo-en-un-ordenador) | Prim puede usar adyacencias y Kruskal una lista de aristas |
+| [3.3. Caminos mínimos con Dijkstra](https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos#33-caminos-mínimos-con-dijkstra) | Permite comparar distancias acumuladas con coste global de red |
+| [3.4. Caminos mínimos con A*](https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos#34-caminos-mínimos-con-a) | A* busca un destino; Prim conecta todos los vértices |
+| [3.5. Otros algoritmos de caminos mínimos](https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos#35-otros-algoritmos-de-caminos-mínimos) | Contrasta caminos mínimos con expansión mínima |
+| [3.7. Union-Find y componentes conectadas](https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos#37-union-find-y-componentes-conectadas) | Union-Find es la estructura principal de Kruskal |
+| [4.2. Grafos para navegación](https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos#42-grafos-para-navegación) | Un MST puede actuar como esqueleto de conectividad |
+| [4.3. Grafos para planificación de movimiento](https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos#43-grafos-para-planificación-de-movimiento) | Permite comparar coste de infraestructura y coste de trayectoria |
+| [6.2. Pose Graph SLAM](https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos#62-pose-graph-slam) | Un MST puede ser auxiliar, pero no sustituye cierres de bucle |
+
+---
+
+### 3.6.43. Siguiente lectura recomendada
+
+Después de estudiar Prim y Kruskal, la lectura más directa es:
+
+1. [3.7. Union-Find y componentes conectadas](https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos#37-union-find-y-componentes-conectadas)  
+   Para profundizar en la estructura que utiliza Kruskal.
+
+2. [3.8. Grafos dirigidos acíclicos y ordenamiento topológico](https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos#38-grafos-dirigidos-acíclicos-y-ordenamiento-topológico)  
+   Para estudiar estructuras acíclicas dirigidas.
+
+3. [4.2. Grafos para navegación](https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos#42-grafos-para-navegación)  
+   Para analizar cuándo una red mínima es suficiente y cuándo se necesita redundancia.
+
+4. [6.2. Pose Graph SLAM](https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos#62-pose-graph-slam)  
+   Para distinguir un árbol de conexión de un grafo de restricciones redundantes.
+
+> **Idea de continuidad:**  
+> Kruskal necesita saber qué vértices pertenecen a la misma componente. El siguiente apartado estudiará Union-Find y los algoritmos para identificar componentes conectadas.
+
+---
 
 <a id="3-7-union-find-y-componentes-conectadas"></a>
 
