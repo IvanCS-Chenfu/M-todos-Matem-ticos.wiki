@@ -9112,11 +9112,2063 @@ Después de estudiar flujo máximo y cortes mínimos, las siguientes lecturas re
 
 ## 3.10. Centralidad, PageRank y comunidades
 
-> **Estado:** apartado preparado para su desarrollo.
+Los algoritmos estudiados hasta ahora se han centrado principalmente en:
 
-Reunirá métricas de importancia de vértices, PageRank y métodos para identificar comunidades dentro de una red.
+- recorrer un grafo;
+- encontrar caminos;
+- conectar vértices;
+- mantener componentes;
+- ordenar dependencias;
+- transportar flujo.
 
-[⬆️ Volver al índice de Grafos (2)](#indice-grafos-2)
+En este apartado cambia la pregunta.
+
+Ya no se busca únicamente cómo desplazarse o cómo conectar la red, sino cómo analizar su **estructura interna**.
+
+Las preguntas principales serán:
+
+```text
+¿Qué vértices son más importantes?
+¿Qué significa exactamente ser importante?
+¿Qué nodos actúan como puentes?
+¿Qué lugares están cerca del resto?
+¿Qué vértices reciben enlaces desde nodos relevantes?
+¿Qué grupos aparecen dentro de la red?
+¿Qué conexiones mantienen unidas comunidades diferentes?
+```
+
+La palabra **centralidad** agrupa varias métricas que asignan una puntuación a cada vértice.
+
+No existe una única definición universal de importancia.
+
+Un vértice puede ser importante porque:
+
+- tiene muchos vecinos;
+- puede alcanzar rápidamente al resto;
+- aparece en muchos caminos;
+- está conectado con otros vértices importantes;
+- recibe enlaces de alta calidad;
+- conecta comunidades diferentes.
+
+**PageRank** es una medida de importancia basada en enlaces. Fue diseñada para grafos dirigidos y asigna mayor relevancia a los vértices que reciben conexiones desde otros vértices relevantes.
+
+La **detección de comunidades** busca grupos de vértices con muchas conexiones internas y relativamente pocas conexiones hacia otros grupos.
+
+> **Idea principal:**  
+> La centralidad estudia la importancia de cada vértice. PageRank propaga importancia a través de los enlaces. La detección de comunidades estudia la organización del grafo en grupos.
+
+---
+
+### 3.10.1. Mapa del apartado
+
+```mermaid
+%%{init: {"flowchart": {"useMaxWidth": true, "htmlLabels": true, "curve": "basis"}, "theme": "default"}}%%
+flowchart LR
+    SEC3["3. Algoritmos fundamentales en grafos"]
+    SEC310["3.10. Centralidad, PageRank y comunidades"]
+
+    SEC3 --> SEC310
+
+    SEC310 --> IMP["Importancia de un vértice"]
+    SEC310 --> DEG["Centralidad de grado"]
+    SEC310 --> CLO["Cercanía"]
+    SEC310 --> BET["Intermediación"]
+    SEC310 --> EIG["Autovector"]
+    SEC310 --> PR["PageRank"]
+    SEC310 --> COM["Comunidades"]
+    SEC310 --> MOD["Modularidad"]
+    SEC310 --> ROB["Aplicaciones en robótica"]
+    SEC310 --> CODE["Código, imagen y vídeo"]
+
+    IMP --> CONTEXT["Importancia depende del objetivo"]
+    DEG --> INOUT["Grado de entrada y salida"]
+    BET --> BRIDGE["Puentes entre regiones"]
+    EIG --> QUALITY["Vecinos importantes"]
+    PR --> DAMP["Amortiguación y paseo aleatorio"]
+    COM --> ALG["Algoritmos de detección"]
+    MOD --> LIMIT["Limitaciones y resolución"]
+
+    classDef section fill:#eef6ff,stroke:#0969da,stroke-width:1.5px;
+    classDef item fill:#ffffff,stroke:#8c959f,stroke-width:1px;
+
+    class SEC3,SEC310 section;
+    class IMP,DEG,CLO,BET,EIG,PR,COM,MOD,ROB,CODE,CONTEXT,INOUT,BRIDGE,QUALITY,DAMP,ALG,LIMIT item;
+
+    click SEC3 "https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos#3-algoritmos-fundamentales-en-grafos" "Ir a 3. Algoritmos fundamentales en grafos"
+    click SEC310 "https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos-(2)#310-centralidad-pagerank-y-comunidades" "Ir a 3.10. Centralidad, PageRank y comunidades"
+    click IMP "https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos-(2)#3104-qué-significa-que-un-vértice-sea-importante" "Ir a importancia"
+    click DEG "https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos-(2)#3107-centralidad-de-grado" "Ir a grado"
+    click CLO "https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos-(2)#31012-centralidad-de-cercanía" "Ir a cercanía"
+    click BET "https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos-(2)#31016-centralidad-de-intermediación" "Ir a intermediación"
+    click EIG "https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos-(2)#31021-centralidad-de-autovector" "Ir a autovector"
+    click PR "https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos-(2)#31025-pagerank" "Ir a PageRank"
+    click COM "https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos-(2)#31033-qué-es-una-comunidad" "Ir a comunidades"
+    click MOD "https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos-(2)#31036-modularidad" "Ir a modularidad"
+    click ALG "https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos-(2)#31038-algoritmos-de-detección-de-comunidades" "Ir a algoritmos de comunidades"
+    click ROB "https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos-(2)#31044-aplicaciones-en-robótica" "Ir a aplicaciones en robótica"
+    click CODE "https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos-(2)#31048-código-del-apartado" "Ir al código"
+```
+
+---
+
+### 3.10.2. Objetivo del apartado
+
+El objetivo es comprender varias formas de medir la importancia de los vértices y cómo detectar grupos estructurales dentro de un grafo.
+
+Al finalizar deberías poder responder a preguntas como:
+
+- ¿Qué significa que un vértice sea central?
+- ¿Por qué no existe una única centralidad correcta?
+- ¿Qué mide la centralidad de grado?
+- ¿Qué diferencia existe entre grado de entrada y de salida?
+- ¿Qué mide la centralidad de cercanía?
+- ¿Qué ocurre con la cercanía en grafos desconectados?
+- ¿Qué es la cercanía armónica?
+- ¿Qué mide la intermediación?
+- ¿Por qué un nodo con pocos vecinos puede tener alta intermediación?
+- ¿Qué mide la centralidad de autovector?
+- ¿Por qué importa la calidad de los vecinos?
+- ¿Qué diferencia existe entre autovector y PageRank?
+- ¿Qué representa el modelo del navegante aleatorio?
+- ¿Qué es el factor de amortiguación?
+- ¿Qué ocurre con los vértices sin salidas?
+- ¿Cómo se calcula PageRank iterativamente?
+- ¿Qué es una comunidad?
+- ¿Qué diferencia existe entre componente conectada y comunidad?
+- ¿Qué es la modularidad?
+- ¿Cómo funcionan Girvan-Newman, propagación de etiquetas, Louvain y Leiden?
+- ¿Por qué diferentes algoritmos pueden devolver particiones distintas?
+- ¿Qué limitaciones tiene la detección de comunidades?
+- ¿Cómo elegir una métrica según el problema?
+- ¿Cómo aplicar estas ideas a mapas topológicos?
+- ¿Cómo detectar lugares importantes, cuellos de botella y regiones semánticas?
+- ¿Cómo pueden utilizarse en sistemas multi-robot?
+- ¿Por qué estas métricas no sustituyen a la optimización de Graph SLAM?
+
+---
+
+### 3.10.3. Motivación: analizar la estructura de una red
+
+Consideremos un mapa topológico:
+
+```text
+Habitación A ─ Pasillo central ─ Habitación B
+                    │
+                 Ascensor
+                    │
+                Planta baja
+```
+
+El pasillo central puede ser importante porque conecta varias zonas.
+
+El ascensor puede tener pocos vecinos, pero ser esencial para desplazarse entre plantas.
+
+Una habitación muy conectada dentro de una planta puede ser importante localmente, aunque no conecte regiones diferentes.
+
+Por tanto, la importancia depende de la pregunta.
+
+```text
+Muchos vecinos
+→ centralidad de grado
+
+Poca distancia al resto
+→ centralidad de cercanía
+
+Muchos caminos pasan por el nodo
+→ centralidad de intermediación
+
+Conectado a nodos importantes
+→ centralidad de autovector
+
+Recibe enlaces de nodos relevantes
+→ PageRank
+
+Pertenece a una región densamente conectada
+→ comunidad
+```
+
+---
+
+### 3.10.4. Qué significa que un vértice sea importante
+
+La importancia no es una propiedad única ni absoluta.
+
+Depende de:
+
+- la interpretación de los vértices;
+- el significado de las aristas;
+- la dirección de las conexiones;
+- los pesos;
+- el objetivo del análisis;
+- la escala de interés;
+- la forma en que se utiliza la red.
+
+Ejemplo:
+
+```text
+Nodo con muchos vecinos
+```
+
+puede ser un centro local.
+
+Pero:
+
+```text
+Nodo con dos vecinos
+```
+
+puede ser el único enlace entre dos regiones grandes.
+
+El primero puede dominar por grado.
+
+El segundo puede dominar por intermediación.
+
+> **Conclusión:**  
+> Antes de calcular una centralidad debe definirse qué tipo de importancia es útil para el problema.
+
+---
+
+### 3.10.5. Puntuación y ranking
+
+Una métrica de centralidad asigna a cada vértice:
+
+```text
+C(v)
+```
+
+donde un valor mayor suele indicar mayor relevancia según esa definición.
+
+Después puede ordenarse:
+
+```text
+v₁, v₂, ..., vₙ
+```
+
+de mayor a menor puntuación.
+
+Es importante distinguir:
+
+```text
+puntuación
+```
+
+de:
+
+```text
+posición en el ranking
+```
+
+Dos vértices pueden tener la misma puntuación.
+
+Además, pequeñas diferencias numéricas no siempre representan diferencias estructurales importantes.
+
+---
+
+### 3.10.6. Centralidad local y centralidad global
+
+#### Centralidad local
+
+Utiliza información cercana al vértice.
+
+Ejemplo:
+
+```text
+grado
+```
+
+Solo necesita conocer cuántos vecinos tiene el nodo.
+
+#### Centralidad global
+
+Depende de la estructura completa.
+
+Ejemplos:
+
+```text
+cercanía
+intermediación
+autovector
+PageRank
+```
+
+Un cambio lejano puede modificar estas puntuaciones.
+
+Las métricas globales suelen ser más costosas de calcular, pero capturan relaciones que el grado no detecta.
+
+---
+
+### 3.10.7. Centralidad de grado
+
+En un grafo no dirigido, el grado de `v` es:
+
+```text
+deg(v)
+```
+
+La centralidad de grado normalizada suele expresarse como:
+
+```text
+C_D(v) = deg(v) / (n - 1)
+```
+
+donde `n` es el número de vértices.
+
+El valor se encuentra entre:
+
+```text
+0 y 1
+```
+
+en un grafo simple.
+
+Un valor alto significa que el vértice tiene conexión directa con una gran parte de la red.
+
+---
+
+### 3.10.8. Interpretación de la centralidad de grado
+
+La centralidad de grado mide popularidad o acceso inmediato.
+
+Puede representar:
+
+- número de vecinos de una sala;
+- cantidad de carreteras que llegan a una intersección;
+- número de robots con los que puede comunicarse otro robot;
+- cantidad de conceptos relacionados;
+- conexiones directas de una estación;
+- número de sensores asociados.
+
+Ventaja:
+
+```text
+es simple y local
+```
+
+Limitación:
+
+```text
+no considera qué ocurre más allá de los vecinos directos
+```
+
+Dos vértices con el mismo grado pueden ocupar posiciones globales muy diferentes.
+
+---
+
+### 3.10.9. Grado de entrada y grado de salida
+
+En un grafo dirigido existen dos medidas.
+
+#### Centralidad de entrada
+
+```text
+C_in(v) = deg_in(v) / (n - 1)
+```
+
+Mide cuántas aristas llegan al vértice.
+
+Puede interpretarse como:
+
+- autoridad;
+- popularidad;
+- recepción de referencias;
+- destino frecuente;
+- tarea utilizada por muchas otras.
+
+#### Centralidad de salida
+
+```text
+C_out(v) = deg_out(v) / (n - 1)
+```
+
+Mide cuántas aristas salen.
+
+Puede interpretarse como:
+
+- capacidad de difusión;
+- actividad;
+- número de dependencias generadas;
+- alcance directo.
+
+La interpretación depende siempre del significado de la dirección.
+
+---
+
+### 3.10.10. Grado ponderado o fuerza
+
+Cuando las aristas tienen pesos, puede calcularse la suma de pesos incidentes.
+
+En un grafo no dirigido:
+
+```text
+s(v) = Σ w(v, u)
+       u
+```
+
+Esta medida suele llamarse:
+
+```text
+fuerza del vértice
+```
+
+En grafos dirigidos existen:
+
+```text
+fuerza de entrada
+fuerza de salida
+```
+
+Debe interpretarse el peso correctamente.
+
+Si el peso representa:
+
+```text
+frecuencia o capacidad
+```
+
+una suma alta puede indicar mayor conexión.
+
+Si representa:
+
+```text
+distancia, coste o riesgo
+```
+
+una suma alta no equivale necesariamente a mayor importancia.
+
+---
+
+### 3.10.11. Ejemplo de grado
+
+Grafo:
+
+```text
+    B
+    |
+C — A — D — E
+```
+
+Grados:
+
+```text
+deg(A) = 3
+deg(D) = 2
+deg(B) = 1
+deg(C) = 1
+deg(E) = 1
+```
+
+Con `n = 5`:
+
+```text
+C_D(A) = 3/4 = 0,75
+C_D(D) = 2/4 = 0,50
+```
+
+Según esta métrica, `A` es el nodo más central.
+
+Sin embargo, todavía no se ha analizado cuántos caminos dependen de cada vértice.
+
+---
+
+### 3.10.12. Centralidad de cercanía
+
+La cercanía mide qué tan próximo está un vértice al resto según distancias de caminos mínimos.
+
+Para un grafo conexo:
+
+```text
+C_C(v) =
+(n - 1) / Σ d(v, u)
+          u ≠ v
+```
+
+donde:
+
+```text
+d(v, u)
+```
+
+es la distancia mínima entre `v` y `u`.
+
+Un valor alto significa que el vértice puede alcanzar al resto con pocas etapas o poco coste.
+
+---
+
+### 3.10.13. Interpretación de la cercanía
+
+La cercanía puede representar:
+
+- un lugar desde el que se llega rápidamente al resto;
+- una buena ubicación para un almacén;
+- una estación central;
+- un punto adecuado para difundir información;
+- un nodo de coordinación;
+- un lugar conveniente para situar un recurso compartido.
+
+En un mapa topológico, un vértice con alta cercanía puede reducir la distancia media hacia las demás regiones.
+
+No tiene por qué tener el mayor grado.
+
+---
+
+### 3.10.14. Cercanía en grafos ponderados y dirigidos
+
+#### Grafo ponderado
+
+La distancia debe calcularse con caminos mínimos ponderados.
+
+Si el peso representa coste:
+
+```text
+menor peso acumulado
+→ mayor proximidad
+```
+
+Si el peso representa similitud o capacidad, puede ser necesario transformarlo antes de usarlo como distancia.
+
+#### Grafo dirigido
+
+Puede distinguirse entre:
+
+```text
+distancia desde v hacia el resto
+distancia desde el resto hacia v
+```
+
+La elección cambia la interpretación.
+
+También pueden existir vértices inalcanzables.
+
+---
+
+### 3.10.15. Grafos desconectados y cercanía armónica
+
+En un grafo desconectado puede ocurrir:
+
+```text
+d(v, u) = ∞
+```
+
+La fórmula clásica necesita una adaptación.
+
+Una alternativa es la **cercanía armónica**:
+
+```text
+H(v) = Σ 1 / d(v, u)
+       u ≠ v
+```
+
+con:
+
+```text
+1 / ∞ = 0
+```
+
+La cercanía armónica permite comparar vértices incluso cuando no todos son alcanzables.
+
+También debe considerarse si se desea medir centralidad:
+
+- dentro de cada componente;
+- respecto a todo el grafo;
+- mediante una normalización específica.
+
+---
+
+### 3.10.16. Centralidad de intermediación
+
+La intermediación mide cuántos caminos mínimos entre otros pares de vértices pasan por `v`.
+
+Se expresa como:
+
+```text
+C_B(v) =
+Σ σ_st(v) / σ_st
+s ≠ v ≠ t
+```
+
+donde:
+
+```text
+σ_st
+```
+
+es el número de caminos mínimos entre `s` y `t`, y:
+
+```text
+σ_st(v)
+```
+
+es el número de esos caminos que atraviesan `v`.
+
+---
+
+### 3.10.17. Interpretación de la intermediación
+
+Un vértice con alta intermediación puede actuar como:
+
+- puente;
+- corredor;
+- puerta de enlace;
+- intersección crítica;
+- mediador;
+- punto de transferencia;
+- cuello de botella.
+
+En un mapa:
+
+```text
+dos zonas grandes
+unidas por un único pasillo
+```
+
+el pasillo puede tener poco grado, pero alta intermediación.
+
+Eliminarlo puede separar o dificultar la comunicación entre regiones.
+
+---
+
+### 3.10.18. Ejemplo de intermediación
+
+Grafo:
+
+```text
+A — B — C — D — E
+```
+
+El vértice `C` aparece en los caminos mínimos entre muchos pares:
+
+```text
+A y D
+A y E
+B y D
+B y E
+```
+
+Por ello tiene alta intermediación.
+
+Los extremos:
+
+```text
+A y E
+```
+
+tienen intermediación cero, aunque sean necesarios como destinos.
+
+Esto muestra que:
+
+```text
+ser importante como intermediario
+```
+
+no es lo mismo que:
+
+```text
+ser importante como origen o destino
+```
+
+---
+
+### 3.10.19. Intermediación de aristas
+
+La misma idea puede aplicarse a una arista:
+
+```text
+C_B(e)
+```
+
+La intermediación de arista mide cuántos caminos mínimos pasan por esa conexión.
+
+Puede utilizarse para:
+
+- detectar puentes entre grupos;
+- identificar enlaces críticos;
+- localizar corredores congestionables;
+- dividir una red en comunidades;
+- estudiar robustez.
+
+El algoritmo de Girvan-Newman elimina progresivamente aristas con alta intermediación.
+
+---
+
+### 3.10.20. Coste de la intermediación
+
+Calcular todos los caminos mínimos de forma ingenua puede ser costoso.
+
+Existen algoritmos especializados, como el de Brandes, que reutilizan información de las búsquedas.
+
+Aun así, en grafos muy grandes puede utilizarse:
+
+- aproximación mediante muestras;
+- subconjuntos de fuentes;
+- análisis por componentes;
+- versiones paralelas;
+- actualización incremental.
+
+La intermediación suele ser más costosa que la centralidad de grado.
+
+---
+
+### 3.10.21. Centralidad de autovector
+
+La centralidad de autovector no solo considera cuántos vecinos tiene un vértice.
+
+También considera la importancia de esos vecinos.
+
+La idea recursiva es:
+
+```text
+un vértice es importante
+si está conectado con vértices importantes
+```
+
+Una forma matricial es:
+
+```text
+A x = λ x
+```
+
+donde:
+
+- `A` es la matriz de adyacencia;
+- `x` contiene las centralidades;
+- `λ` es un autovalor.
+
+Se utiliza normalmente el autovector asociado al mayor autovalor.
+
+---
+
+### 3.10.22. Interpretación de la centralidad de autovector
+
+Dos vértices pueden tener el mismo grado.
+
+Sin embargo:
+
+```text
+uno está conectado con nodos periféricos
+otro está conectado con nodos centrales
+```
+
+La centralidad de autovector asignará mayor puntuación al segundo.
+
+Esta medida es útil cuando la relevancia se refuerza mutuamente.
+
+Ejemplos:
+
+- prestigio en una red;
+- influencia estructural;
+- conexión con lugares muy utilizados;
+- relación con conceptos importantes;
+- pertenencia al núcleo de la red.
+
+---
+
+### 3.10.23. Limitaciones de la centralidad de autovector
+
+Puede presentar dificultades en:
+
+- grafos dirigidos no fuertemente conectados;
+- grafos desconectados;
+- redes con estructuras dominantes;
+- casos en los que la convergencia numérica es delicada.
+
+En un grafo desconectado, la puntuación puede concentrarse en la componente con mayor autovalor.
+
+Esto no significa que los demás vértices carezcan de interés práctico.
+
+La métrica debe interpretarse dentro del contexto de la red.
+
+---
+
+### 3.10.24. Comparación entre grado y autovector
+
+```text
+Centralidad de grado
+→ cantidad de vecinos
+
+Centralidad de autovector
+→ cantidad y calidad estructural de los vecinos
+```
+
+Ejemplo conceptual:
+
+```text
+Nodo X
+→ 5 vecinos periféricos
+
+Nodo Y
+→ 3 vecinos muy centrales
+```
+
+El grado puede favorecer a `X`.
+
+El autovector puede favorecer a `Y`.
+
+Ninguna contradicción existe: responden preguntas diferentes.
+
+---
+
+### 3.10.25. PageRank
+
+PageRank asigna importancia a los vértices de un grafo dirigido.
+
+La idea básica es:
+
+```text
+un enlace desde un vértice importante
+transfiere más importancia
+que un enlace desde un vértice poco importante
+```
+
+Además, la importancia que transmite un vértice se reparte entre sus salidas.
+
+Si `u` tiene muchas aristas salientes, cada una recibe una fracción menor de su PageRank.
+
+---
+
+### 3.10.26. Modelo del navegante aleatorio
+
+PageRank puede interpretarse mediante un navegante que se mueve por el grafo.
+
+En cada paso:
+
+1. con cierta probabilidad sigue una arista saliente;
+2. con la probabilidad restante salta a algún vértice.
+
+La puntuación de PageRank representa la probabilidad estacionaria de encontrar al navegante en cada nodo después de muchas transiciones.
+
+Esta interpretación evita que el proceso quede atrapado indefinidamente en ciertas estructuras.
+
+---
+
+### 3.10.27. Fórmula de PageRank
+
+Una forma simplificada es:
+
+```text
+PR(v) =
+(1 - d) / N
++
+d · Σ PR(u) / L(u)
+    u→v
+```
+
+donde:
+
+- `N` es el número de vértices;
+- `d` es el factor de amortiguación;
+- `L(u)` es el número de salidas de `u`;
+- la suma recorre los vértices que apuntan a `v`.
+
+El primer término representa el salto aleatorio.
+
+El segundo representa la importancia recibida mediante enlaces.
+
+---
+
+### 3.10.28. Factor de amortiguación
+
+El parámetro:
+
+```text
+d
+```
+
+suele elegirse cercano a uno, pero menor que uno.
+
+Representa la probabilidad de seguir una arista.
+
+Entonces:
+
+```text
+1 - d
+```
+
+representa la probabilidad de saltar.
+
+El amortiguamiento:
+
+- favorece la convergencia;
+- evita trampas estructurales;
+- permite alcanzar cualquier vértice;
+- reduce la dependencia exclusiva de los enlaces.
+
+El valor debe documentarse porque modifica las puntuaciones.
+
+---
+
+### 3.10.29. Vértices colgantes
+
+Un vértice colgante en PageRank es un nodo con grado de salida cero.
+
+```text
+deg_out(v) = 0
+```
+
+El navegante no puede seguir ninguna arista desde él.
+
+Una solución habitual es repartir su masa de probabilidad entre todos los vértices, o según el vector de personalización.
+
+Si no se gestiona este caso, puede perderse probabilidad durante la iteración.
+
+---
+
+### 3.10.30. PageRank personalizado
+
+El salto aleatorio no tiene que repartir la probabilidad uniformemente.
+
+Puede utilizarse un vector de personalización:
+
+```text
+p(v)
+```
+
+que asigne mayor probabilidad de salto a ciertos vértices.
+
+Esto permite orientar PageRank hacia:
+
+- regiones de interés;
+- conceptos específicos;
+- tareas prioritarias;
+- zonas conocidas;
+- robots o recursos concretos;
+- preferencias del usuario.
+
+El resultado deja de representar una importancia completamente global y pasa a estar condicionado por esa personalización.
+
+---
+
+### 3.10.31. Cálculo iterativo de PageRank
+
+Puede iniciarse con:
+
+```text
+PR₀(v) = 1/N
+```
+
+Después se actualizan las puntuaciones:
+
+```text
+PR₁
+PR₂
+PR₃
+...
+```
+
+hasta que el cambio sea pequeño.
+
+Criterio conceptual:
+
+```text
+Σ |PR_k(v) - PR_(k-1)(v)| < tolerancia
+v
+```
+
+También puede fijarse un número máximo de iteraciones.
+
+Al finalizar:
+
+```text
+Σ PR(v) = 1
+v
+```
+
+salvo pequeñas diferencias de precisión numérica.
+
+---
+
+### 3.10.32. PageRank frente a autovector
+
+Ambas métricas propagan importancia, pero no son idénticas.
+
+| Aspecto | Autovector | PageRank |
+|---|---|---|
+| Idea | Importancia de vecinos importantes | Importancia recibida mediante enlaces |
+| Dirección | Depende de la formulación | Diseñado para grafos dirigidos |
+| Reparto entre salidas | No necesariamente | Sí |
+| Salto aleatorio | No | Sí |
+| Vértices colgantes | Pueden ser problemáticos | Se tratan explícitamente |
+| Personalización | No es parte del modelo básico | Sí |
+| Convergencia | Puede depender de la estructura | El amortiguamiento ayuda |
+
+PageRank puede verse como una variante regularizada de centralidad espectral.
+
+---
+
+### 3.10.33. Qué es una comunidad
+
+Una comunidad es un grupo de vértices con:
+
+```text
+muchas conexiones internas
+```
+
+y relativamente:
+
+```text
+pocas conexiones hacia otros grupos
+```
+
+No existe una única definición universal.
+
+Dependiendo del algoritmo, una comunidad puede representar:
+
+- densidad interna;
+- similitud;
+- persistencia de un paseo aleatorio;
+- baja cantidad de cortes;
+- afinidad;
+- función compartida;
+- proximidad semántica.
+
+---
+
+### 3.10.34. Comunidad frente a componente conectada
+
+Una componente conectada está completamente separada de las demás.
+
+```text
+no existe ningún camino entre componentes
+```
+
+Dos comunidades pueden seguir conectadas mediante algunas aristas.
+
+Ejemplo:
+
+```text
+grupo A densamente conectado
+        │
+     un puente
+        │
+grupo B densamente conectado
+```
+
+Todo el grafo puede formar una sola componente conectada y, al mismo tiempo, contener dos comunidades.
+
+```text
+componente
+→ conectividad absoluta
+
+comunidad
+→ agrupación estructural interna
+```
+
+---
+
+### 3.10.35. Partición y comunidades solapadas
+
+Muchos algoritmos producen una partición:
+
+```text
+cada vértice pertenece a una sola comunidad
+```
+
+Pero en algunos problemas un vértice puede pertenecer a varios grupos.
+
+Ejemplo:
+
+```text
+una sala conecta dos zonas funcionales
+un concepto pertenece a dos temas
+un robot participa en dos equipos
+```
+
+Esto conduce a comunidades solapadas.
+
+La salida del algoritmo debe interpretarse según permita:
+
+- particiones exclusivas;
+- solapamiento;
+- jerarquías;
+- múltiples escalas.
+
+---
+
+### 3.10.36. Modularidad
+
+La modularidad evalúa si una partición contiene más aristas internas de las esperadas en un modelo de referencia.
+
+Una forma habitual es:
+
+```text
+Q =
+1/(2m)
+Σ [A_ij - (k_i k_j)/(2m)] · δ(c_i, c_j)
+i,j
+```
+
+donde:
+
+- `m` es el número de aristas;
+- `A_ij` indica la conexión observada;
+- `k_i` y `k_j` son grados;
+- `c_i` es la comunidad de `i`;
+- `δ` vale uno cuando ambos vértices comparten comunidad.
+
+---
+
+### 3.10.37. Interpretación de la modularidad
+
+La modularidad compara:
+
+```text
+aristas internas observadas
+```
+
+con:
+
+```text
+aristas internas esperadas por azar
+```
+
+Una modularidad mayor suele indicar una partición más marcada.
+
+Sin embargo:
+
+- no es una probabilidad;
+- no garantiza una comunidad real;
+- no debe compararse sin cuidado entre redes diferentes;
+- puede haber varias particiones con valores muy parecidos;
+- optimizarla exactamente puede ser difícil.
+
+La modularidad es una función objetivo, no una verdad absoluta sobre la red.
+
+---
+
+### 3.10.38. Algoritmos de detección de comunidades
+
+Existen varios enfoques.
+
+#### Girvan-Newman
+
+Elimina aristas con alta intermediación.
+
+#### Propagación de etiquetas
+
+Los vértices adoptan etiquetas frecuentes entre sus vecinos.
+
+#### Optimización voraz de modularidad
+
+Fusiona grupos cuando aumenta la modularidad.
+
+#### Louvain
+
+Alterna movimientos locales de vértices y agregación de comunidades.
+
+#### Leiden
+
+Refina el enfoque de Louvain y busca comunidades mejor conectadas internamente.
+
+Cada método puede producir resultados diferentes.
+
+---
+
+### 3.10.39. Girvan-Newman
+
+Proceso conceptual:
+
+1. calcular intermediación de aristas;
+2. eliminar la arista con mayor puntuación;
+3. recalcular las intermediaciones;
+4. repetir;
+5. observar cómo el grafo se divide.
+
+Las aristas entre comunidades suelen concentrar muchos caminos mínimos.
+
+Ventajas:
+
+- interpretación visual clara;
+- produce una jerarquía de divisiones;
+- conecta centralidad y comunidades.
+
+Limitaciones:
+
+- recalcular intermediaciones es costoso;
+- puede ser lento en grafos grandes.
+
+---
+
+### 3.10.40. Propagación de etiquetas
+
+Inicialmente, cada vértice puede tener una etiqueta.
+
+En cada iteración adopta una etiqueta dominante entre sus vecinos.
+
+Los grupos emergen cuando muchas etiquetas se estabilizan.
+
+Ventajas:
+
+- rápida;
+- simple;
+- escalable.
+
+Limitaciones:
+
+- puede ser no determinista;
+- distintas ejecuciones pueden producir resultados diferentes;
+- puede converger a una comunidad demasiado grande;
+- el orden de actualización puede influir.
+
+Para reproducibilidad conviene fijar una semilla cuando la implementación lo permita.
+
+---
+
+### 3.10.41. Optimización voraz de modularidad
+
+Un método voraz comienza con una comunidad por vértice.
+
+Después fusiona comunidades cuando la unión aumenta la modularidad.
+
+Proceso:
+
+```text
+comunidades individuales
+        ↓
+fusiones beneficiosas
+        ↓
+partición final
+```
+
+Ventajas:
+
+- interpretación sencilla;
+- resultado determinista en muchas implementaciones;
+- adecuado para ejemplos educativos.
+
+Limitaciones:
+
+- una decisión local puede impedir una solución global mejor;
+- depende de los desempates;
+- hereda las limitaciones de la modularidad.
+
+---
+
+### 3.10.42. Louvain y Leiden
+
+#### Louvain
+
+Alterna dos fases:
+
+1. mover vértices a comunidades vecinas para mejorar modularidad;
+2. contraer cada comunidad en un supervértice.
+
+El proceso se repite a varias escalas.
+
+#### Leiden
+
+Introduce refinamientos para evitar comunidades internamente mal conectadas y mejorar la calidad de la partición.
+
+Estos métodos son útiles en redes grandes.
+
+Sus resultados pueden depender de:
+
+- semilla;
+- orden de actualización;
+- parámetro de resolución;
+- pesos;
+- implementación.
+
+---
+
+### 3.10.43. Parámetro de resolución y límite de resolución
+
+La escala de las comunidades puede controlarse mediante un parámetro de resolución en algunos métodos.
+
+```text
+resolución baja
+→ grupos más grandes
+
+resolución alta
+→ grupos más pequeños
+```
+
+La modularidad clásica puede no detectar comunidades pequeñas dentro de redes grandes.
+
+Este fenómeno se conoce como:
+
+```text
+límite de resolución
+```
+
+Por ello conviene analizar varias escalas y no asumir que una única partición es definitiva.
+
+---
+
+### 3.10.44. Aplicaciones en robótica
+
+#### Mapas topológicos
+
+Detectar regiones densamente conectadas:
+
+- habitaciones;
+- pasillos;
+- plantas;
+- edificios;
+- zonas funcionales.
+
+#### Lugares importantes
+
+La centralidad puede ayudar a localizar:
+
+- intersecciones;
+- zonas de paso;
+- puntos de recarga;
+- estaciones;
+- lugares convenientes para guardar recursos.
+
+#### Comunicación multi-robot
+
+Analizar:
+
+- robots con muchos enlaces;
+- robots puente entre subredes;
+- nodos adecuados como coordinadores;
+- vulnerabilidad de la red.
+
+#### Grafos semánticos
+
+Identificar:
+
+- conceptos centrales;
+- objetos relacionados;
+- categorías;
+- grupos temáticos;
+- relaciones entre habitaciones y funciones.
+
+#### Planificación
+
+Priorizar nodos que:
+
+- reducen distancias;
+- conectan regiones;
+- ofrecen rutas alternativas;
+- concentran tráfico.
+
+---
+
+### 3.10.45. Lugares importantes en mapas topológicos
+
+En un mapa topológico, distintas métricas responden a distintas preguntas.
+
+| Métrica | Interpretación posible |
+|---|---|
+| Grado | Lugar con muchas conexiones directas |
+| Cercanía | Lugar próximo al resto del mapa |
+| Intermediación | Lugar que conecta muchas rutas |
+| Autovector | Lugar conectado con zonas importantes |
+| PageRank | Lugar al que conducen transiciones relevantes |
+| Comunidad | Región funcional o espacial |
+
+Ejemplo:
+
+```text
+hall central
+```
+
+puede dominar por grado y cercanía.
+
+```text
+puerta entre dos edificios
+```
+
+puede dominar por intermediación.
+
+```text
+zona principal de una planta
+```
+
+puede dominar por autovector o PageRank.
+
+---
+
+### 3.10.46. Centralidad en redes de comunicación multi-robot
+
+Supongamos una red:
+
+```text
+R1 — R2 — R3
+      │
+      R4 — R5
+```
+
+`R2` puede tener alto grado.
+
+`R2` y `R4` pueden tener alta intermediación.
+
+Si `R4` es el único enlace hacia `R5`, su fallo puede aislar parte de la red.
+
+Las métricas pueden utilizarse para:
+
+- seleccionar coordinadores;
+- distribuir información;
+- detectar puntos únicos de fallo;
+- colocar repetidores;
+- planificar redundancia;
+- priorizar enlaces.
+
+Una puntuación alta también puede indicar riesgo de sobrecarga.
+
+---
+
+### 3.10.47. Relación con grafos semánticos
+
+En un grafo semántico:
+
+```text
+vértices
+→ objetos, lugares, conceptos o acciones
+
+aristas
+→ relaciones semánticas
+```
+
+La centralidad puede identificar conceptos muy relacionados.
+
+PageRank puede destacar conceptos referenciados desde otros conceptos relevantes.
+
+Las comunidades pueden formar temas:
+
+```text
+navegación
+percepción
+manipulación
+seguridad
+```
+
+Sin embargo, una comunidad matemática no siempre coincide con una categoría semántica diseñada por una persona.
+
+Debe validarse con conocimiento del dominio.
+
+---
+
+### 3.10.48. Código del apartado
+
+`10_centralidad_pagerank_comunidades.py`: se hará más adelante cuando se cree el código del apartado.
+
+La idea prevista para el script será:
+
+- crear una red con varias comunidades visibles;
+- incluir conexiones internas densas;
+- incluir algunos enlaces entre comunidades;
+- incluir uno o varios vértices puente;
+- fijar posiciones manuales para facilitar la comparación;
+- calcular centralidad de grado;
+- calcular cercanía;
+- calcular intermediación;
+- calcular centralidad de autovector;
+- construir una versión dirigida adecuada para PageRank;
+- calcular PageRank;
+- controlar el factor de amortiguación;
+- comprobar que la suma de PageRank sea aproximadamente uno;
+- detectar comunidades mediante un método de modularidad;
+- calcular la modularidad de la partición;
+- ordenar los vértices por cada métrica;
+- comparar los nodos mejor clasificados;
+- comprobar resultados con NetworkX;
+- registrar estados para una animación;
+- generar una figura comparativa con varios paneles.
+
+El script se guardará previsiblemente en:
+
+```text
+Grafos/03_algoritmos/10_centralidad_pagerank_comunidades.py
+```
+
+---
+
+### 3.10.49. Resultado visual previsto
+
+`10_centralidad_pagerank_comunidades.py`: se hará más adelante cuando se cree el código del apartado.
+
+La figura final debería contener varios paneles comparables.
+
+#### Panel de centralidad de grado
+
+```text
+tamaño del vértice
+→ centralidad de grado
+```
+
+Permitirá reconocer nodos con muchas conexiones directas.
+
+#### Panel de intermediación
+
+```text
+tamaño del vértice
+→ centralidad de intermediación
+```
+
+Permitirá destacar vértices puente.
+
+#### Panel de PageRank
+
+```text
+tamaño del vértice
+→ PageRank
+```
+
+Permitirá comparar popularidad directa e importancia recibida.
+
+#### Panel de comunidades
+
+```text
+color
+→ comunidad detectada
+```
+
+Las conexiones entre colores mostrarán los enlaces entre grupos.
+
+La figura también debería incluir una tabla resumen:
+
+| Vértice | Grado | Cercanía | Intermediación | Autovector | PageRank | Comunidad |
+|---|---:|---:|---:|---:|---:|---:|
+
+La misma posición de los vértices debería conservarse en todos los paneles para que la comparación sea inmediata.
+
+---
+
+### 3.10.50. Vídeo o demostración visual
+
+`10_centralidad_pagerank_comunidades.py`: se hará más adelante cuando se cree el código del apartado.
+
+El vídeo es opcional, pero una animación completa podría mostrar:
+
+1. la red original;
+2. el cálculo de grados;
+3. el cambio de tamaño según grado;
+4. el cálculo de distancias para cercanía;
+5. la acumulación de caminos para intermediación;
+6. la propagación iterativa de centralidad de autovector;
+7. la inicialización uniforme de PageRank;
+8. la transferencia de importancia por enlaces;
+9. el efecto del amortiguamiento;
+10. el tratamiento de vértices sin salidas;
+11. la convergencia de PageRank;
+12. la clasificación final de vértices;
+13. el estado inicial de una comunidad por vértice;
+14. las fusiones que aumentan modularidad;
+15. la partición final;
+16. la comparación entre métricas;
+17. la diferencia entre nodo popular y nodo puente.
+
+La animación debería dejar claro que:
+
+```text
+el tamaño
+→ representa una puntuación
+
+el color
+→ representa pertenencia a una comunidad
+```
+
+No deben confundirse ambos significados.
+
+---
+
+### 3.10.51. Comparación de métricas
+
+| Métrica | Pregunta principal | Información utilizada |
+|---|---|---|
+| Grado | ¿Cuántos vecinos tiene? | Vecindad inmediata |
+| Cercanía | ¿Qué tan cerca está del resto? | Caminos mínimos |
+| Intermediación | ¿Cuántas rutas dependen de él? | Caminos mínimos entre pares |
+| Autovector | ¿Está conectado con nodos importantes? | Estructura espectral |
+| PageRank | ¿Recibe importancia mediante enlaces? | Paseo aleatorio dirigido |
+| Comunidad | ¿Con qué grupo está más relacionado? | Densidad o estructura interna |
+
+No debe elegirse una métrica solo porque produzca un ranking claro.
+
+Debe elegirse porque representa la pregunta del problema.
+
+---
+
+### 3.10.52. Correlación y desacuerdo entre métricas
+
+En algunas redes, varias métricas producen rankings parecidos.
+
+Ejemplo:
+
+```text
+un gran centro conectado con casi todos
+```
+
+puede dominar por grado, cercanía, autovector y PageRank.
+
+En otras redes aparecen desacuerdos.
+
+Ejemplo:
+
+```text
+un puente estrecho entre dos comunidades
+```
+
+puede tener:
+
+```text
+grado moderado
+PageRank moderado
+intermediación muy alta
+```
+
+Estos desacuerdos aportan información.
+
+No indican necesariamente un error.
+
+---
+
+### 3.10.53. Normalización de las puntuaciones
+
+Algunas métricas se normalizan para facilitar comparaciones.
+
+Ejemplos:
+
+```text
+grado / (n - 1)
+intermediación dividida por el máximo posible
+PageRank con suma total igual a uno
+```
+
+La normalización permite comparar vértices dentro de un mismo grafo.
+
+Comparar puntuaciones entre grafos de tamaños o densidades diferentes requiere más cuidado.
+
+Debe documentarse:
+
+- fórmula utilizada;
+- dirección;
+- pesos;
+- normalización;
+- tratamiento de desconexión;
+- parámetros.
+
+---
+
+### 3.10.54. Grafos ponderados
+
+Los pesos pueden modificar profundamente las métricas.
+
+#### Grado ponderado
+
+Se suman pesos.
+
+#### Cercanía e intermediación
+
+Los pesos suelen interpretarse como distancias o costes.
+
+#### PageRank
+
+Los pesos pueden representar la proporción de importancia transferida.
+
+#### Comunidades
+
+Los pesos pueden reforzar conexiones internas.
+
+Debe evitarse usar directamente como distancia un peso que represente:
+
+```text
+similitud
+frecuencia
+capacidad
+confianza
+```
+
+En ocasiones debe transformarse, por ejemplo:
+
+```text
+distancia = 1 / similitud
+```
+
+siempre justificando la transformación.
+
+---
+
+### 3.10.55. Grafos dirigidos
+
+La dirección cambia la interpretación.
+
+#### Grado
+
+```text
+entrada y salida
+```
+
+#### Cercanía
+
+```text
+alcanzar al resto
+o
+ser alcanzado desde el resto
+```
+
+#### Intermediación
+
+Los caminos deben respetar flechas.
+
+#### Autovector
+
+Puede calcularse con enlaces entrantes o salientes según la convención.
+
+#### PageRank
+
+La importancia fluye normalmente hacia el destino de los enlaces.
+
+#### Comunidades
+
+Pueden utilizarse métodos específicos o una proyección no dirigida.
+
+No debe eliminarse la dirección sin explicar qué información se pierde.
+
+---
+
+### 3.10.56. Redes dinámicas
+
+Una red robótica puede cambiar con el tiempo.
+
+Ejemplos:
+
+- robots que entran o salen del alcance;
+- pasillos bloqueados;
+- nuevos lugares descubiertos;
+- enlaces de comunicación intermitentes;
+- cambios semánticos;
+- nuevas observaciones.
+
+Recalcular todo desde cero puede ser costoso.
+
+Existen enfoques:
+
+- actualización periódica;
+- ventanas temporales;
+- métricas incrementales;
+- suavizado entre instantes;
+- análisis de estabilidad.
+
+Un nodo central en un instante puede dejar de serlo después.
+
+---
+
+### 3.10.57. Robustez y vulnerabilidad
+
+Las centralidades pueden ayudar a estudiar fallos.
+
+Ejemplo:
+
+```text
+eliminar el nodo con mayor intermediación
+```
+
+puede dividir la red o aumentar mucho las distancias.
+
+También puede analizarse:
+
+- pérdida de conectividad;
+- aumento de longitud media;
+- fragmentación de comunidades;
+- reducción de flujo;
+- aislamiento de robots;
+- pérdida de redundancia.
+
+Una red robusta no debería depender excesivamente de un único nodo.
+
+---
+
+### 3.10.58. Centralidad no equivale a causalidad
+
+Que un vértice tenga alta centralidad no significa que cause el comportamiento de la red.
+
+La centralidad describe estructura.
+
+Puede existir una variable externa que explique:
+
+- por qué recibe enlaces;
+- por qué ocupa una posición central;
+- por qué aparece como puente;
+- por qué pertenece a una comunidad.
+
+Tampoco implica:
+
+```text
+mayor calidad
+mayor seguridad
+mayor fiabilidad
+mayor utilidad en cualquier tarea
+```
+
+La interpretación debe acompañarse de conocimiento del sistema.
+
+---
+
+### 3.10.59. Comunidades no equivalen necesariamente a clases reales
+
+Una comunidad detectada es una hipótesis estructural.
+
+Puede no coincidir con:
+
+- habitaciones reales;
+- categorías semánticas;
+- equipos humanos;
+- funciones del sistema;
+- zonas físicas.
+
+La partición debe validarse mediante:
+
+- información del dominio;
+- etiquetas conocidas;
+- estabilidad;
+- comparación entre algoritmos;
+- análisis de sensibilidad;
+- inspección visual.
+
+No debe presentarse automáticamente como una verdad objetiva.
+
+---
+
+### 3.10.60. Errores comunes
+
+| Error | Consecuencia |
+|---|---|
+| Hablar de “la” centralidad como una única medida | Se ocultan interpretaciones diferentes |
+| Elegir la métrica después de ver el resultado | Se favorece una conclusión deseada |
+| Confundir grado con importancia global | Se ignora la estructura lejana |
+| Confundir grado ponderado con distancia | Se interpreta mal el peso |
+| Aplicar cercanía clásica sin revisar desconexión | Aparecen resultados engañosos |
+| Ignorar la dirección | Cambia el significado de la red |
+| Usar intermediación sin considerar empates de caminos | Se cuentan rutas incorrectamente |
+| Suponer que alta intermediación implica alto grado | Puede ser falso |
+| Confundir autovector y PageRank | Se atribuye el mismo modelo a métricas distintas |
+| No tratar vértices colgantes en PageRank | Se pierde masa de probabilidad |
+| No documentar el amortiguamiento | El resultado no es reproducible |
+| No fijar tolerancia o iteraciones | Puede no converger como se espera |
+| Comparar PageRank de grafos distintos directamente | Las escalas y estructuras difieren |
+| Confundir comunidad y componente | Una comunidad puede tener enlaces externos |
+| Interpretar colores como verdad semántica | La partición es algorítmica |
+| Suponer que la mayor modularidad es la única solución | Puede haber particiones equivalentes |
+| Ignorar la semilla de un algoritmo aleatorio | Cambian los resultados |
+| Usar una única resolución | Pueden ocultarse grupos pequeños |
+| Cambiar el layout entre paneles | Dificulta comparar métricas |
+| Escalar tamaños sin límites | Algunos nodos desaparecen o dominan la figura |
+| Confundir centralidad con causalidad | Se extraen conclusiones no justificadas |
+| Utilizar estas métricas como sustituto de SLAM | No estiman poses ni errores geométricos |
+
+---
+
+### 3.10.61. Relación con componentes conectadas
+
+Union-Find y BFS/DFS responden:
+
+```text
+¿Qué vértices están conectados?
+```
+
+La detección de comunidades responde:
+
+```text
+¿Qué grupos internos aparecen
+aunque el grafo siga conectado?
+```
+
+Ejemplo:
+
+```text
+una sola componente
+tres comunidades
+```
+
+Union-Find no detecta automáticamente esas tres comunidades, porque todas pertenecen al mismo conjunto conectado.
+
+Se trata de niveles de análisis diferentes.
+
+---
+
+### 3.10.62. Relación con caminos mínimos
+
+La cercanía y la intermediación dependen de caminos mínimos.
+
+#### Cercanía
+
+Utiliza la suma de distancias desde un vértice.
+
+#### Intermediación
+
+Utiliza cuántos caminos mínimos pasan por un vértice o arista.
+
+Por tanto, cambios en:
+
+- pesos;
+- dirección;
+- conectividad;
+- rutas alternativas;
+
+pueden alterar ambas métricas.
+
+Los algoritmos de caminos mínimos proporcionan la base para calcularlas.
+
+---
+
+### 3.10.63. Relación con flujo máximo y cortes
+
+Un nodo o arista con alta intermediación puede parecer un cuello de botella.
+
+Pero intermediación y capacidad no son lo mismo.
+
+```text
+intermediación
+→ frecuencia en caminos mínimos
+
+flujo máximo
+→ cantidad transportable con capacidades
+```
+
+Una arista puede tener alta intermediación y gran capacidad.
+
+Otra puede tener intermediación moderada y limitar el flujo por su baja capacidad.
+
+El corte mínimo analiza capacidades.
+
+La intermediación analiza estructura de rutas.
+
+---
+
+### 3.10.64. Relación con Graph SLAM
+
+En un grafo de poses:
+
+```text
+vértices
+→ poses
+
+aristas
+→ restricciones geométricas
+```
+
+Las centralidades pueden utilizarse como análisis auxiliar.
+
+Ejemplos:
+
+- detectar poses con muchas observaciones;
+- localizar nodos puente entre submapas;
+- seleccionar candidatos para visualización;
+- identificar regiones estructurales;
+- resumir un grafo grande;
+- analizar comunicación multi-robot.
+
+Sin embargo, estas métricas no calculan:
+
+- residuos;
+- jacobianos;
+- covarianzas;
+- correcciones de pose;
+- consistencia geométrica;
+- optimización no lineal.
+
+Un nodo central no tiene por qué ser la pose más fiable.
+
+---
+
+### 3.10.65. Correctitud e interpretación responsable
+
+Cada algoritmo debe verificarse desde dos perspectivas.
+
+#### Correctitud computacional
+
+- las fórmulas están bien implementadas;
+- los parámetros son correctos;
+- las puntuaciones cumplen propiedades esperadas;
+- PageRank suma aproximadamente uno;
+- la partición contiene todos los vértices;
+- cada vértice tiene una comunidad cuando la partición es exclusiva;
+- la modularidad coincide con una implementación de referencia.
+
+#### Correctitud interpretativa
+
+- la métrica representa la pregunta;
+- los pesos tienen el significado adecuado;
+- la dirección se usa correctamente;
+- los resultados se contextualizan;
+- las limitaciones se explican;
+- no se confunde correlación estructural con causalidad.
+
+Un cálculo numéricamente correcto puede conducir a una interpretación equivocada.
+
+---
+
+### 3.10.66. Resumen del apartado
+
+Ideas principales:
+
+- La importancia de un vértice depende del objetivo.
+- No existe una única centralidad universal.
+- El grado mide conexiones directas.
+- En grafos dirigidos se distinguen entrada y salida.
+- La fuerza suma pesos incidentes.
+- La cercanía mide proximidad mediante caminos mínimos.
+- La cercanía armónica ayuda con grafos desconectados.
+- La intermediación mide participación en caminos mínimos.
+- Un nodo puente puede tener poco grado y alta intermediación.
+- La intermediación también puede calcularse para aristas.
+- La centralidad de autovector valora conexiones con nodos importantes.
+- PageRank reparte importancia mediante enlaces dirigidos.
+- El amortiguamiento introduce saltos aleatorios.
+- Los vértices colgantes requieren tratamiento.
+- PageRank puede personalizarse.
+- Una comunidad tiene muchas conexiones internas y pocas externas.
+- Una comunidad no es lo mismo que una componente conectada.
+- La modularidad compara conexiones internas con un modelo de referencia.
+- Girvan-Newman elimina aristas de alta intermediación.
+- La propagación de etiquetas puede ser rápida y no determinista.
+- Louvain y Leiden buscan comunidades a varias escalas.
+- El parámetro de resolución modifica el tamaño de los grupos.
+- Diferentes métricas pueden producir rankings diferentes.
+- Los desacuerdos entre métricas contienen información.
+- Los resultados dependen de pesos, dirección y parámetros.
+- Las comunidades deben validarse con conocimiento del dominio.
+- En robótica pueden analizar mapas, comunicaciones y grafos semánticos.
+- Estas métricas pueden complementar, pero no sustituir, Graph SLAM.
+
+---
+
+### 3.10.67. Conexiones con otras páginas
+
+| Página / apartado | Relación |
+|---|---|
+| [1.2. Elementos básicos de un grafo](https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos#12-elementos-básicos-de-un-grafo) | Utiliza grados, vecinos, pesos y dirección |
+| [1.3. Tipos de grafos](https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos#13-tipos-de-grafos) | Las métricas cambian según el tipo de grafo |
+| [1.4. Caminos, ciclos, conectividad y árboles](https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos#14-caminos-ciclos-conectividad-y-árboles) | Proporciona la base de conectividad |
+| [2.1. Cómo representar un grafo en un ordenador](https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos#21-cómo-representar-un-grafo-en-un-ordenador) | Las matrices y listas permiten calcular métricas |
+| [3.1. Búsqueda en anchura: BFS](https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos#31-búsqueda-en-anchura-bfs) | Puede calcular distancias no ponderadas |
+| [3.2. Búsqueda en profundidad: DFS](https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos#32-búsqueda-en-profundidad-dfs) | Ayuda a estudiar conectividad |
+| [3.3. Caminos mínimos con Dijkstra](https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos#33-caminos-mínimos-con-dijkstra) | Cercanía e intermediación dependen de caminos mínimos |
+| [3.5. Otros algoritmos de caminos mínimos](https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos#35-otros-algoritmos-de-caminos-mínimos) | Permite calcular distancias en distintos tipos de redes |
+| [3.7. Union-Find y componentes conectadas](https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos-(2)#37-union-find-y-componentes-conectadas) | Distingue componentes de comunidades |
+| [3.9. Flujo máximo y cortes mínimos](https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos-(2)#39-flujo-máximo-y-cortes-mínimos) | Contrasta cuellos de botella estructurales y de capacidad |
+| [4.2. Grafos para navegación](https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos-(2)#42-grafos-para-navegación) | Permite estudiar lugares importantes |
+| [4.3. Grafos para planificación de movimiento](https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos-(2)#43-grafos-para-planificación-de-movimiento) | La centralidad puede orientar prioridades |
+| [5.1. Máquinas de estados y grafos](https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos-(2)#51-máquinas-de-estados-y-grafos) | PageRank puede analizar transiciones dirigidas |
+| [6.2. Pose Graph SLAM](https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos-(2)#62-pose-graph-slam) | Las métricas pueden analizar la estructura del grafo de poses |
+| [6.5. SLAM multi-robot](https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos-(2)#65-slam-multi-robot) | Permite estudiar submapas, enlaces y comunicación |
+
+---
+
+### 3.10.68. Siguiente lectura recomendada
+
+Después de estudiar centralidad, PageRank y comunidades, las siguientes lecturas recomendadas son:
+
+1. [4.2. Grafos para navegación](https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos-(2)#42-grafos-para-navegación)  
+   Para interpretar la centralidad como importancia de lugares.
+
+2. [4.3. Grafos para planificación de movimiento](https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos-(2)#43-grafos-para-planificación-de-movimiento)  
+   Para utilizar la estructura del grafo durante la planificación.
+
+3. [5.1. Máquinas de estados y grafos](https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos-(2)#51-máquinas-de-estados-y-grafos)  
+   Para relacionar grafos dirigidos con comportamiento robótico.
+
+4. [6.2. Pose Graph SLAM](https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos-(2)#62-pose-graph-slam)  
+   Para distinguir análisis estructural y optimización geométrica.
+
+5. [6.5. SLAM multi-robot](https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos-(2)#65-slam-multi-robot)  
+   Para estudiar comunidades, enlaces entre submapas y redes de comunicación.
+
+> **Idea de continuidad:**  
+> Las métricas de centralidad permiten identificar vértices relevantes y la detección de comunidades permite reconocer grupos internos. Estas herramientas preparan el análisis de mapas, redes de robots y grafos semánticos en los apartados de aplicaciones.
 
 ---
 
