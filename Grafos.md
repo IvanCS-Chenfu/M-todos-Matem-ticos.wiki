@@ -6,42 +6,6 @@
 
 ---
 
-## 📌 Ficha rápida
-
-| Campo | Información |
-|---|---|
-| Disciplina | Métodos Matemáticos |
-| Hoja | Grafos |
-| Nivel | Básico → Intermedio → Avanzado |
-| Requisitos | Álgebra básica, programación básica en Python, matrices, geometría 2D básica |
-| Herramientas previstas | Python, NetworkX, NumPy, Matplotlib, SciPy, ROS2, Gazebo, RViz, herramientas SLAM |
-| Lenguaje principal | Python |
-| Aplicaciones | Rutas, navegación, planificación, optimización, SLAM, percepción, multi-robot |
-| Proyecto relacionado | ORB-SLAM3, ROS2, Gazebo, OpenCV, Robot Manipulador |
-| Estado del código | TODO |
-| Estado de imágenes | TODO |
-| Estado de vídeos | TODO |
-
----
-
-## 🧭 Antes de leer esta página
-
-Te recomiendo haber leído o tener presentes estos conceptos:
-
-- Métodos Matemáticos
-- Matrices
-- Transformaciones
-- Optimización
-- ROS2
-- Gazebo
-- OpenCV
-- Robot Manipulador
-- ORB-SLAM3
-
-Estos conceptos son útiles porque los grafos aparecerán tanto como estructuras matemáticas abstractas como en problemas reales de robótica: rutas, planificación, mapas, percepción, SLAM y optimización.
-
----
-
 <a id="indice-grafos"></a>
 
 ## 📑 Índice
