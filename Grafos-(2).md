@@ -2525,7 +2525,7 @@ Ideas principales:
 | [4.3. Grafos para planificación de movimiento](https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos-(2)#43-grafos-para-planificación-de-movimiento) | Evita planificar entre estados desconectados |
 | [6.1. Introducción a SLAM](https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos-(2)#61-introducción-a-slam) | Un mapa puede contener regiones todavía no relacionadas |
 | [6.2. Pose Graph SLAM](https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos-(2)#62-pose-graph-slam) | Union-Find puede mantener conectividad entre subgrafos |
-| [6.5. SLAM multi-robot](https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos-(2)#65-slam-multi-robot) | Las correspondencias pueden fusionar componentes de mapas |
+| [6.8. SLAM multi-robot](https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos-(2)#68-slam-multi-robot) | Las correspondencias pueden fusionar componentes de mapas |
 
 ---
 
