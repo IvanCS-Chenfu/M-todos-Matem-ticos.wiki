@@ -5609,11 +5609,1815 @@ Después de estudiar DAG y ordenamiento topológico, las siguientes lecturas rec
 
 ## 3.9. Flujo máximo y cortes mínimos
 
-> **Estado:** apartado preparado para su desarrollo.
+Los problemas de **flujo máximo** estudian cuánto puede transportarse a través de una red desde una **fuente** hasta un **sumidero** cuando cada conexión tiene una capacidad limitada.
 
-Introducirá redes de flujo, capacidades, caminos aumentantes y la relación entre flujo máximo y corte mínimo.
+A diferencia de los algoritmos de caminos mínimos, aquí no se busca una única ruta óptima.
 
-[⬆️ Volver al índice de Grafos (2)](#indice-grafos-2)
+El flujo puede repartirse entre muchos caminos al mismo tiempo.
+
+Ejemplos:
+
+- enviar datos por una red de comunicaciones;
+- transportar mercancías entre almacenes;
+- distribuir agua por tuberías;
+- modelar tráfico en carreteras;
+- asignar tareas a robots;
+- repartir recursos entre estaciones;
+- conectar trabajadores con puestos compatibles;
+- calcular cuellos de botella;
+- identificar conexiones críticas.
+
+Cada arista dirigida:
+
+```text
+u → v
+```
+
+tiene una capacidad:
+
+```text
+c(u, v)
+```
+
+y transporta un flujo:
+
+```text
+f(u, v)
+```
+
+que debe cumplir:
+
+```text
+0 ≤ f(u, v) ≤ c(u, v)
+```
+
+Además, salvo en la fuente y el sumidero, el flujo que entra en un vértice debe ser igual al flujo que sale.
+
+> **Idea principal:**  
+> El flujo máximo mide la mayor cantidad total que puede pasar desde la fuente hasta el sumidero respetando las capacidades y la conservación del flujo.
+
+---
+
+### 3.9.1. Mapa del apartado
+
+```mermaid
+%%{init: {"flowchart": {"useMaxWidth": true, "htmlLabels": true, "curve": "basis"}, "theme": "default"}}%%
+flowchart LR
+    SEC3["3. Algoritmos fundamentales en grafos"]
+    SEC39["3.9. Flujo máximo y cortes mínimos"]
+
+    SEC3 --> SEC39
+
+    SEC39 --> NET["Red de flujo"]
+    SEC39 --> FEAS["Flujo factible"]
+    SEC39 --> RES["Red residual"]
+    SEC39 --> AUG["Caminos aumentantes"]
+    SEC39 --> FF["Ford-Fulkerson"]
+    SEC39 --> EK["Edmonds-Karp"]
+    SEC39 --> CUT["Cortes s-t"]
+    SEC39 --> TH["Teorema flujo máximo-corte mínimo"]
+    SEC39 --> APP["Aplicaciones"]
+    SEC39 --> CODE["Código, imagen y vídeo"]
+
+    NET --> CAP["Capacidades"]
+    FEAS --> CONS["Conservación"]
+    RES --> REV["Aristas residuales inversas"]
+    AUG --> BOT["Cuello de botella"]
+    CUT --> MINCUT["Corte mínimo"]
+    APP --> ROB["Robótica y coordinación"]
+
+    classDef section fill:#eef6ff,stroke:#0969da,stroke-width:1.5px;
+    classDef item fill:#ffffff,stroke:#8c959f,stroke-width:1px;
+
+    class SEC3,SEC39 section;
+    class NET,FEAS,RES,AUG,FF,EK,CUT,TH,APP,CODE,CAP,CONS,REV,BOT,MINCUT,ROB item;
+
+    click SEC3 "https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos#3-algoritmos-fundamentales-en-grafos" "Ir a 3. Algoritmos fundamentales en grafos"
+    click SEC39 "https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos-(2)#39-flujo-máximo-y-cortes-mínimos" "Ir a 3.9. Flujo máximo y cortes mínimos"
+    click NET "https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos-(2)#394-red-de-flujo" "Ir a 3.9.4. Red de flujo"
+    click FEAS "https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos-(2)#399-flujo-factible" "Ir a 3.9.9. Flujo factible"
+    click RES "https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos-(2)#3914-red-residual" "Ir a 3.9.14. Red residual"
+    click AUG "https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos-(2)#3918-camino-aumentante" "Ir a 3.9.18. Camino aumentante"
+    click FF "https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos-(2)#3922-método-de-ford-fulkerson" "Ir a 3.9.22. Ford-Fulkerson"
+    click EK "https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos-(2)#3926-algoritmo-de-edmonds-karp" "Ir a 3.9.26. Edmonds-Karp"
+    click CUT "https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos-(2)#3929-cortes-s-t" "Ir a 3.9.29. Cortes s-t"
+    click TH "https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos-(2)#3932-teorema-de-flujo-máximo-y-corte-mínimo" "Ir al teorema"
+    click APP "https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos-(2)#3934-aplicaciones-generales" "Ir a aplicaciones"
+    click ROB "https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos-(2)#3938-aplicaciones-en-robótica" "Ir a robótica"
+    click CODE "https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos-(2)#3941-código-del-apartado" "Ir al código"
+```
+
+---
+
+### 3.9.2. Objetivo del apartado
+
+El objetivo de este apartado es comprender cómo modelar una red con capacidades y cómo calcular el mayor flujo posible entre una fuente y un sumidero.
+
+Al finalizar deberías poder responder a preguntas como:
+
+- ¿Qué es una red de flujo?
+- ¿Qué representan la fuente y el sumidero?
+- ¿Qué diferencia existe entre capacidad y flujo?
+- ¿Qué es un flujo factible?
+- ¿Qué significa conservar el flujo?
+- ¿Cómo se calcula el valor total de un flujo?
+- ¿Qué es una red residual?
+- ¿Por qué aparecen aristas inversas?
+- ¿Qué es un camino aumentante?
+- ¿Qué representa el cuello de botella?
+- ¿Cómo funciona Ford-Fulkerson?
+- ¿Por qué el resultado puede depender de los caminos elegidos?
+- ¿Cómo selecciona caminos Edmonds-Karp?
+- ¿Qué complejidad tiene Edmonds-Karp?
+- ¿Qué es un corte entre la fuente y el sumidero?
+- ¿Cómo se calcula la capacidad de un corte?
+- ¿Por qué todo flujo está limitado por cualquier corte?
+- ¿Qué afirma el teorema de flujo máximo y corte mínimo?
+- ¿Cómo se obtiene un corte mínimo a partir de la red residual?
+- ¿Qué relación existe con emparejamiento bipartito?
+- ¿Cómo se modelan varias fuentes y varios sumideros?
+- ¿Cómo se modelan capacidades en vértices?
+- ¿Cómo se aplican estos algoritmos a redes, logística, tráfico y robótica?
+- ¿Qué limitaciones tiene un modelo estático de flujo?
+
+---
+
+### 3.9.3. Motivación: transportar una cantidad por una red
+
+Supongamos que varios almacenes y estaciones de transferencia forman una red logística.
+
+```text
+Fuente
+  ↓
+Almacenes intermedios
+  ↓
+Centro de destino
+```
+
+Cada conexión tiene una capacidad máxima.
+
+Ejemplo:
+
+```text
+S → A = 10 unidades/hora
+S → B = 8 unidades/hora
+A → T = 6 unidades/hora
+B → T = 7 unidades/hora
+A → B = 3 unidades/hora
+```
+
+No basta con seleccionar una sola ruta.
+
+El transporte puede repartirse:
+
+```text
+S → A → T
+S → B → T
+S → A → B → T
+```
+
+La pregunta es:
+
+```text
+¿Cuál es la máxima cantidad total que puede llegar de S a T?
+```
+
+El resultado depende de todas las capacidades y de los cuellos de botella de la red.
+
+---
+
+### 3.9.4. Red de flujo
+
+Una red de flujo es un grafo dirigido:
+
+```text
+G = (V, E)
+```
+
+con:
+
+- una fuente `s`;
+- un sumidero `t`;
+- una capacidad no negativa en cada arista.
+
+La capacidad se representa como:
+
+```text
+c(u, v) ≥ 0
+```
+
+La fuente genera el flujo.
+
+El sumidero recibe el flujo.
+
+Los vértices intermedios lo redistribuyen.
+
+Una arista inexistente puede considerarse con capacidad cero:
+
+```text
+c(u, v) = 0
+```
+
+---
+
+### 3.9.5. Fuente y sumidero
+
+#### Fuente
+
+La fuente suele representarse mediante:
+
+```text
+s
+```
+
+Es el vértice desde el que se envía la cantidad.
+
+En el modelo clásico no necesita conservar el flujo porque actúa como origen neto.
+
+#### Sumidero
+
+El sumidero suele representarse mediante:
+
+```text
+t
+```
+
+Es el vértice que recibe el flujo.
+
+Actúa como destino neto.
+
+Normalmente se exige:
+
+```text
+s ≠ t
+```
+
+Ejemplos de interpretación:
+
+| Modelo | Fuente | Sumidero |
+|---|---|---|
+| Red de datos | Servidor emisor | Servidor receptor |
+| Logística | Almacén de origen | Centro de destino |
+| Agua | Depósito | Zona de consumo |
+| Tráfico | Entrada de la red | Salida |
+| Multi-robot | Pool de tareas | Tareas completadas |
+
+---
+
+### 3.9.6. Capacidades
+
+La capacidad de una arista indica cuánto puede transportar como máximo.
+
+```text
+c(u, v)
+```
+
+Ejemplos:
+
+- megabits por segundo;
+- paquetes por segundo;
+- vehículos por hora;
+- litros por minuto;
+- cajas por turno;
+- tareas por unidad de tiempo;
+- energía por intervalo;
+- robots permitidos en un corredor.
+
+Una capacidad no es un coste.
+
+En caminos mínimos, un peso puede representar distancia o tiempo.
+
+En flujo máximo, la capacidad representa una limitación superior.
+
+```text
+peso de camino
+→ se suma para medir una ruta
+
+capacidad
+→ limita cuánto puede atravesar una conexión
+```
+
+---
+
+### 3.9.7. Flujo de una arista
+
+El flujo asignado a una arista es:
+
+```text
+f(u, v)
+```
+
+Debe respetar:
+
+```text
+0 ≤ f(u, v) ≤ c(u, v)
+```
+
+Ejemplo:
+
+```text
+capacidad = 10
+flujo = 7
+```
+
+Puede escribirse visualmente como:
+
+```text
+7/10
+```
+
+donde:
+
+```text
+flujo/capacidad
+```
+
+La capacidad residual disponible es:
+
+```text
+10 - 7 = 3
+```
+
+Una arista está **saturada** cuando:
+
+```text
+f(u, v) = c(u, v)
+```
+
+---
+
+### 3.9.8. Diferencia entre flujo y capacidad
+
+| Concepto | Significado |
+|---|---|
+| Capacidad | Máximo permitido |
+| Flujo | Cantidad utilizada |
+| Capacidad residual | Cantidad adicional que todavía puede enviarse |
+
+Ejemplo:
+
+```text
+A → B
+flujo/capacidad = 4/9
+```
+
+Entonces:
+
+```text
+flujo actual = 4
+capacidad máxima = 9
+capacidad residual directa = 5
+```
+
+La capacidad pertenece al problema.
+
+El flujo es la solución que se está construyendo.
+
+---
+
+### 3.9.9. Flujo factible
+
+Un flujo es **factible** si cumple todas las restricciones.
+
+#### Restricción de capacidad
+
+Para cada arista:
+
+```text
+0 ≤ f(u, v) ≤ c(u, v)
+```
+
+#### Conservación del flujo
+
+Para cada vértice intermedio:
+
+```text
+flujo entrante = flujo saliente
+```
+
+No puede aparecer ni desaparecer flujo dentro de un vértice intermedio.
+
+La fuente y el sumidero son las excepciones.
+
+---
+
+### 3.9.10. Conservación del flujo
+
+Sea un vértice intermedio `v`.
+
+La suma de flujos entrantes es:
+
+```text
+Σ f(u, v)
+u
+```
+
+La suma de flujos salientes es:
+
+```text
+Σ f(v, w)
+w
+```
+
+La conservación exige:
+
+```text
+Σ f(u, v) = Σ f(v, w)
+u             w
+```
+
+Ejemplo:
+
+```text
+A → V = 4
+B → V = 3
+```
+
+Entrada total:
+
+```text
+7
+```
+
+Entonces las aristas salientes deben transportar en total:
+
+```text
+7
+```
+
+Por ejemplo:
+
+```text
+V → C = 5
+V → D = 2
+```
+
+---
+
+### 3.9.11. Valor de un flujo
+
+El valor total del flujo se representa mediante:
+
+```text
+|f|
+```
+
+Puede calcularse como el flujo neto que sale de la fuente:
+
+```text
+|f| =
+Σ f(s, v) - Σ f(v, s)
+v            v
+```
+
+También equivale al flujo neto que entra en el sumidero.
+
+En redes donde no hay aristas que entren en la fuente:
+
+```text
+|f| = Σ f(s, v)
+       v
+```
+
+Ejemplo:
+
+```text
+S → A = 6
+S → B = 5
+```
+
+Valor:
+
+```text
+|f| = 11
+```
+
+---
+
+### 3.9.12. Flujo máximo
+
+Un flujo máximo es un flujo factible cuyo valor es mayor o igual que el de cualquier otro flujo factible.
+
+Formalmente:
+
+```text
+f* = arg max |f|
+```
+
+El objetivo no es saturar todas las aristas.
+
+Tampoco es maximizar cada camino por separado.
+
+El objetivo es maximizar la cantidad neta que alcanza el sumidero.
+
+Algunas aristas pueden conservar capacidad libre aunque el flujo global ya sea máximo.
+
+---
+
+### 3.9.13. Por qué una estrategia local puede fallar
+
+Podría parecer suficiente enviar tanto como sea posible por el primer camino encontrado.
+
+Sin embargo, una elección temprana puede bloquear una distribución mejor.
+
+Ejemplo conceptual:
+
+```text
+S → A → T
+ \  ↓
+  → B → T
+```
+
+Una ruta puede utilizar una arista compartida necesaria para otra combinación más eficiente.
+
+Por eso el algoritmo necesita poder:
+
+```text
+corregir decisiones anteriores
+```
+
+La red residual y las aristas inversas permiten realizar esas correcciones.
+
+---
+
+### 3.9.14. Red residual
+
+La red residual representa cuánto flujo adicional puede enviarse y cuánto flujo anterior puede cancelarse.
+
+Para una arista original:
+
+```text
+u → v
+```
+
+con capacidad:
+
+```text
+c(u, v)
+```
+
+y flujo:
+
+```text
+f(u, v)
+```
+
+la capacidad residual directa es:
+
+```text
+c_f(u, v) = c(u, v) - f(u, v)
+```
+
+Además aparece una capacidad residual inversa:
+
+```text
+c_f(v, u) = f(u, v)
+```
+
+La red residual cambia después de cada aumento.
+
+---
+
+### 3.9.15. Arista residual directa
+
+La arista residual directa indica cuánto flujo adicional puede enviarse por la arista original.
+
+Ejemplo:
+
+```text
+A → B
+flujo/capacidad = 6/10
+```
+
+Capacidad residual directa:
+
+```text
+10 - 6 = 4
+```
+
+Todavía pueden enviarse cuatro unidades más de `A` a `B`.
+
+Si la arista está saturada:
+
+```text
+10/10
+```
+
+su capacidad residual directa es cero y no puede utilizarse en un nuevo camino aumentante.
+
+---
+
+### 3.9.16. Arista residual inversa
+
+La arista residual inversa permite cancelar parte del flujo enviado anteriormente.
+
+Ejemplo:
+
+```text
+A → B
+flujo = 6
+```
+
+En la red residual existe:
+
+```text
+B → A
+capacidad residual = 6
+```
+
+Enviar dos unidades por la arista residual inversa equivale a reducir:
+
+```text
+f(A, B): 6 → 4
+```
+
+No significa que exista necesariamente una tubería física de `B` a `A`.
+
+Es una operación algorítmica para rehacer una decisión.
+
+---
+
+### 3.9.17. Importancia de las aristas inversas
+
+Las aristas inversas permiten:
+
+- deshacer parcialmente una asignación;
+- redirigir flujo;
+- liberar capacidad en otra ruta;
+- corregir una elección temprana;
+- alcanzar el máximo global.
+
+Sin ellas, el algoritmo podría quedar atrapado en una solución factible pero no máxima.
+
+> **Idea clave:**  
+> La red residual no representa únicamente capacidad libre. También representa la posibilidad de retirar flujo enviado anteriormente.
+
+---
+
+### 3.9.18. Camino aumentante
+
+Un camino aumentante es un camino desde la fuente hasta el sumidero dentro de la red residual.
+
+Todas sus aristas deben tener capacidad residual positiva.
+
+```text
+s → ... → t
+```
+
+Si existe un camino aumentante, el flujo actual todavía puede incrementarse.
+
+Si no existe ninguno, el flujo es máximo.
+
+El camino puede incluir:
+
+- aristas residuales directas;
+- aristas residuales inversas.
+
+---
+
+### 3.9.19. Cuello de botella
+
+La cantidad que puede añadirse a un camino aumentante está limitada por su menor capacidad residual.
+
+Para un camino:
+
+```text
+P = s → v₁ → v₂ → ... → t
+```
+
+el cuello de botella es:
+
+```text
+Δ = min c_f(u, v)
+    (u,v) ∈ P
+```
+
+Ejemplo:
+
+```text
+capacidades residuales del camino:
+7, 3, 8, 5
+```
+
+Entonces:
+
+```text
+Δ = 3
+```
+
+Solo pueden aumentarse tres unidades.
+
+---
+
+### 3.9.20. Actualización del flujo
+
+Después de encontrar un camino aumentante con cuello de botella `Δ`:
+
+#### Arista residual directa
+
+Se incrementa el flujo original:
+
+```text
+f(u, v) += Δ
+```
+
+#### Arista residual inversa
+
+Se reduce el flujo original opuesto:
+
+```text
+f(v, u) -= Δ
+```
+
+Después se recalculan las capacidades residuales.
+
+El valor total del flujo aumenta en:
+
+```text
+Δ
+```
+
+---
+
+### 3.9.21. Ejemplo de aumento
+
+Camino residual:
+
+```text
+S → A → B → T
+```
+
+Capacidades residuales:
+
+```text
+S → A = 7
+A → B = 4
+B → T = 6
+```
+
+Cuello de botella:
+
+```text
+min(7, 4, 6) = 4
+```
+
+Se añaden cuatro unidades.
+
+Nuevas capacidades residuales directas:
+
+```text
+S → A = 3
+A → B = 0
+B → T = 2
+```
+
+También aparecen o aumentan las inversas:
+
+```text
+A → S = 4
+B → A = 4
+T → B = 4
+```
+
+---
+
+### 3.9.22. Método de Ford-Fulkerson
+
+Ford-Fulkerson es un método general.
+
+Proceso:
+
+1. inicializar todo el flujo a cero;
+2. construir la red residual;
+3. buscar un camino aumentante;
+4. calcular su cuello de botella;
+5. aumentar el flujo;
+6. actualizar la red residual;
+7. repetir mientras exista un camino aumentante.
+
+Pseudocódigo:
+
+```text
+FORD_FULKERSON(G, s, t):
+
+    flujo = 0 en todas las aristas
+
+    mientras exista un camino aumentante P
+    desde s hasta t en la red residual:
+
+        Δ = mínimo residual de P
+
+        para cada arista de P:
+
+            si es directa:
+                aumentar el flujo
+
+            si es inversa:
+                reducir el flujo opuesto
+
+    devolver flujo
+```
+
+---
+
+### 3.9.23. Elección del camino en Ford-Fulkerson
+
+Ford-Fulkerson no fija cómo encontrar el camino aumentante.
+
+Puede utilizar:
+
+- DFS;
+- BFS;
+- una heurística;
+- cualquier búsqueda válida.
+
+La elección influye en:
+
+- número de iteraciones;
+- evolución intermedia;
+- facilidad de explicación;
+- rendimiento.
+
+Con capacidades enteras, cada aumento incrementa el valor al menos en una unidad.
+
+Con capacidades reales irracionales, una elección inadecuada puede provocar problemas teóricos de convergencia.
+
+---
+
+### 3.9.24. Complejidad de Ford-Fulkerson
+
+Si todas las capacidades son enteras, una cota habitual es:
+
+```text
+O(E · |f*|)
+```
+
+donde:
+
+```text
+|f*|
+```
+
+es el valor del flujo máximo.
+
+Esta cota depende de los valores numéricos de las capacidades.
+
+Por eso Ford-Fulkerson puede ser lento cuando el flujo máximo es grande.
+
+No es una complejidad polinómica respecto al número de bits necesarios para representar las capacidades.
+
+---
+
+### 3.9.25. Camino aumentante mediante DFS
+
+Una implementación sencilla utiliza DFS sobre la red residual.
+
+Ventajas:
+
+- fácil de programar;
+- reutiliza el recorrido en profundidad;
+- encuentra rápidamente algún camino.
+
+Inconvenientes:
+
+- puede elegir caminos poco convenientes;
+- el número de aumentos puede ser grande;
+- el comportamiento depende mucho del orden de vecinos.
+
+DFS es útil para introducir Ford-Fulkerson, pero Edmonds-Karp ofrece una política más concreta.
+
+---
+
+### 3.9.26. Algoritmo de Edmonds-Karp
+
+Edmonds-Karp es una implementación de Ford-Fulkerson que utiliza BFS para encontrar cada camino aumentante.
+
+BFS selecciona un camino con el menor número de aristas en la red residual.
+
+Proceso:
+
+```text
+red residual
+      ↓
+BFS desde s
+      ↓
+camino aumentante más corto en número de aristas
+      ↓
+cuello de botella
+      ↓
+actualización del flujo
+```
+
+Esta regla hace que el número de aumentos esté acotado polinómicamente.
+
+---
+
+### 3.9.27. Pseudocódigo de Edmonds-Karp
+
+```text
+EDMONDS_KARP(G, s, t):
+
+    inicializar flujo a cero
+
+    repetir:
+
+        ejecutar BFS en la red residual
+
+        si t no es alcanzable:
+            terminar
+
+        reconstruir el camino usando padres
+
+        Δ = mínimo residual del camino
+
+        para cada arista del camino:
+
+            actualizar flujo directo o inverso
+
+    devolver flujo máximo
+```
+
+La BFS necesita almacenar:
+
+```text
+visitados
+padre
+arista utilizada
+```
+
+La arista utilizada debe indicar si se recorrió una residual directa o inversa.
+
+---
+
+### 3.9.28. Complejidad de Edmonds-Karp
+
+Complejidad temporal:
+
+```text
+O(V · E²)
+```
+
+Cada BFS cuesta:
+
+```text
+O(V + E)
+```
+
+y el número de aumentos está acotado por:
+
+```text
+O(V · E)
+```
+
+Edmonds-Karp suele ser más predecible que Ford-Fulkerson con DFS.
+
+No es siempre el algoritmo más rápido para redes grandes, pero es muy adecuado para una explicación paso a paso.
+
+---
+
+### 3.9.29. Cortes `s-t`
+
+Un corte `s-t` divide los vértices en dos conjuntos:
+
+```text
+S
+T
+```
+
+que cumplen:
+
+```text
+s ∈ S
+t ∈ T
+S ∪ T = V
+S ∩ T = ∅
+```
+
+El corte separa la fuente del sumidero.
+
+Las aristas que cruzan de `S` hacia `T` limitan cuánto flujo puede atravesar la separación.
+
+---
+
+### 3.9.30. Capacidad de un corte
+
+La capacidad del corte es la suma de capacidades de las aristas dirigidas desde `S` hacia `T`.
+
+```text
+c(S, T) =
+Σ c(u, v)
+u∈S, v∈T
+```
+
+No se suman las aristas dirigidas desde `T` hacia `S`.
+
+Ejemplo:
+
+```text
+S = {s, A}
+T = {B, t}
+```
+
+Aristas de `S` hacia `T`:
+
+```text
+s → B = 5
+A → B = 3
+A → t = 4
+```
+
+Capacidad:
+
+```text
+5 + 3 + 4 = 12
+```
+
+---
+
+### 3.9.31. Por qué un corte limita el flujo
+
+Todo flujo que sale de la fuente y llega al sumidero debe cruzar cualquier corte que los separe.
+
+Por tanto:
+
+```text
+valor del flujo ≤ capacidad del corte
+```
+
+para cualquier flujo factible y cualquier corte `s-t`.
+
+Si se encuentra:
+
+```text
+flujo de valor 15
+```
+
+y:
+
+```text
+corte de capacidad 15
+```
+
+entonces ninguno puede mejorarse:
+
+- el flujo no puede superar el corte;
+- el corte no puede tener capacidad menor que el flujo.
+
+Ambos son óptimos.
+
+---
+
+### 3.9.32. Teorema de flujo máximo y corte mínimo
+
+El teorema afirma:
+
+```text
+máximo valor de flujo
+=
+mínima capacidad de un corte s-t
+```
+
+Formalmente:
+
+```text
+max |f| = min c(S, T)
+```
+
+Este resultado conecta dos problemas aparentemente diferentes:
+
+#### Problema primal
+
+Enviar la mayor cantidad posible.
+
+#### Problema dual
+
+Encontrar la separación de menor capacidad entre fuente y sumidero.
+
+El corte mínimo actúa como certificado de que el flujo máximo no puede aumentarse.
+
+---
+
+### 3.9.33. Obtención del corte mínimo desde la red residual
+
+Cuando ya no existe camino aumentante:
+
+1. ejecutar una búsqueda desde `s` en la red residual;
+2. marcar todos los vértices alcanzables;
+3. formar:
+
+```text
+S = vértices alcanzables
+T = vértices no alcanzables
+```
+
+4. seleccionar las aristas originales de `S` hacia `T`.
+
+Estas aristas están saturadas.
+
+Su capacidad total coincide con el valor del flujo máximo.
+
+La ausencia de camino residual desde `s` hasta `t` garantiza que `t` pertenece a `T`.
+
+---
+
+### 3.9.34. Aplicaciones generales
+
+#### Redes de comunicaciones
+
+Calcular la máxima tasa de datos entre dos puntos cuando los enlaces tienen ancho de banda limitado.
+
+#### Logística
+
+Estimar cuántas unidades pueden transportarse por una red de almacenes y rutas.
+
+#### Tuberías
+
+Determinar el máximo caudal entre un depósito y una zona de consumo.
+
+#### Tráfico
+
+Modelar capacidades máximas de carreteras o intersecciones.
+
+#### Producción
+
+Representar límites entre etapas de fabricación.
+
+#### Distribución eléctrica simplificada
+
+Modelar capacidad máxima de transferencia en una red abstracta.
+
+#### Asignación
+
+Convertir problemas de correspondencia en redes de flujo.
+
+#### Segmentación
+
+Algunas formulaciones de corte mínimo separan regiones de una imagen o de un grafo.
+
+---
+
+### 3.9.35. Emparejamiento bipartito como flujo
+
+Un problema de emparejamiento bipartito puede transformarse en una red.
+
+Supongamos dos conjuntos:
+
+```text
+Trabajadores
+Tareas
+```
+
+Construcción:
+
+1. añadir una superfuente `s`;
+2. conectar `s` con cada trabajador con capacidad `1`;
+3. conectar cada trabajador con sus tareas compatibles con capacidad `1`;
+4. conectar cada tarea con el sumidero `t` con capacidad `1`.
+
+Cada unidad de flujo representa una asignación.
+
+El flujo máximo indica el número máximo de parejas compatibles.
+
+Este modelo puede aplicarse a:
+
+- robots y tareas;
+- operarios y puestos;
+- sensores y canales;
+- vehículos y rutas;
+- estudiantes y proyectos.
+
+---
+
+### 3.9.36. Varias fuentes y varios sumideros
+
+El modelo clásico utiliza una sola fuente y un solo sumidero.
+
+Para varias fuentes se añade una **superfuente**:
+
+```text
+S*
+```
+
+con aristas hacia las fuentes originales.
+
+Para varios sumideros se añade un **supersumidero**:
+
+```text
+T*
+```
+
+con aristas desde los sumideros originales.
+
+Las capacidades de estas nuevas aristas deben representar los límites correspondientes o ser suficientemente grandes.
+
+Ejemplo:
+
+```text
+S* → S1
+S* → S2
+
+T1 → T*
+T2 → T*
+```
+
+Después se resuelve un único problema de flujo entre:
+
+```text
+S* y T*
+```
+
+---
+
+### 3.9.37. Capacidades en vértices
+
+El modelo clásico limita aristas.
+
+Para limitar cuánto puede atravesar un vértice `v`, puede dividirse en:
+
+```text
+v_entrada
+v_salida
+```
+
+y añadir:
+
+```text
+v_entrada → v_salida
+```
+
+con capacidad igual al límite del vértice.
+
+Las aristas entrantes se conectan a `v_entrada`.
+
+Las aristas salientes parten de `v_salida`.
+
+Esta transformación permite modelar:
+
+- estaciones con capacidad limitada;
+- pasillos con ocupación máxima;
+- servidores con carga máxima;
+- robots procesadores;
+- puntos de recarga;
+- intersecciones con límite de paso.
+
+---
+
+### 3.9.38. Aplicaciones en robótica
+
+#### Asignación de robots a tareas
+
+Una red bipartita puede representar compatibilidad entre robots y misiones.
+
+```text
+fuente
+  ↓
+robots
+  ↓
+tareas
+  ↓
+sumidero
+```
+
+Una capacidad uno limita cada robot a una tarea y cada tarea a un robot.
+
+#### Coordinación de flotas
+
+Las capacidades pueden representar cuántos robots pueden usar un corredor, estación o recurso.
+
+#### Redes de comunicación
+
+Calcular el máximo tráfico de datos entre robots y una estación base.
+
+#### Transporte interno
+
+Modelar robots móviles que trasladan materiales entre zonas.
+
+#### Estaciones de carga
+
+Limitar cuántos robots pueden atenderse simultáneamente.
+
+#### Distribución de recursos
+
+Repartir baterías, herramientas, piezas o paquetes.
+
+#### Exploración multi-robot
+
+Asignar regiones a robots bajo restricciones de disponibilidad.
+
+#### Tuberías o actuadores fluidos
+
+Modelar caudales máximos en sistemas robóticos hidráulicos o neumáticos a nivel abstracto.
+
+---
+
+### 3.9.39. Flujo, tiempo y colisiones
+
+Un flujo máximo estático no describe completamente un sistema de robots en movimiento.
+
+Puede indicar:
+
+```text
+cuántos robots por unidad de tiempo
+podrían atravesar una red abstracta
+```
+
+pero no modela automáticamente:
+
+- posiciones continuas;
+- tiempos exactos de entrada;
+- colisiones;
+- aceleraciones;
+- prioridades;
+- bloqueos mutuos;
+- sentido temporal;
+- reservas de celdas;
+- replanificación.
+
+Para incorporar el tiempo puede construirse una red expandida temporalmente.
+
+Cada vértice se replica por instante:
+
+```text
+v(t)
+v(t+1)
+v(t+2)
+```
+
+Esto aumenta considerablemente el tamaño del grafo.
+
+---
+
+### 3.9.40. Relación con planificación multi-robot
+
+En planificación multi-robot pueden existir dos niveles.
+
+#### Nivel agregado
+
+El flujo estima capacidades:
+
+```text
+cuántos robots pueden pasar
+cuántas tareas pueden asignarse
+cuánto material puede transportarse
+```
+
+#### Nivel individual
+
+Un planificador calcula trayectorias concretas y evita conflictos.
+
+El flujo puede servir para:
+
+- asignar recursos;
+- seleccionar corredores;
+- distribuir demanda;
+- calcular límites;
+- detectar cuellos de botella.
+
+No sustituye a algoritmos de planificación temporal o de evitación de colisiones.
+
+---
+
+### 3.9.41. Código del apartado
+
+`09_flujo_maximo_corte_minimo.py`: se hará más adelante cuando se cree el código del apartado.
+
+La idea prevista para el script será:
+
+- crear una red dirigida con fuente y sumidero;
+- asignar capacidades a las aristas;
+- inicializar el flujo a cero;
+- construir la red residual;
+- distinguir aristas residuales directas e inversas;
+- ejecutar Edmonds-Karp mediante BFS;
+- registrar la cola de BFS;
+- reconstruir cada camino aumentante;
+- calcular el cuello de botella;
+- actualizar los flujos;
+- actualizar capacidades residuales;
+- mostrar `flujo/capacidad` en cada arista;
+- calcular el valor total del flujo;
+- detectar cuándo deja de existir un camino aumentante;
+- obtener los vértices alcanzables desde la fuente;
+- construir el corte mínimo;
+- identificar las aristas del corte;
+- comprobar que el valor del flujo coincide con la capacidad del corte;
+- comparar el resultado con NetworkX;
+- ofrecer estados adecuados para una animación completa.
+
+El script se guardará previsiblemente en:
+
+```text
+Grafos/03_algoritmos/09_flujo_maximo_corte_minimo.py
+```
+
+---
+
+### 3.9.42. Resultado visual previsto
+
+`09_flujo_maximo_corte_minimo.py`: se hará más adelante cuando se cree el código del apartado.
+
+La imagen final debería mostrar:
+
+- la fuente;
+- el sumidero;
+- los vértices intermedios;
+- las capacidades;
+- el flujo final de cada arista;
+- etiquetas con formato `flujo/capacidad`;
+- aristas saturadas;
+- aristas con capacidad libre;
+- valor del flujo máximo;
+- partición del corte mínimo;
+- aristas que cruzan el corte;
+- capacidad total del corte;
+- igualdad entre flujo máximo y corte mínimo.
+
+Una posible distribución sería:
+
+```text
+Panel izquierdo
+→ flujo, capacidad y residual por arista
+
+Panel superior derecho
+→ red de flujo
+
+Panel inferior derecho
+→ camino aumentante, cuello de botella y valor acumulado
+```
+
+En el estado final debería aparecer claramente:
+
+```text
+Flujo máximo = X
+Capacidad del corte mínimo = X
+```
+
+---
+
+### 3.9.43. Vídeo o demostración visual
+
+`09_flujo_maximo_corte_minimo.py`: se hará más adelante cuando se cree el código del apartado.
+
+Aunque el vídeo no es prioritario para la parte de la wiki más orientada a SLAM, una animación completa sería útil para explicar la red residual.
+
+La animación prevista podría mostrar:
+
+1. inicialización del flujo a cero;
+2. capacidades originales;
+3. construcción de la red residual;
+4. inicio de una BFS;
+5. evolución de la cola;
+6. descubrimiento del sumidero;
+7. reconstrucción del camino aumentante;
+8. capacidades residuales del camino;
+9. cálculo del cuello de botella;
+10. incremento del flujo;
+11. aparición de aristas inversas;
+12. actualización de etiquetas `flujo/capacidad`;
+13. siguiente búsqueda aumentante;
+14. uso eventual de una arista residual inversa;
+15. finalización al no alcanzar el sumidero;
+16. búsqueda de vértices alcanzables;
+17. separación del corte mínimo;
+18. resaltado de aristas saturadas del corte;
+19. comparación entre flujo máximo y capacidad del corte.
+
+La animación debería diferenciar:
+
+```text
+Arista original con capacidad libre
+Arista saturada
+Arista del camino aumentante
+Arista residual inversa
+Arista del corte mínimo
+```
+
+---
+
+### 3.9.44. Integralidad del flujo
+
+Si todas las capacidades son enteras, existe un flujo máximo entero.
+
+Además, Ford-Fulkerson con aumentos enteros mantiene flujos enteros.
+
+Esto permite interpretar cada unidad como un objeto indivisible:
+
+- un robot;
+- una tarea;
+- un paquete;
+- un vehículo;
+- una conexión;
+- una asignación.
+
+Esta propiedad es fundamental en la reducción de emparejamiento bipartito a flujo máximo.
+
+No significa que toda formulación con restricciones adicionales conserve automáticamente la integralidad.
+
+---
+
+### 3.9.45. Descomposición del flujo
+
+Un flujo factible puede descomponerse en:
+
+- flujos a lo largo de caminos desde `s` hasta `t`;
+- circulaciones alrededor de ciclos.
+
+En una solución de flujo máximo, las circulaciones no aumentan el valor neto.
+
+La descomposición ayuda a interpretar:
+
+```text
+cuánto se envía por cada ruta efectiva
+```
+
+Sin embargo, la representación por caminos no siempre es única.
+
+El algoritmo trabaja normalmente con flujos por arista, no con una lista fija de rutas.
+
+---
+
+### 3.9.46. Flujo máximo con costes
+
+En algunos problemas no basta con maximizar la cantidad.
+
+También se desea minimizar un coste:
+
+```text
+coste de transporte
+consumo energético
+tiempo
+riesgo
+distancia
+```
+
+Entonces aparece el problema de **flujo de coste mínimo**.
+
+Cada arista puede tener:
+
+```text
+capacidad
+coste por unidad
+```
+
+El objetivo puede ser:
+
+```text
+enviar una cantidad determinada con coste mínimo
+```
+
+o:
+
+```text
+obtener flujo máximo y, entre ellos, el de menor coste
+```
+
+Este problema es diferente del flujo máximo básico.
+
+---
+
+### 3.9.47. Limitaciones del modelo
+
+El modelo clásico supone:
+
+- capacidades conocidas;
+- red estática;
+- flujo divisible;
+- conservación perfecta;
+- ausencia de retardos;
+- ausencia de pérdidas;
+- una sola magnitud de flujo;
+- compatibilidad total entre unidades.
+
+En sistemas reales pueden existir:
+
+- tiempos variables;
+- capacidades dependientes del estado;
+- pérdidas;
+- prioridades;
+- múltiples productos;
+- restricciones de secuencia;
+- incertidumbre;
+- fallos de enlaces;
+- recursos indivisibles;
+- conflictos temporales.
+
+El modelo sigue siendo útil como aproximación y como cota superior.
+
+---
+
+### 3.9.48. Errores comunes
+
+| Error | Consecuencia |
+|---|---|
+| Confundir capacidad con coste | Se resuelve un problema distinto |
+| Buscar una sola ruta | Se desaprovecha el reparto entre caminos |
+| Permitir flujo mayor que la capacidad | La solución deja de ser factible |
+| No conservar flujo en vértices intermedios | Aparece o desaparece cantidad |
+| Olvidar aristas residuales inversas | No pueden corregirse decisiones |
+| Modificar solo capacidades originales | La red residual queda incorrecta |
+| Usar la menor capacidad original del camino | Debe usarse la capacidad residual |
+| No distinguir arista directa e inversa | Se actualiza el flujo en sentido incorrecto |
+| Detenerse tras saturar un camino | Pueden existir otros caminos |
+| Suponer que toda arista saturada pertenece al corte mínimo | No es necesariamente cierto |
+| Sumar aristas de `T` hacia `S` en el corte | La capacidad del corte se calcula mal |
+| No verificar alcanzabilidad residual | Se obtiene una partición incorrecta |
+| Usar un grafo no dirigido sin transformación | El modelo dirigido queda ambiguo |
+| Ignorar aristas antiparalelas | Puede confundirse flujo original y residual |
+| No incluir vértices sin aristas | Se altera la red |
+| Suponer que Ford-Fulkerson siempre usa BFS | BFS corresponde a Edmonds-Karp |
+| Afirmar que cualquier orden de caminos es igual de eficiente | El número de iteraciones puede variar mucho |
+| Usar Union-Find para flujo máximo | No mantiene capacidades ni conservación |
+| Confundir corte mínimo con árbol de expansión mínima | Son problemas diferentes |
+| Interpretar flujo estático como calendario de robots | Faltan tiempo y colisiones |
+
+---
+
+### 3.9.49. Comparación con otros problemas
+
+| Problema | Objetivo principal |
+|---|---|
+| BFS | Alcanzabilidad y distancia en aristas |
+| DFS | Exploración en profundidad y estructura |
+| Dijkstra | Camino mínimo desde un origen |
+| A* | Camino hacia un objetivo usando heurística |
+| Bellman-Ford | Caminos mínimos con pesos negativos |
+| Floyd-Warshall | Caminos mínimos entre todos los pares |
+| Prim/Kruskal | Conectar todos los vértices con coste total mínimo |
+| Union-Find | Mantener componentes disjuntas |
+| Orden topológico | Respetar dependencias de un DAG |
+| Flujo máximo | Maximizar cantidad de `s` a `t` |
+| Corte mínimo | Encontrar el cuello de botella global |
+
+Un camino mínimo optimiza una ruta.
+
+Un flujo máximo combina muchas rutas.
+
+Un corte mínimo identifica la barrera de capacidad que limita el transporte.
+
+---
+
+### 3.9.50. Relación con el apartado de cortes en MST
+
+La propiedad del corte de los árboles de expansión mínima y los cortes `s-t` comparten la idea de separar vértices.
+
+Pero cumplen funciones diferentes.
+
+#### MST
+
+Un corte ayuda a elegir una arista segura de bajo peso.
+
+#### Flujo máximo
+
+Un corte suma capacidades dirigidas de `S` hacia `T`.
+
+```text
+MST
+→ seleccionar conexiones baratas
+
+Flujo máximo
+→ medir el límite de transporte
+```
+
+No debe confundirse:
+
+```text
+corte mínimo de capacidad
+```
+
+con:
+
+```text
+árbol de expansión mínima
+```
+
+---
+
+### 3.9.51. Relación con Graph SLAM
+
+El flujo máximo no es un algoritmo central de optimización de grafos de poses.
+
+En Graph SLAM:
+
+```text
+vértices → poses
+aristas  → restricciones geométricas
+objetivo → minimizar errores
+```
+
+En una red de flujo:
+
+```text
+vértices → puntos de transferencia
+aristas  → canales con capacidad
+objetivo → maximizar cantidad transportada
+```
+
+Sin embargo, conceptos relacionados pueden ser útiles en capas auxiliares:
+
+- asignación de observaciones;
+- distribución de tareas de procesamiento;
+- comunicación entre robots;
+- selección de recursos;
+- análisis de cuellos de botella;
+- coordinación de flotas.
+
+El corte mínimo no corrige poses ni sustituye la optimización no lineal.
+
+---
+
+### 3.9.52. Correctitud intuitiva de los caminos aumentantes
+
+Mientras exista un camino residual desde `s` hasta `t`, puede enviarse una cantidad positiva adicional.
+
+Por tanto, el flujo actual no es máximo.
+
+Cuando no existe ningún camino aumentante:
+
+1. se toman los vértices alcanzables desde `s`;
+2. el sumidero queda fuera;
+3. las aristas originales desde el conjunto alcanzable al no alcanzable están saturadas;
+4. no puede cruzar más flujo;
+5. su capacidad coincide con el valor actual.
+
+Así se obtiene un corte con la misma capacidad que el flujo.
+
+Como ningún flujo puede superar ningún corte, ambos son óptimos.
+
+---
+
+### 3.9.53. Resumen del apartado
+
+Ideas principales:
+
+- Una red de flujo es un grafo dirigido con capacidades.
+- Existe una fuente y un sumidero.
+- El flujo de una arista no puede superar su capacidad.
+- En los vértices intermedios se conserva el flujo.
+- El valor del flujo mide cuánto llega de la fuente al sumidero.
+- El objetivo es maximizar ese valor.
+- La red residual representa capacidad libre y capacidad de cancelación.
+- Las aristas residuales inversas permiten corregir decisiones anteriores.
+- Un camino aumentante conecta `s` con `t` en la red residual.
+- El cuello de botella es la menor capacidad residual del camino.
+- Ford-Fulkerson aumenta el flujo repetidamente.
+- La política de búsqueda de caminos influye en el rendimiento.
+- Edmonds-Karp utiliza BFS.
+- Edmonds-Karp tiene complejidad `O(VE²)`.
+- Un corte `s-t` separa la fuente del sumidero.
+- La capacidad del corte suma aristas de `S` hacia `T`.
+- Todo flujo está limitado por cualquier corte.
+- El flujo máximo coincide con la capacidad del corte mínimo.
+- El corte mínimo puede extraerse desde la alcanzabilidad residual.
+- El flujo máximo modela redes, logística y tráfico.
+- El emparejamiento bipartito puede reducirse a flujo.
+- Varias fuentes y sumideros se modelan con supervértices.
+- Las capacidades de vértices se modelan dividiendo cada vértice.
+- Con capacidades enteras existe un flujo máximo entero.
+- En robótica puede ayudar con asignación, coordinación y recursos.
+- El flujo estático no modela automáticamente tiempos ni colisiones.
+- El flujo máximo no sustituye a Graph SLAM.
+
+---
+
+### 3.9.54. Conexiones con otras páginas
+
+| Página / apartado | Relación |
+|---|---|
+| [1.2. Elementos básicos de un grafo](https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos#12-elementos-básicos-de-un-grafo) | Utiliza vértices, aristas dirigidas y pesos interpretados como capacidades |
+| [1.3. Tipos de grafos](https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos#13-tipos-de-grafos) | Trabaja con grafos dirigidos y ponderados |
+| [1.4. Caminos, ciclos, conectividad y árboles](https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos#14-caminos-ciclos-conectividad-y-árboles) | Los caminos aumentantes dependen de la alcanzabilidad |
+| [2.1. Cómo representar un grafo en un ordenador](https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos#21-cómo-representar-un-grafo-en-un-ordenador) | La red necesita capacidad, flujo y residual por arista |
+| [3.1. Búsqueda en anchura: BFS](https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos#31-búsqueda-en-anchura-bfs) | Edmonds-Karp utiliza BFS |
+| [3.2. Búsqueda en profundidad: DFS](https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos#32-búsqueda-en-profundidad-dfs) | Ford-Fulkerson puede buscar caminos mediante DFS |
+| [3.3. Caminos mínimos con Dijkstra](https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos#33-caminos-mínimos-con-dijkstra) | Contrasta coste de una ruta con capacidad de una red |
+| [3.6. Árboles de expansión mínima: Prim y Kruskal](https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos#36-árboles-de-expansión-mínima-prim-y-kruskal) | Permite comparar distintos significados de corte |
+| [3.7. Union-Find y componentes conectadas](https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos-(2)#37-union-find-y-componentes-conectadas) | La alcanzabilidad residual forma una partición final |
+| [3.8. Grafos dirigidos acíclicos y ordenamiento topológico](https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos-(2)#38-grafos-dirigidos-acíclicos-y-ordenamiento-topológico) | Continúa el estudio de grafos dirigidos |
+| [3.10. Centralidad, PageRank y comunidades](https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos-(2)#310-centralidad-pagerank-y-comunidades) | Cambia de optimización de transporte a análisis estructural |
+| [4.2. Grafos para navegación](https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos-(2)#42-grafos-para-navegación) | Las capacidades pueden representar congestión o límites |
+| [4.3. Grafos para planificación de movimiento](https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos-(2)#43-grafos-para-planificación-de-movimiento) | El flujo puede actuar como capa de asignación |
+| [6.5. SLAM multi-robot](https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos-(2)#65-slam-multi-robot) | Puede modelar comunicación y distribución de tareas |
+
+---
+
+### 3.9.55. Siguiente lectura recomendada
+
+Después de estudiar flujo máximo y cortes mínimos, las siguientes lecturas recomendadas son:
+
+1. [3.10. Centralidad, PageRank y comunidades](https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos-(2)#310-centralidad-pagerank-y-comunidades)  
+   Para estudiar la importancia estructural de vértices y grupos.
+
+2. [4.2. Grafos para navegación](https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos-(2)#42-grafos-para-navegación)  
+   Para relacionar capacidades con congestión y accesibilidad.
+
+3. [4.3. Grafos para planificación de movimiento](https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos-(2)#43-grafos-para-planificación-de-movimiento)  
+   Para distinguir flujo agregado y trayectorias individuales.
+
+4. [6.5. SLAM multi-robot](https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos-(2)#65-slam-multi-robot)  
+   Para analizar asignación, comunicación y coordinación entre robots.
+
+> **Idea de continuidad:**  
+> El flujo máximo estudia cuánto puede atravesar una red y el corte mínimo identifica su cuello de botella. El siguiente apartado analizará qué vértices son más importantes y cómo se forman comunidades dentro de un grafo.
 
 ---
 
