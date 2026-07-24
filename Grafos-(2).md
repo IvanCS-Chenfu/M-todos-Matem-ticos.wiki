@@ -1377,102 +1377,1010 @@ Ambas herramientas pueden colaborar, pero resuelven problemas diferentes.
 
 ### 3.7.35. Código del apartado
 
-`07_union_find_componentes.py`: se hará más adelante cuando se cree el código del apartado.
+El código completo del ejemplo se encuentra en:
 
-La idea prevista para el script será:
+- [Ver `07_union_find_componentes.py` en el repositorio](https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/blob/main/Grafos/03_algoritmos/07_union_find_componentes.py)
 
-- crear un grafo no dirigido con varias componentes;
-- incluir una componente grande;
-- incluir una segunda componente más pequeña;
-- incluir uno o varios vértices aislados;
-- calcular componentes mediante BFS o DFS;
-- implementar una clase `UnionFind`;
-- inicializar un conjunto por vértice;
-- procesar las aristas progresivamente;
-- ejecutar `find` y `union`;
-- aplicar compresión de caminos;
-- aplicar unión por rango o tamaño;
-- detectar cuándo una arista une componentes;
-- detectar cuándo una arista forma un ciclo;
-- agrupar los vértices por representante;
-- comparar las componentes con NetworkX;
-- registrar los estados necesarios para la animación;
-- colorear visualmente cada componente.
-
-El script se guardará previsiblemente en:
+El script está guardado en:
 
 ```text
 Grafos/03_algoritmos/07_union_find_componentes.py
 ```
 
----
+Este archivo crea un grafo no dirigido con varias componentes, implementa Union-Find con compresión de caminos y unión por rango, detecta ciclos, calcula las componentes mediante DFS y compara el resultado con NetworkX.
 
-### 3.7.36. Resultado visual previsto
+En este apartado solo se muestra el código del script que crea el grafo y calcula los resultados. No se hace referencia al código encargado de representar la animación.
 
-`07_union_find_componentes.py`: se hará más adelante cuando se cree el código del apartado.
+#### Orden de las aristas
 
-La imagen final debería mostrar:
+La función `obtener_aristas_union_find()` devuelve las aristas en el orden en que serán procesadas:
 
-- el grafo completo;
-- cada componente con un estilo diferente;
-- vértices aislados claramente identificados;
-- una lista de componentes;
-- el representante de cada vértice;
-- el número total de componentes;
-- las aristas que unieron componentes;
-- las aristas que habrían formado ciclos;
-- una comparación entre el resultado de BFS/DFS y Union-Find.
+```python
+def obtener_aristas_union_find():
+    """
+    Devuelve las aristas en el orden utilizado por la animación.
 
-Ejemplo de resumen:
+    El orden se ha elegido para mostrar:
+    - varias fusiones entre componentes;
+    - árboles internos de más de un nivel;
+    - compresión de caminos;
+    - aristas que se rechazan por formar ciclos.
+    """
+
+    return [
+        # Primera componente: A, B, C, D, E, F.
+        ("A", "B"),
+        ("C", "D"),
+        ("B", "C"),
+        ("E", "F"),
+        ("D", "E"),
+        ("A", "C"),
+        ("B", "E"),
+        ("C", "F"),
+
+        # Segunda componente: G, H, I, J.
+        ("G", "H"),
+        ("I", "J"),
+        ("H", "I"),
+        ("G", "J"),
+        ("H", "J"),
+
+        # Tercera componente: K, L, M.
+        ("K", "L"),
+        ("L", "M"),
+        ("K", "M"),
+    ]
+```
+
+El orden se ha elegido para que durante la ejecución aparezcan:
+
+- fusiones entre componentes diferentes;
+- árboles internos con varios niveles;
+- compresión de caminos;
+- aristas rechazadas porque formarían ciclos.
+
+El vértice `N` no aparece en ninguna arista y permanece aislado.
+
+#### Creación del grafo
+
+```python
+def crear_grafo_union_find():
+    """
+    Crea un grafo no dirigido con cuatro componentes conectadas.
+
+    Componentes finales:
+    - {A, B, C, D, E, F};
+    - {G, H, I, J};
+    - {K, L, M};
+    - {N}, vértice aislado.
+    """
+
+    grafo = nx.Graph()
+
+    grafo.add_nodes_from(list("ABCDEFGHIJKLMN"))
+    grafo.add_edges_from(obtener_aristas_union_find())
+
+    grafo.graph["edge_order"] = obtener_aristas_union_find()
+
+    return grafo
+```
+
+El grafo contiene catorce vértices:
+
+```text
+A, B, C, D, E, F,
+G, H, I, J,
+K, L, M,
+N
+```
+
+Las componentes finales previstas son:
+
+```text
+C1 = {A, B, C, D, E, F}
+C2 = {G, H, I, J}
+C3 = {K, L, M}
+C4 = {N}
+```
+
+El orden de procesamiento se guarda en:
+
+```python
+grafo.graph["edge_order"]
+```
+
+De esta forma, la evolución es determinista.
+
+#### Implementación de Union-Find
+
+La clase `UnionFind` almacena los padres, rangos y tamaños de las componentes:
+
+```python
+class UnionFind:
+    """
+    Estructura de conjuntos disjuntos con:
+
+    - compresión de caminos;
+    - unión por rango;
+    - tamaño almacenado en las raíces.
+    """
+
+    def __init__(self, elementos):
+        self.parent = {
+            elemento: elemento
+            for elemento in elementos
+        }
+        self.rank = {
+            elemento: 0
+            for elemento in elementos
+        }
+        self.size = {
+            elemento: 1
+            for elemento in elementos
+        }
+
+    def raiz_sin_comprimir(self, elemento):
+        """
+        Obtiene la raíz sin modificar la estructura.
+        """
+
+        actual = elemento
+
+        while self.parent[actual] != actual:
+            actual = self.parent[actual]
+
+        return actual
+
+    def find(self, elemento):
+        """
+        Devuelve la raíz aplicando compresión de caminos.
+        """
+
+        if self.parent[elemento] != elemento:
+            self.parent[elemento] = self.find(
+                self.parent[elemento]
+            )
+
+        return self.parent[elemento]
+
+    def find_con_traza(self, elemento):
+        """
+        Ejecuta find y devuelve:
+
+        - raíz;
+        - camino recorrido antes de comprimir;
+        - cambios de padre producidos por la compresión.
+        """
+
+        camino = [elemento]
+        actual = elemento
+
+        while self.parent[actual] != actual:
+            actual = self.parent[actual]
+            camino.append(actual)
+
+        raiz = actual
+        cambios = []
+
+        for nodo in camino[:-1]:
+            padre_anterior = self.parent[nodo]
+
+            if padre_anterior != raiz:
+                self.parent[nodo] = raiz
+                cambios.append(
+                    (
+                        nodo,
+                        padre_anterior,
+                        raiz,
+                    )
+                )
+
+        return raiz, camino, cambios
+
+    def union_raices(self, raiz_a, raiz_b):
+        """
+        Fusiona dos raíces mediante unión por rango.
+
+        Devuelve información sobre la raíz que queda por encima.
+        """
+
+        if raiz_a == raiz_b:
+            return {
+                "merged": False,
+                "new_root": raiz_a,
+                "attached_root": None,
+                "rank_increased": False,
+            }
+
+        if self.rank[raiz_a] < self.rank[raiz_b]:
+            raiz_a, raiz_b = raiz_b, raiz_a
+
+        self.parent[raiz_b] = raiz_a
+        self.size[raiz_a] += self.size[raiz_b]
+
+        rank_increased = False
+
+        if self.rank[raiz_a] == self.rank[raiz_b]:
+            self.rank[raiz_a] += 1
+            rank_increased = True
+
+        return {
+            "merged": True,
+            "new_root": raiz_a,
+            "attached_root": raiz_b,
+            "rank_increased": rank_increased,
+        }
+
+    def snapshot(self):
+        """
+        Devuelve una instantánea sin alterar los padres.
+        """
+
+        roots = {
+            elemento: self.raiz_sin_comprimir(elemento)
+            for elemento in self.parent
+        }
+
+        groups_by_root = {}
+
+        for elemento, raiz in roots.items():
+            groups_by_root.setdefault(raiz, []).append(elemento)
+
+        components = []
+
+        for raiz, elementos in groups_by_root.items():
+            elementos_ordenados = sorted(elementos)
+            components.append(
+                (
+                    elementos_ordenados[0],
+                    elementos_ordenados,
+                    raiz,
+                )
+            )
+
+        components.sort(key=lambda item: item[0])
+
+        component_map = {}
+
+        for canonical_label, elementos, _ in components:
+            for elemento in elementos:
+                component_map[elemento] = canonical_label
+
+        return {
+            "parents": dict(self.parent),
+            "ranks": dict(self.rank),
+            "sizes": dict(self.size),
+            "roots": roots,
+            "components": [
+                (canonical_label, elementos)
+                for canonical_label, elementos, _ in components
+            ],
+            "component_map": component_map,
+        }
+```
+
+La estructura utiliza:
+
+```text
+parent[x]
+→ padre inmediato de x
+
+rank[x]
+→ aproximación de la altura del árbol cuya raíz es x
+
+size[x]
+→ número de elementos de la componente cuya raíz es x
+```
+
+La operación `find` aplica compresión de caminos. La función `find_con_traza` conserva además el camino recorrido y los cambios de padre para registrar cada paso.
+
+La operación `union_raices` aplica unión por rango. Si ambos rangos son iguales, aumenta el rango de la nueva raíz.
+
+El método `snapshot` crea una instantánea de:
+
+- padres;
+- rangos;
+- tamaños;
+- raíces;
+- componentes;
+- etiquetas canónicas.
+
+La etiqueta canónica se toma del primer vértice de la componente ordenada, por lo que la presentación no depende de la raíz interna elegida.
+
+#### Normalización de componentes
+
+```python
+def normalizar_componentes(componentes):
+    """
+    Convierte una colección de componentes en un conjunto comparable.
+    """
+
+    return {
+        frozenset(componente)
+        for componente in componentes
+    }
+```
+
+La normalización permite comparar componentes independientemente del orden de sus vértices.
+
+#### Cálculo independiente mediante DFS
+
+```python
+def calcular_componentes_dfs(grafo):
+    """
+    Calcula las componentes mediante una DFS iterativa determinista.
+    """
+
+    visitados = set()
+    componentes = []
+
+    for inicio in sorted(grafo.nodes()):
+        if inicio in visitados:
+            continue
+
+        componente = []
+        pila = [inicio]
+
+        while pila:
+            actual = pila.pop()
+
+            if actual in visitados:
+                continue
+
+            visitados.add(actual)
+            componente.append(actual)
+
+            vecinos = sorted(
+                grafo.neighbors(actual),
+                reverse=True,
+            )
+
+            for vecino in vecinos:
+                if vecino not in visitados:
+                    pila.append(vecino)
+
+        componentes.append(sorted(componente))
+
+    return componentes
+```
+
+La DFS sirve como comprobación independiente. Su complejidad es:
+
+```text
+O(V + E)
+```
+
+#### Recuperación del orden de procesamiento
+
+```python
+def obtener_orden_aristas(grafo):
+    """
+    Recupera el orden explícito usado por Union-Find.
+    """
+
+    return list(
+        grafo.graph.get(
+            "edge_order",
+            sorted(grafo.edges()),
+        )
+    )
+```
+
+Cuando el grafo contiene `edge_order`, se utiliza esa secuencia. En caso contrario, se emplea la lista ordenada de aristas.
+
+#### Descripción de la compresión
+
+```python
+def describir_compresion(cambios):
+    """
+    Convierte los cambios de compresión en una explicación breve.
+    """
+
+    if not cambios:
+        return "sin cambios de padre"
+
+    return ", ".join(
+        f"{nodo}: {padre_anterior}→{raiz}"
+        for nodo, padre_anterior, raiz in cambios
+    )
+```
+
+Ejemplo de salida:
+
+```text
+D: C→A, E: D→A
+```
+
+Si no cambia ningún padre:
+
+```text
+sin cambios de padre
+```
+
+#### Registro de estados
+
+```python
+def crear_estado_union_find(
+    union_find,
+    edge_order,
+    edge_statuses,
+    accepted_edges,
+    rejected_edges,
+    message,
+    phase,
+    active_edge=None,
+    active_edge_index=None,
+    action=None,
+    find_path_u=None,
+    find_path_v=None,
+    root_u=None,
+    root_v=None,
+    compression_changes=None,
+    union_info=None,
+    dfs_components=None,
+    networkx_components=None,
+):
+    """
+    Crea una copia independiente del estado actual.
+    """
+
+    snapshot = union_find.snapshot()
+
+    return {
+        **snapshot,
+        "edge_order": list(edge_order),
+        "edge_statuses": dict(edge_statuses),
+        "accepted_edges": list(accepted_edges),
+        "rejected_edges": list(rejected_edges),
+        "active_edge": active_edge,
+        "active_edge_index": active_edge_index,
+        "action": action,
+        "find_path_u": list(find_path_u or []),
+        "find_path_v": list(find_path_v or []),
+        "root_u": root_u,
+        "root_v": root_v,
+        "compression_changes": list(
+            compression_changes or []
+        ),
+        "union_info": dict(union_info or {}),
+        "dfs_components": [
+            list(component)
+            for component in (dfs_components or [])
+        ],
+        "networkx_components": [
+            list(component)
+            for component in (networkx_components or [])
+        ],
+        "phase": phase,
+        "message": message,
+    }
+```
+
+Cada estado conserva:
+
+| Campo | Información |
+|---|---|
+| `parents` | Padre inmediato de cada vértice |
+| `ranks` | Rangos de las raíces |
+| `sizes` | Tamaños almacenados en las raíces |
+| `roots` | Representante de cada vértice |
+| `components` | Componentes actuales |
+| `component_map` | Etiqueta canónica de cada vértice |
+| `accepted_edges` | Aristas que unieron componentes |
+| `rejected_edges` | Aristas que formarían ciclos |
+| `find_path_u` | Camino recorrido por `find(u)` |
+| `find_path_v` | Camino recorrido por `find(v)` |
+| `compression_changes` | Cambios de padre |
+| `union_info` | Resultado de la unión |
+| `phase` | Fase actual |
+| `message` | Explicación del paso |
+
+#### Ejecución paso a paso
+
+```python
+def ejecutar_union_find_por_pasos(grafo):
+    """
+    Procesa todas las aristas con Union-Find.
+
+    Para cada arista se registran dos estados principales:
+
+    1. ejecución de find sobre ambos extremos;
+    2. unión de componentes o rechazo por ciclo.
+
+    Al final se comprimen todos los caminos y se comparan las componentes
+    con una DFS manual y con NetworkX.
+    """
+
+    edge_order = obtener_orden_aristas(grafo)
+    union_find = UnionFind(sorted(grafo.nodes()))
+
+    edge_statuses = {}
+    accepted_edges = []
+    rejected_edges = []
+    states = []
+
+    states.append(
+        crear_estado_union_find(
+            union_find=union_find,
+            edge_order=edge_order,
+            edge_statuses=edge_statuses,
+            accepted_edges=accepted_edges,
+            rejected_edges=rejected_edges,
+            message=(
+                "Inicialización: cada vértice forma su propia componente. "
+                "El vértice N permanecerá aislado."
+            ),
+            phase="initial",
+        )
+    )
+
+    for edge_index, (origin, destination) in enumerate(edge_order):
+        root_origin, path_origin, changes_origin = (
+            union_find.find_con_traza(origin)
+        )
+        root_destination, path_destination, changes_destination = (
+            union_find.find_con_traza(destination)
+        )
+
+        all_changes = changes_origin + changes_destination
+
+        states.append(
+            crear_estado_union_find(
+                union_find=union_find,
+                edge_order=edge_order,
+                edge_statuses=edge_statuses,
+                accepted_edges=accepted_edges,
+                rejected_edges=rejected_edges,
+                active_edge=(origin, destination),
+                active_edge_index=edge_index,
+                action="inspect",
+                find_path_u=path_origin,
+                find_path_v=path_destination,
+                root_u=root_origin,
+                root_v=root_destination,
+                compression_changes=all_changes,
+                message=(
+                    f"Se examina {origin}—{destination}. "
+                    f"Compresión: {describir_compresion(all_changes)}."
+                ),
+                phase="processing",
+            )
+        )
+
+        if root_origin != root_destination:
+            union_info = union_find.union_raices(
+                root_origin,
+                root_destination,
+            )
+
+            accepted_edges.append((origin, destination))
+            edge_statuses[edge_index] = "accepted"
+
+            new_root = union_info["new_root"]
+            attached_root = union_info["attached_root"]
+
+            rank_message = (
+                " El rango de la nueva raíz aumenta."
+                if union_info["rank_increased"]
+                else ""
+            )
+
+            states.append(
+                crear_estado_union_find(
+                    union_find=union_find,
+                    edge_order=edge_order,
+                    edge_statuses=edge_statuses,
+                    accepted_edges=accepted_edges,
+                    rejected_edges=rejected_edges,
+                    active_edge=(origin, destination),
+                    active_edge_index=edge_index,
+                    action="accepted",
+                    find_path_u=path_origin,
+                    find_path_v=path_destination,
+                    root_u=root_origin,
+                    root_v=root_destination,
+                    compression_changes=all_changes,
+                    union_info=union_info,
+                    message=(
+                        f"Raíces diferentes: {root_origin} y "
+                        f"{root_destination}. Se acepta la arista y "
+                        f"{attached_root} pasa a depender de {new_root}."
+                        f"{rank_message}"
+                    ),
+                    phase="processing",
+                )
+            )
+        else:
+            rejected_edges.append((origin, destination))
+            edge_statuses[edge_index] = "rejected"
+
+            states.append(
+                crear_estado_union_find(
+                    union_find=union_find,
+                    edge_order=edge_order,
+                    edge_statuses=edge_statuses,
+                    accepted_edges=accepted_edges,
+                    rejected_edges=rejected_edges,
+                    active_edge=(origin, destination),
+                    active_edge_index=edge_index,
+                    action="rejected",
+                    find_path_u=path_origin,
+                    find_path_v=path_destination,
+                    root_u=root_origin,
+                    root_v=root_destination,
+                    compression_changes=all_changes,
+                    message=(
+                        f"Ambos extremos tienen la raíz {root_origin}. "
+                        "La arista se rechaza porque cerraría un ciclo."
+                    ),
+                    phase="processing",
+                )
+            )
+
+    # Compresión final de todos los caminos.
+    final_compression_changes = []
+
+    for node in sorted(grafo.nodes()):
+        _, _, changes = union_find.find_con_traza(node)
+        final_compression_changes.extend(changes)
+
+    states.append(
+        crear_estado_union_find(
+            union_find=union_find,
+            edge_order=edge_order,
+            edge_statuses=edge_statuses,
+            accepted_edges=accepted_edges,
+            rejected_edges=rejected_edges,
+            compression_changes=final_compression_changes,
+            message=(
+                "Compresión final: todos los vértices apuntan "
+                "directamente al representante de su componente."
+            ),
+            phase="compression",
+        )
+    )
+
+    dfs_components = calcular_componentes_dfs(grafo)
+    networkx_components = [
+        sorted(component)
+        for component in nx.connected_components(grafo)
+    ]
+    networkx_components.sort(key=lambda component: component[0])
+
+    final_snapshot = union_find.snapshot()
+    union_find_components = [
+        component
+        for _, component in final_snapshot["components"]
+    ]
+
+    states.append(
+        crear_estado_union_find(
+            union_find=union_find,
+            edge_order=edge_order,
+            edge_statuses=edge_statuses,
+            accepted_edges=accepted_edges,
+            rejected_edges=rejected_edges,
+            dfs_components=dfs_components,
+            networkx_components=networkx_components,
+            message=(
+                "Resultado final: Union-Find, DFS y NetworkX coinciden "
+                "en cuatro componentes. Las seis aristas rechazadas "
+                "corresponden a conexiones que formarían ciclos."
+            ),
+            phase="finished",
+        )
+    )
+
+    return {
+        "states": states,
+        "parents": dict(union_find.parent),
+        "ranks": dict(union_find.rank),
+        "sizes": dict(union_find.size),
+        "components": union_find_components,
+        "dfs_components": dfs_components,
+        "networkx_components": networkx_components,
+        "accepted_edges": accepted_edges,
+        "rejected_edges": rejected_edges,
+        "edge_statuses": edge_statuses,
+    }
+```
+
+Para cada arista:
+
+```text
+u — v
+```
+
+se calculan sus representantes.
+
+Cuando:
+
+```python
+root_origin != root_destination
+```
+
+la arista une componentes distintas, se acepta y se ejecuta `union`.
+
+Cuando:
+
+```python
+root_origin == root_destination
+```
+
+ya existe un camino entre los extremos y la arista se rechaza porque cerraría un ciclo.
+
+Al finalizar se comprimen todos los caminos y se comparan las componentes obtenidas mediante:
+
+```text
+Union-Find
+DFS manual
+NetworkX
+```
+
+#### Comprobación con NetworkX
+
+```python
+def comprobar_con_networkx(grafo, resultado):
+    """
+    Compara Union-Find con DFS y NetworkX.
+
+    También verifica la identidad del rango cíclico:
+
+        E - V + C
+
+    que coincide con el número de aristas rechazadas al construir un
+    bosque de expansión.
+    """
+
+    components_union_find = normalizar_componentes(
+        resultado["components"]
+    )
+    components_dfs = normalizar_componentes(
+        resultado["dfs_components"]
+    )
+    components_networkx = normalizar_componentes(
+        resultado["networkx_components"]
+    )
+
+    number_of_components = nx.number_connected_components(grafo)
+
+    expected_forest_edges = (
+        grafo.number_of_nodes()
+        - number_of_components
+    )
+
+    cyclomatic_number = (
+        grafo.number_of_edges()
+        - grafo.number_of_nodes()
+        + number_of_components
+    )
+
+    forest = nx.Graph()
+    forest.add_nodes_from(grafo.nodes())
+    forest.add_edges_from(resultado["accepted_edges"])
+
+    rejected_edges_are_cycles = all(
+        nx.has_path(forest, origin, destination)
+        for origin, destination in resultado["rejected_edges"]
+    )
+
+    return {
+        "union_find_matches_dfs": (
+            components_union_find == components_dfs
+        ),
+        "union_find_matches_networkx": (
+            components_union_find == components_networkx
+        ),
+        "accepted_edge_count_matches": (
+            len(resultado["accepted_edges"])
+            == expected_forest_edges
+        ),
+        "rejected_edge_count_matches": (
+            len(resultado["rejected_edges"])
+            == cyclomatic_number
+        ),
+        "rejected_edges_are_cycles": rejected_edges_are_cycles,
+        "forest_is_acyclic": nx.is_forest(forest),
+        "forest_component_count_matches": (
+            nx.number_connected_components(forest)
+            == number_of_components
+        ),
+    }
+```
+
+La función comprueba:
+
+- que Union-Find coincide con DFS;
+- que Union-Find coincide con NetworkX;
+- que las aristas aceptadas forman un bosque;
+- que el bosque conserva el mismo número de componentes;
+- que toda arista rechazada une vértices ya conectados;
+- que el número de aristas aceptadas es `V - C`;
+- que el número de aristas rechazadas coincide con `E - V + C`.
+
+En este ejemplo:
+
+```text
+V = 14
+E = 16
+C = 4
+```
+
+Por tanto:
+
+```text
+aristas aceptadas = V - C = 14 - 4 = 10
+aristas rechazadas = E - V + C = 16 - 14 + 4 = 6
+```
+
+#### Resultado final
 
 | Componente | Vértices | Tamaño |
 |---|---|---:|
-| C₁ | A, B, C, D | 4 |
-| C₂ | E, F, G | 3 |
-| C₃ | H | 1 |
+| C1 | A, B, C, D, E, F | 6 |
+| C2 | G, H, I, J | 4 |
+| C3 | K, L, M | 3 |
+| C4 | N | 1 |
 
-También sería útil mostrar:
+Aristas aceptadas:
 
 ```text
-find(A) = representante de C₁
-find(F) = representante de C₂
-find(H) = H
+A—B
+C—D
+B—C
+E—F
+D—E
+G—H
+I—J
+H—I
+K—L
+L—M
 ```
 
-La figura debería dejar claro que el color representa pertenencia a una componente, no orden de visita ni distancia.
+Aristas rechazadas porque formarían ciclos:
+
+```text
+A—C
+B—E
+C—F
+G—J
+H—J
+K—M
+```
+
+> **Idea clave:**  
+> Union-Find compara los representantes de los extremos. Si son distintos, fusiona las componentes; si son iguales, la arista es redundante para la conectividad y cerraría un ciclo.
+
+---
+
+### 3.7.36. Resultado visual
+
+La imagen final generada por el script se encuentra en:
+
+- [Ver `07_union_find_componentes.png` en el repositorio](https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/blob/main/Grafos/assets/03_algoritmos/07_union_find_componentes.png)
+
+![Estado final de Union-Find y las componentes conectadas](https://raw.githubusercontent.com/IvanCS-Chenfu/M-todos-Matem-ticos/main/Grafos/assets/03_algoritmos/07_union_find_componentes.png)
+
+La imagen muestra las cuatro componentes finales:
+
+```text
+{A, B, C, D, E, F}
+{G, H, I, J}
+{K, L, M}
+{N}
+```
+
+Los vértices de una misma componente comparten color. `N` aparece aislado y forma una componente de tamaño uno.
+
+Las aristas verdes son las diez conexiones aceptadas por Union-Find. Juntas forman un bosque sin ciclos.
+
+Las aristas naranjas discontinuas son las seis conexiones rechazadas porque sus extremos ya estaban conectados.
+
+En las tarjetas de la izquierda aparecen:
+
+```text
+p     = padre inmediato
+raíz  = representante
+rango = rango almacenado en la raíz
+tam   = tamaño almacenado en la raíz
+```
+
+Después de la compresión final, los vértices no raíz apuntan directamente a su representante.
+
+El panel inferior resume cada arista:
+
+```text
+✓ unión
+→ fusionó dos componentes
+
+× ciclo
+→ fue rechazada
+```
+
+> **Interpretación:**  
+> La imagen diferencia el grafo original del bosque construido por Union-Find. Las aristas rechazadas siguen perteneciendo al grafo, pero no son necesarias para conservar sus componentes conectadas.
 
 ---
 
 ### 3.7.37. Vídeo o demostración visual
 
-`07_union_find_componentes.py`: se hará más adelante cuando se cree el código del apartado.
+[07_union_find_componentes.webm](https://github.com/user-attachments/assets/3fb518a1-9b90-4bd9-924d-e9f9902e81db)
 
-El vídeo es opcional, pero una animación completa podría mostrar:
+El vídeo muestra la ejecución completa desde los catorce conjuntos independientes hasta las cuatro componentes finales.
 
-1. un conjunto independiente por vértice;
-2. la lista de aristas que se procesarán;
-3. la consulta `find` sobre los extremos;
-4. la comparación de representantes;
-5. la unión de dos componentes;
-6. el cambio de color de los grupos;
-7. la actualización de padres;
-8. la compresión de caminos;
-9. la unión por rango o tamaño;
-10. el crecimiento de las componentes;
-11. la detección de una arista redundante;
-12. la identificación de un ciclo;
-13. las componentes finales;
-14. la comparación con BFS o DFS.
+Durante la animación se observa:
 
-La animación debería diferenciar:
+1. la creación de una componente por vértice;
+2. la permanencia de `N` como vértice aislado;
+3. la selección de cada arista;
+4. la ejecución de `find` sobre ambos extremos;
+5. los caminos recorridos hasta las raíces;
+6. la compresión de caminos;
+7. la comparación de representantes;
+8. la aceptación de una arista entre componentes diferentes;
+9. la unión por rango;
+10. la actualización del tamaño;
+11. la reducción del número de componentes;
+12. el cambio de color de las componentes fusionadas;
+13. el rechazo de las aristas que cerrarían ciclos;
+14. la compresión final;
+15. la comparación con DFS y NetworkX.
+
+En la parte superior aparece una operación del tipo:
 
 ```text
-Arista aceptada
-→ une dos componentes
-
-Arista rechazada
-→ sus extremos ya estaban conectados
+find(u): u → ... → raíz_u
+find(v): v → ... → raíz_v
 ```
+
+Cuando las raíces son diferentes:
+
+```text
+raíz_u != raíz_v
+→ se acepta la arista
+→ se ejecuta union
+```
+
+Cuando las raíces coinciden:
+
+```text
+raíz_u == raíz_v
+→ los extremos ya estaban conectados
+→ la arista formaría un ciclo
+```
+
+El panel inferior utiliza:
+
+```text
+Amarillo → arista pendiente
+Rojo     → arista examinada
+Verde    → unión aceptada
+Naranja  → rechazada por ciclo
+```
+
+La animación finaliza con:
+
+```text
+4 componentes
+10 aristas aceptadas
+6 aristas rechazadas
+```
+
+También permite distinguir:
+
+```text
+padre inmediato
+→ enlace interno almacenado en parent
+
+raíz
+→ representante de la componente
+
+etiqueta canónica
+→ nombre estable utilizado para mostrar la componente
+```
+
+> **Idea visual principal:**  
+> Cada unión reduce en uno el número de componentes. Las aristas rechazadas no cambian la conectividad porque sus extremos ya pertenecían al mismo conjunto.
 
 ---
 
