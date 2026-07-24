@@ -2554,11 +2554,1797 @@ Después de estudiar Union-Find y componentes conectadas, las siguientes lectura
 
 ## 3.8. Grafos dirigidos acíclicos y ordenamiento topológico
 
-> **Estado:** apartado preparado para su desarrollo.
+Un **grafo dirigido acíclico**, abreviado como **DAG** por *Directed Acyclic Graph*, es un grafo dirigido que no contiene ningún ciclo dirigido.
 
-Estudiará los DAG, las dependencias dirigidas, la detección de ciclos y los algoritmos de ordenamiento topológico.
+Los DAG son especialmente útiles para representar dependencias:
 
-[⬆️ Volver al índice de Grafos (2)](#indice-grafos-2)
+```text
+una tarea debe terminar antes de que otra pueda comenzar
+```
+
+Ejemplos:
+
+- pasos de un proceso industrial;
+- compilación de módulos de software;
+- prerrequisitos de asignaturas;
+- ejecución de tareas de un robot;
+- dependencias entre nodos de procesamiento;
+- planificación de acciones;
+- flujos de trabajo;
+- etapas de una misión;
+- automatización de procesos.
+
+Cuando las dependencias forman un DAG, es posible obtener un **orden topológico**: una secuencia lineal de vértices que respeta todas las precedencias.
+
+Si existe una arista:
+
+```text
+u → v
+```
+
+entonces `u` debe aparecer antes que `v` en cualquier orden topológico válido.
+
+> **Idea principal:**  
+> Un DAG representa tareas o estados con dependencias que avanzan en una dirección y nunca regresan mediante un ciclo. El ordenamiento topológico transforma esas dependencias parciales en una secuencia de ejecución válida.
+
+---
+
+### 3.8.1. Mapa del apartado
+
+```mermaid
+%%{init: {"flowchart": {"useMaxWidth": true, "htmlLabels": true, "curve": "basis"}, "theme": "default"}}%%
+flowchart LR
+    SEC3["3. Algoritmos fundamentales en grafos"]
+    SEC38["3.8. DAG y ordenamiento topológico"]
+
+    SEC3 --> SEC38
+
+    SEC38 --> DAG["Grafos dirigidos acíclicos"]
+    SEC38 --> DEP["Dependencias"]
+    SEC38 --> TOP["Orden topológico"]
+    SEC38 --> KAHN["Algoritmo de Kahn"]
+    SEC38 --> DFS["Orden topológico con DFS"]
+    SEC38 --> CYCLE["Detección de ciclos"]
+    SEC38 --> PAR["Paralelismo y niveles"]
+    SEC38 --> ROB["Aplicaciones en robótica"]
+    SEC38 --> CODE["Código, imagen y vídeo"]
+
+    DAG --> SOURCE["Fuentes y sumideros"]
+    TOP --> MULTI["Órdenes múltiples"]
+    KAHN --> INDEG["Grados de entrada"]
+    DFS --> POST["Postorden inverso"]
+    CYCLE --> INVALID["Dependencias imposibles"]
+
+    classDef section fill:#eef6ff,stroke:#0969da,stroke-width:1.5px;
+    classDef item fill:#ffffff,stroke:#8c959f,stroke-width:1px;
+
+    class SEC3,SEC38 section;
+    class DAG,DEP,TOP,KAHN,DFS,CYCLE,PAR,ROB,CODE,SOURCE,MULTI,INDEG,POST,INVALID item;
+
+    click SEC3 "https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos#3-algoritmos-fundamentales-en-grafos" "Ir a 3. Algoritmos fundamentales en grafos"
+    click SEC38 "https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos-(2)#38-grafos-dirigidos-acíclicos-y-ordenamiento-topológico" "Ir a 3.8. DAG y ordenamiento topológico"
+    click DAG "https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos-(2)#384-qué-es-un-dag" "Ir a 3.8.4. Qué es un DAG"
+    click DEP "https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos-(2)#389-dependencias-y-precedencias" "Ir a 3.8.9. Dependencias"
+    click TOP "https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos-(2)#3812-qué-es-un-orden-topológico" "Ir a 3.8.12. Orden topológico"
+    click KAHN "https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos-(2)#3818-algoritmo-de-kahn" "Ir a 3.8.18. Algoritmo de Kahn"
+    click DFS "https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos-(2)#3824-ordenamiento-topológico-mediante-dfs" "Ir a 3.8.24. Orden topológico mediante DFS"
+    click CYCLE "https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos-(2)#3829-detección-de-ciclos-dirigidos" "Ir a 3.8.29. Detección de ciclos"
+    click PAR "https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos-(2)#3832-niveles-y-ejecución-paralela" "Ir a 3.8.32. Paralelismo"
+    click ROB "https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos-(2)#3834-aplicaciones-en-robótica" "Ir a 3.8.34. Aplicaciones en robótica"
+    click CODE "https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos-(2)#3835-código-del-apartado" "Ir a 3.8.35. Código del apartado"
+```
+
+---
+
+### 3.8.2. Objetivo del apartado
+
+El objetivo de este apartado es comprender cómo representar dependencias mediante DAG y cómo obtener una secuencia de ejecución válida.
+
+Al finalizar deberías poder responder a preguntas como:
+
+- ¿Qué diferencia existe entre un grafo dirigido general y un DAG?
+- ¿Qué es un ciclo dirigido?
+- ¿Por qué un DAG siempre tiene al menos una fuente y un sumidero?
+- ¿Qué representan el grado de entrada y el grado de salida?
+- ¿Qué significa que una tarea dependa de otra?
+- ¿Qué es una relación de precedencia?
+- ¿Qué es un orden topológico?
+- ¿Puede un DAG tener varios órdenes topológicos?
+- ¿Cuándo es único el orden?
+- ¿Por qué un grafo con ciclos no admite orden topológico?
+- ¿Cómo funciona el algoritmo de Kahn?
+- ¿Cómo se actualizan los grados de entrada?
+- ¿Cómo detecta Kahn un ciclo?
+- ¿Cómo obtiene DFS un orden topológico?
+- ¿Qué representa el postorden inverso?
+- ¿Cómo detecta DFS una arista de retorno?
+- ¿Qué complejidad tienen ambos algoritmos?
+- ¿Cómo se identifican tareas que pueden ejecutarse en paralelo?
+- ¿Cómo se calculan niveles de dependencia?
+- ¿Cómo se aplican los DAG a tareas de un robot?
+- ¿Qué relación tienen con ROS 2, automatización y robots industriales?
+- ¿Qué diferencia existe entre un DAG de tareas y un grafo de poses de SLAM?
+
+---
+
+### 3.8.3. Motivación: ordenar tareas con dependencias
+
+Supongamos que un robot debe realizar las siguientes tareas:
+
+```text
+encender sistemas
+comprobar batería
+inicializar sensores
+cargar mapa
+localizarse
+planificar una ruta
+activar la navegación
+recoger un objeto
+transportarlo
+depositarlo
+```
+
+Estas tareas no pueden ejecutarse en cualquier orden.
+
+Por ejemplo:
+
+```text
+inicializar sensores
+        ↓
+localizarse
+        ↓
+planificar ruta
+        ↓
+activar navegación
+```
+
+También puede ser necesario cargar el mapa antes de planificar:
+
+```text
+cargar mapa
+      ↓
+planificar ruta
+```
+
+Las dependencias no determinan siempre una única secuencia. Algunas tareas independientes pueden intercambiarse o ejecutarse en paralelo.
+
+El DAG describe qué debe ocurrir antes, sin imponer restricciones innecesarias entre tareas independientes.
+
+---
+
+### 3.8.4. Qué es un DAG
+
+Un DAG es un grafo:
+
+```text
+G = (V, E)
+```
+
+que cumple dos condiciones.
+
+#### Es dirigido
+
+Cada arista tiene una orientación:
+
+```text
+u → v
+```
+
+#### Es acíclico
+
+No existe ningún camino dirigido no vacío que comience y termine en el mismo vértice.
+
+No puede existir:
+
+```text
+v₀ → v₁ → v₂ → ... → v₀
+```
+
+Ejemplo de DAG:
+
+```text
+A → B → D
+ \      ↑
+  → C ──┘
+```
+
+Ejemplo que no es DAG:
+
+```text
+A → B → C
+↑       ↓
+└───────┘
+```
+
+El segundo grafo contiene el ciclo:
+
+```text
+A → B → C → A
+```
+
+---
+
+### 3.8.5. Ciclo dirigido
+
+Un ciclo dirigido es una secuencia:
+
+```text
+v₀ → v₁ → ... → vₖ
+```
+
+tal que:
+
+```text
+vₖ = v₀
+```
+
+y todas las aristas se recorren respetando su dirección.
+
+Es importante distinguir un ciclo dirigido de un ciclo que aparece al ignorar las flechas.
+
+Ejemplo:
+
+```text
+A → B
+A → C
+C → B
+```
+
+Si se ignoran las direcciones, aparece el triángulo:
+
+```text
+A — B — C — A
+```
+
+Pero el grafo dirigido no contiene un ciclo, porque no puede regresarse a `A` siguiendo las flechas.
+
+Por tanto, sí es un DAG.
+
+---
+
+### 3.8.6. Fuentes y sumideros
+
+Una **fuente** es un vértice con grado de entrada cero:
+
+```text
+grado_entrada(v) = 0
+```
+
+No depende de ningún predecesor.
+
+Un **sumidero** es un vértice con grado de salida cero:
+
+```text
+grado_salida(v) = 0
+```
+
+No precede a ninguna otra tarea.
+
+Ejemplo:
+
+```text
+A → C → E
+B → D → E
+```
+
+Fuentes:
+
+```text
+A, B
+```
+
+Sumidero:
+
+```text
+E
+```
+
+En un DAG finito no vacío siempre existe al menos una fuente y al menos un sumidero.
+
+---
+
+### 3.8.7. Por qué todo DAG tiene una fuente
+
+Supongamos que un DAG finito no tuviera ninguna fuente.
+
+Entonces cada vértice tendría al menos una arista entrante.
+
+Partiendo de cualquier vértice, podría seguirse repetidamente un predecesor:
+
+```text
+v₀ ← v₁ ← v₂ ← v₃ ← ...
+```
+
+Como el grafo tiene un número finito de vértices, en algún momento se repetiría uno.
+
+La repetición produciría un ciclo dirigido.
+
+Esto contradice que el grafo sea acíclico.
+
+Por tanto, todo DAG finito contiene al menos una fuente.
+
+El mismo razonamiento, siguiendo sucesores, demuestra que contiene al menos un sumidero.
+
+---
+
+### 3.8.8. Interpretación temporal
+
+Una arista:
+
+```text
+u → v
+```
+
+puede interpretarse como:
+
+```text
+u debe completarse antes que v
+```
+
+No significa necesariamente que `v` comience inmediatamente después de `u`.
+
+Tampoco significa que `u` sea el único requisito de `v`.
+
+Ejemplo:
+
+```text
+A → D
+B → D
+C → D
+```
+
+La tarea `D` necesita que se completen:
+
+```text
+A, B y C
+```
+
+La dependencia es de precedencia, no de proximidad temporal.
+
+---
+
+### 3.8.9. Dependencias y precedencias
+
+Una dependencia puede representar:
+
+- un requisito lógico;
+- disponibilidad de datos;
+- finalización de una tarea;
+- liberación de un recurso;
+- validación de seguridad;
+- preparación de una herramienta;
+- confirmación de un sensor;
+- resultado de otro algoritmo.
+
+Ejemplo industrial:
+
+```text
+detectar pieza
+      ↓
+estimar pose
+      ↓
+planificar agarre
+      ↓
+cerrar pinza
+      ↓
+mover pieza
+```
+
+Si una tarea depende indirectamente de otra, no es obligatorio almacenar una arista directa.
+
+Por ejemplo:
+
+```text
+A → B → C
+```
+
+ya implica que `A` precede a `C`.
+
+---
+
+### 3.8.10. Predecesores y sucesores
+
+Para un vértice `v`:
+
+#### Predecesores directos
+
+Son los vértices con aristas:
+
+```text
+u → v
+```
+
+#### Sucesores directos
+
+Son los vértices con aristas:
+
+```text
+v → w
+```
+
+Ejemplo:
+
+```text
+A → D
+B → D
+D → E
+D → F
+```
+
+Para `D`:
+
+```text
+predecesores = {A, B}
+sucesores = {E, F}
+```
+
+Los predecesores deben aparecer antes que `D`.
+
+Los sucesores deben aparecer después.
+
+---
+
+### 3.8.11. Orden parcial
+
+Las dependencias de un DAG definen un **orden parcial**.
+
+No todos los pares de tareas tienen que ser comparables.
+
+Ejemplo:
+
+```text
+A → C
+B → C
+```
+
+Se sabe que:
+
+```text
+A antes que C
+B antes que C
+```
+
+Pero no se impone ninguna relación entre:
+
+```text
+A y B
+```
+
+Pueden ejecutarse en cualquier orden o en paralelo.
+
+El orden topológico transforma este orden parcial en un orden lineal compatible.
+
+---
+
+### 3.8.12. Qué es un orden topológico
+
+Un orden topológico es una secuencia de todos los vértices:
+
+```text
+v₁, v₂, ..., vₙ
+```
+
+tal que para cada arista:
+
+```text
+u → v
+```
+
+la posición de `u` es anterior a la posición de `v`.
+
+Formalmente:
+
+```text
+posición(u) < posición(v)
+```
+
+Ejemplo:
+
+```text
+A → C
+B → C
+C → D
+```
+
+Órdenes válidos:
+
+```text
+A, B, C, D
+B, A, C, D
+```
+
+Orden inválido:
+
+```text
+C, A, B, D
+```
+
+porque `C` aparece antes que sus requisitos `A` y `B`.
+
+---
+
+### 3.8.13. Un DAG puede tener varios órdenes
+
+Cuando existen tareas independientes, pueden aparecer varios órdenes topológicos.
+
+Ejemplo:
+
+```text
+A → C
+B → C
+```
+
+Órdenes válidos:
+
+```text
+A, B, C
+B, A, C
+```
+
+Ambos respetan las dependencias.
+
+El algoritmo puede devolver cualquiera de ellos.
+
+Para obtener resultados reproducibles puede aplicarse un criterio de desempate:
+
+```text
+menor identificador
+orden alfabético
+prioridad de tarea
+fecha límite
+orden de inserción
+```
+
+El desempate no cambia la validez, pero sí la secuencia concreta.
+
+---
+
+### 3.8.14. Cuándo es único el orden topológico
+
+Un DAG tiene orden topológico único cuando en cada paso solo existe una elección válida.
+
+En el algoritmo de Kahn esto significa:
+
+```text
+la colección de vértices con grado de entrada cero
+contiene exactamente un vértice en cada iteración
+```
+
+Ejemplo único:
+
+```text
+A → B → C → D
+```
+
+Solo puede ordenarse como:
+
+```text
+A, B, C, D
+```
+
+Ejemplo no único:
+
+```text
+A → C
+B → C
+```
+
+Al inicio hay dos fuentes:
+
+```text
+A y B
+```
+
+Por tanto, existen al menos dos órdenes válidos.
+
+---
+
+### 3.8.15. Existencia del orden topológico
+
+Un grafo dirigido tiene un orden topológico si y solo si es acíclico.
+
+```text
+DAG
+⇔
+existe un orden topológico
+```
+
+#### Si existe un orden topológico
+
+No puede haber un ciclo, porque en un ciclo cada vértice tendría que aparecer antes que el siguiente y, al mismo tiempo, el último antes que el primero.
+
+#### Si el grafo es acíclico
+
+Existe al menos una fuente.
+
+Se elimina esa fuente, el subgrafo restante sigue siendo acíclico y puede repetirse el proceso.
+
+Este razonamiento constituye la base del algoritmo de Kahn.
+
+---
+
+### 3.8.16. Ejemplo de tareas de un robot
+
+Consideremos estas tareas:
+
+| Vértice | Tarea |
+|---|---|
+| A | Encender sistemas |
+| B | Comprobar batería |
+| C | Inicializar sensores |
+| D | Cargar mapa |
+| E | Localizar robot |
+| F | Planificar ruta |
+| G | Activar navegación |
+| H | Recoger objeto |
+| I | Transportar objeto |
+| J | Depositar objeto |
+
+Dependencias:
+
+```text
+A → B
+A → C
+A → D
+B → G
+C → E
+D → E
+D → F
+E → F
+F → G
+G → H
+H → I
+I → J
+```
+
+Una secuencia válida es:
+
+```text
+A, B, C, D, E, F, G, H, I, J
+```
+
+Otra posible secuencia es:
+
+```text
+A, D, C, E, F, B, G, H, I, J
+```
+
+La segunda también es válida porque `B` solo necesita completarse antes de `G`.
+
+---
+
+### 3.8.17. Validación manual de un orden
+
+Para validar una secuencia puede construirse:
+
+```text
+posición[vértice]
+```
+
+Ejemplo:
+
+```text
+orden = [A, C, B, D]
+```
+
+Entonces:
+
+```text
+posición[A] = 0
+posición[C] = 1
+posición[B] = 2
+posición[D] = 3
+```
+
+Para cada arista `u → v` se comprueba:
+
+```text
+posición[u] < posición[v]
+```
+
+Si alguna arista incumple esta condición, el orden no es válido.
+
+Complejidad:
+
+```text
+O(V + E)
+```
+
+---
+
+### 3.8.18. Algoritmo de Kahn
+
+El algoritmo de Kahn construye el orden eliminando repetidamente fuentes.
+
+Pasos:
+
+1. calcular el grado de entrada de cada vértice;
+2. insertar todas las fuentes en una cola;
+3. extraer una fuente;
+4. añadirla al orden;
+5. eliminar conceptualmente sus aristas salientes;
+6. reducir el grado de entrada de sus sucesores;
+7. insertar los sucesores que lleguen a grado cero;
+8. repetir hasta vaciar la cola.
+
+> **Idea de Kahn:**  
+> Una tarea puede ejecutarse cuando ya no conserva dependencias pendientes.
+
+---
+
+### 3.8.19. Grados de entrada en Kahn
+
+Supongamos:
+
+```text
+A → C
+B → C
+C → D
+```
+
+Grados iniciales:
+
+| Vértice | Grado de entrada |
+|---|---:|
+| A | 0 |
+| B | 0 |
+| C | 2 |
+| D | 1 |
+
+Fuentes iniciales:
+
+```text
+A, B
+```
+
+Al procesar `A`:
+
+```text
+grado_entrada[C] = 1
+```
+
+Al procesar `B`:
+
+```text
+grado_entrada[C] = 0
+```
+
+Entonces `C` queda disponible.
+
+---
+
+### 3.8.20. Cola de disponibles
+
+La colección de fuentes puede implementarse mediante:
+
+- cola FIFO;
+- pila;
+- cola de prioridad;
+- conjunto ordenado.
+
+Cada estructura puede producir un orden diferente.
+
+#### Cola FIFO
+
+Respeta el orden de inserción.
+
+#### Pila
+
+Prioriza la fuente añadida más recientemente.
+
+#### Cola de prioridad
+
+Permite elegir, por ejemplo, el identificador menor:
+
+```text
+A antes que B antes que C
+```
+
+Para una wiki educativa resulta útil una cola de prioridad o una lista ordenada, porque hace la ejecución determinista.
+
+---
+
+### 3.8.21. Pseudocódigo de Kahn
+
+```text
+KAHN(grafo):
+
+    para cada vértice v:
+        grado_entrada[v] =
+            número de aristas que llegan a v
+
+    disponibles =
+        vértices con grado_entrada igual a 0
+
+    orden = []
+
+    mientras disponibles no esté vacío:
+
+        u = extraer un vértice disponible
+        añadir u a orden
+
+        para cada sucesor v de u:
+
+            grado_entrada[v] -= 1
+
+            si grado_entrada[v] == 0:
+                insertar v en disponibles
+
+    si tamaño(orden) != |V|:
+        existe un ciclo
+
+    devolver orden
+```
+
+No es necesario eliminar físicamente las aristas del grafo.
+
+Basta con actualizar sus grados de entrada.
+
+---
+
+### 3.8.22. Ejemplo paso a paso de Kahn
+
+Grafo:
+
+```text
+A → C
+B → C
+B → D
+C → E
+D → E
+```
+
+Grados iniciales:
+
+```text
+A = 0
+B = 0
+C = 2
+D = 1
+E = 2
+```
+
+Disponibles:
+
+```text
+[A, B]
+```
+
+#### Paso 1: procesar A
+
+Orden:
+
+```text
+[A]
+```
+
+Se reduce:
+
+```text
+C: 2 → 1
+```
+
+Disponibles:
+
+```text
+[B]
+```
+
+#### Paso 2: procesar B
+
+Orden:
+
+```text
+[A, B]
+```
+
+Se reducen:
+
+```text
+C: 1 → 0
+D: 1 → 0
+```
+
+Disponibles:
+
+```text
+[C, D]
+```
+
+#### Paso 3: procesar C
+
+Orden:
+
+```text
+[A, B, C]
+```
+
+Se reduce:
+
+```text
+E: 2 → 1
+```
+
+#### Paso 4: procesar D
+
+Orden:
+
+```text
+[A, B, C, D]
+```
+
+Se reduce:
+
+```text
+E: 1 → 0
+```
+
+#### Paso 5: procesar E
+
+Orden final:
+
+```text
+A, B, C, D, E
+```
+
+---
+
+### 3.8.23. Detección de ciclos con Kahn
+
+Si la cola queda vacía antes de procesar todos los vértices, el grafo contiene un ciclo.
+
+Ejemplo:
+
+```text
+A → B → C → A
+```
+
+Grados de entrada:
+
+```text
+A = 1
+B = 1
+C = 1
+```
+
+No existe ninguna fuente inicial.
+
+La cola comienza vacía y no puede procesarse ningún vértice.
+
+En un ejemplo con una parte acíclica y otra cíclica, Kahn procesa la parte acíclica, pero deja sin ordenar los vértices bloqueados por el ciclo.
+
+Criterio:
+
+```text
+si número de vértices procesados < |V|:
+    existe un ciclo dirigido
+```
+
+---
+
+### 3.8.24. Ordenamiento topológico mediante DFS
+
+También puede obtenerse un orden topológico mediante búsqueda en profundidad.
+
+La idea es:
+
+1. ejecutar DFS;
+2. terminar de explorar todos los sucesores de un vértice;
+3. añadir el vértice a una lista al finalizar;
+4. invertir la lista de finalización.
+
+Un vértice se añade después de todos sus sucesores.
+
+Al invertir el resultado, aparece antes que ellos.
+
+> **Idea de DFS:**  
+> Registrar los vértices al terminar y leer el postorden en sentido inverso.
+
+---
+
+### 3.8.25. Postorden inverso
+
+Supongamos:
+
+```text
+A → B → D
+A → C → D
+```
+
+Una DFS desde `A` puede finalizar en el orden:
+
+```text
+D, B, C, A
+```
+
+Al invertir:
+
+```text
+A, C, B, D
+```
+
+se obtiene un orden topológico válido.
+
+Otro recorrido de vecinos puede generar:
+
+```text
+A, B, C, D
+```
+
+Los dos órdenes son correctos.
+
+El resultado depende del orden de exploración cuando existen vértices incomparables.
+
+---
+
+### 3.8.26. Estados de color en DFS
+
+Para detectar ciclos dirigidos se utilizan tres estados.
+
+```text
+BLANCO → no visitado
+GRIS   → actualmente en la pila recursiva
+NEGRO  → completamente procesado
+```
+
+Al explorar:
+
+```text
+u → v
+```
+
+#### `v` blanco
+
+Se continúa la DFS.
+
+#### `v` gris
+
+Existe una arista hacia un ancestro activo.
+
+Se ha encontrado un ciclo dirigido.
+
+#### `v` negro
+
+El sucesor ya terminó y no indica un ciclo activo.
+
+---
+
+### 3.8.27. Pseudocódigo con DFS
+
+```text
+ORDEN_TOPOLOGICO_DFS(grafo):
+
+    estado[v] = BLANCO para todo v
+    finalizados = []
+
+    para cada vértice v:
+
+        si estado[v] == BLANCO:
+            visitar(v)
+
+    invertir finalizados
+    devolver finalizados
+
+
+VISITAR(u):
+
+    estado[u] = GRIS
+
+    para cada sucesor v de u:
+
+        si estado[v] == GRIS:
+            ciclo detectado
+
+        si estado[v] == BLANCO:
+            visitar(v)
+
+    estado[u] = NEGRO
+    añadir u a finalizados
+```
+
+Si se detecta una arista hacia un vértice gris, no debe devolverse un orden topológico.
+
+---
+
+### 3.8.28. Kahn frente a DFS
+
+| Característica | Kahn | DFS |
+|---|---|---|
+| Idea principal | Eliminar fuentes | Invertir finalizaciones |
+| Estructura | Cola o prioridad | Pila recursiva o explícita |
+| Información principal | Grados de entrada | Estados de visita |
+| Detección de ciclo | Faltan vértices por procesar | Arista hacia un vértice gris |
+| Visualización | Muy intuitiva para tareas | Muy ligada al recorrido DFS |
+| Niveles paralelos | Naturales | Requieren cálculo adicional |
+| Orden determinista | Depende de la cola | Depende del orden de vecinos |
+| Complejidad | `O(V + E)` | `O(V + E)` |
+
+Kahn suele ser especialmente claro para explicar planificación de tareas.
+
+DFS conecta directamente con el apartado de búsqueda en profundidad.
+
+---
+
+### 3.8.29. Detección de ciclos dirigidos
+
+Detectar ciclos es esencial porque una dependencia cíclica representa un bloqueo lógico.
+
+Ejemplo:
+
+```text
+A necesita B
+B necesita C
+C necesita A
+```
+
+Ninguna tarea puede comenzar.
+
+Un ciclo puede detectarse mediante:
+
+- Kahn;
+- DFS con colores;
+- búsqueda de componentes fuertemente conectadas;
+- funciones específicas de una biblioteca.
+
+En un DAG válido, toda componente fuertemente conectada tiene tamaño uno y no contiene un bucle propio.
+
+---
+
+### 3.8.30. Dependencias imposibles y bloqueos
+
+Un ciclo puede representar:
+
+- tareas que se esperan mutuamente;
+- módulos que se importan de forma circular;
+- recursos bloqueados;
+- estados de control mal diseñados;
+- una receta de ejecución imposible;
+- dependencias de lanzamiento incorrectas;
+- configuración circular.
+
+Ejemplo:
+
+```text
+localizar robot
+      ↓
+cargar mapa corregido
+      ↓
+ejecutar optimización
+      ↓
+localizar robot
+```
+
+El modelo debe revisarse.
+
+La solución no consiste en escoger arbitrariamente un vértice del ciclo. Es necesario cambiar las dependencias o introducir una condición inicial externa.
+
+---
+
+### 3.8.31. Reducción y cierre transitivo
+
+En un DAG pueden existir aristas redundantes.
+
+Ejemplo:
+
+```text
+A → B
+B → C
+A → C
+```
+
+La arista:
+
+```text
+A → C
+```
+
+no añade una nueva relación de alcanzabilidad, porque ya existe:
+
+```text
+A → B → C
+```
+
+#### Reducción transitiva
+
+Busca eliminar aristas redundantes conservando la misma alcanzabilidad.
+
+#### Cierre transitivo
+
+Añade una arista `u → v` cuando existe algún camino de `u` a `v`.
+
+Estas operaciones ayudan a distinguir:
+
+```text
+dependencias directas
+dependencias implícitas
+```
+
+La reducción transitiva de un DAG es única.
+
+---
+
+### 3.8.32. Niveles y ejecución paralela
+
+Kahn permite agrupar tareas por niveles.
+
+Todas las fuentes iniciales forman el nivel cero.
+
+Después de eliminarlas, las nuevas fuentes forman el siguiente nivel.
+
+Ejemplo:
+
+```text
+Nivel 0: A, B
+Nivel 1: C, D
+Nivel 2: E
+Nivel 3: F, G
+```
+
+Las tareas de un mismo nivel no dependen entre sí mediante una ruta que obligue a ordenarlas dentro de ese nivel.
+
+Por tanto, pueden ser candidatas a ejecución paralela, siempre que:
+
+- existan recursos suficientes;
+- no compartan recursos incompatibles;
+- no haya restricciones externas;
+- sus efectos sean independientes.
+
+El DAG describe precedencias, pero no modela por sí solo todos los conflictos de recursos.
+
+---
+
+### 3.8.33. Camino crítico en un DAG
+
+Si cada tarea tiene una duración, puede calcularse la ruta de mayor duración acumulada.
+
+Esta ruta se denomina **camino crítico**.
+
+Las tareas del camino crítico determinan la duración mínima posible del proyecto bajo paralelismo ideal.
+
+Ejemplo:
+
+```text
+A(2) → C(5) → E(4)
+B(3) → D(2) → E(4)
+```
+
+Duraciones:
+
+```text
+A → C → E = 2 + 5 + 4 = 11
+B → D → E = 3 + 2 + 4 = 9
+```
+
+El primer camino es crítico.
+
+En un DAG, muchos problemas de rutas pueden resolverse eficientemente siguiendo un orden topológico.
+
+---
+
+### 3.8.34. Aplicaciones en robótica
+
+Los DAG aparecen en diferentes niveles de un sistema robótico.
+
+#### Planificación de tareas
+
+Representar acciones y prerrequisitos:
+
+```text
+detectar objeto
+      ↓
+estimar pose
+      ↓
+planificar agarre
+      ↓
+cerrar pinza
+      ↓
+transportar
+```
+
+#### Robots industriales
+
+Coordinar operaciones de:
+
+- soldadura;
+- ensamblaje;
+- inspección;
+- alimentación de piezas;
+- cambio de herramienta;
+- control de calidad.
+
+#### Automatización
+
+Ejecutar etapas de una célula respetando dependencias entre máquinas.
+
+#### Procesamiento sensorial
+
+Organizar una tubería:
+
+```text
+captura
+  ↓
+filtrado
+  ↓
+detección
+  ↓
+seguimiento
+  ↓
+decisión
+```
+
+#### Misiones
+
+Ordenar objetivos parciales:
+
+```text
+despegar
+localizar zona
+inspeccionar
+capturar datos
+regresar
+aterrizar
+```
+
+#### Multi-robot
+
+Distribuir tareas con precedencias entre distintos robots.
+
+#### Comprobaciones previas
+
+Impedir que una acción se active antes de verificar:
+
+- batería;
+- comunicaciones;
+- sensores;
+- mapa;
+- localización;
+- seguridad.
+
+---
+
+### 3.8.35. Código del apartado
+
+`08_orden_topologico.py`: se hará más adelante cuando se cree el código del apartado.
+
+La idea prevista para el script será:
+
+- crear un grafo dirigido de tareas robóticas;
+- definir una descripción para cada tarea;
+- incluir varias fuentes iniciales;
+- incluir tareas con varios prerrequisitos;
+- incluir ramas que puedan ejecutarse en paralelo;
+- calcular grados de entrada;
+- implementar el algoritmo de Kahn;
+- utilizar un criterio de desempate determinista;
+- registrar la cola de tareas disponibles;
+- registrar los grados de entrada tras cada paso;
+- obtener un orden topológico válido;
+- calcular niveles de ejecución;
+- implementar una segunda comprobación mediante DFS o NetworkX;
+- validar cada arista contra el orden obtenido;
+- ofrecer un modo opcional que introduzca un ciclo;
+- detectar el ciclo y evitar devolver un orden inválido;
+- comparar el resultado con NetworkX;
+- registrar estados para la animación.
+
+El script se guardará previsiblemente en:
+
+```text
+Grafos/03_algoritmos/08_orden_topologico.py
+```
+
+---
+
+### 3.8.36. Resultado visual previsto
+
+`08_orden_topologico.py`: se hará más adelante cuando se cree el código del apartado.
+
+La imagen final debería mostrar:
+
+- el grafo dirigido de dependencias;
+- flechas entre tareas;
+- fuentes y sumideros;
+- grado de entrada inicial;
+- orden topológico calculado;
+- niveles de ejecución;
+- tareas potencialmente paralelas;
+- número de tareas procesadas;
+- confirmación de que no existe un ciclo;
+- validación del orden.
+
+Una posible distribución sería:
+
+```text
+Panel izquierdo
+→ tarea, grado de entrada y nivel
+
+Panel superior derecho
+→ DAG de dependencias
+
+Panel inferior derecho
+→ cola de disponibles y orden generado
+```
+
+Ejemplo de resultado:
+
+```text
+Orden topológico:
+Encender sistemas
+→ Comprobar batería
+→ Inicializar sensores
+→ Cargar mapa
+→ Localizar robot
+→ Planificar ruta
+→ Activar navegación
+→ Recoger objeto
+→ Transportar objeto
+→ Depositar objeto
+```
+
+La imagen debería dejar claro que este es un orden válido, pero no necesariamente el único.
+
+---
+
+### 3.8.37. Vídeo o demostración visual
+
+`08_orden_topologico.py`: se hará más adelante cuando se cree el código del apartado.
+
+La animación prevista debería mostrar:
+
+1. el DAG completo;
+2. el cálculo inicial de grados de entrada;
+3. la identificación de las fuentes;
+4. la inserción de tareas disponibles;
+5. la extracción de una tarea;
+6. su incorporación al orden;
+7. la eliminación conceptual de sus aristas salientes;
+8. la reducción de grados de entrada;
+9. la aparición de nuevas tareas disponibles;
+10. el crecimiento de la secuencia topológica;
+11. la agrupación por niveles;
+12. la finalización al procesar todos los vértices;
+13. la validación del orden;
+14. un modo opcional con dependencia circular;
+15. la detección de que quedan tareas bloqueadas.
+
+La animación debería diferenciar:
+
+```text
+Tarea pendiente
+Tarea disponible
+Tarea actual
+Tarea procesada
+Dependencia eliminada conceptualmente
+```
+
+El vídeo es especialmente útil para observar que una tarea pasa a estar disponible únicamente cuando todas sus dependencias han sido satisfechas.
+
+---
+
+### 3.8.38. Complejidad
+
+Tanto Kahn como DFS procesan cada vértice y cada arista un número constante de veces.
+
+Complejidad temporal:
+
+```text
+O(V + E)
+```
+
+Memoria adicional:
+
+```text
+O(V)
+```
+
+sin contar la representación del grafo.
+
+#### Kahn
+
+Almacena:
+
+- grados de entrada;
+- cola de disponibles;
+- orden resultante.
+
+#### DFS
+
+Almacena:
+
+- estado de cada vértice;
+- pila recursiva o explícita;
+- lista de finalización.
+
+Si Kahn utiliza una cola de prioridad para obtener el menor vértice disponible, la complejidad puede expresarse como:
+
+```text
+O((V + E) log V)
+```
+
+debido a las operaciones del montículo.
+
+---
+
+### 3.8.39. Grafos desconectados
+
+Un DAG puede tener varias componentes débiles.
+
+Ejemplo:
+
+```text
+A → B
+
+C → D → E
+
+F
+```
+
+Sigue siendo posible obtener un orden topológico de todos los vértices.
+
+Una secuencia válida es:
+
+```text
+A, B, C, D, E, F
+```
+
+Pero también existen muchas intercalaciones.
+
+Kahn comienza con las fuentes de todas las componentes:
+
+```text
+A, C, F
+```
+
+DFS debe iniciarse desde cada vértice todavía no visitado.
+
+Un vértice aislado es simultáneamente fuente y sumidero.
+
+---
+
+### 3.8.40. Errores comunes
+
+| Error | Consecuencia |
+|---|---|
+| Ignorar la dirección de las aristas | Se interpretan mal las dependencias |
+| Confundir un ciclo no dirigido con uno dirigido | Se rechaza un DAG válido |
+| Aplicar orden topológico a un grafo con ciclos | Se obtiene una secuencia inválida |
+| No calcular todos los grados de entrada | Faltan fuentes iniciales |
+| Reducir dos veces el grado por la misma arista | Una tarea puede liberarse antes de tiempo |
+| Modificar el grafo original sin querer | Se pierde la estructura de dependencias |
+| No incluir vértices aislados | El orden queda incompleto |
+| No comprobar `len(orden) == V` | Puede pasar desapercibido un ciclo |
+| Considerar único cualquier orden devuelto | Puede haber múltiples soluciones |
+| Usar una estructura no determinista sin documentarlo | El resultado cambia entre ejecuciones |
+| Confundir grado de entrada cero con grado total cero | Se ignoran fuentes con sucesores |
+| Añadir un vértice antes de satisfacer todos sus requisitos | Se viola una dependencia |
+| En DFS, no distinguir gris y negro | Se detectan ciclos incorrectamente |
+| Invertir mal el postorden | Se devuelve el orden contrario |
+| Confundir predecesor directo con cualquier ancestro | Se almacenan aristas redundantes |
+| Suponer que tareas del mismo nivel siempre pueden ejecutarse juntas | Puede haber conflictos de recursos |
+| Confundir un DAG de tareas con un árbol | Un vértice puede tener varios predecesores |
+| Utilizar Union-Find para detectar ciclos dirigidos | El método clásico no resuelve este problema |
+| Tratar un orden topológico como planificación temporal completa | Faltan duraciones y recursos |
+| Eliminar una dependencia circular sin revisar el modelo | Puede ocultarse un error lógico |
+
+---
+
+### 3.8.41. Relación con otros algoritmos
+
+#### BFS
+
+Kahn recuerda a una BFS porque utiliza una cola, pero no recorre por distancia.
+
+La cola contiene tareas sin dependencias pendientes.
+
+#### DFS
+
+El segundo método de ordenamiento utiliza directamente los tiempos de finalización de DFS.
+
+#### Caminos mínimos en DAG
+
+Una vez calculado el orden topológico, pueden relajarse las aristas siguiendo ese orden.
+
+Esto permite resolver caminos mínimos en:
+
+```text
+O(V + E)
+```
+
+incluso con pesos negativos, siempre que el grafo siga siendo acíclico.
+
+#### Componentes fuertemente conectadas
+
+Si un grafo dirigido contiene ciclos, puede condensarse cada componente fuerte en un único vértice.
+
+El grafo de condensación resultante siempre es un DAG.
+
+#### Programación dinámica
+
+Muchos problemas sobre DAG se resuelven procesando los vértices en orden topológico para garantizar que los subproblemas anteriores ya estén calculados.
+
+---
+
+### 3.8.42. Relación con ROS 2, automatización y robots industriales
+
+Un DAG puede representar una capa de planificación sobre herramientas de ejecución.
+
+#### ROS 2 Actions
+
+Las acciones permiten ejecutar tareas de larga duración con:
+
+- objetivo;
+- realimentación;
+- resultado;
+- cancelación.
+
+El DAG puede decidir qué acción se habilita después de completar otras.
+
+#### Nodos de procesamiento
+
+Una tubería de percepción puede modelarse mediante dependencias entre productores y consumidores de datos.
+
+#### Launch y configuración
+
+Las dependencias de inicialización pueden indicar:
+
+```text
+iniciar controlador
+→ activar hardware
+→ iniciar localización
+→ lanzar navegación
+```
+
+#### Robots industriales
+
+Una célula puede contener tareas de varios equipos:
+
+```text
+cinta transportadora
+cámara
+robot manipulador
+herramienta
+estación de inspección
+```
+
+El DAG define precedencias entre operaciones.
+
+Debe recordarse que los mecanismos reales de ROS 2 no forman necesariamente un DAG global. Pueden existir comunicaciones recurrentes, bucles de control y estados persistentes.
+
+El DAG se utiliza para modelar la dependencia entre tareas de alto nivel.
+
+---
+
+### 3.8.43. Relación con Graph SLAM
+
+Un DAG de tareas y un grafo de poses representan relaciones diferentes.
+
+#### DAG de tareas
+
+```text
+vértices → tareas
+aristas  → precedencias
+sin ciclos dirigidos
+objetivo → obtener un orden de ejecución
+```
+
+#### Grafo de poses
+
+```text
+vértices → poses
+aristas  → mediciones relativas
+los ciclos son valiosos
+objetivo → optimizar las poses
+```
+
+En Graph SLAM, un cierre de bucle aporta una restricción adicional que ayuda a corregir la deriva.
+
+Eliminar todos los ciclos para convertir el grafo de poses en un DAG haría perder información importante.
+
+Un sistema puede combinar ambos modelos:
+
+```text
+DAG de misión
+→ ordena las tareas de alto nivel
+
+Grafo de poses
+→ estima geométricamente la trayectoria
+```
+
+---
+
+### 3.8.44. Correctitud intuitiva
+
+#### Kahn
+
+En cada paso se selecciona una fuente.
+
+Como su grado de entrada es cero, no existe ninguna tarea pendiente que deba aparecer antes.
+
+Por tanto, colocarla a continuación es seguro.
+
+Después se eliminan conceptualmente sus aristas. El subgrafo restante sigue siendo un DAG.
+
+El proceso continúa hasta ordenar todos los vértices.
+
+#### DFS
+
+Un vértice se añade a la lista de finalización únicamente después de terminar todos sus sucesores.
+
+Por tanto, en la lista de finalización aparece después que ellos.
+
+Al invertir la lista, el vértice aparece antes que sus sucesores, respetando las aristas.
+
+La ausencia de aristas hacia vértices grises garantiza que no existe un ciclo dirigido.
+
+---
+
+### 3.8.45. Resumen del apartado
+
+Ideas principales:
+
+- Un DAG es un grafo dirigido sin ciclos dirigidos.
+- Las aristas pueden representar dependencias o precedencias.
+- Una fuente tiene grado de entrada cero.
+- Un sumidero tiene grado de salida cero.
+- Todo DAG finito no vacío tiene una fuente y un sumidero.
+- Las dependencias definen un orden parcial.
+- Un orden topológico respeta todas las aristas.
+- Un DAG puede tener varios órdenes válidos.
+- El orden es único si solo existe una elección en cada paso.
+- Un grafo admite orden topológico si y solo si es acíclico.
+- Kahn elimina fuentes progresivamente.
+- Kahn mantiene grados de entrada y una cola de disponibles.
+- Si Kahn no procesa todos los vértices, existe un ciclo.
+- DFS obtiene el orden invirtiendo los tiempos de finalización.
+- Una arista hacia un vértice gris indica un ciclo dirigido.
+- Ambos métodos tienen complejidad `O(V + E)`.
+- Los niveles permiten identificar tareas potencialmente paralelas.
+- Un orden topológico no sustituye a una planificación temporal con recursos.
+- Los DAG se aplican a tareas, automatización y procesamiento.
+- En robótica pueden organizar misiones y acciones.
+- ROS 2 Actions puede ejecutar tareas decididas por una capa de dependencias.
+- Un DAG de tareas no debe confundirse con un grafo de poses.
+- En Graph SLAM, los ciclos son útiles y no deben eliminarse.
+
+---
+
+### 3.8.46. Conexiones con otras páginas
+
+| Página / apartado | Relación |
+|---|---|
+| [1.2. Elementos básicos de un grafo](https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos#12-elementos-básicos-de-un-grafo) | Utiliza aristas dirigidas, grados de entrada y salida |
+| [1.3. Tipos de grafos](https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos#13-tipos-de-grafos) | Introduce grafos dirigidos y acíclicos |
+| [1.4. Caminos, ciclos, conectividad y árboles](https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos#14-caminos-ciclos-conectividad-y-árboles) | Proporciona la base para entender ciclos |
+| [2.1. Cómo representar un grafo en un ordenador](https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos#21-cómo-representar-un-grafo-en-un-ordenador) | El DAG puede representarse con sucesores y grados de entrada |
+| [3.1. Búsqueda en anchura: BFS](https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos#31-búsqueda-en-anchura-bfs) | Kahn utiliza una estructura de cola |
+| [3.2. Búsqueda en profundidad: DFS](https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos#32-búsqueda-en-profundidad-dfs) | DFS permite obtener un orden topológico |
+| [3.5. Otros algoritmos de caminos mínimos](https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos#35-otros-algoritmos-de-caminos-mínimos) | La programación dinámica usa dependencias entre subproblemas |
+| [3.7. Union-Find y componentes conectadas](https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos-(2)#37-union-find-y-componentes-conectadas) | Contrasta conectividad no dirigida con dependencias dirigidas |
+| [3.9. Flujo máximo y cortes mínimos](https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos-(2)#39-flujo-máximo-y-cortes-mínimos) | Continúa con algoritmos sobre grafos dirigidos |
+| [4.3. Grafos para planificación de movimiento](https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos-(2)#43-grafos-para-planificación-de-movimiento) | Permite modelar dependencias entre acciones |
+| [5.1. Máquinas de estados y grafos](https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos-(2)#51-máquinas-de-estados-y-grafos) | Contrasta flujos acíclicos con transiciones recurrentes |
+| [6.2. Pose Graph SLAM](https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos-(2)#62-pose-graph-slam) | Distingue un DAG de tareas de un grafo de restricciones |
+
+---
+
+### 3.8.47. Siguiente lectura recomendada
+
+Después de estudiar DAG y ordenamiento topológico, las siguientes lecturas recomendadas son:
+
+1. [3.9. Flujo máximo y cortes mínimos](https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos-(2)#39-flujo-máximo-y-cortes-mínimos)  
+   Para estudiar cómo transportar una cantidad a través de una red dirigida.
+
+2. [4.3. Grafos para planificación de movimiento](https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos-(2)#43-grafos-para-planificación-de-movimiento)  
+   Para relacionar dependencias con secuencias de acciones.
+
+3. [5.1. Máquinas de estados y grafos](https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos-(2)#51-máquinas-de-estados-y-grafos)  
+   Para comparar un flujo acíclico con un sistema que puede regresar a estados anteriores.
+
+4. [6.2. Pose Graph SLAM](https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos-(2)#62-pose-graph-slam)  
+   Para analizar por qué los ciclos son indeseables en dependencias, pero valiosos en estimación de poses.
+
+> **Idea de continuidad:**  
+> El orden topológico organiza tareas respetando precedencias. El siguiente apartado estudiará cómo maximizar el transporte de una magnitud a través de una red con capacidades.
 
 ---
 
