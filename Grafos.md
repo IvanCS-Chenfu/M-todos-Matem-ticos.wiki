@@ -12839,155 +12839,1808 @@ El robot consulta rápidamente cualquier par
 
 ### 3.5.27. Código de Bellman-Ford
 
-`05_bellman_ford.py`: se hará más adelante cuando se cree el código del apartado.
+El código completo del ejemplo se encuentra en:
 
-La idea prevista para el código será:
+- [Ver `05_1_bellman_ford.py` en el repositorio](https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/blob/main/Grafos/03_algoritmos/05_1_bellman_ford.py)
 
-- crear un grafo dirigido;
-- incluir pesos positivos y negativos;
-- evitar inicialmente ciclos negativos;
-- elegir un origen;
-- inicializar distancias y predecesores;
-- recorrer todas las aristas durante varias pasadas;
-- registrar cada relajación;
-- indicar si una arista mejora o no una distancia;
-- utilizar terminación anticipada cuando no existan cambios;
-- realizar una pasada adicional para detectar ciclos negativos;
-- reconstruir caminos;
-- comparar el resultado con NetworkX;
-- guardar los estados necesarios para la animación.
-
-El script se guardará previsiblemente en:
+El script está guardado en:
 
 ```text
-Grafos/03_algoritmos/05_bellman_ford.py
+Grafos/03_algoritmos/05_1_bellman_ford.py
 ```
 
----
+Este archivo se encarga de:
 
-### 3.5.28. Resultado visual previsto de Bellman-Ford
+1. crear un grafo dirigido ponderado;
+2. incluir pesos positivos y negativos;
+3. conservar un orden explícito de relajación;
+4. inicializar distancias y predecesores;
+5. recorrer todas las aristas durante varias pasadas;
+6. registrar cada relajación;
+7. terminar anticipadamente cuando una pasada no produce mejoras;
+8. realizar una pasada adicional para detectar ciclos negativos;
+9. reconstruir el camino mínimo;
+10. comparar el resultado con NetworkX.
 
-`05_bellman_ford.py`: se hará más adelante cuando se cree el código del apartado.
+En este apartado solo se muestra el código que crea el grafo y calcula Bellman-Ford. No se hace referencia al código encargado de dibujar o animar los estados.
 
-La imagen final debería mostrar:
+#### Definición de las aristas
 
-- el grafo dirigido;
-- las flechas de las aristas;
-- los pesos positivos y negativos;
-- el origen;
-- las distancias finales;
-- los predecesores;
-- el árbol de caminos mínimos;
-- el número de pasadas realizadas;
-- el resultado de la comprobación de ciclos negativos.
+La función `obtener_aristas_bellman_ford()` devuelve las aristas en el mismo orden en el que serán relajadas:
 
-Una posible tabla sería:
+```python
+def obtener_aristas_bellman_ford():
+    """
+    Devuelve las aristas en el orden usado por Bellman-Ford.
+
+    El orden es deliberadamente poco favorable: las aristas cercanas al
+    destino aparecen antes que las cercanas al origen. Esto obliga a que
+    las mejoras se propaguen durante varias pasadas y permite observar
+    claramente la diferencia con Dijkstra y A*.
+    """
+
+    return [
+        ("G", "I", 4),
+        ("H", "I", 2),
+        ("G", "H", -1),
+
+        ("F", "H", 4),
+        ("F", "G", 2),
+
+        ("E", "G", 5),
+        ("E", "F", -1),
+
+        ("D", "F", 3),
+
+        ("C", "E", 5),
+
+        ("B", "F", 7),
+        ("B", "E", 4),
+
+        ("C", "B", -2),
+
+        ("A", "D", 5),
+        ("A", "C", 4),
+        ("A", "B", 6),
+    ]
+```
+
+Cada elemento tiene la forma:
+
+```text
+(origen, destino, peso)
+```
+
+El orden se ha elegido deliberadamente para que las aristas próximas al destino se examinen antes que las próximas al origen.
+
+Esto obliga a que las mejoras se propaguen a través de varias pasadas y permite observar con claridad el comportamiento característico de Bellman-Ford.
+
+El grafo contiene tres pesos negativos:
+
+```text
+G → H = -1
+E → F = -1
+C → B = -2
+```
+
+Estos pesos no forman un ciclo negativo en la ejecución predeterminada.
+
+#### Creación del grafo
+
+La función `crear_grafo_bellman_ford()` crea un grafo dirigido mediante `nx.DiGraph`:
+
+```python
+def crear_grafo_bellman_ford(
+    incluir_ciclo_negativo=False,
+):
+    """
+    Crea un grafo dirigido ponderado para estudiar Bellman-Ford.
+
+    El caso predeterminado contiene pesos negativos, pero no un ciclo
+    negativo. Si ``incluir_ciclo_negativo`` es verdadero, se añade la
+    arista I→C con peso -5. Esa arista forma un ciclo negativo alcanzable
+    desde A y permite probar la detección del algoritmo.
+    """
+
+    grafo = nx.DiGraph()
+
+    aristas = obtener_aristas_bellman_ford()
+
+    if incluir_ciclo_negativo:
+        aristas = list(aristas) + [
+            ("I", "C", -5),
+        ]
+
+    grafo.add_weighted_edges_from(aristas)
+
+    # Se conserva el orden explícito porque Bellman-Ford depende de él
+    # para la evolución intermedia, aunque no para el resultado final.
+    grafo.graph["relaxation_edges"] = list(aristas)
+
+    return grafo
+```
+
+La ejecución normal utiliza:
+
+```python
+incluir_ciclo_negativo = False
+```
+
+También existe un modo opcional:
+
+```python
+incluir_ciclo_negativo = True
+```
+
+que añade:
+
+```text
+I → C = -5
+```
+
+Esta arista crea un ciclo negativo alcanzable desde `A` y permite comprobar que el algoritmo lo detecta.
+
+El orden de las aristas se guarda en:
+
+```python
+grafo.graph["relaxation_edges"]
+```
+
+Aunque el orden no modifica el resultado final cuando no existen ciclos negativos, sí modifica la evolución intermedia y el número de pasadas necesarias para propagar las mejoras.
+
+#### Recuperación del orden de relajación
+
+La función `obtener_orden_relajacion()` recupera el orden almacenado en el grafo:
+
+```python
+def obtener_orden_relajacion(grafo):
+    """
+    Recupera el orden explícito de relajación del grafo.
+    """
+
+    aristas = grafo.graph.get("relaxation_edges")
+
+    if aristas is None:
+        return [
+            (
+                origen,
+                destino,
+                datos.get("weight", 1),
+            )
+            for origen, destino, datos
+            in grafo.edges(data=True)
+        ]
+
+    return list(aristas)
+```
+
+Si el grafo no contiene la lista explícita, la función genera una lista a partir de las aristas existentes.
+
+#### Validación del origen y el destino
+
+Antes de ejecutar el algoritmo se comprueba que ambos vértices pertenezcan al grafo:
+
+```python
+def validar_origen_y_destino(
+    grafo,
+    origen,
+    destino,
+):
+    """
+    Comprueba que origen y destino existan en el grafo.
+    """
+
+    if origen not in grafo:
+        raise ValueError(
+            f"El origen {origen!r} no existe en el grafo."
+        )
+
+    if destino not in grafo:
+        raise ValueError(
+            f"El destino {destino!r} no existe en el grafo."
+        )
+```
+
+Esta validación evita iniciar el cálculo con identificadores inexistentes.
+
+#### Registro de estados
+
+La función `crear_estado_bellman_ford()` crea una copia independiente de cada estado:
+
+```python
+def crear_estado_bellman_ford(
+    distances,
+    predecessors,
+    edge_order,
+    message,
+    iteration,
+    max_iterations,
+    pass_changes,
+    processed_edges,
+    phase,
+    active_edge=None,
+    active_edge_index=None,
+    current_source=None,
+    current_target=None,
+    action=None,
+    candidate=None,
+    old_distance=None,
+    edge_weight=None,
+    final_path=None,
+    final_distances=False,
+    negative_cycle=False,
+):
+    """
+    Crea una copia independiente del estado actual de Bellman-Ford.
+    """
+
+    return {
+        "distances": dict(distances),
+        "predecessors": dict(predecessors),
+        "edge_order": list(edge_order),
+        "active_edge": active_edge,
+        "active_edge_index": active_edge_index,
+        "current_source": current_source,
+        "current_target": current_target,
+        "action": action,
+        "candidate": candidate,
+        "old_distance": old_distance,
+        "edge_weight": edge_weight,
+        "final_path": list(final_path or []),
+        "iteration": iteration,
+        "max_iterations": max_iterations,
+        "pass_changes": pass_changes,
+        "processed_edges": processed_edges,
+        "phase": phase,
+        "final_distances": final_distances,
+        "negative_cycle": negative_cycle,
+        "message": message,
+    }
+```
+
+Cada estado almacena:
+
+| Campo | Información |
+|---|---|
+| `distances` | Mejor distancia conocida hacia cada vértice |
+| `predecessors` | Predecesor actual de cada vértice |
+| `edge_order` | Orden completo de relajación |
+| `active_edge` | Arista examinada |
+| `active_edge_index` | Posición de la arista en la pasada |
+| `current_source` | Origen de la arista actual |
+| `current_target` | Destino de la arista actual |
+| `action` | Resultado de la operación |
+| `candidate` | Distancia candidata |
+| `old_distance` | Distancia anterior |
+| `edge_weight` | Peso de la arista |
+| `iteration` | Número de pasada |
+| `pass_changes` | Mejoras acumuladas en la pasada |
+| `processed_edges` | Aristas ya examinadas |
+| `phase` | Fase del algoritmo |
+| `negative_cycle` | Indica si se detectó un ciclo negativo |
+| `final_path` | Camino mínimo reconstruido |
+| `message` | Explicación del paso |
+
+Las copias son necesarias porque las distancias y los predecesores continúan cambiando durante las siguientes relajaciones.
+
+#### Reconstrucción del camino
+
+La función `reconstruir_camino()` sigue la cadena de predecesores desde el destino hasta el origen:
+
+```python
+def reconstruir_camino(
+    predecesores,
+    origen,
+    destino,
+):
+    """
+    Reconstruye un camino siguiendo los predecesores hacia atrás.
+
+    El conjunto ``visitados`` evita un bucle infinito si se llama por
+    error después de detectar un ciclo en la cadena de predecesores.
+    """
+
+    if origen == destino:
+        return [origen]
+
+    if predecesores.get(destino) is None:
+        return []
+
+    camino_inverso = []
+    visitados = set()
+    actual = destino
+
+    while actual is not None:
+        if actual in visitados:
+            return []
+
+        visitados.add(actual)
+        camino_inverso.append(actual)
+
+        if actual == origen:
+            break
+
+        actual = predecesores.get(actual)
+
+    if not camino_inverso or camino_inverso[-1] != origen:
+        return []
+
+    return list(reversed(camino_inverso))
+```
+
+Para el ejemplo, la cadena inversa es:
+
+```text
+I ← H ← G ← F ← E ← B ← C ← A
+```
+
+Al invertirla se obtiene:
+
+```text
+A → C → B → E → F → G → H → I
+```
+
+El conjunto `visitados` evita un bucle infinito si la cadena de predecesores contiene accidentalmente un ciclo.
+
+#### Ejecución de Bellman-Ford paso a paso
+
+La función principal es `ejecutar_bellman_ford_por_pasos()`:
+
+```python
+def ejecutar_bellman_ford_por_pasos(
+    grafo,
+    origen,
+    destino,
+):
+    """
+    Ejecuta Bellman-Ford y registra todas las relajaciones.
+
+    Se realizan como máximo |V|-1 pasadas. Si una pasada completa no
+    produce cambios, el algoritmo termina anticipadamente. Después se
+    examinan nuevamente las aristas para detectar un ciclo negativo
+    alcanzable desde el origen.
+    """
+
+    validar_origen_y_destino(
+        grafo=grafo,
+        origen=origen,
+        destino=destino,
+    )
+
+    edge_order = obtener_orden_relajacion(grafo)
+    max_iterations = grafo.number_of_nodes() - 1
+
+    distances = {
+        node: float("inf")
+        for node in grafo.nodes()
+    }
+
+    predecessors = {
+        node: None
+        for node in grafo.nodes()
+    }
+
+    distances[origen] = 0
+
+    states = []
+    passes_completed = 0
+    early_stop = False
+
+    states.append(
+        crear_estado_bellman_ford(
+            distances=distances,
+            predecessors=predecessors,
+            edge_order=edge_order,
+            message=(
+                f"Inicialización: d({origen}) = 0 y el resto "
+                "de distancias se establece a infinito."
+            ),
+            iteration=0,
+            max_iterations=max_iterations,
+            pass_changes=0,
+            processed_edges=0,
+            phase="initial",
+        )
+    )
+
+    for iteration in range(1, max_iterations + 1):
+        pass_changes = 0
+
+        states.append(
+            crear_estado_bellman_ford(
+                distances=distances,
+                predecessors=predecessors,
+                edge_order=edge_order,
+                message=(
+                    f"Comienza la pasada {iteration}. "
+                    "Todas las aristas se examinarán en orden."
+                ),
+                iteration=iteration,
+                max_iterations=max_iterations,
+                pass_changes=pass_changes,
+                processed_edges=0,
+                phase="relaxation",
+            )
+        )
+
+        for edge_index, (origin, target, weight) in enumerate(edge_order):
+            old_distance = distances[target]
+
+            if distances[origin] == float("inf"):
+                candidate = float("inf")
+                action = "unreachable_source"
+                message = (
+                    f"No se relaja {origin}→{target}: "
+                    f"{origin} todavía no es alcanzable."
+                )
+            else:
+                candidate = distances[origin] + weight
+
+                if candidate < old_distance:
+                    distances[target] = candidate
+                    predecessors[target] = origin
+                    pass_changes += 1
+                    action = "improvement"
+                    message = (
+                        f"Mejora para {target}: su distancia pasa de "
+                        f"{old_distance} a {candidate} y su "
+                        f"predecesor pasa a ser {origin}."
+                    )
+                else:
+                    action = "no_improvement"
+                    message = (
+                        f"La arista {origin}→{target} propone "
+                        f"{candidate}; no mejora la distancia actual "
+                        f"de {target} ({old_distance})."
+                    )
+
+            states.append(
+                crear_estado_bellman_ford(
+                    distances=distances,
+                    predecessors=predecessors,
+                    edge_order=edge_order,
+                    message=message,
+                    iteration=iteration,
+                    max_iterations=max_iterations,
+                    pass_changes=pass_changes,
+                    processed_edges=edge_index + 1,
+                    phase="relaxation",
+                    active_edge=(origin, target),
+                    active_edge_index=edge_index,
+                    current_source=origin,
+                    current_target=target,
+                    action=action,
+                    candidate=candidate,
+                    old_distance=old_distance,
+                    edge_weight=weight,
+                )
+            )
+
+        passes_completed = iteration
+
+        states.append(
+            crear_estado_bellman_ford(
+                distances=distances,
+                predecessors=predecessors,
+                edge_order=edge_order,
+                message=(
+                    f"Finaliza la pasada {iteration} con "
+                    f"{pass_changes} mejora(s)."
+                ),
+                iteration=iteration,
+                max_iterations=max_iterations,
+                pass_changes=pass_changes,
+                processed_edges=len(edge_order),
+                phase="relaxation",
+            )
+        )
+
+        if pass_changes == 0:
+            early_stop = True
+
+            states.append(
+                crear_estado_bellman_ford(
+                    distances=distances,
+                    predecessors=predecessors,
+                    edge_order=edge_order,
+                    message=(
+                        "No se produjo ninguna mejora. Las distancias "
+                        "han convergido y no son necesarias más pasadas."
+                    ),
+                    iteration=iteration,
+                    max_iterations=max_iterations,
+                    pass_changes=0,
+                    processed_edges=len(edge_order),
+                    phase="converged",
+                )
+            )
+            break
+
+    # Pasada adicional: no actualiza distancias, solo comprueba si alguna
+    # arista todavía podría mejorar.
+    negative_cycle = False
+    negative_cycle_edge = None
+
+    states.append(
+        crear_estado_bellman_ford(
+            distances=distances,
+            predecessors=predecessors,
+            edge_order=edge_order,
+            message=(
+                "Comienza la pasada adicional para comprobar si existe "
+                "un ciclo negativo alcanzable desde el origen."
+            ),
+            iteration=passes_completed,
+            max_iterations=max_iterations,
+            pass_changes=0,
+            processed_edges=0,
+            phase="negative_cycle_check",
+        )
+    )
+
+    for edge_index, (origin, target, weight) in enumerate(edge_order):
+        old_distance = distances[target]
+
+        if distances[origin] == float("inf"):
+            candidate = float("inf")
+            action = "unreachable_source"
+            message = (
+                f"{origin} no es alcanzable; la arista "
+                f"{origin}→{target} no puede revelar una mejora."
+            )
+        else:
+            candidate = distances[origin] + weight
+
+            if candidate < old_distance:
+                negative_cycle = True
+                negative_cycle_edge = (origin, target)
+                action = "negative_cycle"
+                message = (
+                    f"La arista {origin}→{target} todavía podría reducir "
+                    f"d({target}) de {old_distance} a {candidate}. "
+                    "Existe un ciclo negativo alcanzable."
+                )
+            else:
+                action = "no_improvement"
+                message = (
+                    f"{origin}→{target} no produce una mejora adicional."
+                )
+
+        states.append(
+            crear_estado_bellman_ford(
+                distances=distances,
+                predecessors=predecessors,
+                edge_order=edge_order,
+                message=message,
+                iteration=passes_completed,
+                max_iterations=max_iterations,
+                pass_changes=0,
+                processed_edges=edge_index + 1,
+                phase="negative_cycle_check",
+                active_edge=(origin, target),
+                active_edge_index=edge_index,
+                current_source=origin,
+                current_target=target,
+                action=action,
+                candidate=candidate,
+                old_distance=old_distance,
+                edge_weight=weight,
+                negative_cycle=negative_cycle,
+            )
+        )
+
+        if negative_cycle:
+            break
+
+    if negative_cycle:
+        path = []
+        path_cost = None
+        final_message = (
+            "Bellman-Ford ha detectado un ciclo negativo alcanzable. "
+            "Las distancias afectadas no tienen un mínimo finito."
+        )
+    else:
+        path = reconstruir_camino(
+            predecesores=predecessors,
+            origen=origen,
+            destino=destino,
+        )
+        path_cost = distances[destino]
+        final_message = (
+            "Bellman-Ford ha terminado sin detectar ciclos negativos. "
+            f"Se resalta el camino mínimo desde {origen} hasta {destino}."
+        )
+
+    states.append(
+        crear_estado_bellman_ford(
+            distances=distances,
+            predecessors=predecessors,
+            edge_order=edge_order,
+            message=final_message,
+            iteration=passes_completed,
+            max_iterations=max_iterations,
+            pass_changes=0,
+            processed_edges=len(edge_order),
+            phase="finished",
+            final_path=path,
+            final_distances=not negative_cycle,
+            negative_cycle=negative_cycle,
+            active_edge=negative_cycle_edge,
+            current_source=(
+                negative_cycle_edge[0]
+                if negative_cycle_edge
+                else None
+            ),
+            current_target=(
+                negative_cycle_edge[1]
+                if negative_cycle_edge
+                else None
+            ),
+        )
+    )
+
+    return {
+        "states": states,
+        "distances": distances,
+        "predecessors": predecessors,
+        "passes_completed": passes_completed,
+        "early_stop": early_stop,
+        "negative_cycle": negative_cycle,
+        "negative_cycle_edge": negative_cycle_edge,
+        "path": path,
+        "path_cost": path_cost,
+    }
+```
+
+La inicialización establece:
+
+```python
+distances[origen] = 0
+```
+
+y asigna infinito al resto de vértices:
+
+```text
+d(A) = 0
+d(resto) = ∞
+```
+
+El número máximo de pasadas es:
+
+```python
+max_iterations = grafo.number_of_nodes() - 1
+```
+
+En cada pasada se examinan todas las aristas.
+
+Para una arista:
+
+```text
+origen → destino
+```
+
+se calcula:
+
+```python
+candidate = distances[origin] + weight
+```
+
+Si:
+
+```python
+candidate < old_distance
+```
+
+se actualizan:
+
+```python
+distances[target] = candidate
+predecessors[target] = origin
+```
+
+Cuando una pasada completa no produce ninguna mejora:
+
+```python
+if pass_changes == 0:
+```
+
+el algoritmo termina anticipadamente.
+
+Después se realiza una pasada adicional sin modificar las distancias. Si alguna arista todavía puede mejorar un valor:
+
+```python
+candidate < old_distance
+```
+
+se detecta un ciclo negativo alcanzable.
+
+#### Comprobación con NetworkX
+
+La implementación manual se compara con `nx.single_source_bellman_ford`:
+
+```python
+def comprobar_con_networkx(
+    grafo,
+    origen,
+    destino,
+    resultado,
+):
+    """
+    Compara la implementación manual con NetworkX.
+    """
+
+    try:
+        distances_networkx, paths_networkx = (
+            nx.single_source_bellman_ford(
+                grafo,
+                source=origen,
+                weight="weight",
+            )
+        )
+
+        networkx_negative_cycle = False
+        networkx_path = paths_networkx.get(destino, [])
+        networkx_cost = distances_networkx.get(
+            destino,
+            float("inf"),
+        )
+
+    except nx.NetworkXUnbounded:
+        networkx_negative_cycle = True
+        networkx_path = []
+        networkx_cost = None
+        distances_networkx = {}
+
+    if resultado["negative_cycle"]:
+        distances_match = networkx_negative_cycle
+        path_match = networkx_negative_cycle
+        cost_match = networkx_negative_cycle
+    else:
+        distances_match = all(
+            resultado["distances"][node]
+            == distances_networkx.get(node, float("inf"))
+            for node in grafo.nodes()
+        )
+        path_match = resultado["path"] == networkx_path
+        cost_match = resultado["path_cost"] == networkx_cost
+
+    return {
+        "negative_cycle_match": (
+            resultado["negative_cycle"]
+            == networkx_negative_cycle
+        ),
+        "distances_match": distances_match,
+        "path_match": path_match,
+        "cost_match": cost_match,
+        "networkx_path": networkx_path,
+        "networkx_cost": networkx_cost,
+    }
+```
+
+La comprobación verifica:
+
+- la detección de ciclos negativos;
+- todas las distancias;
+- el camino hacia el destino;
+- el coste total.
+
+#### Resultado calculado
+
+Para:
+
+```text
+origen = A
+destino = I
+```
+
+las distancias finales son:
 
 | Vértice | Distancia | Predecesor |
 |---|---:|---|
 | A | 0 | — |
-| B | 4 | A |
-| C | 2 | B |
-| D | 5 | C |
+| B | 2 | C |
+| C | 4 | A |
+| D | 5 | A |
+| E | 6 | B |
+| F | 5 | E |
+| G | 7 | F |
+| H | 6 | G |
+| I | 8 | H |
+
+El camino mínimo es:
+
+```text
+A → C → B → E → F → G → H → I
+```
+
+Su coste es:
+
+```text
+4 - 2 + 4 - 1 + 2 - 1 + 2 = 8
+```
+
+Debido al orden de relajación elegido, el ejemplo completa ocho pasadas. La última no produce cambios y activa la terminación anticipada.
+
+> **Idea clave:**  
+> Bellman-Ford no convierte vértices en definitivos uno por uno. Recorre repetidamente todas las aristas hasta que las mejoras dejan de propagarse.
+
+---
+
+### 3.5.28. Resultado visual de Bellman-Ford
+
+La imagen final generada por el script se encuentra en:
+
+- [Ver `05_1_bellman_ford.png` en el repositorio](https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/blob/main/Grafos/assets/03_algoritmos/05_1_bellman_ford.png)
+
+![Estado final de Bellman-Ford](https://raw.githubusercontent.com/IvanCS-Chenfu/M-todos-Matem-ticos/main/Grafos/assets/03_algoritmos/05_1_bellman_ford.png)
+
+La imagen muestra un grafo dirigido, por lo que cada arista incluye una flecha.
+
+Los pesos negativos se distinguen del resto y permiten comprobar que Bellman-Ford puede trabajar con ellos siempre que no exista un ciclo negativo alcanzable.
+
+A la izquierda aparecen las tarjetas con:
+
+```text
+vértice
+distancia
+predecesor
+```
+
+En el estado final, las distancias alcanzables aparecen como resultados finales.
+
+Las aristas verdes forman el árbol de predecesores y el camino seleccionado entre `A` e `I` aparece resaltado en rojo:
+
+```text
+A → C → B → E → F → G → H → I
+```
+
+Debajo del grafo aparece el orden completo de aristas utilizado durante cada pasada.
+
+En el estado final, el panel informa de que Bellman-Ford ha terminado sin detectar un ciclo negativo alcanzable.
+
+> **Interpretación:**  
+> La visualización permite observar que los pesos negativos reducen algunas distancias, pero no provocan un descenso indefinido porque el grafo predeterminado no contiene ciclos negativos.
 
 ---
 
 ### 3.5.29. Vídeo o demostración visual de Bellman-Ford
 
-`05_bellman_ford.py`: se hará más adelante cuando se cree el código del apartado.
+[05_1_bellman_ford.webm](https://github.com/user-attachments/assets/65eb2d37-cacb-4ad0-a683-37dd99908461)
 
-La animación prevista debería mostrar:
+El vídeo muestra la ejecución completa del algoritmo, desde la inicialización hasta la comprobación final de ciclos negativos.
 
-1. la inicialización de las distancias;
-2. el comienzo de cada pasada;
-3. el examen ordenado de todas las aristas;
-4. el cálculo de cada distancia candidata;
-5. la actualización de distancia y predecesor;
-6. las aristas que no producen mejoras;
-7. la propagación gradual de los costes;
-8. la terminación anticipada;
-9. la pasada de detección de ciclos negativos;
-10. el estado final.
+Durante la animación se observa:
 
-El vídeo es opcional, pero resulta útil para observar que Bellman-Ford puede examinar una misma arista varias veces.
+1. la asignación de distancia `0` a `A`;
+2. la asignación de infinito al resto de vértices;
+3. el comienzo de cada pasada;
+4. el recorrido ordenado de todas las aristas;
+5. las aristas cuyo origen todavía no es alcanzable;
+6. el cálculo de cada distancia candidata;
+7. la actualización de distancias;
+8. el cambio de predecesores;
+9. las aristas que no producen mejoras;
+10. la propagación gradual de los costes;
+11. el final de cada pasada;
+12. la pasada sin cambios;
+13. la terminación anticipada;
+14. la pasada adicional de comprobación;
+15. la confirmación de que no existe un ciclo negativo;
+16. el resaltado del camino mínimo.
+
+El panel inferior permite seguir el orden de procesamiento:
+
+```text
+Amarillo → arista pendiente
+Azul     → arista ya examinada
+Rojo     → arista actual
+Morado   → comprobación de ciclos negativos
+```
+
+Las tarjetas de la izquierda evolucionan desde:
+
+```text
+d = ∞
+pred = —
+```
+
+hasta sus valores finales.
+
+La animación muestra una diferencia importante respecto a Dijkstra y A*:
+
+```text
+Dijkstra y A* seleccionan candidatos mediante una cola de prioridad.
+Bellman-Ford vuelve a recorrer todas las aristas durante varias pasadas.
+```
+
+Al terminar:
+
+- todas las distancias alcanzables han convergido;
+- los predecesores forman un árbol de caminos mínimos;
+- no se detecta un ciclo negativo;
+- el camino `A → I` tiene coste `8`.
+
+> **Idea visual principal:**  
+> Cada pasada permite que las mejoras avancen un poco más por el grafo hasta que una vuelta completa deja de modificar las distancias.
 
 ---
 
 ### 3.5.30. Código de Floyd-Warshall
 
-`06_floyd_warshall.py`: se hará más adelante cuando se cree el código del apartado.
+El código completo del ejemplo se encuentra en:
 
-La idea prevista para el código será:
+- [Ver `05_2_floyd_warshall.py` en el repositorio](https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/blob/main/Grafos/03_algoritmos/05_2_floyd_warshall.py)
 
-- crear un grafo dirigido ponderado;
-- construir la matriz inicial;
-- utilizar infinito cuando no exista arista;
-- mantener cero en la diagonal;
-- ejecutar los tres bucles `k`, `i`, `j`;
-- registrar cada comparación;
-- actualizar la matriz de distancias;
-- mantener una matriz de siguientes;
-- reconstruir caminos concretos;
-- detectar ciclos negativos mediante la diagonal;
-- comparar el resultado con NetworkX;
-- almacenar matrices intermedias para su representación.
-
-El script se guardará previsiblemente en:
+El script está guardado en:
 
 ```text
-Grafos/03_algoritmos/06_floyd_warshall.py
+Grafos/03_algoritmos/05_2_floyd_warshall.py
 ```
+
+Este archivo se encarga de:
+
+1. crear el mismo grafo dirigido utilizado con Bellman-Ford;
+2. construir la matriz inicial de distancias;
+3. construir la matriz de siguientes;
+4. habilitar progresivamente cada vértice como intermedio;
+5. actualizar todas las distancias entre todos los pares;
+6. registrar las mejoras;
+7. reconstruir caminos mediante la matriz de siguientes;
+8. detectar ciclos negativos mediante la diagonal;
+9. comparar la matriz completa con NetworkX.
+
+En este apartado solo se muestra el script que crea el grafo y ejecuta Floyd-Warshall. No se hace referencia al código encargado de representar la animación.
+
+#### Definición de las aristas
+
+Floyd-Warshall utiliza el mismo grafo dirigido que Bellman-Ford:
+
+```python
+def obtener_aristas_floyd_warshall():
+    """
+    Devuelve el mismo grafo dirigido utilizado con Bellman-Ford.
+
+    Mantener los mismos pesos, incluidos los negativos, permite comparar:
+    - Bellman-Ford: un origen hacia todos los destinos;
+    - Floyd-Warshall: todos los orígenes hacia todos los destinos.
+    """
+
+    return [
+        ("G", "I", 4),
+        ("H", "I", 2),
+        ("G", "H", -1),
+
+        ("F", "H", 4),
+        ("F", "G", 2),
+
+        ("E", "G", 5),
+        ("E", "F", -1),
+
+        ("D", "F", 3),
+
+        ("C", "E", 5),
+
+        ("B", "F", 7),
+        ("B", "E", 4),
+
+        ("C", "B", -2),
+
+        ("A", "D", 5),
+        ("A", "C", 4),
+        ("A", "B", 6),
+    ]
+```
+
+Esto permite comparar directamente:
+
+```text
+Bellman-Ford  → un origen hacia todos los destinos
+Floyd-Warshall → todos los orígenes hacia todos los destinos
+```
+
+#### Creación del grafo
+
+La función `crear_grafo_floyd_warshall()` construye el grafo y contiene el mismo modo opcional para introducir un ciclo negativo:
+
+```python
+def crear_grafo_floyd_warshall(
+    incluir_ciclo_negativo=False,
+):
+    """
+    Crea el grafo dirigido ponderado del apartado.
+
+    Por defecto contiene pesos negativos, pero no ciclos negativos.
+
+    El modo opcional añade I→C con peso -5. Esa arista permite comprobar
+    cómo Floyd-Warshall detecta un ciclo negativo mediante una entrada
+    negativa en la diagonal de la matriz.
+    """
+
+    grafo = nx.DiGraph()
+
+    aristas = obtener_aristas_floyd_warshall()
+
+    if incluir_ciclo_negativo:
+        aristas = list(aristas) + [
+            ("I", "C", -5),
+        ]
+
+    grafo.add_weighted_edges_from(aristas)
+
+    return grafo
+```
+
+En el modo normal:
+
+```python
+incluir_ciclo_negativo = False
+```
+
+El grafo contiene pesos negativos, pero ninguna entrada de la diagonal termina siendo negativa.
+
+#### Construcción de las matrices iniciales
+
+La función `crear_matrices_iniciales()` crea:
+
+```text
+distances[i][j]
+next_nodes[i][j]
+```
+
+```python
+def crear_matrices_iniciales(grafo):
+    """
+    Construye las matrices iniciales de distancia y siguiente vértice.
+
+    Reglas:
+    - d(i, i) = 0;
+    - d(i, j) = peso de la arista directa;
+    - d(i, j) = infinito si no hay conexión directa;
+    - siguiente(i, j) = j cuando existe una arista directa.
+    """
+
+    nodes = sorted(grafo.nodes())
+
+    distances = {
+        origin: {
+            destination: float("inf")
+            for destination in nodes
+        }
+        for origin in nodes
+    }
+
+    next_nodes = {
+        origin: {
+            destination: None
+            for destination in nodes
+        }
+        for origin in nodes
+    }
+
+    for node in nodes:
+        distances[node][node] = 0
+        next_nodes[node][node] = node
+
+    for origin, destination, data in grafo.edges(data=True):
+        weight = data.get("weight", 1)
+
+        if weight < distances[origin][destination]:
+            distances[origin][destination] = weight
+            next_nodes[origin][destination] = destination
+
+    return nodes, distances, next_nodes
+```
+
+Las reglas iniciales son:
+
+```text
+d(i, i) = 0
+d(i, j) = peso(i, j) si existe una arista directa
+d(i, j) = ∞ si no existe conexión directa
+```
+
+La matriz `next_nodes` guarda el siguiente vértice que debe visitarse para reconstruir el camino.
+
+#### Copia de matrices
+
+Cada estado necesita conservar una copia independiente:
+
+```python
+def copiar_matriz(matrix):
+    """
+    Crea una copia independiente de una matriz basada en diccionarios.
+    """
+
+    return {
+        row_name: dict(row)
+        for row_name, row in matrix.items()
+    }
+```
+
+Sin esta copia, las matrices almacenadas en estados anteriores cambiarían al continuar el algoritmo.
+
+#### Reconstrucción mediante la matriz de siguientes
+
+La función `reconstruir_camino_floyd()` utiliza:
+
+```text
+next_nodes[actual][destino]
+```
+
+para avanzar por el camino:
+
+```python
+def reconstruir_camino_floyd(
+    next_nodes,
+    origin,
+    destination,
+):
+    """
+    Reconstruye un camino usando la matriz de siguientes.
+
+    Se incluye una protección contra bucles para evitar una reconstrucción
+    infinita si se intenta usar la matriz después de detectar un ciclo
+    negativo.
+    """
+
+    if next_nodes[origin][destination] is None:
+        return []
+
+    path = [origin]
+    current = origin
+    maximum_steps = len(next_nodes) + 1
+
+    for _ in range(maximum_steps):
+        if current == destination:
+            return path
+
+        current = next_nodes[current][destination]
+
+        if current is None:
+            return []
+
+        path.append(current)
+
+    return []
+```
+
+A diferencia de Bellman-Ford, no se retrocede mediante predecesores. Se avanza desde el origen siguiendo la siguiente decisión almacenada.
+
+#### Unión de caminos parciales
+
+Durante una comparación mediante `k` se reconstruyen:
+
+```text
+i → k
+k → j
+```
+
+La función `unir_caminos()` los combina sin repetir el intermedio:
+
+```python
+def unir_caminos(
+    first_path,
+    second_path,
+):
+    """
+    Une i→k y k→j evitando repetir el vértice intermedio.
+    """
+
+    if not first_path or not second_path:
+        return []
+
+    return first_path + second_path[1:]
+```
+
+#### Registro de estados
+
+La función `crear_estado_floyd_warshall()` guarda las matrices y la comparación actual:
+
+```python
+def crear_estado_floyd_warshall(
+    nodes,
+    distances,
+    next_nodes,
+    message,
+    phase,
+    processed_intermediates,
+    current_k_index,
+    total_k,
+    total_updates,
+    updates_for_k,
+    active_i=None,
+    active_j=None,
+    active_k=None,
+    action=None,
+    candidate=None,
+    old_distance=None,
+    distance_ik=None,
+    distance_kj=None,
+    candidate_path=None,
+    final_path=None,
+    negative_cycle_nodes=None,
+):
+    """
+    Crea una copia independiente de un estado de Floyd-Warshall.
+    """
+
+    return {
+        "nodes": list(nodes),
+        "distances": copiar_matriz(distances),
+        "next_nodes": copiar_matriz(next_nodes),
+        "active_i": active_i,
+        "active_j": active_j,
+        "active_k": active_k,
+        "action": action,
+        "candidate": candidate,
+        "old_distance": old_distance,
+        "distance_ik": distance_ik,
+        "distance_kj": distance_kj,
+        "candidate_path": list(candidate_path or []),
+        "final_path": list(final_path or []),
+        "phase": phase,
+        "processed_intermediates": set(processed_intermediates),
+        "current_k_index": current_k_index,
+        "total_k": total_k,
+        "total_updates": total_updates,
+        "updates_for_k": updates_for_k,
+        "negative_cycle_nodes": set(negative_cycle_nodes or set()),
+        "message": message,
+    }
+```
+
+Cada estado contiene:
+
+| Campo | Información |
+|---|---|
+| `nodes` | Orden de los vértices |
+| `distances` | Matriz de distancias |
+| `next_nodes` | Matriz de siguientes |
+| `active_i` | Origen de la celda examinada |
+| `active_j` | Destino de la celda examinada |
+| `active_k` | Vértice intermedio |
+| `candidate` | Coste de la ruta mediante `k` |
+| `old_distance` | Coste anterior |
+| `distance_ik` | Distancia de `i` a `k` |
+| `distance_kj` | Distancia de `k` a `j` |
+| `candidate_path` | Camino candidato |
+| `processed_intermediates` | Intermedios ya completados |
+| `total_updates` | Mejoras acumuladas |
+| `updates_for_k` | Mejoras producidas por el intermedio actual |
+| `negative_cycle_nodes` | Vértices con diagonal negativa |
+| `final_path` | Camino seleccionado para la comparación |
+
+#### Ejecución de Floyd-Warshall paso a paso
+
+La función principal es `ejecutar_floyd_warshall_por_pasos()`:
+
+```python
+def ejecutar_floyd_warshall_por_pasos(
+    grafo,
+    origen_comparado,
+    destino_comparado,
+    registrar_comparaciones_sin_mejora=False,
+):
+    """
+    Ejecuta Floyd-Warshall y registra sus estados principales.
+
+    La actualización central es:
+
+        d[i][j] = min(
+            d[i][j],
+            d[i][k] + d[k][j]
+        )
+
+    Para mantener una animación de duración razonable, por defecto se
+    registran:
+    - inicio y final de cada intermedio k;
+    - todas las mejoras;
+    - comprobación final de la diagonal.
+
+    Si ``registrar_comparaciones_sin_mejora`` es verdadero, también se
+    guarda cada comparación válida que no produce una mejora.
+    """
+
+    if origen_comparado not in grafo:
+        raise ValueError(
+            f"El origen {origen_comparado!r} no existe en el grafo."
+        )
+
+    if destino_comparado not in grafo:
+        raise ValueError(
+            f"El destino {destino_comparado!r} no existe en el grafo."
+        )
+
+    nodes, distances, next_nodes = crear_matrices_iniciales(grafo)
+
+    states = []
+    processed_intermediates = set()
+    total_updates = 0
+
+    states.append(
+        crear_estado_floyd_warshall(
+            nodes=nodes,
+            distances=distances,
+            next_nodes=next_nodes,
+            message=(
+                "Matriz inicial: cero en la diagonal, pesos directos "
+                "en las aristas e infinito cuando no existe conexión."
+            ),
+            phase="initial",
+            processed_intermediates=processed_intermediates,
+            current_k_index=0,
+            total_k=len(nodes),
+            total_updates=0,
+            updates_for_k=0,
+        )
+    )
+
+    for k_index, k_node in enumerate(nodes, start=1):
+        updates_for_k = 0
+
+        states.append(
+            crear_estado_floyd_warshall(
+                nodes=nodes,
+                distances=distances,
+                next_nodes=next_nodes,
+                message=(
+                    f"Se habilita {k_node} como posible vértice "
+                    "intermedio de todos los caminos."
+                ),
+                phase="intermediate_start",
+                processed_intermediates=processed_intermediates,
+                current_k_index=k_index,
+                total_k=len(nodes),
+                total_updates=total_updates,
+                updates_for_k=updates_for_k,
+                active_k=k_node,
+            )
+        )
+
+        for i_node in nodes:
+            if distances[i_node][k_node] == float("inf"):
+                continue
+
+            for j_node in nodes:
+                if distances[k_node][j_node] == float("inf"):
+                    continue
+
+                old_distance = distances[i_node][j_node]
+                distance_ik = distances[i_node][k_node]
+                distance_kj = distances[k_node][j_node]
+                candidate = distance_ik + distance_kj
+
+                path_i_k = reconstruir_camino_floyd(
+                    next_nodes=next_nodes,
+                    origin=i_node,
+                    destination=k_node,
+                )
+
+                path_k_j = reconstruir_camino_floyd(
+                    next_nodes=next_nodes,
+                    origin=k_node,
+                    destination=j_node,
+                )
+
+                candidate_path = unir_caminos(
+                    first_path=path_i_k,
+                    second_path=path_k_j,
+                )
+
+                if candidate < old_distance:
+                    distances[i_node][j_node] = candidate
+                    next_nodes[i_node][j_node] = (
+                        next_nodes[i_node][k_node]
+                    )
+
+                    updates_for_k += 1
+                    total_updates += 1
+
+                    states.append(
+                        crear_estado_floyd_warshall(
+                            nodes=nodes,
+                            distances=distances,
+                            next_nodes=next_nodes,
+                            message=(
+                                f"Mejora para {i_node}→{j_node}: "
+                                f"pasar por {k_node} reduce el coste de "
+                                f"{old_distance} a {candidate}."
+                            ),
+                            phase="iteration",
+                            processed_intermediates=processed_intermediates,
+                            current_k_index=k_index,
+                            total_k=len(nodes),
+                            total_updates=total_updates,
+                            updates_for_k=updates_for_k,
+                            active_i=i_node,
+                            active_j=j_node,
+                            active_k=k_node,
+                            action="improvement",
+                            candidate=candidate,
+                            old_distance=old_distance,
+                            distance_ik=distance_ik,
+                            distance_kj=distance_kj,
+                            candidate_path=candidate_path,
+                        )
+                    )
+
+                elif registrar_comparaciones_sin_mejora:
+                    states.append(
+                        crear_estado_floyd_warshall(
+                            nodes=nodes,
+                            distances=distances,
+                            next_nodes=next_nodes,
+                            message=(
+                                f"Pasar de {i_node} a {j_node} mediante "
+                                f"{k_node} costaría {candidate}; no mejora "
+                                f"el valor actual ({old_distance})."
+                            ),
+                            phase="iteration",
+                            processed_intermediates=processed_intermediates,
+                            current_k_index=k_index,
+                            total_k=len(nodes),
+                            total_updates=total_updates,
+                            updates_for_k=updates_for_k,
+                            active_i=i_node,
+                            active_j=j_node,
+                            active_k=k_node,
+                            action="no_improvement",
+                            candidate=candidate,
+                            old_distance=old_distance,
+                            distance_ik=distance_ik,
+                            distance_kj=distance_kj,
+                            candidate_path=candidate_path,
+                        )
+                    )
+
+        processed_intermediates.add(k_node)
+
+        states.append(
+            crear_estado_floyd_warshall(
+                nodes=nodes,
+                distances=distances,
+                next_nodes=next_nodes,
+                message=(
+                    f"Finaliza el intermedio {k_node} con "
+                    f"{updates_for_k} mejora(s)."
+                ),
+                phase="intermediate_end",
+                processed_intermediates=processed_intermediates,
+                current_k_index=k_index,
+                total_k=len(nodes),
+                total_updates=total_updates,
+                updates_for_k=updates_for_k,
+                active_k=k_node,
+            )
+        )
+
+    negative_cycle_nodes = {
+        node
+        for node in nodes
+        if distances[node][node] < 0
+    }
+
+    if negative_cycle_nodes:
+        final_path = []
+        path_cost = None
+        final_message = (
+            "Floyd-Warshall ha detectado una entrada negativa en la "
+            "diagonal. Existe al menos un ciclo negativo."
+        )
+    else:
+        final_path = reconstruir_camino_floyd(
+            next_nodes=next_nodes,
+            origin=origen_comparado,
+            destination=destino_comparado,
+        )
+        path_cost = distances[origen_comparado][destino_comparado]
+        final_message = (
+            "Floyd-Warshall ha terminado. La matriz contiene las "
+            "distancias mínimas entre todos los pares y se resalta "
+            f"el camino {origen_comparado}→{destino_comparado}."
+        )
+
+    states.append(
+        crear_estado_floyd_warshall(
+            nodes=nodes,
+            distances=distances,
+            next_nodes=next_nodes,
+            message=final_message,
+            phase="finished",
+            processed_intermediates=processed_intermediates,
+            current_k_index=len(nodes),
+            total_k=len(nodes),
+            total_updates=total_updates,
+            updates_for_k=0,
+            final_path=final_path,
+            negative_cycle_nodes=negative_cycle_nodes,
+        )
+    )
+
+    return {
+        "states": states,
+        "nodes": nodes,
+        "distances": distances,
+        "next_nodes": next_nodes,
+        "negative_cycle_nodes": negative_cycle_nodes,
+        "total_updates": total_updates,
+        "path": final_path,
+        "path_cost": path_cost,
+    }
+```
+
+La actualización central es:
+
+```text
+d[i][j] = min(
+    d[i][j],
+    d[i][k] + d[k][j]
+)
+```
+
+Los tres niveles conceptuales son:
+
+```text
+k → vértice intermedio permitido
+i → origen
+j → destino
+```
+
+La alternativa se calcula mediante:
+
+```python
+candidate = distance_ik + distance_kj
+```
+
+Si:
+
+```python
+candidate < old_distance
+```
+
+se actualizan:
+
+```python
+distances[i_node][j_node] = candidate
+next_nodes[i_node][j_node] = next_nodes[i_node][k_node]
+```
+
+El programa registra por defecto:
+
+- el comienzo de cada intermedio;
+- todas las mejoras;
+- el final de cada intermedio;
+- el resultado final.
+
+También puede activarse:
+
+```python
+registrar_comparaciones_sin_mejora = True
+```
+
+para guardar todas las comparaciones válidas. Esto hace que el vídeo sea considerablemente más largo.
+
+Al finalizar, los ciclos negativos se detectan mediante:
+
+```python
+distances[node][node] < 0
+```
+
+#### Comprobación con NetworkX
+
+La implementación se compara con:
+
+```text
+nx.floyd_warshall_predecessor_and_distance
+nx.negative_edge_cycle
+nx.reconstruct_path
+```
+
+```python
+def comprobar_con_networkx(
+    grafo,
+    origen,
+    destino,
+    resultado,
+):
+    """
+    Compara matrices, camino y detección de ciclos con NetworkX.
+    """
+
+    predecessors_nx, distances_nx = (
+        nx.floyd_warshall_predecessor_and_distance(
+            grafo,
+            weight="weight",
+        )
+    )
+
+    negative_cycle_nx = nx.negative_edge_cycle(
+        grafo,
+        weight="weight",
+    )
+
+    distances_match = all(
+        resultado["distances"][origin][destination]
+        == distances_nx[origin][destination]
+        for origin in resultado["nodes"]
+        for destination in resultado["nodes"]
+    )
+
+    if negative_cycle_nx:
+        path_nx = []
+        cost_nx = None
+    else:
+        path_nx = nx.reconstruct_path(
+            origen,
+            destino,
+            predecessors_nx,
+        )
+        cost_nx = distances_nx[origen][destino]
+
+    return {
+        "negative_cycle_match": (
+            bool(resultado["negative_cycle_nodes"])
+            == negative_cycle_nx
+        ),
+        "distances_match": distances_match,
+        "path_match": resultado["path"] == path_nx,
+        "cost_match": resultado["path_cost"] == cost_nx,
+        "networkx_path": path_nx,
+        "networkx_cost": cost_nx,
+    }
+```
+
+Se comprueba:
+
+- toda la matriz de distancias;
+- la detección de ciclos negativos;
+- el camino seleccionado;
+- el coste del camino.
+
+#### Matriz final de distancias
+
+El símbolo `∞` indica que el destino no es alcanzable desde el origen de la fila.
+
+| Desde / hasta | A | B | C | D | E | F | G | H | I |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| A | 0 | 2 | 4 | 5 | 6 | 5 | 7 | 6 | 8 |
+| B | ∞ | 0 | ∞ | ∞ | 4 | 3 | 5 | 4 | 6 |
+| C | ∞ | -2 | 0 | ∞ | 2 | 1 | 3 | 2 | 4 |
+| D | ∞ | ∞ | ∞ | 0 | ∞ | 3 | 5 | 4 | 6 |
+| E | ∞ | ∞ | ∞ | ∞ | 0 | -1 | 1 | 0 | 2 |
+| F | ∞ | ∞ | ∞ | ∞ | ∞ | 0 | 2 | 1 | 3 |
+| G | ∞ | ∞ | ∞ | ∞ | ∞ | ∞ | 0 | -1 | 1 |
+| H | ∞ | ∞ | ∞ | ∞ | ∞ | ∞ | ∞ | 0 | 2 |
+| I | ∞ | ∞ | ∞ | ∞ | ∞ | ∞ | ∞ | ∞ | 0 |
+
+Para comparar con Bellman-Ford se selecciona:
+
+```text
+A → I
+```
+
+El camino mínimo es:
+
+```text
+A → C → B → E → F → G → H → I
+```
+
+con coste:
+
+```text
+8
+```
+
+El ejemplo registra `43` mejoras de la matriz.
+
+> **Idea clave:**  
+> Floyd-Warshall no parte de un único origen. Calcula simultáneamente las mejores distancias entre todos los pares al permitir progresivamente nuevos vértices intermedios.
 
 ---
 
-### 3.5.31. Resultado visual previsto de Floyd-Warshall
+### 3.5.31. Resultado visual de Floyd-Warshall
 
-`06_floyd_warshall.py`: se hará más adelante cuando se cree el código del apartado.
+La imagen final generada por el script se encuentra en:
 
-El resultado visual debería mostrar:
+- [Ver `05_2_floyd_warshall.png` en el repositorio](https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/blob/main/Grafos/assets/03_algoritmos/05_2_floyd_warshall.png)
 
-- la matriz inicial;
-- la matriz después de cada vértice intermedio;
-- la matriz final;
-- las celdas que cambian;
-- la operación que produce cada actualización;
-- la matriz de siguientes;
-- uno o varios caminos reconstruidos;
-- la diagonal utilizada para detectar ciclos negativos.
+![Estado final de Floyd-Warshall](https://raw.githubusercontent.com/IvanCS-Chenfu/M-todos-Matem-ticos/main/Grafos/assets/03_algoritmos/05_2_floyd_warshall.png)
 
-Ejemplo de comparación:
+La parte superior muestra el mismo grafo dirigido y ponderado utilizado con Bellman-Ford.
+
+El camino mínimo elegido para comparar ambos algoritmos aparece resaltado:
 
 ```text
-Matriz inicial
-      A   B   C
-A     0   3   ∞
-B     ∞   0   2
-C     5   ∞   0
-
-Matriz final
-      A   B   C
-A     0   3   5
-B     7   0   2
-C     5   8   0
+A → C → B → E → F → G → H → I
 ```
+
+A la izquierda aparece la fila de la matriz correspondiente al origen seleccionado. Cada tarjeta contiene:
+
+```text
+destino
+distancia
+siguiente vértice
+```
+
+Debajo del grafo se muestra la matriz completa de distancias entre todos los pares.
+
+En el estado final:
+
+- todos los vértices han sido utilizados como posibles intermedios;
+- la matriz contiene los costes mínimos;
+- la diagonal permanece igual a cero;
+- no se detecta ningún ciclo negativo;
+- el camino `A → I` tiene coste `8`.
+
+> **Interpretación:**  
+> Bellman-Ford muestra una lista de distancias desde `A`. Floyd-Warshall contiene esa misma información en la fila `A`, pero además calcula las filas correspondientes a todos los demás orígenes.
 
 ---
 
 ### 3.5.32. Vídeo o demostración visual de Floyd-Warshall
 
-`06_floyd_warshall.py`: se hará más adelante cuando se cree el código del apartado.
+[05_2_floyd_warshall.webm](https://github.com/user-attachments/assets/539b0c14-a6cd-4a61-8e79-91dd44a7b227)
 
-El vídeo no es prioritario, pero una animación podría mostrar:
+El vídeo muestra la evolución completa de la matriz desde las conexiones directas hasta las distancias mínimas entre todos los pares.
 
-1. la matriz inicial;
-2. el vértice intermedio actual `k`;
-3. la celda `(i, j)` examinada;
-4. la comparación entre ruta directa y ruta mediante `k`;
-5. el resaltado de las celdas `(i, k)` y `(k, j)`;
-6. la actualización de `distancia[i][j]`;
-7. la matriz resultante tras cada iteración de `k`;
-8. la matriz final;
-9. la reconstrucción de un camino.
+Durante la animación se observa:
+
+1. la construcción de la matriz inicial;
+2. los ceros de la diagonal;
+3. los pesos de las aristas directas;
+4. los valores infinitos;
+5. la selección del vértice intermedio `k`;
+6. la selección del origen `i`;
+7. la selección del destino `j`;
+8. la comparación de la ruta actual con la ruta mediante `k`;
+9. el resaltado de `d[i][k]`;
+10. el resaltado de `d[k][j]`;
+11. el cálculo de la distancia candidata;
+12. la actualización de `d[i][j]`;
+13. el cambio de la matriz de siguientes;
+14. el número de mejoras de cada intermedio;
+15. el avance por todos los vértices intermedios;
+16. la comprobación de la diagonal;
+17. la reconstrucción del camino `A → I`;
+18. el resaltado del camino mínimo final.
+
+La operación visible durante cada mejora es:
+
+```text
+d[i][j] = min(
+    d[i][j],
+    d[i][k] + d[k][j]
+)
+```
+
+Los colores permiten reconocer:
+
+```text
+Morado   → vértice intermedio k
+Rojo     → origen i
+Naranja  → destino j
+Amarillo → valores d[i][k] y d[k][j]
+Verde    → celda mejorada
+Azul     → intermedio ya procesado
+```
+
+La fila de tarjetas de la izquierda permite comparar Floyd-Warshall con los algoritmos anteriores:
+
+```text
+Dijkstra y Bellman-Ford → distancia y predecesor
+Floyd-Warshall          → distancia y siguiente vértice
+```
+
+Al finalizar:
+
+- la matriz contiene las distancias mínimas entre todos los pares;
+- la diagonal no contiene valores negativos;
+- se han registrado `43` mejoras;
+- el camino seleccionado coincide con Bellman-Ford;
+- el coste final es `8`.
+
+> **Idea visual principal:**  
+> Floyd-Warshall construye las soluciones globales combinando caminos parciales. Cada nuevo intermedio puede mejorar simultáneamente numerosas parejas de origen y destino.
 
 ---
 
