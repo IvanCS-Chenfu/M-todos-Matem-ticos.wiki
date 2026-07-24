@@ -9734,32 +9734,1337 @@ Después de estudiar Dijkstra, las siguientes lecturas recomendadas son:
 
 ## 3.4. Caminos mínimos con A*
 
-- **Descripción breve:**  
-  Explicar A* como búsqueda de caminos guiada por heurística.
+El algoritmo **A\***, leído normalmente como “A estrella”, permite encontrar un camino de coste mínimo entre un origen y un objetivo utilizando dos tipos de información:
 
-- **Código previsto:**  
-  `09_astar_grid.py`
+1. el coste real acumulado desde el origen;
+2. una estimación del coste que todavía queda hasta el destino.
 
-- **Descripción breve del código:**  
-  Crear un grid con obstáculos, inicio y objetivo, y aplicar A*.
+Dijkstra decide qué vértice explorar utilizando únicamente el coste recorrido. A\* añade una **heurística** que orienta la búsqueda hacia el objetivo.
 
-- **GUI / resultado visual esperado:**  
-  Mapa 2D con inicio, objetivo, obstáculos, celdas exploradas y camino final.
+Su función de evaluación es:
 
-- **Vídeo:**  
-  Sí, muy recomendable.
+```text
+f(n) = g(n) + h(n)
+```
 
-- **Imágenes:**  
-  Sí, imagen del grid con ruta.
+donde:
 
-- **Conexiones recomendadas:**  
-  Robótica móvil, mapas de ocupación, ROS2 Nav2, Gazebo.
+- `g(n)` es el coste real conocido desde el origen hasta `n`;
+- `h(n)` es una estimación del coste desde `n` hasta el objetivo;
+- `f(n)` es el coste total estimado de una solución que pasa por `n`.
 
-- **Material pendiente:**  
-  - TODO: añadir explicación completa.
-  - TODO: añadir enlace al código real del repositorio.
-  - TODO: añadir imagen de resultado.
-  - TODO: añadir vídeo demostrativo si corresponde.
+> **Idea principal:**  
+> A\* combina lo que ya ha costado llegar hasta un vértice con una estimación de lo que todavía falta.
+
+Si la heurística cumple determinadas condiciones, A\* conserva la garantía de encontrar un camino óptimo. Al mismo tiempo, puede explorar muchos menos vértices que Dijkstra porque concentra la búsqueda en las regiones que parecen conducir al destino.
+
+---
+
+### 3.4.1. Mapa del apartado
+
+```mermaid
+%%{init: {"flowchart": {"useMaxWidth": true, "htmlLabels": true, "curve": "basis"}, "theme": "default"}}%%
+flowchart LR
+    SEC3["3. Algoritmos fundamentales en grafos"]
+    ASTAR["3.4. Caminos mínimos con A*"]
+
+    SEC3 --> ASTAR
+
+    ASTAR --> I["Intuición del algoritmo"]
+    ASTAR --> F["Función f(n) = g(n) + h(n)"]
+    ASTAR --> H["Heurísticas"]
+    ASTAR --> O["Conjuntos abierto y cerrado"]
+    ASTAR --> GRID["A* sobre una cuadrícula"]
+    ASTAR --> ROB["Aplicaciones en robótica"]
+    ASTAR --> CODE["Código, imagen y vídeo"]
+
+    classDef section fill:#eef6ff,stroke:#0969da,stroke-width:1.5px;
+    classDef item fill:#ffffff,stroke:#8c959f,stroke-width:1px;
+
+    class SEC3,ASTAR section;
+    class I,F,H,O,GRID,ROB,CODE item;
+
+    click SEC3 "https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos#3-algoritmos-fundamentales-en-grafos" "Ir a 3. Algoritmos fundamentales en grafos"
+    click ASTAR "https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos#34-caminos-mínimos-con-a" "Ir a 3.4. Caminos mínimos con A*"
+    click I "https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos#345-intuición-del-algoritmo" "Ir a 3.4.5. Intuición del algoritmo"
+    click F "https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos#346-función-de-evaluación-fngnh" "Ir a 3.4.6. Función de evaluación"
+    click H "https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos#348-qué-es-una-heurística" "Ir a 3.4.8. Qué es una heurística"
+    click O "https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos#3413-conjuntos-abierto-y-cerrado" "Ir a 3.4.13. Conjuntos abierto y cerrado"
+    click GRID "https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos#3418-a-sobre-una-cuadrícula" "Ir a 3.4.18. A* sobre una cuadrícula"
+    click ROB "https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos#3425-aplicaciones-en-robótica" "Ir a 3.4.25. Aplicaciones en robótica"
+    click CODE "https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos#3427-código-del-apartado" "Ir a 3.4.27. Código del apartado"
+```
+
+---
+
+### 3.4.2. Objetivo del apartado
+
+El objetivo de este apartado es comprender cómo A\* utiliza una heurística para buscar caminos mínimos de forma dirigida.
+
+Al finalizar deberías poder responder a preguntas como:
+
+- ¿Qué diferencia existe entre `g(n)`, `h(n)` y `f(n)`?
+- ¿Qué significa que una heurística sea admisible?
+- ¿Qué significa que una heurística sea consistente?
+- ¿Por qué A\* puede explorar menos nodos que Dijkstra?
+- ¿Qué ocurre cuando `h(n) = 0`?
+- ¿Qué ocurre cuando la heurística sobreestima?
+- ¿Qué son los conjuntos abierto y cerrado?
+- ¿Cómo se relajan las aristas en A\*?
+- ¿Cómo se reconstruye el camino final?
+- ¿Qué heurística conviene utilizar en una cuadrícula?
+- ¿Cómo influyen los movimientos diagonales?
+- ¿Cómo se aplica A\* a navegación robótica?
+- ¿Qué relación existe entre mapas de ocupación, costes y heurísticas?
+
+A\* continúa directamente desde Dijkstra. Ambos algoritmos almacenan costes, predecesores y una cola de prioridad, pero A\* cambia el criterio utilizado para decidir qué vértice explorar a continuación.
+
+---
+
+### 3.4.3. Motivación: dirigir la búsqueda hacia el objetivo
+
+Dijkstra expande la búsqueda desde el origen en todas las direcciones según el coste acumulado.
+
+Esto resulta adecuado cuando:
+
+- se necesitan las distancias hacia todos los vértices;
+- no existe una estimación del destino;
+- el objetivo puede cambiar;
+- no se dispone de información geométrica.
+
+Sin embargo, cuando existe un destino concreto y se conoce aproximadamente dónde está, puede utilizarse esa información para evitar explorar regiones poco prometedoras.
+
+Imagina un mapa de cuadrícula:
+
+```text
+S . . . . . .
+. # # # . # .
+. . . # . # .
+# # . # . . .
+. . . . # . G
+```
+
+donde:
+
+- `S` es el inicio;
+- `G` es el objetivo;
+- `#` representa un obstáculo;
+- `.` representa una celda transitable.
+
+Dijkstra estudia celdas por coste creciente desde `S`.
+
+A\* también respeta el coste recorrido, pero favorece las celdas que parecen acercarse a `G`.
+
+> La heurística no sustituye al coste real. Sirve para ordenar la exploración.
+
+---
+
+### 3.4.4. Qué problema resuelve A*
+
+A\* busca un camino mínimo entre:
+
+```text
+origen → objetivo
+```
+
+sobre un grafo ponderado cuyos costes de transición son normalmente no negativos.
+
+El problema puede expresarse mediante:
+
+```text
+G = (V, E, w)
+```
+
+donde:
+
+- `V` es el conjunto de estados o vértices;
+- `E` es el conjunto de transiciones;
+- `w(u, v)` es el coste de pasar de `u` a `v`;
+- `s` es el origen;
+- `t` es el objetivo.
+
+A\* calcula una secuencia:
+
+```text
+s = v₀, v₁, ..., vₖ = t
+```
+
+que minimiza:
+
+```text
+w(v₀, v₁) + w(v₁, v₂) + ... + w(vₖ₋₁, vₖ)
+```
+
+La diferencia respecto a Dijkstra no está en la definición del camino óptimo, sino en el orden utilizado para explorar los candidatos.
+
+---
+
+### 3.4.5. Intuición del algoritmo
+
+Supongamos que un robot debe desplazarse desde una habitación hasta otra.
+
+Para cada posición candidata se pueden hacer dos preguntas:
+
+```text
+¿Cuánto me ha costado llegar hasta aquí?
+¿Cuánto parece faltar hasta el objetivo?
+```
+
+A\* suma ambas cantidades.
+
+Ejemplo:
+
+| Nodo | Coste recorrido `g` | Estimación restante `h` | Evaluación `f` |
+|---|---:|---:|---:|
+| A | 4 | 7 | 11 |
+| B | 6 | 3 | 9 |
+| C | 2 | 10 | 12 |
+
+Aunque `C` tiene el menor coste recorrido, `B` parece ofrecer la mejor solución completa porque:
+
+```text
+f(B) = 6 + 3 = 9
+```
+
+A\* seleccionará primero `B`.
+
+La selección no significa que el camino por `B` sea ya definitivo. Significa que, con la información disponible, es el candidato más prometedor.
+
+---
+
+### 3.4.6. Función de evaluación: `f(n) = g(n) + h(n)`
+
+La función central de A\* es:
+
+```text
+f(n) = g(n) + h(n)
+```
+
+#### Coste acumulado `g(n)`
+
+Representa el coste real del mejor camino conocido desde el origen hasta `n`.
+
+Ejemplo:
+
+```text
+S → A → B → n
+```
+
+con pesos:
+
+```text
+2 + 4 + 1
+```
+
+produce:
+
+```text
+g(n) = 7
+```
+
+#### Heurística `h(n)`
+
+Estima el coste mínimo que queda desde `n` hasta el objetivo.
+
+Ejemplo:
+
+```text
+h(n) = distancia geométrica entre n y el objetivo
+```
+
+#### Coste total estimado `f(n)`
+
+Combina ambas cantidades:
+
+```text
+f(n) = coste recorrido + coste restante estimado
+```
+
+A\* utiliza `f(n)` como prioridad en la cola.
+
+---
+
+### 3.4.7. Diferencia entre coste real y estimación
+
+`g(n)` y `h(n)` tienen naturalezas distintas.
+
+| Valor | Tipo de información | ¿Es exacto? |
+|---|---|---|
+| `g(n)` | Coste del mejor camino conocido desde el origen | Exacto para ese camino conocido |
+| `h(n)` | Estimación del coste restante | Puede ser aproximado |
+| `f(n)` | Coste estimado de una solución completa | Depende de la heurística |
+
+La heurística no necesita predecir exactamente el camino real.
+
+Solo debe proporcionar una orientación útil.
+
+Ejemplo:
+
+```text
+Distancia real restante = 12
+Heurística = 9
+```
+
+La estimación no es exacta, pero puede seguir siendo válida y útil.
+
+---
+
+### 3.4.8. Qué es una heurística
+
+Una **heurística** es una función:
+
+```text
+h(n)
+```
+
+que estima el coste desde un estado `n` hasta el objetivo.
+
+Una buena heurística debería:
+
+- ser rápida de calcular;
+- aproximarse al coste real;
+- no ignorar por completo la dirección del objetivo;
+- cumplir las condiciones necesarias para mantener la optimalidad;
+- adaptarse al tipo de movimientos permitidos.
+
+Ejemplos:
+
+- distancia Manhattan;
+- distancia euclídea;
+- distancia de Chebyshev;
+- distancia octil;
+- distancia en línea recta entre posiciones;
+- número mínimo de acciones pendientes;
+- coste mínimo relajado de una tarea.
+
+La heurística depende del problema. No existe una única función adecuada para todos los grafos.
+
+---
+
+### 3.4.9. Heurística admisible
+
+Una heurística es **admisible** si nunca sobreestima el coste óptimo real restante.
+
+Formalmente:
+
+```text
+h(n) ≤ h*(n)
+```
+
+donde:
+
+- `h(n)` es la estimación;
+- `h*(n)` es el coste real mínimo desde `n` hasta el objetivo.
+
+Ejemplo:
+
+```text
+Coste real restante = 10
+```
+
+Son admisibles:
+
+```text
+h(n) = 0
+h(n) = 6
+h(n) = 10
+```
+
+No es admisible:
+
+```text
+h(n) = 14
+```
+
+Una heurística admisible puede ser optimista, pero no debe ser pesimista en exceso.
+
+> **Interpretación:**  
+> La heurística puede creer que el objetivo está más cerca de lo que realmente está, pero no debería afirmar que está más lejos que el coste mínimo real.
+
+---
+
+### 3.4.10. Heurística consistente
+
+Una heurística es **consistente** o **monótona** si para cada arista `n → m` cumple:
+
+```text
+h(n) ≤ coste(n, m) + h(m)
+```
+
+También se exige normalmente:
+
+```text
+h(objetivo) = 0
+```
+
+Esta condición es una versión de la desigualdad triangular.
+
+La consistencia implica que los valores:
+
+```text
+f(n) = g(n) + h(n)
+```
+
+no disminuyen a lo largo de un camino.
+
+Con una heurística consistente, cuando un nodo se extrae de la cola con la mejor prioridad puede cerrarse sin necesidad de reabrirlo en la implementación estándar.
+
+Toda heurística consistente es admisible, aunque la relación inversa requiere matices según el espacio de búsqueda.
+
+---
+
+### 3.4.11. Heurística nula y relación con Dijkstra
+
+Si se utiliza:
+
+```text
+h(n) = 0
+```
+
+para todos los vértices, entonces:
+
+```text
+f(n) = g(n)
+```
+
+A\* selecciona el nodo con menor coste acumulado.
+
+Este comportamiento coincide con Dijkstra.
+
+Por tanto:
+
+> Dijkstra puede interpretarse como un caso particular de A\* con heurística nula.
+
+Esta relación permite entender A\* como una ampliación de Dijkstra:
+
+```text
+Dijkstra: prioridad = g(n)
+A*:       prioridad = g(n) + h(n)
+```
+
+---
+
+### 3.4.12. Heurística perfecta
+
+Una heurística perfecta cumpliría:
+
+```text
+h(n) = coste real mínimo desde n hasta el objetivo
+```
+
+En ese caso, A\* conocería exactamente qué alternativas pueden formar parte del camino óptimo.
+
+La búsqueda sería extremadamente eficiente.
+
+Sin embargo, calcular esa heurística suele requerir resolver previamente el mismo problema de caminos mínimos.
+
+Por tanto, en la práctica se busca un equilibrio:
+
+```text
+heurística barata + suficientemente informativa
+```
+
+Una heurística demasiado débil explora muchos nodos.
+
+Una heurística muy precisa pero costosa puede consumir más tiempo que el que ahorra.
+
+---
+
+### 3.4.13. Conjuntos abierto y cerrado
+
+A\* suele organizar los vértices mediante dos conjuntos conceptuales.
+
+#### Conjunto abierto
+
+Contiene los vértices descubiertos que todavía pueden ser seleccionados.
+
+Normalmente se implementa con una cola de prioridad.
+
+Cada entrada puede contener:
+
+```text
+(f, h, vértice)
+```
+
+o:
+
+```text
+(f, g, vértice)
+```
+
+#### Conjunto cerrado
+
+Contiene los vértices ya procesados o expandidos.
+
+Su función es evitar repetir trabajo innecesariamente.
+
+Los estados típicos son:
+
+| Estado | Significado |
+|---|---|
+| No descubierto | Todavía no se ha generado |
+| Abierto | Está pendiente de expansión |
+| Actual | Se está procesando |
+| Cerrado | Ya fue expandido |
+
+Con heurísticas inconsistentes puede ser necesario reabrir nodos cerrados si aparece un camino mejor.
+
+---
+
+### 3.4.14. Cola de prioridad
+
+La cola de prioridad ordena los candidatos mediante `f(n)`.
+
+Una entrada puede tener esta forma:
+
+```text
+(f, h, nodo)
+```
+
+Ejemplo:
+
+```text
+(12, 5, A)
+(9, 2, B)
+(11, 6, C)
+```
+
+Se extrae primero:
+
+```text
+(9, 2, B)
+```
+
+porque presenta el menor valor de `f`.
+
+Cuando dos nodos tienen el mismo `f`, puede aplicarse un criterio de desempate:
+
+- menor `h`;
+- mayor `g`;
+- orden alfabético;
+- orden de inserción.
+
+El criterio de desempate puede cambiar el número de nodos explorados, aunque no debería alterar el coste óptimo si se mantienen las condiciones del algoritmo.
+
+---
+
+### 3.4.15. Relajación de aristas en A*
+
+A\* utiliza una relajación similar a Dijkstra.
+
+Para una arista:
+
+```text
+actual → vecino
+```
+
+se calcula:
+
+```text
+g_candidato = g(actual) + coste(actual, vecino)
+```
+
+Si:
+
+```text
+g_candidato < g(vecino)
+```
+
+se actualiza:
+
+```text
+g(vecino) = g_candidato
+predecesor(vecino) = actual
+```
+
+Después se calcula:
+
+```text
+h(vecino)
+f(vecino) = g(vecino) + h(vecino)
+```
+
+y se inserta o actualiza el vecino en la cola de prioridad.
+
+La heurística no modifica el coste real acumulado. Solo influye en el orden de selección.
+
+---
+
+### 3.4.16. Pseudocódigo de A*
+
+```text
+A_STAR(grafo, origen, objetivo):
+
+    para cada nodo:
+        g[nodo] = infinito
+        predecesor[nodo] = ninguno
+
+    g[origen] = 0
+    f[origen] = h(origen)
+
+    insertar origen en la cola de prioridad
+
+    mientras la cola no esté vacía:
+
+        actual = extraer nodo con menor f
+
+        si actual es el objetivo:
+            reconstruir y devolver camino
+
+        marcar actual como cerrado
+
+        para cada vecino de actual:
+
+            coste_candidato =
+                g[actual] + coste(actual, vecino)
+
+            si coste_candidato < g[vecino]:
+
+                predecesor[vecino] = actual
+                g[vecino] = coste_candidato
+                f[vecino] = g[vecino] + h(vecino)
+
+                insertar o actualizar vecino
+
+    devolver que no existe camino
+```
+
+En implementaciones con montículo puede insertarse una nueva entrada cuando mejora el coste y descartar posteriormente las entradas antiguas.
+
+---
+
+### 3.4.17. Ejemplo conceptual paso a paso
+
+Supongamos:
+
+```text
+S --2-- A --2-- G
+ \      |
+  3     1
+   \    |
+     B--1
+```
+
+Objetivo:
+
+```text
+G
+```
+
+Valores iniciales:
+
+```text
+g(S) = 0
+g(resto) = ∞
+```
+
+Supongamos:
+
+```text
+h(S) = 4
+h(A) = 2
+h(B) = 2
+h(G) = 0
+```
+
+#### Estado inicial
+
+```text
+f(S) = 0 + 4 = 4
+```
+
+#### Expandir S
+
+Hacia `A`:
+
+```text
+g(A) = 2
+f(A) = 2 + 2 = 4
+```
+
+Hacia `B`:
+
+```text
+g(B) = 3
+f(B) = 3 + 2 = 5
+```
+
+Se selecciona `A`.
+
+#### Expandir A
+
+Hacia `G`:
+
+```text
+g(G) = 2 + 2 = 4
+f(G) = 4 + 0 = 4
+```
+
+Hacia `B`:
+
+```text
+g_candidato(B) = 2 + 1 = 3
+```
+
+Empata con el coste ya conocido.
+
+Se selecciona `G`.
+
+Camino:
+
+```text
+S → A → G
+```
+
+Coste:
+
+```text
+4
+```
+
+---
+
+### 3.4.18. A* sobre una cuadrícula
+
+Una cuadrícula puede transformarse en un grafo.
+
+Cada celda transitable es un vértice.
+
+Las aristas conectan celdas entre las que el robot puede moverse.
+
+Ejemplo de movimiento en cuatro direcciones:
+
+```text
+arriba
+abajo
+izquierda
+derecha
+```
+
+Una celda `(fila, columna)` puede conectarse con:
+
+```text
+(fila - 1, columna)
+(fila + 1, columna)
+(fila, columna - 1)
+(fila, columna + 1)
+```
+
+Los obstáculos se excluyen del grafo o se consideran celdas no transitables.
+
+En una cuadrícula uniforme, cada movimiento ortogonal puede tener coste:
+
+```text
+1
+```
+
+---
+
+### 3.4.19. Movimiento en cuatro y ocho direcciones
+
+#### Cuatro direcciones
+
+Movimientos permitidos:
+
+```text
+N, S, E, O
+```
+
+Coste habitual:
+
+```text
+1
+```
+
+Heurística recomendada:
+
+```text
+distancia Manhattan
+```
+
+#### Ocho direcciones
+
+Añade diagonales:
+
+```text
+NE, NO, SE, SO
+```
+
+Costes habituales:
+
+```text
+movimiento ortogonal = 1
+movimiento diagonal = √2
+```
+
+Heurísticas recomendadas:
+
+- distancia octil;
+- distancia euclídea;
+- Chebyshev si todos los movimientos cuestan lo mismo.
+
+La heurística debe corresponder al modelo de movimiento.
+
+---
+
+### 3.4.20. Distancia Manhattan
+
+Para dos celdas:
+
+```text
+n = (x₁, y₁)
+objetivo = (x₂, y₂)
+```
+
+la distancia Manhattan es:
+
+```text
+h(n) = |x₁ - x₂| + |y₁ - y₂|
+```
+
+Es adecuada cuando:
+
+- solo se permiten movimientos horizontales y verticales;
+- cada movimiento tiene coste unitario;
+- no se permiten diagonales.
+
+Ejemplo:
+
+```text
+n = (2, 3)
+objetivo = (7, 8)
+```
+
+entonces:
+
+```text
+h(n) = |2 - 7| + |3 - 8|
+     = 5 + 5
+     = 10
+```
+
+---
+
+### 3.4.21. Distancia euclídea, Chebyshev y octil
+
+#### Distancia euclídea
+
+```text
+h(n) = √((x₁ - x₂)² + (y₁ - y₂)²)
+```
+
+Representa la distancia en línea recta.
+
+Es útil en espacios geométricos y movimientos continuos o diagonales.
+
+#### Distancia de Chebyshev
+
+```text
+h(n) = max(|x₁ - x₂|, |y₁ - y₂|)
+```
+
+Es apropiada cuando se permiten diagonales y todos los movimientos tienen el mismo coste.
+
+#### Distancia octil
+
+Si:
+
+```text
+dx = |x₁ - x₂|
+dy = |y₁ - y₂|
+```
+
+una forma habitual es:
+
+```text
+h(n) = max(dx, dy) + (√2 - 1) · min(dx, dy)
+```
+
+Es adecuada cuando:
+
+- los movimientos ortogonales cuestan `1`;
+- los movimientos diagonales cuestan `√2`.
+
+---
+
+### 3.4.22. Obstáculos y costes del terreno
+
+Una cuadrícula no tiene por qué ser binaria.
+
+Además de:
+
+```text
+libre
+ocupada
+```
+
+puede contener distintos costes.
+
+Ejemplo:
+
+| Tipo de celda | Coste |
+|---|---:|
+| Suelo libre | 1 |
+| Terreno irregular | 3 |
+| Zona estrecha | 5 |
+| Zona peligrosa | 10 |
+| Obstáculo | No transitable |
+
+A\* puede evitar una zona de alto coste aunque el camino geométrico sea más corto.
+
+Esto permite modelar:
+
+- cercanía a obstáculos;
+- pendientes;
+- rugosidad;
+- riesgo;
+- consumo energético;
+- zonas prohibidas;
+- preferencias de navegación.
+
+---
+
+### 3.4.23. Reconstrucción del camino
+
+A\* guarda un predecesor cuando mejora el coste de un vértice:
+
+```text
+predecesor[vecino] = actual
+```
+
+Cuando se alcanza el objetivo, se recorre la cadena hacia atrás:
+
+```text
+objetivo
+← predecesor
+← predecesor
+← ...
+← origen
+```
+
+Después se invierte.
+
+Pseudocódigo:
+
+```text
+camino = []
+actual = objetivo
+
+mientras actual exista:
+    añadir actual
+    actual = predecesor[actual]
+
+invertir camino
+```
+
+El camino final contiene las celdas o vértices que debe atravesar el robot.
+
+---
+
+### 3.4.24. Comparación con BFS, DFS, Dijkstra y búsqueda voraz
+
+| Característica | BFS | DFS | Dijkstra | Búsqueda voraz | A* |
+|---|---|---|---|---|---|
+| Prioridad | Nivel | Profundidad | `g` | `h` | `g + h` |
+| Usa pesos | No de forma general | No para optimalidad | Sí | Puede ignorarlos | Sí |
+| Usa heurística | No | No | No | Sí | Sí |
+| Camino mínimo | En grafos no ponderados | No | Sí | No necesariamente | Sí con condiciones |
+| Dirigido al objetivo | Poco | No necesariamente | No | Mucho | Sí |
+| Equilibra coste y dirección | No | No | Solo coste | Solo estimación | Sí |
+
+#### A* frente a Dijkstra
+
+```text
+Dijkstra: prioridad = g
+A*:       prioridad = g + h
+```
+
+#### A* frente a búsqueda voraz
+
+```text
+Voraz: prioridad = h
+A*:    prioridad = g + h
+```
+
+La búsqueda voraz puede dirigirse muy rápido hacia el objetivo, pero puede ignorar que la ruta recorrida es costosa.
+
+A\* mantiene el equilibrio entre ambos factores.
+
+---
+
+### 3.4.25. Aplicaciones en robótica
+
+A\* es uno de los algoritmos más conocidos para planificación global en robótica móvil.
+
+| Problema | Vértices | Aristas | Coste | Heurística |
+|---|---|---|---|---|
+| Grid de ocupación | Celdas libres | Movimientos | Distancia o coste de celda | Manhattan u octil |
+| Mapa topológico | Lugares | Pasillos | Tiempo o distancia | Distancia geométrica |
+| Roadmap | Configuraciones | Transiciones válidas | Longitud | Distancia al objetivo |
+| Manipulación | Configuraciones articulares | Movimientos | Esfuerzo | Distancia en configuración |
+| Planificación de tareas | Estados | Acciones | Tiempo o energía | Acciones mínimas restantes |
+| Navegación semántica | Habitaciones | Conexiones | Riesgo o preferencia | Distancia aproximada |
+| Multi-robot | Estados conjuntos | Movimientos coordinados | Tiempo total | Estimación conjunta |
+
+En robótica móvil, A\* puede utilizar:
+
+```text
+g = coste acumulado de desplazamiento
+h = distancia estimada al objetivo
+```
+
+El resultado es un camino global que después debe convertirse en una trayectoria ejecutable por el controlador.
+
+---
+
+### 3.4.26. A* en mapas de ocupación, ROS2 y Nav2
+
+Un mapa de ocupación representa normalmente el entorno mediante celdas:
+
+```text
+libre
+ocupada
+desconocida
+```
+
+Sobre ese mapa puede construirse un **costmap** donde las celdas reciben costes adicionales.
+
+Las zonas cercanas a obstáculos suelen tener mayor coste para que el robot mantenga una distancia de seguridad.
+
+Flujo conceptual:
+
+```text
+Mapa o SLAM
+    ↓
+Mapa de ocupación
+    ↓
+Costmap
+    ↓
+Planificador global basado en grafos
+    ↓
+Camino global
+    ↓
+Controlador local
+```
+
+A\* puede actuar como planificador global sobre la cuadrícula.
+
+Es importante distinguir:
+
+- encontrar una secuencia de celdas;
+- generar una trayectoria suave;
+- controlar el robot;
+- evitar obstáculos dinámicos.
+
+A\* resuelve principalmente el primer problema.
+
+---
+
+### 3.4.27. Código del apartado
+
+`04_caminos_minimos_astar.py`: se hará más adelante cuando se cree el código del apartado.
+
+La idea prevista para el código será:
+
+- crear un mapa de cuadrícula;
+- definir celdas libres y obstáculos;
+- elegir un origen y un objetivo;
+- permitir movimientos en cuatro u ocho direcciones;
+- calcular `g`, `h` y `f`;
+- utilizar una cola de prioridad;
+- mantener conjuntos abierto y cerrado;
+- registrar predecesores;
+- registrar cada expansión y relajación;
+- reconstruir el camino mínimo;
+- diferenciar celdas no exploradas, abiertas y cerradas;
+- comparar el resultado con una implementación de referencia;
+- guardar todos los estados necesarios para una animación.
+
+El script se guardará previsiblemente en:
+
+```text
+Grafos/03_algoritmos/04_caminos_minimos_astar.py
+```
+
+Solo este script contendrá la creación del mapa y el cálculo de A\*. La clase de animación se utilizará únicamente para representar los estados producidos.
+
+---
+
+### 3.4.28. Resultado visual previsto
+
+`04_caminos_minimos_astar.py`: se hará más adelante cuando se cree el código del apartado.
+
+La imagen final debería mostrar:
+
+- una cuadrícula completa;
+- el inicio;
+- el objetivo;
+- los obstáculos;
+- las celdas transitables;
+- las celdas exploradas;
+- el camino mínimo final;
+- los valores `g`, `h` y `f` de las celdas relevantes;
+- la cola de prioridad vacía al terminar;
+- el coste total del camino;
+- una leyenda de colores.
+
+Posible clasificación visual:
+
+```text
+Gris       → celda libre no explorada
+Negro      → obstáculo
+Amarillo   → conjunto abierto
+Azul       → conjunto cerrado
+Verde      → inicio
+Rojo       → objetivo
+Naranja    → camino final
+```
+
+También sería útil mostrar en un panel:
+
+```text
+Celda actual
+g actual
+h actual
+f actual
+Predecesor
+```
+
+---
+
+### 3.4.29. Vídeo o demostración visual
+
+`04_caminos_minimos_astar.py`: se hará más adelante cuando se cree el código del apartado.
+
+La animación prevista debería mostrar:
+
+1. la creación de la cuadrícula;
+2. la posición del inicio y del objetivo;
+3. la inserción del inicio en el conjunto abierto;
+4. el cálculo inicial de `g`, `h` y `f`;
+5. la extracción de la celda con menor `f`;
+6. el paso de la celda al conjunto cerrado;
+7. la generación de vecinos;
+8. el descarte de obstáculos;
+9. la actualización de costes;
+10. el cambio de predecesores;
+11. la evolución de la cola de prioridad;
+12. la expansión dirigida hacia el objetivo;
+13. la llegada al destino;
+14. la reconstrucción inversa del camino;
+15. el resaltado de la ruta final.
+
+El vídeo será especialmente útil para comparar visualmente A\* con Dijkstra:
+
+```text
+Dijkstra expande por coste acumulado
+A* orienta la expansión con la heurística
+```
+
+---
+
+### 3.4.30. Complejidad y consumo de memoria
+
+La complejidad de A\* depende de:
+
+- el número de estados;
+- el número de aristas;
+- la calidad de la heurística;
+- la estructura de la cola de prioridad;
+- el factor de ramificación;
+- la profundidad de la solución.
+
+En el peor caso, A\* puede explorar una parte muy grande del grafo.
+
+Con una cola de prioridad, cada inserción o extracción requiere normalmente:
+
+```text
+O(log V)
+```
+
+Sin embargo, no existe una única expresión sencilla que describa su comportamiento práctico en todos los espacios.
+
+La memoria puede ser una limitación importante porque A\* almacena:
+
+- nodos abiertos;
+- nodos cerrados;
+- costes `g`;
+- valores heurísticos;
+- predecesores;
+- entradas de la cola.
+
+En mapas grandes, el consumo de memoria puede ser considerable.
+
+---
+
+### 3.4.31. Variantes de A*
+
+Existen numerosas variantes.
+
+#### Weighted A*
+
+Utiliza:
+
+```text
+f(n) = g(n) + w · h(n)
+```
+
+con:
+
+```text
+w > 1
+```
+
+Aumenta la influencia de la heurística.
+
+Puede explorar menos nodos, pero normalmente pierde la garantía de optimalidad exacta.
+
+#### IDA*
+
+Combina ideas de A\* y profundización iterativa.
+
+Reduce el consumo de memoria a cambio de repetir exploraciones.
+
+#### Theta*
+
+Permite caminos con segmentos que no siguen estrictamente las aristas de la cuadrícula, siempre que exista línea de visión.
+
+#### D* y D* Lite
+
+Están diseñados para replantear rutas cuando cambian los costes o aparecen obstáculos.
+
+Son relevantes en robótica móvil y entornos parcialmente conocidos.
+
+---
+
+### 3.4.32. Errores comunes
+
+| Error | Consecuencia |
+|---|---|
+| Usar una heurística que sobreestima | Puede perderse la optimalidad |
+| Elegir una heurística incompatible con los movimientos | Se guía incorrectamente la búsqueda |
+| Confundir `g`, `h` y `f` | La prioridad queda mal calculada |
+| Actualizar `f` pero no `g` | Los costes acumulados son incorrectos |
+| No actualizar el predecesor | No puede reconstruirse la ruta |
+| Cerrar un nodo demasiado pronto | Puede bloquear una ruta mejor |
+| No contemplar reaperturas con heurística inconsistente | Puede obtenerse un resultado incorrecto |
+| Tratar obstáculos como celdas normales | El camino atraviesa zonas prohibidas |
+| Permitir diagonales a través de esquinas bloqueadas | Se genera un movimiento físicamente inválido |
+| Usar Manhattan con diagonales sin analizar el coste | La heurística puede no representar el modelo |
+| Detenerse al descubrir el objetivo | Su coste podría no ser definitivo |
+| No descartar entradas antiguas del montículo | Se procesan estados obsoletos |
+| Confundir camino de celdas con trayectoria ejecutable | El robot puede recibir una ruta poco suave |
+| Ignorar el tamaño físico del robot | El camino puede rozar obstáculos |
+| No inflar obstáculos | Se planifica demasiado cerca de las paredes |
+
+Regla práctica:
+
+> La heurística debe ser coherente con el modelo de movimiento y con los costes utilizados en las aristas.
+
+---
+
+### 3.4.33. Relación con SLAM y navegación
+
+A\* y SLAM resuelven problemas diferentes.
+
+#### SLAM
+
+Estima:
+
+- la trayectoria del robot;
+- el mapa;
+- las relaciones entre poses y observaciones.
+
+#### A*
+
+Calcula:
+
+- una ruta desde un origen;
+- hasta un objetivo;
+- sobre un mapa o grafo ya disponible.
+
+Flujo conceptual:
+
+```text
+Sensores
+    ↓
+SLAM estima mapa y pose
+    ↓
+Se genera mapa de ocupación o costmap
+    ↓
+A* calcula un camino global
+    ↓
+El controlador ejecuta el camino
+```
+
+Si el mapa cambia, puede ser necesario volver a ejecutar A\* o utilizar un algoritmo incremental.
+
+> SLAM responde “¿dónde estoy y cómo es el entorno?”.  
+> A\* responde “¿por dónde debería ir hasta el objetivo?”.
+
+---
+
+### 3.4.34. Resumen del apartado
+
+Ideas principales:
+
+- A\* encuentra caminos mínimos utilizando coste y heurística.
+- Su función de evaluación es `f(n) = g(n) + h(n)`.
+- `g(n)` representa el coste real acumulado.
+- `h(n)` estima el coste restante.
+- `f(n)` ordena los candidatos.
+- La heurística dirige la búsqueda hacia el objetivo.
+- Una heurística admisible no sobreestima el coste real restante.
+- Una heurística consistente cumple una desigualdad triangular.
+- Con `h(n) = 0`, A\* se comporta como Dijkstra.
+- El conjunto abierto contiene estados pendientes.
+- El conjunto cerrado contiene estados expandidos.
+- A\* utiliza una cola de prioridad.
+- Las aristas se relajan igual que en Dijkstra.
+- Los predecesores permiten reconstruir la ruta.
+- Manhattan es adecuada para grids con cuatro movimientos.
+- La distancia octil es apropiada para ocho movimientos con diagonales de coste `√2`.
+- Los obstáculos se excluyen del espacio transitable.
+- Los costmaps pueden representar riesgo y cercanía a obstáculos.
+- A\* se utiliza en navegación y planificación robótica.
+- El camino global todavía debe ser suavizado y ejecutado por un controlador.
+- Una heurística más informativa puede reducir la exploración.
+- Una heurística incorrecta puede perder optimalidad.
+
+---
+
+### 3.4.35. Conexiones y siguiente lectura recomendada
+
+| Página / apartado | Relación |
+|---|---|
+| [1.2. Elementos básicos de un grafo](https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos#12-elementos-básicos-de-un-grafo) | A\* trabaja con vértices, aristas, vecinos y pesos |
+| [1.3. Tipos de grafos](https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos#13-tipos-de-grafos) | Requiere comprender grafos ponderados y dirigidos |
+| [1.4. Caminos, ciclos, conectividad y árboles](https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos#14-caminos-ciclos-conectividad-y-árboles) | Busca un camino de coste mínimo entre dos vértices |
+| [2.1. Cómo representar un grafo en un ordenador](https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos#21-cómo-representar-un-grafo-en-un-ordenador) | Puede implementarse sobre listas de adyacencia o cuadrículas |
+| [3.1. Búsqueda en anchura: BFS](https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos#31-búsqueda-en-anchura-bfs) | BFS encuentra caminos mínimos sin pesos |
+| [3.3. Caminos mínimos con Dijkstra](https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos#33-caminos-mínimos-con-dijkstra) | A\* añade una heurística a la lógica de Dijkstra |
+| [3.5. Otros algoritmos de caminos mínimos](https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos#35-otros-algoritmos-de-caminos-mínimos) | Permite comparar A\* con Bellman-Ford y Floyd-Warshall |
+| [4.2. Grafos para navegación](https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos#42-grafos-para-navegación) | A\* puede actuar como planificador global |
+| [4.3. Grafos para planificación de movimiento](https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos#43-grafos-para-planificación-de-movimiento) | Se aplica a grids, roadmaps y espacios de configuraciones |
+| [6.1. Introducción a SLAM](https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos#61-introducción-a-slam) | El mapa estimado puede utilizarse para planificar |
+| [6.2. Pose Graph SLAM](https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos#62-pose-graph-slam) | SLAM estima poses; A\* busca rutas sobre una representación navegable |
+
+Lecturas recomendadas:
+
+1. [3.5. Otros algoritmos de caminos mínimos](https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos#35-otros-algoritmos-de-caminos-mínimos)  
+   Para estudiar problemas con pesos negativos y caminos entre todos los pares.
+
+2. [4.2. Grafos para navegación](https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos#42-grafos-para-navegación)  
+   Para aplicar grids, costmaps y planificación global a robots móviles.
+
+3. [4.3. Grafos para planificación de movimiento](https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos#43-grafos-para-planificación-de-movimiento)  
+   Para conectar A\* con roadmaps y espacios de configuraciones.
+
+4. [6.1. Introducción a SLAM](https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos#61-introducción-a-slam)  
+   Para comprender de dónde puede proceder el mapa utilizado por el planificador.
+
+> **Idea de continuidad:**  
+> Dijkstra introduce la optimalidad basada en costes. A\* añade una heurística para orientar la búsqueda. Los siguientes apartados ampliarán el estudio hacia otros algoritmos y hacia su aplicación directa en navegación y planificación robótica.
 
 <a id="3-5-otros-algoritmos-de-caminos-minimos"></a>
 
