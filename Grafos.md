@@ -394,8 +394,8 @@ flowchart LR
     click A "https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos#1-1-que-es-un-grafo-y-por-que-es-util" "Ir a 1.1"
     click B "https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos#1-2-elementos-basicos-de-un-grafo" "Ir a 1.2"
     click E "https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos#3-algoritmos-fundamentales-en-grafos" "Ir a algoritmos"
-    click F "https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos#4-grafos-aplicados-a-robotica" "Ir a grafos aplicados a robótica"
-    click H "https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos#6-graph-slam-y-slam-basado-en-grafos" "Ir a Graph SLAM"
+    click F "https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos-(2)#4-grafos-aplicados-a-robotica" "Ir a grafos aplicados a robótica"
+    click H "https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos-(2)#6-graph-slam-y-slam-basado-en-grafos" "Ir a Graph SLAM"
 ```
 
 ---
@@ -983,8 +983,8 @@ En robótica, esta idea aparece constantemente: un robot puede usar grafos para 
 | [1.3. Tipos de grafos](#1-3-tipos-de-grafos) | Explica las variantes de grafos: dirigidos, ponderados, conexos, cíclicos, etc. |
 | [2.1. Cómo representar un grafo en un ordenador](#2-1-como-representar-un-grafo-en-un-ordenador) | Muestra cómo guardar un grafo como estructura de datos. |
 | [3. Algoritmos fundamentales en grafos](#3-algoritmos-fundamentales-en-grafos) | Explica los algoritmos que dan utilidad práctica a los grafos. |
-| [4. Grafos aplicados a robótica](#4-grafos-aplicados-a-robotica) | Conecta los grafos con problemas robóticos reales. |
-| [6. Graph SLAM y SLAM basado en grafos](#6-graph-slam-y-slam-basado-en-grafos) | Aplica los grafos a optimización de trayectorias y mapas. |
+| [4. Grafos aplicados a robótica](/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos-(2)#4-grafos-aplicados-a-robotica) | Conecta los grafos con problemas robóticos reales. |
+| [6. Graph SLAM y SLAM basado en grafos](/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos-(2)#6-graph-slam-y-slam-basado-en-grafos) | Aplica los grafos a optimización de trayectorias y mapas. |
 
 ---
 
@@ -1886,7 +1886,7 @@ Al pasar el ratón por encima de una arista, aparece información sobre esa cone
 | [2.1. Cómo representar un grafo en un ordenador](https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos#2-1-como-representar-un-grafo-en-un-ordenador) | Explica cómo guardar nodos y aristas en estructuras de datos. |
 | [3.1. Búsqueda en anchura: BFS](https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos#3-1-busqueda-en-anchura-bfs) | Usa vecinos y adyacencia para explorar el grafo por niveles. |
 | [3.2. Búsqueda en profundidad: DFS](https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos#3-2-busqueda-en-profundidad-dfs) | Usa caminos y adyacencia para explorar ramas en profundidad. |
-| [6.2. Pose Graph SLAM](https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos#6-2-pose-graph-slam) | Usa nodos como poses y aristas como mediciones relativas. |
+| [6.2. Pose Graph SLAM](/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos-(2)#6-2-pose-graph-slam) | Usa nodos como poses y aristas como mediciones relativas. |
 
 ---
 
@@ -2904,8 +2904,8 @@ La arista de loop closure convierte la trayectoria en un ciclo y permite que el 
 | [3.1. Búsqueda en anchura: BFS](https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos#31-búsqueda-en-anchura-bfs) | BFS se aplica especialmente sobre grafos no ponderados cuando se quiere minimizar el número de aristas recorridas. |
 | [3.3. Caminos mínimos con Dijkstra](https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos#33-caminos-mínimos-con-dijkstra) | Dijkstra se aplica sobre grafos ponderados con pesos no negativos para encontrar rutas de coste mínimo. |
 | [3.4. Caminos mínimos con A*](https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos#34-caminos-mínimos-con-a) | A* usa grafos ponderados y una heurística para buscar caminos de forma más dirigida hacia un objetivo. |
-| [3.8. Grafos dirigidos acíclicos y ordenamiento topológico](https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos#38-grafos-dirigidos-acíclicos-y-ordenamiento-topológico) | Los DAGs son grafos dirigidos acíclicos y se usan para representar dependencias y planificación de tareas. |
-| [6.3. Loop closure o cierre de bucle](https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos#63-loop-closure-o-cierre-de-bucle) | Los ciclos en Graph SLAM pueden aparecer cuando el robot reconoce un lugar ya visitado y añade una arista de cierre de bucle. |
+| [3.8. Grafos dirigidos acíclicos y ordenamiento topológico](/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos-(2)#38-grafos-dirigidos-acíclicos-y-ordenamiento-topológico) | Los DAGs son grafos dirigidos acíclicos y se usan para representar dependencias y planificación de tareas. |
+| [6.3. Loop closure o cierre de bucle](/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos-(2)#63-loop-closure-o-cierre-de-bucle) | Los ciclos en Graph SLAM pueden aparecer cuando el robot reconoce un lugar ya visitado y añade una arista de cierre de bucle. |
 | [[ROS2]] | La comunicación entre nodos, la navegación y la planificación pueden interpretarse mediante grafos dirigidos o grafos de tareas. |
 | [[Gazebo]] | Los entornos simulados pueden discretizarse como grafos de navegación o mapas topológicos. |
 | [[OpenCV]] | Las correspondencias entre características visuales pueden formar grafos de relaciones entre puntos, imágenes u observaciones. |
@@ -2945,7 +2945,7 @@ Lecturas recomendadas:
 4. [3.3. Caminos mínimos con Dijkstra](https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos#33-caminos-mínimos-con-dijkstra)  
    Para trabajar con grafos ponderados y rutas de coste mínimo.
 
-5. [3.8. Grafos dirigidos acíclicos y ordenamiento topológico](https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos#38-grafos-dirigidos-acíclicos-y-ordenamiento-topológico)  
+5. [3.8. Grafos dirigidos acíclicos y ordenamiento topológico](/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos-(2)#38-grafos-dirigidos-acíclicos-y-ordenamiento-topológico)  
    Para estudiar grafos dirigidos acíclicos, dependencias y planificación de tareas.
 
 > **Idea de continuidad:**  
@@ -3731,7 +3731,7 @@ La conectividad también es esencial. Si el grafo de poses tiene varias componen
 | [3.1. Búsqueda en anchura: BFS](https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos#31-búsqueda-en-anchura-bfs) | Usa caminos y niveles para recorrer el grafo |
 | [3.2. Búsqueda en profundidad: DFS](https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos#32-búsqueda-en-profundidad-dfs) | Permite detectar ciclos y explorar caminos |
 | [3.6. Árboles de expansión mínima: Prim y Kruskal](https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos#36-árboles-de-expansión-mínima-prim-y-kruskal) | Usa árboles para conectar todos los nodos con coste mínimo |
-| [6.3. Loop closure o cierre de bucle](https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos#63-loop-closure-o-cierre-de-bucle) | Relaciona ciclos con corrección de deriva en SLAM |
+| [6.3. Loop closure o cierre de bucle](/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos-(2)#63-loop-closure-o-cierre-de-bucle) | Relaciona ciclos con corrección de deriva en SLAM |
 
 ---
 
@@ -4737,7 +4737,7 @@ Por ejemplo:
 | [3.2. Búsqueda en profundidad: DFS](https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos#32-búsqueda-en-profundidad-dfs) | También depende de recorrer vecinos eficientemente |
 | [3.3. Caminos mínimos con Dijkstra](https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos#33-caminos-mínimos-con-dijkstra) | Necesita grafos ponderados y acceso a vecinos con pesos |
 | [3.4. Caminos mínimos con A*](https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos#34-caminos-mínimos-con-a) | Usa estructuras similares a Dijkstra más una heurística |
-| [6.2. Pose Graph SLAM](https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos#62-pose-graph-slam) | Necesita representar poses y restricciones eficientemente |
+| [6.2. Pose Graph SLAM](/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos-(2)#62-pose-graph-slam) | Necesita representar poses y restricciones eficientemente |
 
 ---
 
@@ -4815,10 +4815,10 @@ flowchart LR
     click SEC3_4 "https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos#3-4-caminos-minimos-con-a-star" "Ir a 3.4. Caminos mínimos con A*"
     click SEC3_5 "https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos#3-5-otros-algoritmos-de-caminos-minimos" "Ir a 3.5. Otros algoritmos de caminos mínimos"
     click SEC3_6 "https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos#3-6-arboles-de-expansion-minima-prim-y-kruskal" "Ir a 3.6. Árboles de expansión mínima: Prim y Kruskal"
-    click SEC3_7 "https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos#3-7-union-find-y-componentes-conectadas" "Ir a 3.7. Union-Find y componentes conectadas"
-    click SEC3_8 "https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos#3-8-grafos-dirigidos-aciclicos-y-ordenamiento-topologico" "Ir a 3.8. Grafos dirigidos acíclicos y ordenamiento topológico"
-    click SEC3_9 "https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos#3-9-flujo-maximo-y-cortes-minimos" "Ir a 3.9. Flujo máximo y cortes mínimos"
-    click SEC3_10 "https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos#3-10-centralidad-pagerank-y-comunidades" "Ir a 3.10. Centralidad, PageRank y comunidades"
+    click SEC3_7 "https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos-(2)#3-7-union-find-y-componentes-conectadas" "Ir a 3.7. Union-Find y componentes conectadas"
+    click SEC3_8 "https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos-(2)#3-8-grafos-dirigidos-aciclicos-y-ordenamiento-topologico" "Ir a 3.8. Grafos dirigidos acíclicos y ordenamiento topológico"
+    click SEC3_9 "https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos-(2)#3-9-flujo-maximo-y-cortes-minimos" "Ir a 3.9. Flujo máximo y cortes mínimos"
+    click SEC3_10 "https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos-(2)#3-10-centralidad-pagerank-y-comunidades" "Ir a 3.10. Centralidad, PageRank y comunidades"
 ```
 
 <a id="3-1-busqueda-en-anchura-bfs"></a>
@@ -5942,8 +5942,8 @@ Ideas clave:
 | [3.2. Búsqueda en profundidad: DFS](https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos#3-2-busqueda-en-profundidad-dfs) | DFS es el recorrido complementario a BFS |
 | [3.3. Caminos mínimos con Dijkstra](https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos#3-3-caminos-minimos-con-dijkstra) | Dijkstra extiende la idea de búsqueda a grafos ponderados |
 | [3.4. Caminos mínimos con A*](https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos#3-4-caminos-minimos-con-a-star) | A* usa heurística para buscar hacia un objetivo |
-| [4.2. Grafos para navegación](https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos#4-2-grafos-para-navegacion) | BFS puede usarse en navegación no ponderada |
-| [6.2. Pose Graph SLAM](https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos#6-2-pose-graph-slam) | La conectividad del grafo es importante en SLAM |
+| [4.2. Grafos para navegación](/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos-(2)#4-2-grafos-para-navegacion) | BFS puede usarse en navegación no ponderada |
+| [6.2. Pose Graph SLAM](/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos-(2)#6-2-pose-graph-slam) | La conectividad del grafo es importante en SLAM |
 
 ---
 
@@ -5974,7 +5974,7 @@ Después de estudiar BFS, la siguiente lectura natural es:
 2. [3.3. Caminos mínimos con Dijkstra](https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos#3-3-caminos-minimos-con-dijkstra)  
    Para pasar de grafos sin pesos a grafos ponderados.
 
-3. [4.2. Grafos para navegación](https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos#4-2-grafos-para-navegacion)  
+3. [4.2. Grafos para navegación](/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos-(2)#4-2-grafos-para-navegacion)  
    Para aplicar recorridos y caminos sobre mapas topológicos de robótica.
 
 > Idea de continuidad:  
@@ -6768,7 +6768,7 @@ Esto funciona únicamente si el grafo dirigido no contiene ciclos.
 
 La relación se estudiará con más detalle en:
 
-- [3.8. Grafos dirigidos acíclicos y ordenamiento topológico](https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos#38-grafos-dirigidos-acíclicos-y-ordenamiento-topológico)
+- [3.8. Grafos dirigidos acíclicos y ordenamiento topológico](/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos-(2)#38-grafos-dirigidos-acíclicos-y-ordenamiento-topológico)
 
 ---
 
@@ -7564,12 +7564,12 @@ Ideas principales:
 | [1.4. Caminos, ciclos, conectividad y árboles](https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos#14-caminos-ciclos-conectividad-y-árboles) | DFS permite construir árboles de recorrido, detectar ciclos y analizar conectividad |
 | [2.1. Cómo representar un grafo en un ordenador](https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos#21-cómo-representar-un-grafo-en-un-ordenador) | DFS se implementa normalmente sobre listas de adyacencia |
 | [3.1. Búsqueda en anchura: BFS](https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos#31-búsqueda-en-anchura-bfs) | BFS es el recorrido complementario que explora por niveles |
-| [3.7. Union-Find y componentes conectadas](https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos#37-union-find-y-componentes-conectadas) | DFS también puede encontrar componentes conexas |
-| [3.8. Grafos dirigidos acíclicos y ordenamiento topológico](https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos#38-grafos-dirigidos-acíclicos-y-ordenamiento-topológico) | DFS permite ordenar un DAG mediante tiempos de finalización |
-| [4.2. Grafos para navegación](https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos#42-grafos-para-navegación) | DFS puede explorar mapas topológicos, aunque no garantiza rutas mínimas |
-| [4.4. Grafos para planificación de tareas](https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos#44-grafos-para-planificación-de-tareas) | DFS aparece en dependencias, DAGs y búsqueda de secuencias |
-| [6.2. Pose Graph SLAM](https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos#62-pose-graph-slam) | Puede analizar conectividad y ciclos del grafo de poses |
-| [6.3. Loop closure o cierre de bucle](https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos#63-loop-closure-o-cierre-de-bucle) | Un cierre de bucle añade una arista que crea un ciclo estructural |
+| [3.7. Union-Find y componentes conectadas](/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos-(2)#37-union-find-y-componentes-conectadas) | DFS también puede encontrar componentes conexas |
+| [3.8. Grafos dirigidos acíclicos y ordenamiento topológico](/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos-(2)#38-grafos-dirigidos-acíclicos-y-ordenamiento-topológico) | DFS permite ordenar un DAG mediante tiempos de finalización |
+| [4.2. Grafos para navegación](/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos-(2)#42-grafos-para-navegación) | DFS puede explorar mapas topológicos, aunque no garantiza rutas mínimas |
+| [4.4. Grafos para planificación de tareas](/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos-(2)#44-grafos-para-planificación-de-tareas) | DFS aparece en dependencias, DAGs y búsqueda de secuencias |
+| [6.2. Pose Graph SLAM](/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos-(2)#62-pose-graph-slam) | Puede analizar conectividad y ciclos del grafo de poses |
+| [6.3. Loop closure o cierre de bucle](/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos-(2)#63-loop-closure-o-cierre-de-bucle) | Un cierre de bucle añade una arista que crea un ciclo estructural |
 
 ---
 
@@ -7600,13 +7600,13 @@ Después de estudiar DFS, las siguientes lecturas recomendadas son:
 1. [3.3. Caminos mínimos con Dijkstra](https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos#33-caminos-mínimos-con-dijkstra)  
    Para pasar de recorridos generales a la búsqueda de caminos de coste mínimo en grafos ponderados.
 
-2. [3.7. Union-Find y componentes conectadas](https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos#37-union-find-y-componentes-conectadas)  
+2. [3.7. Union-Find y componentes conectadas](/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos-(2)#37-union-find-y-componentes-conectadas)  
    Para comparar DFS con otra estructura utilizada para gestionar componentes y conjuntos disjuntos.
 
-3. [3.8. Grafos dirigidos acíclicos y ordenamiento topológico](https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos#38-grafos-dirigidos-acíclicos-y-ordenamiento-topológico)  
+3. [3.8. Grafos dirigidos acíclicos y ordenamiento topológico](/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos-(2)#38-grafos-dirigidos-acíclicos-y-ordenamiento-topológico)  
    Para profundizar en una de las aplicaciones más importantes de DFS.
 
-4. [4.4. Grafos para planificación de tareas](https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos#44-grafos-para-planificación-de-tareas)  
+4. [4.4. Grafos para planificación de tareas](/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos-(2)#44-grafos-para-planificación-de-tareas)  
    Para aplicar dependencias, DAGs y exploración de estados a problemas de planificación.
 
 > **Idea de continuidad:**  
@@ -9636,10 +9636,10 @@ Ideas principales:
 | [3.2. Búsqueda en profundidad: DFS](https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos#32-búsqueda-en-profundidad-dfs) | DFS recorre en profundidad, pero no minimiza costes |
 | [3.4. Caminos mínimos con A*](https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos#34-caminos-mínimos-con-a) | A* añade una heurística para dirigir la búsqueda |
 | [3.5. Otros algoritmos de caminos mínimos](https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos#35-otros-algoritmos-de-caminos-mínimos) | Bellman-Ford y Floyd-Warshall resuelven variantes diferentes |
-| [4.2. Grafos para navegación](https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos#42-grafos-para-navegación) | Dijkstra permite planificar rutas sobre mapas topológicos o discretizados |
-| [4.3. Grafos para planificación de movimiento](https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos#43-grafos-para-planificación-de-movimiento) | Puede buscar rutas en roadmaps y grafos de configuraciones |
-| [6.1. Introducción a SLAM](https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos#61-introducción-a-slam) | Un mapa estimado mediante SLAM puede alimentar un planificador |
-| [6.2. Pose Graph SLAM](https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos#62-pose-graph-slam) | Ambos usan grafos, aunque Dijkstra busca rutas y SLAM optimiza poses |
+| [4.2. Grafos para navegación](/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos-(2)#42-grafos-para-navegación) | Dijkstra permite planificar rutas sobre mapas topológicos o discretizados |
+| [4.3. Grafos para planificación de movimiento](/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos-(2)#43-grafos-para-planificación-de-movimiento) | Puede buscar rutas en roadmaps y grafos de configuraciones |
+| [6.1. Introducción a SLAM](/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos-(2)#61-introducción-a-slam) | Un mapa estimado mediante SLAM puede alimentar un planificador |
+| [6.2. Pose Graph SLAM](/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos-(2)#62-pose-graph-slam) | Ambos usan grafos, aunque Dijkstra busca rutas y SLAM optimiza poses |
 
 ---
 
@@ -9674,10 +9674,10 @@ Después de estudiar Dijkstra, las siguientes lecturas recomendadas son:
 2. [3.5. Otros algoritmos de caminos mínimos](https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos#35-otros-algoritmos-de-caminos-mínimos)  
    Para estudiar Bellman-Ford, Floyd-Warshall, pesos negativos y caminos entre todos los pares.
 
-3. [4.2. Grafos para navegación](https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos#42-grafos-para-navegación)  
+3. [4.2. Grafos para navegación](/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos-(2)#42-grafos-para-navegación)  
    Para aplicar caminos mínimos a mapas y robots móviles.
 
-4. [4.3. Grafos para planificación de movimiento](https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos#43-grafos-para-planificación-de-movimiento)  
+4. [4.3. Grafos para planificación de movimiento](/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos-(2)#43-grafos-para-planificación-de-movimiento)  
    Para conectar Dijkstra con roadmaps, configuraciones y movimiento robótico.
 
 > **Idea de continuidad:**  
@@ -11895,23 +11895,23 @@ Ideas principales:
 | [3.1. Búsqueda en anchura: BFS](https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos#31-búsqueda-en-anchura-bfs) | BFS encuentra caminos mínimos sin pesos |
 | [3.3. Caminos mínimos con Dijkstra](https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos#33-caminos-mínimos-con-dijkstra) | A\* añade una heurística a la lógica de Dijkstra |
 | [3.5. Otros algoritmos de caminos mínimos](https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos#35-otros-algoritmos-de-caminos-mínimos) | Permite comparar A\* con Bellman-Ford y Floyd-Warshall |
-| [4.2. Grafos para navegación](https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos#42-grafos-para-navegación) | A\* puede actuar como planificador global |
-| [4.3. Grafos para planificación de movimiento](https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos#43-grafos-para-planificación-de-movimiento) | Se aplica a grids, roadmaps y espacios de configuraciones |
-| [6.1. Introducción a SLAM](https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos#61-introducción-a-slam) | El mapa estimado puede utilizarse para planificar |
-| [6.2. Pose Graph SLAM](https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos#62-pose-graph-slam) | SLAM estima poses; A\* busca rutas sobre una representación navegable |
+| [4.2. Grafos para navegación](/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos-(2)#42-grafos-para-navegación) | A\* puede actuar como planificador global |
+| [4.3. Grafos para planificación de movimiento](/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos-(2)#43-grafos-para-planificación-de-movimiento) | Se aplica a grids, roadmaps y espacios de configuraciones |
+| [6.1. Introducción a SLAM](/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos-(2)#61-introducción-a-slam) | El mapa estimado puede utilizarse para planificar |
+| [6.2. Pose Graph SLAM](/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos-(2)#62-pose-graph-slam) | SLAM estima poses; A\* busca rutas sobre una representación navegable |
 
 Lecturas recomendadas:
 
 1. [3.5. Otros algoritmos de caminos mínimos](https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos#35-otros-algoritmos-de-caminos-mínimos)  
    Para estudiar problemas con pesos negativos y caminos entre todos los pares.
 
-2. [4.2. Grafos para navegación](https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos#42-grafos-para-navegación)  
+2. [4.2. Grafos para navegación](/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos-(2)#42-grafos-para-navegación)  
    Para aplicar grids, costmaps y planificación global a robots móviles.
 
-3. [4.3. Grafos para planificación de movimiento](https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos#43-grafos-para-planificación-de-movimiento)  
+3. [4.3. Grafos para planificación de movimiento](/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos-(2)#43-grafos-para-planificación-de-movimiento)  
    Para conectar A\* con roadmaps y espacios de configuraciones.
 
-4. [6.1. Introducción a SLAM](https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos#61-introducción-a-slam)  
+4. [6.1. Introducción a SLAM](/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos-(2)#61-introducción-a-slam)  
    Para comprender de dónde puede proceder el mapa utilizado por el planificador.
 
 > **Idea de continuidad:**  
@@ -14716,10 +14716,10 @@ Ideas principales:
 | [2.1. Cómo representar un grafo en un ordenador](https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos#21-cómo-representar-un-grafo-en-un-ordenador) | Bellman-Ford utiliza listas de aristas y Floyd-Warshall matrices |
 | [3.3. Caminos mínimos con Dijkstra](https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos#33-caminos-mínimos-con-dijkstra) | Permite comparar pesos no negativos con pesos negativos |
 | [3.4. Caminos mínimos con A*](https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos#34-caminos-mínimos-con-a) | A* utiliza heurística; Bellman-Ford y Floyd-Warshall no |
-| [4.2. Grafos para navegación](https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos#42-grafos-para-navegación) | Las distancias pueden utilizarse en planificación global |
-| [4.3. Grafos para planificación de movimiento](https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos#43-grafos-para-planificación-de-movimiento) | Los estados y transiciones pueden modelarse con costes |
-| [6.1. Introducción a SLAM](https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos#61-introducción-a-slam) | El mapa estimado puede convertirse en un grafo de navegación |
-| [6.2. Pose Graph SLAM](https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos#62-pose-graph-slam) | Contrasta optimización de poses con caminos mínimos |
+| [4.2. Grafos para navegación](/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos-(2)#42-grafos-para-navegación) | Las distancias pueden utilizarse en planificación global |
+| [4.3. Grafos para planificación de movimiento](/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos-(2)#43-grafos-para-planificación-de-movimiento) | Los estados y transiciones pueden modelarse con costes |
+| [6.1. Introducción a SLAM](/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos-(2)#61-introducción-a-slam) | El mapa estimado puede convertirse en un grafo de navegación |
+| [6.2. Pose Graph SLAM](/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos-(2)#62-pose-graph-slam) | Contrasta optimización de poses con caminos mínimos |
 
 ---
 
@@ -14730,13 +14730,13 @@ Después de estudiar Bellman-Ford y Floyd-Warshall, las siguientes lecturas reco
 1. [3.6. Árboles de expansión mínima: Prim y Kruskal](https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos#36-árboles-de-expansión-mínima-prim-y-kruskal)  
    Para estudiar cómo conectar todos los vértices con coste total mínimo.
 
-2. [3.7. Union-Find y componentes conectadas](https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos#37-union-find-y-componentes-conectadas)  
+2. [3.7. Union-Find y componentes conectadas](/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos-(2)#37-union-find-y-componentes-conectadas)  
    Para gestionar conjuntos disjuntos y detectar conexiones.
 
-3. [4.2. Grafos para navegación](https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos#42-grafos-para-navegación)  
+3. [4.2. Grafos para navegación](/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos-(2)#42-grafos-para-navegación)  
    Para aplicar caminos mínimos a mapas de robots.
 
-4. [4.3. Grafos para planificación de movimiento](https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos#43-grafos-para-planificación-de-movimiento)  
+4. [4.3. Grafos para planificación de movimiento](/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos-(2)#43-grafos-para-planificación-de-movimiento)  
    Para conectar los algoritmos con espacios de estados y trayectorias.
 
 > **Idea de continuidad:**  
@@ -17524,10 +17524,10 @@ Ideas principales:
 | [3.3. Caminos mínimos con Dijkstra](https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos#33-caminos-mínimos-con-dijkstra) | Permite comparar distancias acumuladas con coste global de red |
 | [3.4. Caminos mínimos con A*](https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos#34-caminos-mínimos-con-a) | A* busca un destino; Prim conecta todos los vértices |
 | [3.5. Otros algoritmos de caminos mínimos](https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos#35-otros-algoritmos-de-caminos-mínimos) | Contrasta caminos mínimos con expansión mínima |
-| [3.7. Union-Find y componentes conectadas](https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos#37-union-find-y-componentes-conectadas) | Union-Find es la estructura principal de Kruskal |
-| [4.2. Grafos para navegación](https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos#42-grafos-para-navegación) | Un MST puede actuar como esqueleto de conectividad |
-| [4.3. Grafos para planificación de movimiento](https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos#43-grafos-para-planificación-de-movimiento) | Permite comparar coste de infraestructura y coste de trayectoria |
-| [6.2. Pose Graph SLAM](https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos#62-pose-graph-slam) | Un MST puede ser auxiliar, pero no sustituye cierres de bucle |
+| [3.7. Union-Find y componentes conectadas](/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos-(2)#37-union-find-y-componentes-conectadas) | Union-Find es la estructura principal de Kruskal |
+| [4.2. Grafos para navegación](/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos-(2)#42-grafos-para-navegación) | Un MST puede actuar como esqueleto de conectividad |
+| [4.3. Grafos para planificación de movimiento](/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos-(2)#43-grafos-para-planificación-de-movimiento) | Permite comparar coste de infraestructura y coste de trayectoria |
+| [6.2. Pose Graph SLAM](/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos-(2)#62-pose-graph-slam) | Un MST puede ser auxiliar, pero no sustituye cierres de bucle |
 
 ---
 
@@ -17535,10 +17535,10 @@ Ideas principales:
 
 Después de estudiar Prim y Kruskal, la lectura más directa es:
 
-1. [3.7. Union-Find y componentes conectadas](https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos#37-union-find-y-componentes-conectadas)  
+1. [3.7. Union-Find y componentes conectadas](/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos-(2)#37-union-find-y-componentes-conectadas)  
    Para profundizar en la estructura que utiliza Kruskal.
 
-2. [3.8. Grafos dirigidos acíclicos y ordenamiento topológico](https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos#38-grafos-dirigidos-acíclicos-y-ordenamiento-topológico)  
+2. [3.8. Grafos dirigidos acíclicos y ordenamiento topológico](/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos-(2)#38-grafos-dirigidos-acíclicos-y-ordenamiento-topológico)  
    Para estudiar estructuras acíclicas dirigidas.
 
 3. [4.2. Grafos para navegación]()
