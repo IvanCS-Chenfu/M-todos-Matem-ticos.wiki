@@ -6979,118 +6979,1805 @@ No sustituye a algoritmos de planificación temporal o de evitación de colision
 
 ### 3.9.41. Código del apartado
 
-`09_flujo_maximo_corte_minimo.py`: se hará más adelante cuando se cree el código del apartado.
+El código completo del ejemplo se encuentra en:
 
-La idea prevista para el script será:
+- [Ver `09_flujo_maximo_corte_minimo.py` en el repositorio](https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/blob/main/Grafos/03_algoritmos/09_flujo_maximo_corte_minimo.py)
 
-- crear una red dirigida con fuente y sumidero;
-- asignar capacidades a las aristas;
-- inicializar el flujo a cero;
-- construir la red residual;
-- distinguir aristas residuales directas e inversas;
-- ejecutar Edmonds-Karp mediante BFS;
-- registrar la cola de BFS;
-- reconstruir cada camino aumentante;
-- calcular el cuello de botella;
-- actualizar los flujos;
-- actualizar capacidades residuales;
-- mostrar `flujo/capacidad` en cada arista;
-- calcular el valor total del flujo;
-- detectar cuándo deja de existir un camino aumentante;
-- obtener los vértices alcanzables desde la fuente;
-- construir el corte mínimo;
-- identificar las aristas del corte;
-- comprobar que el valor del flujo coincide con la capacidad del corte;
-- comparar el resultado con NetworkX;
-- ofrecer estados adecuados para una animación completa.
-
-El script se guardará previsiblemente en:
+El script está guardado en:
 
 ```text
 Grafos/03_algoritmos/09_flujo_maximo_corte_minimo.py
 ```
 
+Este archivo se encarga de:
+
+1. definir una red de flujo dirigida;
+2. asignar capacidades enteras a las aristas;
+3. establecer la fuente `S` y el sumidero `T`;
+4. inicializar el flujo a cero;
+5. construir la red residual;
+6. distinguir residuales directas e inversas;
+7. buscar caminos aumentantes mediante BFS;
+8. ejecutar el algoritmo de Edmonds-Karp;
+9. calcular el cuello de botella de cada camino;
+10. actualizar el flujo de las aristas originales;
+11. cancelar flujo anterior cuando se usa una residual inversa;
+12. calcular el valor total del flujo;
+13. detectar cuándo ya no existe un camino aumentante;
+14. obtener el corte mínimo desde la última BFS residual;
+15. comprobar capacidad y conservación del flujo;
+16. comparar el flujo máximo y el corte mínimo con NetworkX;
+17. registrar todos los estados de la ejecución.
+
+En este apartado solo se muestra y comenta el script que crea la red y realiza los cálculos. No se incluye ni se referencia el código encargado de representar gráficamente los estados.
+
 ---
 
-### 3.9.42. Resultado visual previsto
+#### Definición de la red de flujo
 
-`09_flujo_maximo_corte_minimo.py`: se hará más adelante cuando se cree el código del apartado.
+La función `obtener_aristas_flujo_maximo()` devuelve las aristas y sus capacidades:
 
-La imagen final debería mostrar:
+```python
+def obtener_aristas_flujo_maximo():
+    """
+    Devuelve las aristas de la red en un orden determinista.
 
-- la fuente;
-- el sumidero;
-- los vértices intermedios;
-- las capacidades;
-- el flujo final de cada arista;
-- etiquetas con formato `flujo/capacidad`;
-- aristas saturadas;
-- aristas con capacidad libre;
-- valor del flujo máximo;
-- partición del corte mínimo;
-- aristas que cruzan el corte;
-- capacidad total del corte;
-- igualdad entre flujo máximo y corte mínimo.
+    El ejemplo se ha diseñado para que Edmonds-Karp necesite utilizar
+    una arista residual inversa. De esta manera, la animación muestra
+    cómo puede corregirse una decisión tomada en un aumento anterior.
+    """
 
-Una posible distribución sería:
-
-```text
-Panel izquierdo
-→ flujo, capacidad y residual por arista
-
-Panel superior derecho
-→ red de flujo
-
-Panel inferior derecho
-→ camino aumentante, cuello de botella y valor acumulado
+    return [
+        ("S", "A", 4),
+        ("S", "B", 3),
+        ("S", "E", 2),
+        ("A", "C", 2),
+        ("A", "D", 3),
+        ("B", "C", 2),
+        ("E", "F", 2),
+        ("C", "T", 2),
+        ("D", "T", 3),
+        ("F", "T", 2),
+    ]
 ```
 
-En el estado final debería aparecer claramente:
+La red contiene diez aristas:
+
+| Arista | Capacidad |
+|---|---:|
+| `S → A` | 4 |
+| `S → B` | 3 |
+| `S → E` | 2 |
+| `A → C` | 2 |
+| `A → D` | 3 |
+| `B → C` | 2 |
+| `E → F` | 2 |
+| `C → T` | 2 |
+| `D → T` | 3 |
+| `F → T` | 2 |
+
+El ejemplo está diseñado para que el último aumento necesite una **arista residual inversa**. Así puede observarse que la red residual no solo permite añadir flujo, sino también cancelar y redirigir una decisión anterior.
+
+---
+
+#### Creación del grafo dirigido
+
+La función `crear_red_flujo()` construye la red:
+
+```python
+def crear_red_flujo():
+    """
+    Crea una red dirigida con capacidades enteras.
+
+    Fuente:
+        S
+
+    Sumidero:
+        T
+
+    El flujo máximo esperado es 7.
+    """
+
+    grafo = nx.DiGraph()
+    aristas = obtener_aristas_flujo_maximo()
+
+    for origen, destino, capacidad in aristas:
+        grafo.add_edge(
+            origen,
+            destino,
+            capacity=capacidad,
+        )
+
+    grafo.graph["edge_order"] = list(aristas)
+    grafo.graph["source"] = SOURCE_NODE
+    grafo.graph["sink"] = SINK_NODE
+
+    return grafo
+```
+
+Se utiliza:
+
+```python
+nx.DiGraph()
+```
+
+porque las capacidades se aplican a conexiones dirigidas.
+
+La capacidad se guarda como atributo de cada arista:
+
+```python
+capacity=capacidad
+```
+
+También se almacenan:
 
 ```text
-Flujo máximo = X
-Capacidad del corte mínimo = X
+source = S
+sink   = T
 ```
+
+y un orden explícito de aristas. Este orden permite que las búsquedas residuales sean deterministas y produzcan siempre la misma evolución.
+
+---
+
+#### Validación de la red
+
+Antes de ejecutar Edmonds-Karp, `validar_red_flujo()` comprueba las condiciones del ejemplo:
+
+```python
+def validar_red_flujo(
+    grafo,
+    fuente,
+    sumidero,
+):
+    """
+    Comprueba las condiciones utilizadas por este ejemplo.
+
+    Para mantener una representación residual inequívoca, el ejemplo no
+    admite aristas antiparalelas originales. Las aristas inversas que
+    aparecen durante el algoritmo pertenecen a la red residual.
+    """
+
+    if not grafo.is_directed():
+        raise ValueError(
+            "La red de flujo debe ser un grafo dirigido."
+        )
+
+    if grafo.number_of_nodes() == 0:
+        raise ValueError("La red de flujo no puede estar vacía.")
+
+    if fuente not in grafo:
+        raise ValueError(f"La fuente {fuente!r} no existe.")
+
+    if sumidero not in grafo:
+        raise ValueError(f"El sumidero {sumidero!r} no existe.")
+
+    if fuente == sumidero:
+        raise ValueError(
+            "La fuente y el sumidero deben ser distintos."
+        )
+
+    for origen, destino, datos in grafo.edges(data=True):
+        capacidad = datos.get("capacity")
+
+        if capacidad is None:
+            raise ValueError(
+                f"La arista {origen}→{destino} no tiene capacidad."
+            )
+
+        if capacidad <= 0:
+            raise ValueError(
+                "Todas las capacidades deben ser positivas."
+            )
+
+        if origen == destino:
+            raise ValueError(
+                "El ejemplo no admite bucles propios."
+            )
+
+        if grafo.has_edge(destino, origen):
+            raise ValueError(
+                "El ejemplo no admite aristas antiparalelas "
+                "originales."
+            )
+
+    if grafo.in_degree(fuente) != 0:
+        raise ValueError(
+            "La fuente del ejemplo no debe tener aristas entrantes."
+        )
+
+    if grafo.out_degree(sumidero) != 0:
+        raise ValueError(
+            "El sumidero del ejemplo no debe tener aristas salientes."
+        )
+```
+
+Se verifica que:
+
+- la red sea dirigida;
+- no esté vacía;
+- existan la fuente y el sumidero;
+- la fuente y el sumidero sean diferentes;
+- todas las aristas tengan capacidad;
+- las capacidades sean positivas;
+- no existan bucles propios;
+- no existan aristas originales antiparalelas;
+- la fuente no tenga aristas entrantes;
+- el sumidero no tenga aristas salientes.
+
+La restricción sobre aristas antiparalelas se utiliza para que cada residual inversa pueda asociarse inequívocamente con su arista original.
+
+---
+
+#### Orden determinista de las aristas
+
+La función `obtener_orden_aristas()` recupera el orden almacenado en el grafo:
+
+```python
+def obtener_orden_aristas(grafo):
+    """
+    Recupera el orden explícito de las aristas originales.
+    """
+
+    return list(
+        grafo.graph.get(
+            "edge_order",
+            [
+                (
+                    origen,
+                    destino,
+                    datos["capacity"],
+                )
+                for origen, destino, datos
+                in grafo.edges(data=True)
+            ],
+        )
+    )
+```
+
+Este orden afecta a la secuencia de vecinos explorada por BFS.
+
+Aunque diferentes caminos aumentantes pueden conducir al mismo flujo máximo, fijar el orden permite reproducir exactamente la misma animación y los mismos cuatro aumentos.
+
+---
+
+#### Inicialización del flujo
+
+La función `inicializar_flujo()` asigna cero a todas las aristas:
+
+```python
+def inicializar_flujo(grafo):
+    """
+    Inicializa a cero el flujo de todas las aristas originales.
+    """
+
+    return {
+        (origen, destino): 0
+        for origen, destino in grafo.edges()
+    }
+```
+
+El diccionario resultante tiene la forma:
+
+```text
+(origen, destino) → flujo actual
+```
+
+Inicialmente:
+
+```text
+f(u, v) = 0
+```
+
+para todas las aristas.
+
+Por tanto, la capacidad residual directa inicial coincide con la capacidad original:
+
+```text
+c_f(u, v) = c(u, v)
+```
+
+---
+
+#### Cálculo del valor del flujo
+
+La función `calcular_valor_flujo()` calcula el flujo neto que sale de la fuente:
+
+```python
+def calcular_valor_flujo(
+    grafo,
+    flujo,
+    fuente,
+):
+    """
+    Calcula el flujo neto que sale de la fuente.
+    """
+
+    flujo_saliente = sum(
+        flujo[(fuente, destino)]
+        for destino in grafo.successors(fuente)
+    )
+
+    flujo_entrante = sum(
+        flujo[(origen, fuente)]
+        for origen in grafo.predecessors(fuente)
+    )
+
+    return flujo_saliente - flujo_entrante
+```
+
+Se aplica:
+
+```text
+flujo saliente de S
+-
+flujo entrante en S
+```
+
+En este ejemplo no existen aristas originales que entren en `S`, pero la fórmula se mantiene de forma general.
+
+El mismo valor debe coincidir con el flujo neto que entra en `T`.
+
+---
+
+#### Representación de un arco residual
+
+La función `crear_arco_residual()` crea una estructura con toda la información necesaria:
+
+```python
+def crear_arco_residual(
+    origen,
+    destino,
+    arista_original,
+    sentido,
+    capacidad_residual,
+):
+    """
+    Crea la representación de una arista residual.
+
+    sentido puede ser:
+    - ``directo``: permite aumentar el flujo original;
+    - ``inverso``: permite reducir el flujo original.
+    """
+
+    return {
+        "origin": origen,
+        "destination": destino,
+        "original_edge": tuple(arista_original),
+        "direction": sentido,
+        "residual": capacidad_residual,
+    }
+```
+
+Cada arco residual contiene:
+
+| Campo | Significado |
+|---|---|
+| `origin` | Origen recorrido en la red residual |
+| `destination` | Destino recorrido |
+| `original_edge` | Arista original asociada |
+| `direction` | `directo` o `inverso` |
+| `residual` | Capacidad residual disponible |
+
+Una residual directa permite:
+
+```text
+aumentar el flujo original
+```
+
+Una residual inversa permite:
+
+```text
+reducir el flujo original
+```
+
+---
+
+#### Arcos residuales que salen de un vértice
+
+La función `obtener_arcos_residuales_desde()` calcula las conexiones residuales disponibles desde un nodo:
+
+```python
+def obtener_arcos_residuales_desde(
+    grafo,
+    flujo,
+    nodo,
+):
+    """
+    Devuelve los arcos residuales positivos que salen de ``nodo``.
+
+    Se respeta el orden original de las aristas para que las BFS sean
+    deterministas y la animación siempre produzca los mismos caminos.
+    """
+
+    arcos = []
+
+    for origen, destino, capacidad in obtener_orden_aristas(grafo):
+        flujo_actual = flujo[(origen, destino)]
+
+        if origen == nodo:
+            residual_directo = capacidad - flujo_actual
+
+            if residual_directo > 0:
+                arcos.append(
+                    crear_arco_residual(
+                        origen=origen,
+                        destino=destino,
+                        arista_original=(origen, destino),
+                        sentido="directo",
+                        capacidad_residual=residual_directo,
+                    )
+                )
+
+        if destino == nodo and flujo_actual > 0:
+            arcos.append(
+                crear_arco_residual(
+                    origen=destino,
+                    destino=origen,
+                    arista_original=(origen, destino),
+                    sentido="inverso",
+                    capacidad_residual=flujo_actual,
+                )
+            )
+
+    return arcos
+```
+
+Para una arista original:
+
+```text
+u → v
+```
+
+con capacidad `c` y flujo `f`, se consideran dos posibilidades.
+
+##### Residual directa
+
+Si el vértice actual es `u`:
+
+```text
+capacidad residual directa = c - f
+```
+
+Se añade únicamente cuando:
+
+```text
+c - f > 0
+```
+
+##### Residual inversa
+
+Si el vértice actual es `v` y existe flujo positivo:
+
+```text
+capacidad residual inversa = f
+```
+
+Esta conexión residual se recorre como:
+
+```text
+v → u
+```
+
+pero continúa asociada a la arista original:
+
+```text
+u → v
+```
+
+---
+
+#### Construcción completa de la red residual
+
+La función `obtener_todos_arcos_residuales()` reúne todos los arcos residuales positivos:
+
+```python
+def obtener_todos_arcos_residuales(
+    grafo,
+    flujo,
+):
+    """
+    Construye la lista completa de arcos residuales positivos.
+    """
+
+    arcos = []
+
+    for nodo in grafo.nodes():
+        arcos.extend(
+            obtener_arcos_residuales_desde(
+                grafo=grafo,
+                flujo=flujo,
+                nodo=nodo,
+            )
+        )
+
+    return arcos
+```
+
+La red residual no se almacena como un segundo grafo permanente.
+
+Se reconstruye a partir de:
+
+```text
+capacidades originales
+flujo actual
+```
+
+De esta forma siempre refleja el estado más reciente.
+
+---
+
+#### Reconstrucción del camino aumentante
+
+Cuando BFS alcanza el sumidero, `reconstruir_camino_residual()` sigue los padres desde `T` hasta `S`:
+
+```python
+def reconstruir_camino_residual(
+    padres,
+    fuente,
+    sumidero,
+):
+    """
+    Reconstruye un camino aumentante a partir de los padres de BFS.
+    """
+
+    if sumidero not in padres:
+        return []
+
+    camino = []
+    actual = sumidero
+
+    while actual != fuente:
+        arco = dict(padres[actual])
+        camino.append(arco)
+        actual = arco["origin"]
+
+    camino.reverse()
+
+    return camino
+```
+
+El camino está formado por estructuras residuales completas, no solo por pares de vértices.
+
+Esto es necesario para saber si cada paso debe:
+
+```text
+aumentar una arista original
+```
+
+o:
+
+```text
+reducir una arista original
+```
+
+---
+
+#### Formato legible del camino
+
+La función `formatear_camino_residual()` convierte el camino en una secuencia de vértices:
+
+```python
+def formatear_camino_residual(camino):
+    """
+    Devuelve una representación legible de un camino residual.
+    """
+
+    if not camino:
+        return "—"
+
+    nodos = [camino[0]["origin"]]
+    nodos.extend(
+        arco["destination"]
+        for arco in camino
+    )
+
+    return " → ".join(nodos)
+```
+
+Ejemplo:
+
+```text
+S → B → C → A → D → T
+```
+
+Aunque visualmente se muestra como un camino dirigido, el tramo:
+
+```text
+C → A
+```
+
+es residual inverso y está asociado con la arista original:
+
+```text
+A → C
+```
+
+---
+
+#### Registro de estados
+
+La función `crear_estado_flujo()` guarda una instantánea completa:
+
+```python
+def crear_estado_flujo(
+    grafo,
+    flujo,
+    fuente,
+    sumidero,
+    message,
+    phase,
+    augmentation_index,
+    queue=None,
+    visited=None,
+    parents=None,
+    current_node=None,
+    active_residual_edge=None,
+    augmenting_path=None,
+    bottleneck=None,
+    action=None,
+    old_flow=None,
+    new_flow=None,
+    reachable_nodes=None,
+    cut_edges=None,
+    cut_capacity=None,
+):
+    """
+    Crea una copia independiente de un estado de Edmonds-Karp.
+    """
+
+    return {
+        "flows": dict(flujo),
+        "residual_arcs": [
+            dict(arco)
+            for arco in obtener_todos_arcos_residuales(
+                grafo,
+                flujo,
+            )
+        ],
+        "source": fuente,
+        "sink": sumidero,
+        "flow_value": calcular_valor_flujo(
+            grafo,
+            flujo,
+            fuente,
+        ),
+        "augmentation_index": augmentation_index,
+        "queue": list(queue or []),
+        "visited": set(visited or set()),
+        "parents": {
+            nodo: dict(arco)
+            for nodo, arco in (parents or {}).items()
+        },
+        "current_node": current_node,
+        "active_residual_edge": (
+            dict(active_residual_edge)
+            if active_residual_edge is not None
+            else None
+        ),
+        "augmenting_path": [
+            dict(arco)
+            for arco in (augmenting_path or [])
+        ],
+        "bottleneck": bottleneck,
+        "action": action,
+        "old_flow": old_flow,
+        "new_flow": new_flow,
+        "reachable_nodes": set(reachable_nodes or set()),
+        "cut_edges": list(cut_edges or []),
+        "cut_capacity": cut_capacity,
+        "phase": phase,
+        "message": message,
+    }
+```
+
+Cada estado contiene:
+
+| Campo | Información |
+|---|---|
+| `flows` | Flujo actual de cada arista original |
+| `residual_arcs` | Arcos residuales positivos |
+| `source` | Fuente |
+| `sink` | Sumidero |
+| `flow_value` | Valor total del flujo |
+| `augmentation_index` | Número de aumento |
+| `queue` | Cola de BFS |
+| `visited` | Vértices alcanzados por BFS |
+| `parents` | Arco residual usado para descubrir cada vértice |
+| `current_node` | Vértice actual |
+| `active_residual_edge` | Arco residual examinado o actualizado |
+| `augmenting_path` | Camino aumentante actual |
+| `bottleneck` | Cuello de botella |
+| `old_flow` | Flujo anterior de una arista |
+| `new_flow` | Flujo actualizado |
+| `reachable_nodes` | Lado alcanzable del corte |
+| `cut_edges` | Aristas del corte mínimo |
+| `cut_capacity` | Capacidad del corte |
+| `phase` | Fase de la ejecución |
+| `message` | Explicación del paso |
+
+Las copias independientes evitan que los estados anteriores cambien cuando el algoritmo modifica posteriormente el flujo.
+
+---
+
+#### Búsqueda de un camino aumentante con BFS
+
+La función `buscar_camino_aumentante_bfs()` ejecuta una BFS sobre la red residual:
+
+```python
+def buscar_camino_aumentante_bfs(
+    grafo,
+    flujo,
+    fuente,
+    sumidero,
+    states,
+    augmentation_index,
+):
+    """
+    Ejecuta una BFS en la red residual y registra sus descubrimientos.
+
+    Devuelve:
+    - el camino aumentante, o una lista vacía;
+    - el conjunto de vértices alcanzables;
+    - el diccionario de padres de la BFS.
+    """
+
+    cola = deque([fuente])
+    visitados = {fuente}
+    padres = {}
+
+    states.append(
+        crear_estado_flujo(
+            grafo=grafo,
+            flujo=flujo,
+            fuente=fuente,
+            sumidero=sumidero,
+            queue=cola,
+            visited=visitados,
+            parents=padres,
+            augmentation_index=augmentation_index,
+            message=(
+                "Comienza una BFS en la red residual para buscar "
+                "un nuevo camino aumentante."
+            ),
+            phase="bfs",
+            action="bfs_start",
+        )
+    )
+
+    while cola and sumidero not in visitados:
+        actual = cola.popleft()
+
+        for arco in obtener_arcos_residuales_desde(
+            grafo=grafo,
+            flujo=flujo,
+            nodo=actual,
+        ):
+            vecino = arco["destination"]
+
+            if vecino in visitados:
+                continue
+
+            visitados.add(vecino)
+            padres[vecino] = dict(arco)
+            cola.append(vecino)
+
+            direction_text = (
+                "directa"
+                if arco["direction"] == "directo"
+                else "inversa"
+            )
+
+            states.append(
+                crear_estado_flujo(
+                    grafo=grafo,
+                    flujo=flujo,
+                    fuente=fuente,
+                    sumidero=sumidero,
+                    queue=cola,
+                    visited=visitados,
+                    parents=padres,
+                    current_node=actual,
+                    active_residual_edge=arco,
+                    augmentation_index=augmentation_index,
+                    message=(
+                        f"BFS descubre {vecino} desde {actual} mediante "
+                        f"una residual {direction_text} de capacidad "
+                        f"{arco['residual']}."
+                    ),
+                    phase="bfs",
+                    action="discover",
+                )
+            )
+
+            if vecino == sumidero:
+                break
+
+    camino = reconstruir_camino_residual(
+        padres=padres,
+        fuente=fuente,
+        sumidero=sumidero,
+    )
+
+    return camino, visitados, padres, list(cola)
+```
+
+La búsqueda comienza con:
+
+```text
+cola = [S]
+visitados = {S}
+```
+
+Para cada vértice se obtienen únicamente arcos residuales con capacidad positiva.
+
+Cuando se descubre un vecino se guarda el arco residual completo en:
+
+```python
+padres[vecino]
+```
+
+BFS termina cuando:
+
+- descubre `T`; o
+- vacía la cola sin alcanzarlo.
+
+Al final devuelve:
+
+```text
+camino aumentante
+vértices alcanzables
+padres
+cola restante
+```
+
+La utilización de BFS convierte el método general de Ford-Fulkerson en **Edmonds-Karp**.
+
+---
+
+#### Actualización mediante una residual directa o inversa
+
+La función `actualizar_flujo_con_arco()` modifica el flujo original:
+
+```python
+def actualizar_flujo_con_arco(
+    flujo,
+    arco,
+    incremento,
+):
+    """
+    Aplica un incremento sobre una residual directa o inversa.
+    """
+
+    arista_original = tuple(arco["original_edge"])
+    flujo_anterior = flujo[arista_original]
+
+    if arco["direction"] == "directo":
+        flujo_nuevo = flujo_anterior + incremento
+    elif arco["direction"] == "inverso":
+        flujo_nuevo = flujo_anterior - incremento
+    else:
+        raise ValueError(
+            f"Sentido residual desconocido: {arco['direction']!r}"
+        )
+
+    flujo[arista_original] = flujo_nuevo
+
+    return flujo_anterior, flujo_nuevo
+```
+
+##### Arco residual directo
+
+```python
+flujo_nuevo = flujo_anterior + incremento
+```
+
+##### Arco residual inverso
+
+```python
+flujo_nuevo = flujo_anterior - incremento
+```
+
+La segunda operación cancela parte de una decisión tomada en un aumento anterior.
+
+---
+
+#### Capacidad de un corte
+
+La función `calcular_capacidad_corte()` obtiene las aristas que salen del lado alcanzable:
+
+```python
+def calcular_capacidad_corte(
+    grafo,
+    lado_fuente,
+):
+    """
+    Calcula la capacidad y las aristas de un corte s-t.
+    """
+
+    lado_fuente = set(lado_fuente)
+    aristas_corte = []
+
+    for origen, destino, datos in grafo.edges(data=True):
+        if origen in lado_fuente and destino not in lado_fuente:
+            aristas_corte.append(
+                (
+                    origen,
+                    destino,
+                    datos["capacity"],
+                )
+            )
+
+    capacidad = sum(
+        capacidad_arista
+        for _, _, capacidad_arista in aristas_corte
+    )
+
+    return capacidad, aristas_corte
+```
+
+Para un conjunto `S` de vértices alcanzables en la última red residual, se seleccionan las aristas originales:
+
+```text
+u → v
+```
+
+tales que:
+
+```text
+u pertenece al lado S
+v pertenece al lado T
+```
+
+La capacidad del corte es la suma de sus capacidades originales.
+
+No se suman conexiones dirigidas desde el lado `T` hacia el lado `S`.
+
+---
+
+#### Ejecución de Edmonds-Karp
+
+La función principal de cálculo es `ejecutar_edmonds_karp_por_pasos()`:
+
+```python
+def ejecutar_edmonds_karp_por_pasos(
+    grafo,
+    fuente=SOURCE_NODE,
+    sumidero=SINK_NODE,
+):
+    """
+    Ejecuta Edmonds-Karp y registra la animación completa.
+
+    Cada iteración realiza:
+    1. BFS en la red residual;
+    2. reconstrucción del camino aumentante;
+    3. cálculo del cuello de botella;
+    4. actualización de aristas directas o inversas.
+
+    Al finalizar, la última BFS proporciona el lado alcanzable del corte
+    mínimo.
+    """
+
+    validar_red_flujo(
+        grafo=grafo,
+        fuente=fuente,
+        sumidero=sumidero,
+    )
+
+    flujo = inicializar_flujo(grafo)
+    states = []
+    augmentations = []
+    augmentation_index = 0
+
+    states.append(
+        crear_estado_flujo(
+            grafo=grafo,
+            flujo=flujo,
+            fuente=fuente,
+            sumidero=sumidero,
+            augmentation_index=augmentation_index,
+            message=(
+                "Inicialización: todas las aristas tienen flujo cero. "
+                "La capacidad residual directa coincide con la capacidad."
+            ),
+            phase="initial",
+            action="initial",
+        )
+    )
+
+    final_reachable = {fuente}
+    final_parents = {}
+
+    while True:
+        camino, visitados, padres, cola_final = (
+            buscar_camino_aumentante_bfs(
+                grafo=grafo,
+                flujo=flujo,
+                fuente=fuente,
+                sumidero=sumidero,
+                states=states,
+                augmentation_index=augmentation_index + 1,
+            )
+        )
+
+        final_reachable = set(visitados)
+        final_parents = dict(padres)
+
+        if not camino:
+            states.append(
+                crear_estado_flujo(
+                    grafo=grafo,
+                    flujo=flujo,
+                    fuente=fuente,
+                    sumidero=sumidero,
+                    queue=cola_final,
+                    visited=visitados,
+                    parents=padres,
+                    augmentation_index=augmentation_index,
+                    message=(
+                        "La BFS no puede alcanzar T. Ya no existe ningún "
+                        "camino aumentante y el flujo actual es máximo."
+                    ),
+                    phase="no_path",
+                    action="no_path",
+                )
+            )
+            break
+
+        augmentation_index += 1
+        cuello_botella = min(
+            arco["residual"]
+            for arco in camino
+        )
+
+        states.append(
+            crear_estado_flujo(
+                grafo=grafo,
+                flujo=flujo,
+                fuente=fuente,
+                sumidero=sumidero,
+                queue=cola_final,
+                visited=visitados,
+                parents=padres,
+                augmenting_path=camino,
+                bottleneck=cuello_botella,
+                augmentation_index=augmentation_index,
+                message=(
+                    f"Camino aumentante {augmentation_index}: "
+                    f"{formatear_camino_residual(camino)}."
+                ),
+                phase="path_found",
+                action="path_found",
+            )
+        )
+
+        states.append(
+            crear_estado_flujo(
+                grafo=grafo,
+                flujo=flujo,
+                fuente=fuente,
+                sumidero=sumidero,
+                augmenting_path=camino,
+                bottleneck=cuello_botella,
+                augmentation_index=augmentation_index,
+                message=(
+                    "El cuello de botella es la menor capacidad residual "
+                    f"del camino: Δ = {cuello_botella}."
+                ),
+                phase="bottleneck",
+                action="bottleneck",
+            )
+        )
+
+        used_reverse_edge = False
+
+        for arco in camino:
+            old_flow, new_flow = actualizar_flujo_con_arco(
+                flujo=flujo,
+                arco=arco,
+                incremento=cuello_botella,
+            )
+
+            if arco["direction"] == "inverso":
+                used_reverse_edge = True
+                action = "update_reverse"
+                explanation = (
+                    "La residual inversa cancela parte del flujo "
+                    "enviado previamente."
+                )
+            else:
+                action = "update_direct"
+                explanation = (
+                    "La residual directa aumenta el flujo de la "
+                    "arista original."
+                )
+
+            original_origin, original_destination = (
+                arco["original_edge"]
+            )
+
+            states.append(
+                crear_estado_flujo(
+                    grafo=grafo,
+                    flujo=flujo,
+                    fuente=fuente,
+                    sumidero=sumidero,
+                    active_residual_edge=arco,
+                    augmenting_path=camino,
+                    bottleneck=cuello_botella,
+                    augmentation_index=augmentation_index,
+                    old_flow=old_flow,
+                    new_flow=new_flow,
+                    message=(
+                        f"Actualizar {original_origin}→"
+                        f"{original_destination}: {old_flow} → "
+                        f"{new_flow}. {explanation}"
+                    ),
+                    phase="update",
+                    action=action,
+                )
+            )
+
+        flow_value = calcular_valor_flujo(
+            grafo,
+            flujo,
+            fuente,
+        )
+
+        augmentations.append(
+            {
+                "index": augmentation_index,
+                "path": [dict(arco) for arco in camino],
+                "bottleneck": cuello_botella,
+                "flow_value": flow_value,
+                "used_reverse_edge": used_reverse_edge,
+            }
+        )
+
+        reverse_text = (
+            " Se ha utilizado una residual inversa para redirigir "
+            "flujo anterior."
+            if used_reverse_edge
+            else ""
+        )
+
+        states.append(
+            crear_estado_flujo(
+                grafo=grafo,
+                flujo=flujo,
+                fuente=fuente,
+                sumidero=sumidero,
+                augmenting_path=camino,
+                bottleneck=cuello_botella,
+                augmentation_index=augmentation_index,
+                message=(
+                    f"Finaliza el aumento {augmentation_index}. "
+                    f"Valor total del flujo: {flow_value}."
+                    f"{reverse_text}"
+                ),
+                phase="augmentation_complete",
+                action="augmentation_complete",
+            )
+        )
+
+    cut_capacity, cut_edges = calcular_capacidad_corte(
+        grafo=grafo,
+        lado_fuente=final_reachable,
+    )
+
+    states.append(
+        crear_estado_flujo(
+            grafo=grafo,
+            flujo=flujo,
+            fuente=fuente,
+            sumidero=sumidero,
+            visited=final_reachable,
+            parents=final_parents,
+            reachable_nodes=final_reachable,
+            cut_edges=cut_edges,
+            cut_capacity=cut_capacity,
+            augmentation_index=augmentation_index,
+            message=(
+                "Los vértices todavía alcanzables desde S forman el "
+                "lado S del corte mínimo. Las aristas que salen de ese "
+                "conjunto están saturadas."
+            ),
+            phase="min_cut",
+            action="min_cut",
+        )
+    )
+
+    flow_value = calcular_valor_flujo(
+        grafo,
+        flujo,
+        fuente,
+    )
+
+    states.append(
+        crear_estado_flujo(
+            grafo=grafo,
+            flujo=flujo,
+            fuente=fuente,
+            sumidero=sumidero,
+            reachable_nodes=final_reachable,
+            cut_edges=cut_edges,
+            cut_capacity=cut_capacity,
+            augmentation_index=augmentation_index,
+            message=(
+                f"Resultado final: flujo máximo = {flow_value} y "
+                f"capacidad del corte mínimo = {cut_capacity}."
+            ),
+            phase="finished",
+            action="finished",
+        )
+    )
+
+    return {
+        "states": states,
+        "flows": dict(flujo),
+        "flow_value": flow_value,
+        "augmentations": augmentations,
+        "reachable_nodes": set(final_reachable),
+        "cut_edges": list(cut_edges),
+        "cut_capacity": cut_capacity,
+        "source": fuente,
+        "sink": sumidero,
+    }
+```
+
+Cada iteración realiza:
+
+1. una BFS en la red residual;
+2. la reconstrucción del camino;
+3. el cálculo del cuello de botella;
+4. la actualización de cada arco del camino;
+5. el cálculo del nuevo valor del flujo;
+6. el registro del aumento.
+
+El cuello de botella se calcula mediante:
+
+```python
+min(
+    arco["residual"]
+    for arco in camino
+)
+```
+
+El algoritmo termina cuando la BFS ya no puede alcanzar `T`.
+
+Los vértices visitados por esa última búsqueda constituyen el lado `S` del corte mínimo.
+
+---
+
+#### Aumentos obtenidos
+
+La ejecución produce cuatro caminos aumentantes.
+
+##### Aumento 1
+
+```text
+S → A → C → T
+Δ = 2
+flujo total = 2
+```
+
+##### Aumento 2
+
+```text
+S → A → D → T
+Δ = 2
+flujo total = 4
+```
+
+##### Aumento 3
+
+```text
+S → E → F → T
+Δ = 2
+flujo total = 6
+```
+
+##### Aumento 4
+
+```text
+S → B → C → A → D → T
+Δ = 1
+flujo total = 7
+```
+
+El cuarto camino utiliza la residual inversa:
+
+```text
+C → A
+```
+
+asociada con:
+
+```text
+A → C
+```
+
+Por tanto:
+
+```text
+f(A, C): 2 → 1
+```
+
+La unidad cancelada se redirige por:
+
+```text
+A → D → T
+```
+
+Este paso demuestra por qué una estrategia que solo incrementase aristas directas podría quedarse en una solución no máxima.
+
+---
+
+#### Flujo final
+
+El flujo final de cada arista es:
+
+| Arista | Flujo / capacidad | Residual directa | Residual inversa |
+|---|---:|---:|---:|
+| `S → A` | `4/4` | 0 | 4 |
+| `S → B` | `1/3` | 2 | 1 |
+| `S → E` | `2/2` | 0 | 2 |
+| `A → C` | `1/2` | 1 | 1 |
+| `A → D` | `3/3` | 0 | 3 |
+| `B → C` | `1/2` | 1 | 1 |
+| `E → F` | `2/2` | 0 | 2 |
+| `C → T` | `2/2` | 0 | 2 |
+| `D → T` | `3/3` | 0 | 3 |
+| `F → T` | `2/2` | 0 | 2 |
+
+El valor total es:
+
+```text
+flujo máximo = 7
+```
+
+---
+
+#### Corte mínimo calculado
+
+La última BFS residual alcanza:
+
+```text
+Lado S = {S, A, B, C}
+```
+
+Los vértices no alcanzables son:
+
+```text
+Lado T = {D, E, F, T}
+```
+
+Las aristas originales que cruzan del lado `S` al lado `T` son:
+
+```text
+S → E = 2
+A → D = 3
+C → T = 2
+```
+
+Por tanto:
+
+```text
+capacidad del corte
+= 2 + 3 + 2
+= 7
+```
+
+Se obtiene la igualdad:
+
+```text
+flujo máximo = capacidad del corte mínimo = 7
+```
+
+---
+
+#### Comprobación de factibilidad
+
+La función `comprobar_flujo_factible()` verifica las restricciones:
+
+```python
+def comprobar_flujo_factible(
+    grafo,
+    flujo,
+    fuente,
+    sumidero,
+):
+    """
+    Comprueba capacidades y conservación del flujo.
+    """
+
+    capacity_constraints = all(
+        0 <= flujo[(origen, destino)] <= datos["capacity"]
+        for origen, destino, datos in grafo.edges(data=True)
+    )
+
+    conservation = True
+
+    for node in grafo.nodes():
+        if node in {fuente, sumidero}:
+            continue
+
+        incoming = sum(
+            flujo[(origen, node)]
+            for origen in grafo.predecessors(node)
+        )
+        outgoing = sum(
+            flujo[(node, destino)]
+            for destino in grafo.successors(node)
+        )
+
+        if incoming != outgoing:
+            conservation = False
+            break
+
+    source_value = calcular_valor_flujo(
+        grafo,
+        flujo,
+        fuente,
+    )
+
+    sink_value = sum(
+        flujo[(origen, sumidero)]
+        for origen in grafo.predecessors(sumidero)
+    ) - sum(
+        flujo[(sumidero, destino)]
+        for destino in grafo.successors(sumidero)
+    )
+
+    return {
+        "capacity_constraints": capacity_constraints,
+        "flow_conservation": conservation,
+        "source_sink_values_match": source_value == sink_value,
+    }
+```
+
+Se comprueba:
+
+##### Restricción de capacidad
+
+```text
+0 ≤ f(u, v) ≤ c(u, v)
+```
+
+##### Conservación
+
+Para cada vértice intermedio:
+
+```text
+flujo entrante = flujo saliente
+```
+
+##### Coherencia entre fuente y sumidero
+
+```text
+flujo neto que sale de S
+=
+flujo neto que entra en T
+```
+
+---
+
+#### Comprobación de caminos aumentantes restantes
+
+La función `existe_camino_aumentante()` realiza una búsqueda residual final:
+
+```python
+def existe_camino_aumentante(
+    grafo,
+    flujo,
+    fuente,
+    sumidero,
+):
+    """
+    Comprueba si el sumidero es alcanzable en la red residual.
+    """
+
+    cola = deque([fuente])
+    visitados = {fuente}
+
+    while cola:
+        actual = cola.popleft()
+
+        for arco in obtener_arcos_residuales_desde(
+            grafo,
+            flujo,
+            actual,
+        ):
+            vecino = arco["destination"]
+
+            if vecino in visitados:
+                continue
+
+            if vecino == sumidero:
+                return True
+
+            visitados.add(vecino)
+            cola.append(vecino)
+
+    return False
+```
+
+Si `T` todavía fuese alcanzable, el flujo podría aumentarse.
+
+En el resultado final devuelve:
+
+```text
+False
+```
+
+lo que confirma que no queda ningún camino aumentante.
+
+---
+
+#### Comparación con NetworkX
+
+La función `comprobar_con_networkx()` valida el resultado completo:
+
+```python
+def comprobar_con_networkx(
+    grafo,
+    resultado,
+):
+    """
+    Compara el resultado con el flujo máximo y corte mínimo de NetworkX.
+    """
+
+    fuente = resultado["source"]
+    sumidero = resultado["sink"]
+
+    networkx_flow_value = nx.maximum_flow_value(
+        grafo,
+        fuente,
+        sumidero,
+        capacity="capacity",
+    )
+
+    networkx_cut_value, _ = nx.minimum_cut(
+        grafo,
+        fuente,
+        sumidero,
+        capacity="capacity",
+    )
+
+    feasibility = comprobar_flujo_factible(
+        grafo=grafo,
+        flujo=resultado["flows"],
+        fuente=fuente,
+        sumidero=sumidero,
+    )
+
+    cut_edges_saturated = all(
+        resultado["flows"][(origen, destino)] == capacidad
+        for origen, destino, capacidad in resultado["cut_edges"]
+    )
+
+    reverse_augmentation_exists = any(
+        augmentation["used_reverse_edge"]
+        for augmentation in resultado["augmentations"]
+    )
+
+    return {
+        **feasibility,
+        "maximum_flow_matches_networkx": (
+            resultado["flow_value"] == networkx_flow_value
+        ),
+        "minimum_cut_matches_networkx": (
+            resultado["cut_capacity"] == networkx_cut_value
+        ),
+        "max_flow_equals_min_cut": (
+            resultado["flow_value"] == resultado["cut_capacity"]
+        ),
+        "cut_edges_are_saturated": cut_edges_saturated,
+        "no_augmenting_path_remains": not existe_camino_aumentante(
+            grafo,
+            resultado["flows"],
+            fuente,
+            sumidero,
+        ),
+        "reverse_residual_was_used": reverse_augmentation_exists,
+    }
+```
+
+Las comprobaciones realizadas son:
+
+```text
+capacity_constraints
+flow_conservation
+source_sink_values_match
+maximum_flow_matches_networkx
+minimum_cut_matches_networkx
+max_flow_equals_min_cut
+cut_edges_are_saturated
+no_augmenting_path_remains
+reverse_residual_was_used
+```
+
+Todas deben producir:
+
+```text
+True
+```
+
+> **Idea clave:**  
+> Edmonds-Karp aumenta el flujo siguiendo caminos encontrados por BFS. La red residual permite tanto utilizar capacidad libre como cancelar flujo previo. Cuando ya no existe un camino residual entre `S` y `T`, los vértices alcanzables determinan un corte cuya capacidad coincide con el flujo máximo.
+
+---
+
+### 3.9.42. Resultado visual
+
+La imagen final generada por el script se encuentra en:
+
+- [Ver `09_flujo_maximo_corte_minimo.png` en el repositorio](https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/blob/main/Grafos/assets/03_algoritmos/09_flujo_maximo_corte_minimo.png)
+
+![Resultado final de Edmonds-Karp, flujo máximo y corte mínimo](https://raw.githubusercontent.com/IvanCS-Chenfu/M-todos-Matem-ticos/main/Grafos/assets/03_algoritmos/09_flujo_maximo_corte_minimo.png)
+
+La imagen muestra el estado final de la red después de cuatro aumentos.
+
+En el panel izquierdo, cada tarjeta presenta:
+
+```text
+f/c
+→ flujo actual / capacidad
+
+r+
+→ residual directa disponible
+
+r-
+→ residual inversa disponible
+```
+
+Las tarjetas con borde rojo corresponden a las aristas del corte mínimo:
+
+```text
+S → E
+A → D
+C → T
+```
+
+En el grafo central se muestran las etiquetas `flujo/capacidad`.
+
+Las aristas azules saturadas transportan toda su capacidad. Las aristas verdes conservan capacidad residual directa. Las aristas rojas forman el corte mínimo.
+
+Los colores de los vértices separan los dos lados del corte:
+
+```text
+Lado S
+→ S, A, B, C
+
+Lado T
+→ D, E, F, T
+```
+
+El panel inferior resume:
+
+```text
+Flujo máximo = 7
+Capacidad del corte mínimo = 7
+```
+
+También presenta las tres aristas del corte con sus capacidades:
+
+```text
+S → E: 2
+A → D: 3
+C → T: 2
+```
+
+> **Interpretación:**  
+> La imagen no solo muestra cuánto circula por cada conexión. También identifica el cuello de botella global de la red: cualquier flujo desde `S` hasta `T` debe atravesar el corte resaltado, cuya capacidad total es siete.
 
 ---
 
 ### 3.9.43. Vídeo o demostración visual
 
-`09_flujo_maximo_corte_minimo.py`: se hará más adelante cuando se cree el código del apartado.
+[09_flujo_maximo_corte_minimo.webm](https://github.com/user-attachments/assets/e3b58526-5519-461f-8f07-5628253c23d3)
 
-Aunque el vídeo no es prioritario para la parte de la wiki más orientada a SLAM, una animación completa sería útil para explicar la red residual.
+El vídeo muestra la ejecución completa de Edmonds-Karp desde el flujo inicial cero hasta la identificación del corte mínimo.
 
-La animación prevista podría mostrar:
+Durante la animación se observa:
 
-1. inicialización del flujo a cero;
-2. capacidades originales;
-3. construcción de la red residual;
-4. inicio de una BFS;
-5. evolución de la cola;
-6. descubrimiento del sumidero;
-7. reconstrucción del camino aumentante;
-8. capacidades residuales del camino;
-9. cálculo del cuello de botella;
-10. incremento del flujo;
-11. aparición de aristas inversas;
-12. actualización de etiquetas `flujo/capacidad`;
-13. siguiente búsqueda aumentante;
-14. uso eventual de una arista residual inversa;
-15. finalización al no alcanzar el sumidero;
-16. búsqueda de vértices alcanzables;
-17. separación del corte mínimo;
-18. resaltado de aristas saturadas del corte;
-19. comparación entre flujo máximo y capacidad del corte.
+1. la creación de la red dirigida;
+2. la asignación de capacidades;
+3. la inicialización del flujo a cero;
+4. la construcción de los arcos residuales directos;
+5. el comienzo de una BFS desde `S`;
+6. la evolución de la cola FIFO;
+7. el descubrimiento de vértices mediante residuales positivas;
+8. la llegada al sumidero `T`;
+9. la reconstrucción del camino aumentante;
+10. el cálculo del cuello de botella;
+11. la actualización de cada arista original;
+12. el aumento del valor total del flujo;
+13. la aparición de residuales inversas;
+14. las cuatro iteraciones de Edmonds-Karp;
+15. el uso de la residual inversa `C → A`;
+16. la reducción de `f(A, C)` de dos a uno;
+17. la redirección de una unidad hacia `A → D → T`;
+18. la última BFS que no alcanza `T`;
+19. la obtención del conjunto residual alcanzable;
+20. la separación de los lados `S` y `T`;
+21. el resaltado de las aristas del corte mínimo;
+22. la comprobación final del teorema.
 
-La animación debería diferenciar:
+Los tres primeros caminos aumentantes utilizan únicamente residuales directas:
 
 ```text
-Arista original con capacidad libre
-Arista saturada
-Arista del camino aumentante
-Arista residual inversa
-Arista del corte mínimo
+S → A → C → T
+S → A → D → T
+S → E → F → T
 ```
+
+El cuarto camino es:
+
+```text
+S → B → C → A → D → T
+```
+
+El tramo:
+
+```text
+C → A
+```
+
+se representa como residual inversa.
+
+La operación equivale a:
+
+```text
+arista original: A → C
+flujo anterior: 2
+flujo nuevo: 1
+```
+
+Los colores permiten seguir el proceso:
+
+```text
+Verde
+→ camino aumentante mediante residual directa
+
+Morado discontinuo
+→ tramo residual inverso
+
+Azul
+→ arista saturada
+
+Rojo
+→ arista del corte mínimo
+
+Amarillo
+→ vértice alcanzado por la BFS
+
+Rojo en vértice
+→ vértice actual de la búsqueda
+```
+
+El panel inferior muestra en cada momento:
+
+```text
+cola de BFS
+camino aumentante
+cuello de botella
+número de aumento
+valor acumulado del flujo
+```
+
+Al finalizar aparece:
+
+```text
+Lado S = {S, A, B, C}
+Lado T = {D, E, F, T}
+
+Flujo máximo = 7
+Corte mínimo = 7
+```
+
+> **Idea visual principal:**  
+> La red residual permite corregir el reparto del flujo. El algoritmo termina cuando la fuente ya no puede alcanzar el sumidero, y esa última búsqueda proporciona directamente la partición del corte mínimo.
 
 ---
 
