@@ -1424,11 +1424,932 @@ Un grafo útil debería cumplir:
 
 ### 4.5.45. Código del apartado
 
-`<05_grafo_conocimiento_robot.py>: se hará más adelante cuando se cree el código del apartado.`
+El código principal de este apartado se encuentra en:
 
-El futuro script deberá crear un grafo semántico dirigido y etiquetado para un entorno doméstico.
+[Ver `05_grafo_conocimiento_robot.py` en el repositorio](https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/blob/main/Grafos/04_robotica/05_grafo_conocimiento_robot.py)
 
-Deberá incluir entidades como:
+El script construye un grafo de conocimiento para un robot doméstico mediante un `nx.MultiDiGraph`.
+
+Se utiliza un multigrafo dirigido porque dos entidades pueden mantener varias relaciones distintas al mismo tiempo. Por ejemplo, el robot puede observar una taza, tener capacidad para agarrarla y, después de ejecutar una acción, sostenerla:
+
+```text
+robot_1 ──observa──> taza_1
+robot_1 ──puede_agarrar──> taza_1
+robot_1 ──sostiene──> taza_1
+```
+
+El grafo diferencia cuatro tipos de entidades:
+
+```text
+objeto
+lugar
+agente
+clase
+```
+
+También diferencia cuatro procedencias lógicas de los hechos:
+
+```text
+declarado
+observado
+inferido
+acción
+```
+
+Cada relación almacena:
+
+- la etiqueta semántica;
+- el tipo de hecho;
+- la confianza;
+- la fuente;
+- el instante;
+- si continúa activa;
+- la regla que la produjo, cuando se trata de una inferencia;
+- las aristas que sirvieron de soporte para esa inferencia.
+
+Las entidades y relaciones iniciales se describen en las estructuras `ENTITIES`, `CLASS_RELATIONS` e `INSTANCE_RELATIONS`. Las funciones siguientes son las responsables de construir, consultar, inferir, actualizar y validar el grafo.
+
+#### Añadir una entidad
+
+`anadir_entidad()` comprueba que cada entidad tenga un identificador válido, que no exista previamente y que su tipo pertenezca al conjunto admitido.
+
+```python
+def anadir_entidad(graph, identifier, attributes):
+    """Añade una entidad validando su identificador y su tipo."""
+
+    if not isinstance(identifier, str) or not identifier.strip():
+        raise ValueError("Cada entidad debe tener un identificador no vacío.")
+
+    if identifier in graph:
+        raise ValueError(f"La entidad {identifier} ya existe.")
+
+    entity_type = attributes.get("entity_type")
+    valid_types = {
+        ENTITY_OBJECT,
+        ENTITY_PLACE,
+        ENTITY_AGENT,
+        ENTITY_CLASS,
+    }
+
+    if entity_type not in valid_types:
+        raise ValueError(
+            f"Tipo desconocido para {identifier}: {entity_type}"
+        )
+
+    node_attributes = dict(attributes)
+    node_attributes.setdefault("label", identifier)
+    graph.add_node(identifier, **node_attributes)
+```
+
+Esta validación evita:
+
+- identificadores vacíos;
+- entidades duplicadas;
+- tipos desconocidos;
+- nodos sin una etiqueta visual.
+
+#### Añadir una relación semántica
+
+`anadir_relacion()` añade una arista dirigida con todos sus metadatos.
+
+```python
+def anadir_relacion(
+    graph,
+    origin,
+    destination,
+    relation,
+    *,
+    fact_type=FACT_DECLARED,
+    confidence=1.0,
+    source="conocimiento_inicial",
+    timestamp=0,
+    active=True,
+    rule=None,
+    support_edges=None,
+):
+    """Añade una relación semántica con procedencia y estado explícitos."""
+
+    if origin not in graph or destination not in graph:
+        raise ValueError(
+            f"La relación {origin}→{destination} referencia una entidad ausente."
+        )
+
+    if not relation:
+        raise ValueError("Toda relación debe tener una etiqueta semántica.")
+
+    if not 0.0 <= confidence <= 1.0:
+        raise ValueError("La confianza debe pertenecer al intervalo [0, 1].")
+
+    key = relation
+    suffix = 2
+
+    while graph.has_edge(origin, destination, key=key):
+        key = f"{relation}_{suffix}"
+        suffix += 1
+
+    graph.add_edge(
+        origin,
+        destination,
+        key=key,
+        relation=relation,
+        fact_type=fact_type,
+        confidence=float(confidence),
+        source=source,
+        timestamp=timestamp,
+        active=bool(active),
+        rule=rule,
+        support_edges=list(support_edges or []),
+    )
+
+    return origin, destination, key
+```
+
+La clave de la arista parte del nombre de la relación. Si ya existe otra relación con la misma clave entre las mismas entidades, se crea una nueva clave añadiendo un sufijo.
+
+Esto permite conservar varias relaciones sin sobrescribirlas.
+
+#### Recorrer relaciones mediante patrones
+
+`iterar_relaciones()` permite filtrar las aristas por:
+
+- origen;
+- destino;
+- nombre de la relación;
+- estado activo o inactivo.
+
+```python
+def iterar_relaciones(
+    graph,
+    *,
+    origin=None,
+    destination=None,
+    relation=None,
+    active=None,
+):
+    """Itera sobre relaciones que cumplen un patrón de búsqueda."""
+
+    for u, v, key, data in graph.edges(keys=True, data=True):
+        if origin is not None and u != origin:
+            continue
+        if destination is not None and v != destination:
+            continue
+        if relation is not None and data.get("relation") != relation:
+            continue
+        if active is not None and data.get("active", True) != active:
+            continue
+
+        yield u, v, key, data
+```
+
+Esta función actúa como base común para las consultas y las reglas de inferencia.
+
+#### Comprobar una relación activa
+
+```python
+def existe_relacion_activa(graph, origin, destination, relation):
+    """Comprueba si existe una relación activa concreta."""
+
+    return any(
+        True
+        for _ in iterar_relaciones(
+            graph,
+            origin=origin,
+            destination=destination,
+            relation=relation,
+            active=True,
+        )
+    )
+```
+
+La función devuelve `True` cuando existe al menos una relación activa que coincide con el patrón solicitado.
+
+Se utiliza, entre otras cosas, para evitar inferencias duplicadas.
+
+#### Crear el grafo de conocimiento
+
+`crear_grafo_conocimiento()` crea el `MultiDiGraph`, añade las entidades, incorpora las relaciones entre clases, conecta las instancias con sus clases y registra los hechos de la escena doméstica.
+
+```python
+def crear_grafo_conocimiento():
+    """Crea el grafo semántico inicial de un robot doméstico."""
+
+    graph = nx.MultiDiGraph()
+    graph.graph["name"] = "Conocimiento doméstico del robot"
+    graph.graph["current_time"] = 12
+
+    for identifier, attributes in ENTITIES.items():
+        anadir_entidad(graph, identifier, attributes)
+
+    for origin, destination, relation in CLASS_RELATIONS:
+        anadir_relacion(
+            graph,
+            origin,
+            destination,
+            relation,
+            fact_type=FACT_DECLARED,
+            source="ontologia_domestica",
+        )
+
+    for origin, destination, relation in INSTANCE_RELATIONS:
+        anadir_relacion(
+            graph,
+            origin,
+            destination,
+            relation,
+            fact_type=FACT_DECLARED,
+            source="registro_de_entidades",
+        )
+
+    anadir_relacion(
+        graph,
+        "robot_1",
+        "taza_1",
+        "observa",
+        fact_type=FACT_OBSERVED,
+        confidence=0.94,
+        source="camara_frontal",
+        timestamp=12,
+    )
+    anadir_relacion(
+        graph,
+        "taza_1",
+        "mesa_1",
+        "encima_de",
+        fact_type=FACT_OBSERVED,
+        confidence=0.92,
+        source="percepcion_3d",
+        timestamp=12,
+    )
+    anadir_relacion(
+        graph,
+        "mesa_1",
+        "cocina",
+        "esta_en",
+        fact_type=FACT_DECLARED,
+        source="mapa_semantico",
+        timestamp=1,
+    )
+    anadir_relacion(
+        graph,
+        "persona_1",
+        "salon",
+        "esta_en",
+        fact_type=FACT_OBSERVED,
+        confidence=0.97,
+        source="camara_salon",
+        timestamp=11,
+    )
+    anadir_relacion(
+        graph,
+        "persona_1",
+        "taza_1",
+        "quiere",
+        fact_type=FACT_DECLARED,
+        source="instruccion_usuario",
+        timestamp=10,
+    )
+    anadir_relacion(
+        graph,
+        "robot_1",
+        "taza_1",
+        "puede_agarrar",
+        fact_type=FACT_DECLARED,
+        source="modelo_capacidades",
+        timestamp=0,
+    )
+    anadir_relacion(
+        graph,
+        "robot_1",
+        "persona_1",
+        "asiste_a",
+        fact_type=FACT_DECLARED,
+        source="configuracion_mision",
+        timestamp=0,
+    )
+
+    return graph
+```
+
+Entre los hechos iniciales aparecen:
+
+```text
+taza_1 es_un Taza
+Taza subclase_de Recipiente
+taza_1 encima_de mesa_1
+mesa_1 esta_en cocina
+persona_1 quiere taza_1
+robot_1 puede_agarrar taza_1
+robot_1 observa taza_1
+robot_1 asiste_a persona_1
+```
+
+El grafo registra también la procedencia de cada hecho. Por ejemplo:
+
+- la observación de la taza procede de `camara_frontal`;
+- la relación espacial con la mesa procede de `percepcion_3d`;
+- la ubicación de la mesa procede de `mapa_semantico`;
+- el deseo de la persona procede de `instruccion_usuario`;
+- la capacidad de agarre procede de `modelo_capacidades`.
+
+#### Validar el grafo semántico
+
+Antes y después de modificar el conocimiento se utiliza `validar_grafo_semantico()`.
+
+```python
+def validar_grafo_semantico(graph):
+    """Valida la estructura, atributos y procedencia de todo el grafo."""
+
+    if not isinstance(graph, nx.MultiDiGraph):
+        raise TypeError("El ejemplo debe utilizar nx.MultiDiGraph.")
+
+    valid_types = {
+        ENTITY_OBJECT,
+        ENTITY_PLACE,
+        ENTITY_AGENT,
+        ENTITY_CLASS,
+    }
+    valid_fact_types = {
+        FACT_DECLARED,
+        FACT_OBSERVED,
+        FACT_INFERRED,
+        FACT_ACTION,
+    }
+
+    for node, data in graph.nodes(data=True):
+        if data.get("entity_type") not in valid_types:
+            raise ValueError(f"La entidad {node} tiene un tipo inválido.")
+        if not data.get("label"):
+            raise ValueError(f"La entidad {node} no tiene etiqueta visual.")
+
+    for u, v, key, data in graph.edges(keys=True, data=True):
+        if u not in graph or v not in graph:
+            raise ValueError(f"La arista {u}→{v} contiene referencias rotas.")
+        if not data.get("relation"):
+            raise ValueError(f"La arista {u}→{v} no tiene relación semántica.")
+        if data.get("fact_type") not in valid_fact_types:
+            raise ValueError(f"Tipo de hecho inválido en {u}→{v}.")
+        if not 0.0 <= data.get("confidence", -1.0) <= 1.0:
+            raise ValueError(f"Confianza inválida en {u}→{v}.")
+        if not isinstance(data.get("active"), bool):
+            raise ValueError(f"El estado de {u}→{v} debe ser booleano.")
+        if not data.get("source"):
+            raise ValueError(f"La relación {u}→{v} no declara procedencia.")
+
+    if not nx.is_weakly_connected(nx.DiGraph(graph)):
+        raise ValueError("El grafo semántico debe formar un conjunto conectado.")
+
+    return {
+        "entities": graph.number_of_nodes(),
+        "relations": graph.number_of_edges(),
+        "classes": sum(
+            data.get("entity_type") == ENTITY_CLASS
+            for _, data in graph.nodes(data=True)
+        ),
+        "instances": sum(
+            data.get("entity_type") != ENTITY_CLASS
+            for _, data in graph.nodes(data=True)
+        ),
+    }
+```
+
+La función comprueba:
+
+- que se utiliza un `nx.MultiDiGraph`;
+- que todos los nodos tienen un tipo válido;
+- que todas las entidades tienen una etiqueta;
+- que todas las aristas tienen una relación semántica;
+- que el tipo de hecho es conocido;
+- que la confianza pertenece al intervalo `[0, 1]`;
+- que el estado activo es booleano;
+- que cada relación declara su procedencia;
+- que el grafo forma un conjunto débilmente conectado.
+
+También calcula:
+
+```text
+número de entidades
+número de relaciones
+número de clases
+número de instancias
+```
+
+#### Inferir la ubicación de un objeto
+
+La primera regla de inferencia es espacial:
+
+```text
+encima_de(X, Y) ∧ esta_en(Y, Z)
+→ esta_en(X, Z)
+```
+
+La implementa `inferir_ubicaciones()`.
+
+```python
+def inferir_ubicaciones(graph):
+    """Aplica una regla espacial: encima_de(X,Y) y esta_en(Y,Z)."""
+
+    inferences = []
+    above_edges = list(
+        iterar_relaciones(graph, relation="encima_de", active=True)
+    )
+
+    for x, y, above_key, _ in above_edges:
+        for _, z, location_key, _ in iterar_relaciones(
+            graph,
+            origin=y,
+            relation="esta_en",
+            active=True,
+        ):
+            if existe_relacion_activa(graph, x, z, "esta_en"):
+                continue
+
+            edge = anadir_relacion(
+                graph,
+                x,
+                z,
+                "esta_en",
+                fact_type=FACT_INFERRED,
+                confidence=0.88,
+                source="motor_de_inferencia",
+                timestamp=graph.graph["current_time"],
+                rule="encima_de(X,Y) ∧ esta_en(Y,Z) → esta_en(X,Z)",
+                support_edges=[
+                    (x, y, above_key),
+                    (y, z, location_key),
+                ],
+            )
+            inferences.append(edge)
+
+    return inferences
+```
+
+A partir de:
+
+```text
+taza_1 encima_de mesa_1
+mesa_1 esta_en cocina
+```
+
+se añade:
+
+```text
+taza_1 esta_en cocina
+```
+
+La nueva relación se marca como `inferido` y conserva las dos aristas que justifican la conclusión.
+
+#### Inferir clases generales
+
+La segunda regla utiliza la jerarquía taxonómica:
+
+```text
+es_un(X, A) ∧ subclase_de(A, B)
+→ es_un(X, B)
+```
+
+```python
+def inferir_clases_generales(graph):
+    """Infere una clase superior a partir de es_un y subclase_de."""
+
+    inferences = []
+    instance_edges = list(
+        iterar_relaciones(graph, relation="es_un", active=True)
+    )
+
+    for entity, direct_class, instance_key, instance_data in instance_edges:
+        if instance_data.get("fact_type") == FACT_INFERRED:
+            continue
+
+        for _, general_class, subclass_key, _ in iterar_relaciones(
+            graph,
+            origin=direct_class,
+            relation="subclase_de",
+            active=True,
+        ):
+            if existe_relacion_activa(
+                graph,
+                entity,
+                general_class,
+                "es_un",
+            ):
+                continue
+
+            edge = anadir_relacion(
+                graph,
+                entity,
+                general_class,
+                "es_un",
+                fact_type=FACT_INFERRED,
+                confidence=1.0,
+                source="motor_de_inferencia",
+                timestamp=graph.graph["current_time"],
+                rule="es_un(X,A) ∧ subclase_de(A,B) → es_un(X,B)",
+                support_edges=[
+                    (entity, direct_class, instance_key),
+                    (direct_class, general_class, subclass_key),
+                ],
+            )
+            inferences.append(edge)
+
+    return inferences
+```
+
+Por ejemplo:
+
+```text
+taza_1 es_un Taza
+Taza subclase_de Recipiente
+```
+
+permite inferir:
+
+```text
+taza_1 es_un Recipiente
+```
+
+La regla se aplica también a otras instancias y clases del grafo.
+
+#### Obtener los destinos de una relación
+
+```python
+def objetivos_de_relacion(graph, origin, relation):
+    """Obtiene los destinos activos de una relación desde un origen."""
+
+    return {
+        destination
+        for _, destination, _, _ in iterar_relaciones(
+            graph,
+            origin=origin,
+            relation=relation,
+            active=True,
+        )
+    }
+```
+
+Esta función devuelve el conjunto de entidades conectadas desde un origen mediante una relación activa determinada.
+
+Sirve como operación básica para construir consultas más legibles.
+
+#### Consultar el objeto deseado
+
+```python
+def consultar_objeto_deseado(graph, person):
+    """Consulta qué objetos quiere una persona."""
+
+    return sorted(objetivos_de_relacion(graph, person, "quiere"))
+```
+
+La consulta busca el patrón:
+
+```text
+persona ──quiere──> objeto
+```
+
+Para `persona_1`, el resultado es:
+
+```text
+taza_1
+```
+
+#### Consultar objetos deseados y agarrables
+
+```python
+def consultar_objetos_deseados_y_agarrables(graph, person, robot):
+    """Busca objetos que satisfacen simultáneamente dos relaciones."""
+
+    desired = objetivos_de_relacion(graph, person, "quiere")
+    grabbable = objetivos_de_relacion(graph, robot, "puede_agarrar")
+    return sorted(desired & grabbable)
+```
+
+La función calcula la intersección entre:
+
+```text
+objetos que quiere la persona
+```
+
+y:
+
+```text
+objetos que puede agarrar el robot
+```
+
+El patrón consultado es:
+
+```text
+persona_1 ──quiere──────────> ?objeto
+robot_1   ──puede_agarrar──> ?objeto
+```
+
+El resultado común es `taza_1`.
+
+#### Consultar ubicaciones
+
+```python
+def consultar_ubicaciones(graph, entity):
+    """Devuelve los lugares activos asociados mediante esta_en."""
+
+    return sorted(objetivos_de_relacion(graph, entity, "esta_en"))
+```
+
+Esta consulta recupera los destinos activos de la relación `esta_en`.
+
+Antes del agarre, la ubicación de `taza_1` es `cocina` gracias a la inferencia espacial.
+
+#### Consultar quién sostiene un objeto
+
+```python
+def consultar_quien_sostiene(graph, object_id):
+    """Consulta qué agentes mantienen una relación sostiene activa."""
+
+    holders = {
+        origin
+        for origin, _, _, _ in iterar_relaciones(
+            graph,
+            destination=object_id,
+            relation="sostiene",
+            active=True,
+        )
+    }
+    return sorted(holders)
+```
+
+La búsqueda se realiza en sentido inverso:
+
+```text
+?agente ──sostiene──> taza_1
+```
+
+Después de actualizar el grafo, el resultado es `robot_1`.
+
+#### Proponer un objetivo para el planificador de tareas
+
+`proponer_objetivo_entrega()` combina varias consultas semánticas.
+
+```python
+def proponer_objetivo_entrega(graph, person, robot):
+    """Propone un objetivo simbólico a partir del conocimiento disponible."""
+
+    candidates = consultar_objetos_deseados_y_agarrables(
+        graph,
+        person,
+        robot,
+    )
+
+    if not candidates:
+        return None
+
+    object_id = candidates[0]
+    object_locations = consultar_ubicaciones(graph, object_id)
+    person_locations = consultar_ubicaciones(graph, person)
+
+    if not object_locations or not person_locations:
+        return None
+
+    return {
+        "action": "entregar",
+        "object": object_id,
+        "recipient": person,
+        "origin": object_locations[0],
+        "destination": person_locations[0],
+        "text": (
+            f"entregar {object_id} a {person} "
+            f"({object_locations[0]} → {person_locations[0]})"
+        ),
+    }
+```
+
+Para proponer una entrega deben cumplirse estas condiciones:
+
+1. la persona quiere un objeto;
+2. el robot puede agarrarlo;
+3. se conoce la ubicación del objeto;
+4. se conoce la ubicación de la persona.
+
+El resultado simbólico es:
+
+```text
+entregar taza_1 a persona_1 (cocina → salon)
+```
+
+Esta función no ejecuta la misión. Produce un objetivo que podría utilizar posteriormente el grafo de tareas estudiado en el apartado 4.4.
+
+#### Desactivar relaciones antiguas
+
+Cuando cambia el mundo, algunos hechos dejan de ser actuales.
+
+```python
+def desactivar_relaciones(graph, *, origin, relation, fact_type=None):
+    """Desactiva hechos y devuelve sus identificadores."""
+
+    deactivated = []
+
+    for u, v, key, data in iterar_relaciones(
+        graph,
+        origin=origin,
+        relation=relation,
+        active=True,
+    ):
+        if fact_type is not None and data.get("fact_type") != fact_type:
+            continue
+
+        data["active"] = False
+        data["invalidated_at"] = graph.graph["current_time"]
+        deactivated.append((u, v, key))
+
+    return deactivated
+```
+
+La función no elimina físicamente las aristas. Las marca como inactivas y almacena el instante en que fueron invalidadas.
+
+De esta forma, el grafo puede conservar conocimiento histórico.
+
+#### Actualizar el conocimiento después del agarre
+
+```python
+def actualizar_despues_del_agarre(graph, robot, object_id):
+    """Actualiza el mundo cuando el robot pasa a sostener un objeto."""
+
+    graph.graph["current_time"] = 20
+
+    deactivated_support = desactivar_relaciones(
+        graph,
+        origin=object_id,
+        relation="encima_de",
+    )
+    invalidated_inferences = desactivar_relaciones(
+        graph,
+        origin=object_id,
+        relation="esta_en",
+        fact_type=FACT_INFERRED,
+    )
+
+    added_edge = anadir_relacion(
+        graph,
+        robot,
+        object_id,
+        "sostiene",
+        fact_type=FACT_ACTION,
+        confidence=1.0,
+        source="resultado_accion_agarrar",
+        timestamp=graph.graph["current_time"],
+    )
+
+    return {
+        "deactivated_support": deactivated_support,
+        "invalidated_inferences": invalidated_inferences,
+        "added_edge": added_edge,
+    }
+```
+
+Cuando `robot_1` agarra `taza_1`, se realizan tres cambios:
+
+```text
+1. se desactiva:
+   taza_1 encima_de mesa_1
+
+2. se invalida:
+   taza_1 esta_en cocina
+   porque era una inferencia apoyada en la relación anterior
+
+3. se añade:
+   robot_1 sostiene taza_1
+```
+
+La nueva relación se registra como un hecho producido por una acción.
+
+Esta actualización muestra que las inferencias deben revisarse cuando dejan de cumplirse sus premisas.
+
+#### Calcular estadísticas
+
+```python
+def obtener_estadisticas(graph):
+    """Calcula estadísticas finales separadas por estado y procedencia."""
+
+    edges = list(graph.edges(keys=True, data=True))
+
+    def count_fact(fact_type):
+        return sum(
+            data.get("fact_type") == fact_type
+            for _, _, _, data in edges
+        )
+
+    active_count = sum(
+        data.get("active", True)
+        for _, _, _, data in edges
+    )
+
+    return {
+        "entities": graph.number_of_nodes(),
+        "relations_total": graph.number_of_edges(),
+        "relations_active": active_count,
+        "relations_inactive": graph.number_of_edges() - active_count,
+        "observed": count_fact(FACT_OBSERVED),
+        "declared": count_fact(FACT_DECLARED),
+        "inferred": count_fact(FACT_INFERRED),
+        "actions": count_fact(FACT_ACTION),
+    }
+```
+
+La función separa las relaciones según su estado y procedencia lógica:
+
+```text
+relaciones totales
+relaciones activas
+relaciones inactivas
+hechos observados
+hechos declarados
+hechos inferidos
+hechos producidos por acciones
+```
+
+Los resultados finales de la demostración son:
+
+| Resultado | Valor |
+|---|---:|
+| Entidades | 15 |
+| Clases | 9 |
+| Instancias | 6 |
+| Relaciones totales | 25 |
+| Relaciones activas | 23 |
+| Relaciones históricas | 2 |
+| Hechos inferidos | 5 |
+| Objeto deseado | `taza_1` |
+| Objeto deseado y agarrable | `taza_1` |
+| Ubicación antes del agarre | `cocina` |
+| Objetivo candidato | `entregar taza_1 a persona_1` |
+| Agente que sostiene la taza al final | `robot_1` |
+
+#### Validar las consultas y la actualización
+
+```python
+def validar_resultados(
+    graph,
+    desired,
+    desired_and_grabbable,
+    locations_before_grab,
+    goal,
+    update_result,
+    holders,
+):
+    """Comprueba que consultas, inferencias y actualización sean coherentes."""
+
+    if desired != ["taza_1"]:
+        raise ValueError("persona_1 debe querer exactamente taza_1.")
+
+    if desired_and_grabbable != ["taza_1"]:
+        raise ValueError("taza_1 debe ser deseada y agarrable.")
+
+    if locations_before_grab != ["cocina"]:
+        raise ValueError("La ubicación inferida inicial debe ser cocina.")
+
+    if goal is None or goal["object"] != "taza_1":
+        raise ValueError("Debe proponerse la entrega de taza_1.")
+
+    if not update_result["deactivated_support"]:
+        raise ValueError("El agarre debe desactivar la relación encima_de.")
+
+    if not update_result["invalidated_inferences"]:
+        raise ValueError("Debe invalidarse la ubicación espacial inferida.")
+
+    if holders != ["robot_1"]:
+        raise ValueError("robot_1 debe sostener taza_1 al final.")
+
+    if existe_relacion_activa(graph, "taza_1", "mesa_1", "encima_de"):
+        raise ValueError("taza_1 ya no puede seguir encima de mesa_1.")
+
+    if not existe_relacion_activa(graph, "robot_1", "taza_1", "sostiene"):
+        raise ValueError("Debe existir la relación activa sostiene.")
+
+    if not existe_relacion_activa(graph, "taza_1", "Recipiente", "es_un"):
+        raise ValueError("Debe mantenerse la inferencia taxonómica.")
+```
+
+La validación final comprueba que:
+
+- `persona_1` quiere exactamente `taza_1`;
+- `taza_1` es deseada y agarrable;
+- la ubicación inferida inicial es `cocina`;
+- se propone la entrega de la taza;
+- el agarre desactiva `encima_de`;
+- la ubicación inferida deja de estar activa;
+- `robot_1` sostiene la taza;
+- la taza ya no sigue sobre la mesa;
+- la inferencia taxonómica `taza_1 es_un Recipiente` continúa siendo válida.
+
+---
+
+### 4.5.46. Resultado visual
+
+![Grafo de conocimiento de un robot doméstico](https://raw.githubusercontent.com/IvanCS-Chenfu/M-todos-Matem-ticos/main/Grafos/assets/04_robotica/05_grafo_conocimiento_robot.png)
+
+La imagen muestra el estado final del grafo de conocimiento después de que el robot haya agarrado la taza.
+
+La visualización se divide en tres zonas principales.
+
+#### Conocimiento de la escena
+
+En este panel aparecen las entidades concretas del entorno:
 
 ```text
 robot_1
@@ -1437,126 +2358,73 @@ taza_1
 mesa_1
 cocina
 salón
-Taza
-Recipiente
-Mueble
 ```
 
-También deberá incluir relaciones como:
+Las aristas representan relaciones como:
 
 ```text
-es_un
-subclase_de
-está_en
-encima_de
-quiere
-puede_agarrar
 observa
-sostiene
-```
-
-El programa deberá:
-
-1. crear las entidades;
-2. añadir tipos y atributos;
-3. construir relaciones etiquetadas;
-4. validar identificadores y referencias;
-5. realizar consultas por patrones;
-6. recorrer caminos semánticos;
-7. aplicar reglas de inferencia sencillas;
-8. actualizar una relación cuando el robot agarre la taza;
-9. distinguir hechos observados e inferidos;
-10. mostrar la procedencia y la confianza;
-11. validar que las consultas produzcan resultados deterministas.
-
-Hasta que se cree el código, este subapartado permanecerá como marcador.
-
----
-
-### 4.5.46. Resultado visual
-
-`<05_grafo_conocimiento_robot.png>: se hará más adelante cuando se cree el código del apartado.`
-
-La futura imagen deberá mostrar:
-
-- objetos;
-- lugares;
-- agentes;
-- clases;
-- relaciones espaciales;
-- relaciones funcionales;
-- etiquetas de las aristas;
-- atributos principales;
-- hechos observados;
-- hechos inferidos;
-- la consulta activa;
-- el resultado obtenido.
-
-El grafo deberá incluir como mínimo:
-
-```text
-taza
-mesa
-cocina
-robot
-persona
-```
-
-y relaciones como:
-
-```text
-está_en
-encima_de
-quiere
 puede_agarrar
+sostiene
+quiere
+asiste_a
+esta_en
+encima_de
 ```
 
-Una posible leyenda será:
+La relación `robot_1 sostiene taza_1` representa el estado actual.
 
-| Elemento | Significado |
-|---|---|
-| Azul | Objeto |
-| Verde | Lugar |
-| Naranja | Agente |
-| Morado | Clase o concepto |
-| Gris | Propiedad auxiliar |
-| Línea continua | Hecho observado |
-| Línea discontinua | Hecho inferido |
-| Borde rojo | Entidad activa en la consulta |
-| Arista resaltada | Relación utilizada para responder |
+La relación `taza_1 encima_de mesa_1` se conserva como conocimiento histórico, pero aparece inactiva porque dejó de ser cierta después del agarre.
 
-La imagen deberá poder entenderse sin reproducir el vídeo.
+#### Clases e instancias
 
----
+El panel taxonómico muestra la diferencia entre entidades concretas y clases generales.
 
-### 4.5.47. Vídeo o demostración visual
-
-`<Vídeo del grafo semántico>: se hará más adelante si se crea la animación opcional del apartado.`
-
-La futura animación podrá mostrar:
-
-1. la aparición de las entidades;
-2. la clasificación de objetos y lugares;
-3. la creación progresiva de relaciones;
-4. la observación de la taza;
-5. su asociación con una identidad persistente;
-6. la relación `encima_de` con la mesa;
-7. la deducción de que la taza está en la cocina;
-8. la consulta sobre el objeto que quiere la persona;
-9. la comprobación de que el robot puede agarrarlo;
-10. la actualización del grafo cuando el robot sostiene la taza;
-11. la retirada de la relación espacial anterior;
-12. la consulta final y el resumen del conocimiento.
+Por ejemplo:
 
 ```text
-INSERTAR VÍDEO DE LA CONSTRUCCIÓN, CONSULTA Y ACTUALIZACIÓN DEL GRAFO SEMÁNTICO AQUÍ
+taza_1 es_un Taza
+Taza subclase_de Recipiente
+Recipiente subclase_de Objeto
 ```
 
-El vídeo será opcional, pero permitirá explicar mejor que el grafo de conocimiento cambia a medida que el robot percibe y actúa.
+También se representa la inferencia:
+
+```text
+taza_1 es_un Recipiente
+```
+
+Los hechos inferidos se distinguen visualmente de las relaciones declaradas u observadas.
+
+#### Consultas, inferencias y actualización
+
+El panel informativo resume:
+
+- las consultas realizadas;
+- las respuestas obtenidas;
+- las reglas de inferencia utilizadas;
+- el objetivo candidato de entrega;
+- la modificación producida por el agarre;
+- el número de entidades y relaciones;
+- las relaciones activas e históricas.
+
+La imagen permite observar el ciclo completo del conocimiento:
+
+```text
+observación
+→ representación semántica
+→ consulta
+→ inferencia
+→ selección de un objetivo
+→ acción
+→ actualización del grafo
+```
+
+No se incluye un apartado de vídeo, ya que en este ejemplo la imagen estática permite mostrar simultáneamente la escena, la ontología, las consultas y el estado final del conocimiento.
 
 ---
 
-### 4.5.48. Resumen rápido
+### 4.5.47. Resumen rápido
 
 - Un grafo semántico representa entidades y relaciones con significado.
 - Los vértices pueden ser objetos, lugares, agentes, clases o conceptos.
@@ -1578,7 +2446,7 @@ El vídeo será opcional, pero permitirá explicar mejor que el grafo de conocim
 
 ---
 
-### 4.5.49. Conexiones con otras páginas
+### 4.5.48. Conexiones con otras páginas
 
 | Página / apartado | Relación |
 |---|---|
@@ -1598,7 +2466,7 @@ El vídeo será opcional, pero permitirá explicar mejor que el grafo de conocim
 
 ---
 
-### 4.5.50. Siguiente lectura recomendada
+### 4.5.49. Siguiente lectura recomendada
 
 Después de estudiar cómo un robot representa objetos, lugares, personas y relaciones semánticas, las siguientes lecturas recomendadas son:
 
