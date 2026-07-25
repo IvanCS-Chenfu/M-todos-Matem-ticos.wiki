@@ -4654,11 +4654,1527 @@ También resultan útiles:
 
 ## 5.2. Variables, mediciones, predicciones y errores
 
-> **Estado:** apartado preparado para su desarrollo.
+En un problema de estimación intervienen varios elementos que pueden parecer similares, pero que cumplen funciones diferentes:
 
-Definirá las cantidades estimadas, las observaciones disponibles y los residuos entre predicción y medida.
+```text
+variable estimada
+medición del sensor
+predicción del modelo
+error o residuo
+```
 
-[⬆️ Volver al índice de Grafos (3)](#indice-grafos-3)
+Confundirlos dificulta comprender la optimización en grafos.
+
+La idea fundamental es:
+
+```text
+El sensor proporciona una medición.
+
+Las variables actuales permiten predecir
+qué debería haber medido el sensor.
+
+La diferencia entre medición y predicción
+produce un residuo.
+
+El optimizador modifica las variables
+para reducir los residuos.
+```
+
+En un grafo de poses:
+
+```text
+x₀ ── z₀₁ ──> x₁
+```
+
+los símbolos no representan lo mismo:
+
+- \(x_0\) y \(x_1\) son variables estimadas;
+- \(z_{01}\) es una medición relativa;
+- \(h(x_0,x_1)\) es la predicción del modelo;
+- \(e_{01}\) es el residuo de la restricción.
+
+```mermaid
+flowchart LR
+    A["Variables estimadas x"]
+    B["Modelo de medición h(x)"]
+    C["Predicción ẑ"]
+    D["Sensor"]
+    E["Medición z"]
+    F["Residuo e"]
+    G["Coste"]
+    H["Optimización"]
+
+    A --> B
+    B --> C
+    D --> E
+    C --> F
+    E --> F
+    F --> G
+    G --> H
+    H --> A
+
+    click A "https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos-(3)#52-variables-mediciones-predicciones-y-errores"
+    click H "https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos-(3)#5-matemáticas-para-optimización-en-grafos"
+```
+
+---
+
+### 5.2.1. Idea central
+
+En estimación, una medición no es la variable que se desea conocer.
+
+Por ejemplo:
+
+```text
+Variable:
+pose real del robot
+
+Medición:
+desplazamiento indicado por la odometría
+
+Predicción:
+desplazamiento que implican las poses estimadas
+
+Residuo:
+diferencia entre la medición y la predicción
+```
+
+La optimización no cambia la medición registrada por el sensor.
+
+Modifica las variables estimadas para que las predicciones sean más compatibles con las mediciones.
+
+---
+
+### 5.2.2. Los cuatro elementos del problema
+
+La estructura mínima de una restricción puede escribirse como:
+
+$$
+z = h(x) + \varepsilon
+$$
+
+donde:
+
+- \(x\) representa las variables desconocidas;
+- \(h(x)\) es el modelo que predice la medición;
+- \(z\) es la medición observada;
+- \(\varepsilon\) representa ruido y errores no modelados.
+
+A partir de una estimación actual \(\hat x\), se calcula:
+
+$$
+\hat z = h(\hat x)
+$$
+
+y el residuo:
+
+$$
+e = \hat z - z
+$$
+
+En variables geométricas, la resta puede sustituirse por una operación específica del espacio de poses.
+
+---
+
+### 5.2.3. Qué aprenderás en este apartado
+
+Al finalizar este apartado deberías poder:
+
+1. distinguir estado real y estado estimado;
+2. identificar las variables de un problema;
+3. distinguir una medición absoluta de una relativa;
+4. interpretar el ruido de un sensor;
+5. definir una función de predicción;
+6. calcular una medición predicha;
+7. distinguir predicción y pose esperada;
+8. calcular un residuo escalar;
+9. interpretar un residuo vectorial;
+10. separar error de traslación y error angular;
+11. normalizar diferencias angulares;
+12. diferenciar error verdadero y residuo;
+13. interpretar covarianza e información;
+14. calcular un error cuadrático;
+15. comprender el coste de Mahalanobis;
+16. entender cómo intervienen varias mediciones;
+17. reconocer la conexión con mínimos cuadrados;
+18. identificar errores comunes de modelado;
+19. comprender la base matemática de Pose Graph SLAM.
+
+---
+
+### 5.2.4. Variable desconocida
+
+Una variable representa una cantidad que se desea estimar.
+
+Puede ser:
+
+- una posición;
+- una orientación;
+- una pose completa;
+- un landmark;
+- una velocidad;
+- un sesgo de sensor;
+- un parámetro de calibración;
+- una transformación entre sensores.
+
+En un pose graph 2D, una variable típica es:
+
+$$
+x_i =
+\begin{bmatrix}
+p_{x_i}\\
+p_{y_i}\\
+\theta_i
+\end{bmatrix}
+$$
+
+La variable existe matemáticamente aunque su valor verdadero no sea conocido.
+
+---
+
+### 5.2.5. Estado verdadero y estimación
+
+Conviene distinguir:
+
+```text
+x verdadero:
+valor físico real, normalmente desconocido
+
+x estimado:
+valor que mantiene actualmente el algoritmo
+```
+
+Se pueden representar como:
+
+$$
+x_i^{\text{verdadero}}
+$$
+
+y:
+
+$$
+\hat x_i
+$$
+
+El algoritmo trabaja con \(\hat x_i\), porque el valor verdadero no está disponible directamente.
+
+En muchos textos se escribe simplemente \(x_i\) para referirse a la variable o a su estimación actual. El contexto determina el significado.
+
+---
+
+### 5.2.6. Error verdadero de una estimación
+
+Si se conociera el estado real, el error de estimación podría escribirse como:
+
+$$
+\tilde x_i = \hat x_i - x_i^{\text{verdadero}}
+$$
+
+Sin embargo, en SLAM el estado verdadero suele ser desconocido.
+
+Por ello, durante la optimización no puede calcularse directamente ese error.
+
+Lo que sí puede calcularse es la incompatibilidad entre:
+
+- una medición;
+- la medición predicha por las variables actuales.
+
+Esa incompatibilidad se denomina **residuo**.
+
+---
+
+### 5.2.7. Estimación inicial
+
+Los algoritmos iterativos comienzan con una estimación inicial:
+
+$$
+x^{(0)}
+$$
+
+Después generan sucesivas estimaciones:
+
+$$
+x^{(1)}, x^{(2)}, x^{(3)}, \ldots
+$$
+
+En un problema de poses, la estimación inicial puede proceder de:
+
+- integración de odometría;
+- GPS;
+- detección visual;
+- una configuración conocida;
+- la solución del instante anterior;
+- una inicialización manual.
+
+La predicción y el residuo cambian cada vez que cambian las variables.
+
+---
+
+### 5.2.8. Medición del sensor
+
+Una medición es un dato observado.
+
+Se suele representar mediante:
+
+$$
+z
+$$
+
+o, para una relación entre variables:
+
+$$
+z_{ij}
+$$
+
+Una medición puede proceder de:
+
+- encoders;
+- odometría visual;
+- lidar;
+- IMU;
+- GPS;
+- cámara;
+- sensor de profundidad;
+- alineamiento de nubes de puntos;
+- reconocimiento de lugares.
+
+Una vez registrada, la medición se considera un dato del problema. El optimizador no la desplaza para que coincida con las variables.
+
+---
+
+### 5.2.9. Medición absoluta
+
+Una medición absoluta relaciona una variable con un sistema de referencia externo.
+
+Ejemplos:
+
+```text
+GPS:
+posición del robot en coordenadas globales
+
+baliza conocida:
+pose del robot respecto a una referencia fija
+
+prior:
+valor esperado de una variable
+```
+
+Una medición absoluta puede escribirse como:
+
+$$
+z_i \approx x_i
+$$
+
+Su residuo depende de una sola variable.
+
+---
+
+### 5.2.10. Medición relativa
+
+Una medición relativa relaciona dos variables.
+
+En Pose Graph SLAM:
+
+$$
+z_{ij}
+$$
+
+describe la transformación desde la pose \(x_i\) hasta la pose \(x_j\).
+
+Por ejemplo:
+
+```text
+z₀₁ =
+avanzar 3.0 m
+desplazarse 0.5 m lateralmente
+girar 10°
+```
+
+La medición se expresa normalmente en el sistema local de la pose de origen.
+
+---
+
+### 5.2.11. Medición y valor verdadero
+
+Una medición no suele coincidir exactamente con el valor verdadero.
+
+Un modelo sencillo es:
+
+$$
+z = z^{\text{verdadero}} + \varepsilon
+$$
+
+donde \(\varepsilon\) representa ruido.
+
+Por tanto:
+
+```text
+medición ≠ verdad exacta
+```
+
+La medición es una observación imperfecta del mundo.
+
+---
+
+### 5.2.12. Ruido de medición
+
+El ruido puede deberse a:
+
+- resolución limitada;
+- vibración;
+- deslizamiento;
+- iluminación;
+- cuantización;
+- calibración imperfecta;
+- temperatura;
+- latencia;
+- asociación de datos;
+- aproximaciones numéricas.
+
+Frecuentemente se utiliza un modelo gaussiano:
+
+$$
+\varepsilon \sim \mathcal{N}(0,\Sigma)
+$$
+
+Esto significa que el ruido tiene media cero y covarianza \(\Sigma\).
+
+No implica que todos los sensores reales sean perfectamente gaussianos. Es una aproximación matemática útil.
+
+---
+
+### 5.2.13. Incertidumbre de la medición
+
+Dos sensores pueden proporcionar medidas diferentes y tener distinta confianza.
+
+Ejemplo:
+
+```text
+Sensor A:
+z = 3.00 m
+σ = 0.05 m
+
+Sensor B:
+z = 3.20 m
+σ = 0.80 m
+```
+
+La primera medición es mucho más precisa.
+
+La incertidumbre no indica cuánto error contiene exactamente una medida concreta. Indica la dispersión esperada del sensor o del proceso de medición.
+
+---
+
+### 5.2.14. Predicción del modelo
+
+La predicción es el valor que debería observar el sensor si las variables actuales fueran correctas.
+
+Se escribe:
+
+$$
+\hat z = h(\hat x)
+$$
+
+donde \(h\) es el modelo de medición.
+
+La predicción:
+
+- no procede directamente del sensor;
+- se calcula a partir de las variables;
+- cambia cuando cambian las variables;
+- debe expresarse en el mismo espacio que la medición.
+
+---
+
+### 5.2.15. Función de medición
+
+La función:
+
+$$
+h(x)
+$$
+
+convierte el estado en una magnitud comparable con el sensor.
+
+Ejemplos:
+
+#### Sensor de posición
+
+$$
+h(x_i)=
+\begin{bmatrix}
+p_{x_i}\\
+p_{y_i}
+\end{bmatrix}
+$$
+
+#### Distancia a un landmark
+
+$$
+h(x_i,l_j)=
+\sqrt{(l_{x_j}-p_{x_i})^2+(l_{y_j}-p_{y_i})^2}
+$$
+
+#### Pose relativa
+
+$$
+h(x_i,x_j)=x_i^{-1}\oplus x_j
+$$
+
+Cada tipo de sensor necesita un modelo adecuado.
+
+---
+
+### 5.2.16. Predicción no es simulación arbitraria
+
+La palabra predicción puede confundirse con adivinar un valor futuro.
+
+En este contexto significa:
+
+> Calcular qué medida debería producir el sensor para los valores actuales de las variables.
+
+Puede tratarse de una relación entre estados del pasado.
+
+Por ejemplo, en un pose graph se predice la odometría entre dos poses ya registradas.
+
+---
+
+### 5.2.17. Ejemplo unidimensional
+
+Supongamos dos posiciones estimadas:
+
+$$
+\hat x_0=1.0\text{ m}
+$$
+
+$$
+\hat x_1=4.7\text{ m}
+$$
+
+La medición relativa es:
+
+$$
+z_{01}=3.5\text{ m}
+$$
+
+El modelo es:
+
+$$
+h(x_0,x_1)=x_1-x_0
+$$
+
+La predicción es:
+
+$$
+\hat z_{01}=4.7-1.0=3.7\text{ m}
+$$
+
+El residuo es:
+
+$$
+e_{01}=3.7-3.5=0.2\text{ m}
+$$
+
+---
+
+### 5.2.18. Ejemplo 2D con dos poses
+
+Consideremos:
+
+```text
+x₀ estimada:
+(1.0 m, 1.0 m, 0°)
+
+x₁ estimada:
+(4.2 m, 2.0 m, 18°)
+
+medición z₀₁:
+(3.0 m, 0.5 m, 10°)
+```
+
+La medición indica dónde debería encontrarse \(x_1\) respecto a \(x_0\).
+
+Las poses actuales producen una relación diferente.
+
+El futuro código del apartado mostrará simultáneamente:
+
+- la medición;
+- la predicción;
+- el residuo entre ambas.
+
+---
+
+### 5.2.19. Sistemas de referencia
+
+Antes de comparar dos magnitudes deben expresarse en sistemas de referencia compatibles.
+
+La medición relativa:
+
+$$
+z_{ij}
+$$
+
+suele expresarse en el sistema local de \(x_i\).
+
+La posición global de \(x_j\) no puede compararse directamente con \(z_{ij}\).
+
+Primero debe calcularse la relación relativa predicha:
+
+$$
+\hat z_{ij}=x_i^{-1}\oplus x_j
+$$
+
+Entonces medición y predicción pertenecen al mismo espacio.
+
+---
+
+### 5.2.20. Composición de poses
+
+La composición:
+
+$$
+x_j=x_i\oplus z_{ij}
+$$
+
+permite aplicar una transformación relativa a una pose.
+
+En dos dimensiones:
+
+$$
+x_i=
+\begin{bmatrix}
+x_i\\
+y_i\\
+\theta_i
+\end{bmatrix}
+,\qquad
+z_{ij}=
+\begin{bmatrix}
+\Delta x\\
+\Delta y\\
+\Delta\theta
+\end{bmatrix}
+$$
+
+y:
+
+$$
+x_i\oplus z_{ij}=
+\begin{bmatrix}
+x_i+\cos\theta_i\Delta x-\sin\theta_i\Delta y\\
+y_i+\sin\theta_i\Delta x+\cos\theta_i\Delta y\\
+\theta_i+\Delta\theta
+\end{bmatrix}
+$$
+
+La orientación final debe normalizarse.
+
+---
+
+### 5.2.21. Inversa de una pose
+
+La inversa permite expresar una pose desde el sistema local de otra.
+
+La predicción relativa se calcula con:
+
+$$
+\hat z_{ij}=x_i^{-1}\oplus x_j
+$$
+
+Interpretación:
+
+```text
+Según las estimaciones actuales,
+¿dónde aparece xⱼ vista desde xᵢ?
+```
+
+Esta predicción puede compararse con la medición relativa del sensor.
+
+---
+
+### 5.2.22. Medición y pose esperada
+
+La medición relativa puede utilizarse para obtener una pose esperada:
+
+$$
+x_j^*=x_i\oplus z_{ij}
+$$
+
+Deben distinguirse:
+
+```text
+zᵢⱼ:
+medición relativa
+
+xⱼ*:
+pose global esperada al aplicar la medición
+
+xⱼ:
+estimación global actual
+```
+
+La comparación principal de una restricción se realiza normalmente entre \(z_{ij}\) y \(\hat z_{ij}\).
+
+La comparación entre \(x_j^*\) y \(x_j\) es muy útil para la representación visual.
+
+---
+
+### 5.2.23. Tabla de conceptos
+
+| Concepto | Símbolo | Procedencia | Cambia al optimizar |
+|---|---|---|---|
+| Variable estimada | \(\hat x\) | Estado mantenido por el algoritmo | Sí |
+| Medición | \(z\) | Sensor o fuente externa | No |
+| Predicción | \(\hat z=h(\hat x)\) | Modelo aplicado a las variables | Sí |
+| Residuo | \(e\) | Comparación entre predicción y medición | Sí |
+| Covarianza | \(\Sigma\) | Modelo de incertidumbre | Normalmente no |
+| Información | \(\Omega=\Sigma^{-1}\) | Peso de la medición | Normalmente no |
+
+Esta tabla resume el flujo del problema.
+
+---
+
+### 5.2.24. Definición de residuo
+
+En un caso euclídeo sencillo:
+
+$$
+e=z_{\text{predicha}}-z_{\text{medida}}
+$$
+
+o:
+
+$$
+e=h(x)-z
+$$
+
+Algunos textos utilizan el signo contrario:
+
+$$
+e=z-h(x)
+$$
+
+Ambas convenciones pueden ser válidas si se utilizan de forma coherente.
+
+En un coste cuadrático, cambiar el signo de todo el residuo no cambia el valor:
+
+$$
+(-e)^T\Omega(-e)=e^T\Omega e
+$$
+
+---
+
+### 5.2.25. El signo del residuo
+
+Aunque el coste cuadrático no cambia con el signo global, la convención afecta a:
+
+- los jacobianos;
+- las ecuaciones de actualización;
+- la interpretación de las flechas;
+- la depuración del código.
+
+Por ello debe documentarse claramente si se utiliza:
+
+```text
+predicción - medición
+```
+
+o:
+
+```text
+medición - predicción
+```
+
+No deben mezclarse ambas convenciones dentro del mismo algoritmo.
+
+---
+
+### 5.2.26. Residuo en SE(2)
+
+En poses 2D no siempre es adecuado restar directamente los vectores.
+
+Una formulación habitual es:
+
+$$
+e_{ij}=z_{ij}^{-1}\oplus
+\left(x_i^{-1}\oplus x_j\right)
+$$
+
+Primero se calcula la predicción:
+
+$$
+\hat z_{ij}=x_i^{-1}\oplus x_j
+$$
+
+Después se expresa la discrepancia entre medición y predicción como otra transformación.
+
+Finalmente se convierte a un vector:
+
+$$
+e_{ij}=
+\begin{bmatrix}
+e_x\\
+e_y\\
+e_\theta
+\end{bmatrix}
+$$
+
+---
+
+### 5.2.27. Error de traslación
+
+Las primeras componentes del residuo representan discrepancias traslacionales:
+
+$$
+e_t=
+\begin{bmatrix}
+e_x\\
+e_y
+\end{bmatrix}
+$$
+
+Su norma es:
+
+$$
+\lVert e_t\rVert=
+\sqrt{e_x^2+e_y^2}
+$$
+
+En una figura puede representarse mediante una flecha entre:
+
+- el extremo de la medición;
+- el extremo de la predicción.
+
+La dirección de la flecha depende de la convención de residuo elegida.
+
+---
+
+### 5.2.28. Error angular
+
+La componente angular representa la diferencia de orientación:
+
+$$
+e_\theta
+$$
+
+Puede visualizarse como un arco entre:
+
+- la orientación predicha;
+- la orientación medida.
+
+No debe tratarse como una diferencia lineal sin considerar la periodicidad.
+
+---
+
+### 5.2.29. Normalización angular
+
+Los ángulos equivalentes difieren en múltiplos de \(2\pi\).
+
+Por ello se utiliza una función de normalización:
+
+$$
+\operatorname{wrap}(\theta)
+\in[-\pi,\pi)
+$$
+
+Ejemplo:
+
+```text
+predicción = 179°
+medición   = -179°
+```
+
+La resta directa produce:
+
+```text
+358°
+```
+
+pero el residuo angular correcto es aproximadamente:
+
+```text
+-2°
+```
+
+---
+
+### 5.2.30. Residuo frente a error verdadero
+
+En conversación informal se utiliza a menudo la palabra “error” para referirse al residuo.
+
+Matemáticamente conviene distinguir:
+
+```text
+error verdadero:
+diferencia entre estimación y estado real
+
+residuo:
+diferencia entre medición y predicción
+```
+
+El error verdadero suele ser desconocido.
+
+El residuo sí puede calcularse durante la optimización.
+
+Reducir residuos suele mejorar la estimación, pero un residuo pequeño no garantiza por sí solo que el estado sea verdadero si el modelo o las mediciones son incorrectos.
+
+---
+
+### 5.2.31. Error visual y residuo matemático
+
+Para explicar una restricción puede dibujarse:
+
+```text
+pose esperada → pose actual
+```
+
+Ese vector global es intuitivo.
+
+Sin embargo, el residuo matemático puede estar expresado en:
+
+- el sistema local de la medición;
+- el espacio tangente de \(SE(2)\);
+- coordenadas normalizadas;
+- unidades ponderadas.
+
+Por ello:
+
+```text
+flecha visual de error
+```
+
+y:
+
+```text
+vector utilizado en el coste
+```
+
+pueden no tener exactamente las mismas componentes.
+
+Deben etiquetarse correctamente.
+
+---
+
+### 5.2.32. Residuo escalar
+
+Algunos sensores producen una única magnitud.
+
+Ejemplo: distancia a un landmark.
+
+$$
+z_{ij}=d_{ij}
+$$
+
+La predicción puede ser:
+
+$$
+\hat z_{ij}=
+\sqrt{(l_x-p_x)^2+(l_y-p_y)^2}
+$$
+
+El residuo es escalar:
+
+$$
+e_{ij}=\hat z_{ij}-z_{ij}
+$$
+
+---
+
+### 5.2.33. Residuo vectorial
+
+Otros sensores producen varias componentes.
+
+Una medición de pose relativa 2D produce:
+
+$$
+z_{ij}=
+\begin{bmatrix}
+\Delta x\\
+\Delta y\\
+\Delta\theta
+\end{bmatrix}
+$$
+
+El residuo correspondiente es:
+
+$$
+e_{ij}=
+\begin{bmatrix}
+e_x\\
+e_y\\
+e_\theta
+\end{bmatrix}
+$$
+
+Cada componente puede tener:
+
+- una unidad distinta;
+- una escala distinta;
+- una incertidumbre distinta.
+
+---
+
+### 5.2.34. El problema de las unidades
+
+No es correcto sumar sin más:
+
+```text
+metros² + metros² + radianes²
+```
+
+porque traslación y rotación representan magnitudes diferentes.
+
+El error cuadrático sin ponderar:
+
+$$
+e^Te
+$$
+
+puede resultar útil como indicador simple, pero depende de:
+
+- las unidades;
+- la escala;
+- la parametrización.
+
+La matriz de información permite ponderar cada componente.
+
+---
+
+### 5.2.35. Covarianza
+
+La covarianza de una medición vectorial puede representarse como:
+
+$$
+\Sigma=
+\begin{bmatrix}
+\sigma_x^2 & \sigma_{xy} & \sigma_{x\theta}\\
+\sigma_{xy} & \sigma_y^2 & \sigma_{y\theta}\\
+\sigma_{x\theta} & \sigma_{y\theta} & \sigma_\theta^2
+\end{bmatrix}
+$$
+
+La diagonal contiene varianzas.
+
+Los términos fuera de la diagonal contienen correlaciones.
+
+Una aproximación sencilla utiliza una matriz diagonal cuando se supone independencia entre componentes.
+
+---
+
+### 5.2.36. Matriz de información
+
+La matriz de información es:
+
+$$
+\Omega=\Sigma^{-1}
+$$
+
+Interpreta la confianza de forma inversa:
+
+```text
+incertidumbre pequeña
+→ información grande
+→ mayor penalización
+
+incertidumbre grande
+→ información pequeña
+→ menor penalización
+```
+
+La información permite comparar residuos teniendo en cuenta la precisión esperada.
+
+---
+
+### 5.2.37. Error cuadrático
+
+Para un residuo escalar:
+
+$$
+E=e^2
+$$
+
+Para un residuo vectorial:
+
+$$
+E=e^Te
+$$
+
+Elevar al cuadrado:
+
+- evita que errores positivos y negativos se cancelen;
+- penaliza más las discrepancias grandes;
+- produce una función diferenciable en muchos casos.
+
+Esta es la base de los mínimos cuadrados.
+
+---
+
+### 5.2.38. Error ponderado
+
+El coste ponderado de una medición es:
+
+$$
+E=e^T\Omega e
+$$
+
+Este valor también se denomina distancia de Mahalanobis al cuadrado.
+
+No solo mide el tamaño geométrico del residuo.
+
+Mide su tamaño en relación con la incertidumbre del sensor.
+
+---
+
+### 5.2.39. Interpretación probabilística
+
+Bajo un modelo gaussiano:
+
+$$
+z\sim\mathcal{N}(h(x),\Sigma)
+$$
+
+la probabilidad de una medición disminuye al aumentar:
+
+$$
+e^T\Sigma^{-1}e
+$$
+
+Maximizar la probabilidad de las mediciones conduce, salvo términos constantes, a minimizar:
+
+$$
+e^T\Omega e
+$$
+
+Esta relación conecta:
+
+- estimación estadística;
+- máxima verosimilitud;
+- mínimos cuadrados ponderados;
+- optimización en grafos.
+
+---
+
+### 5.2.40. Varias mediciones
+
+Un problema real contiene muchas mediciones:
+
+$$
+z_1,z_2,\ldots,z_m
+$$
+
+Cada una produce una predicción:
+
+$$
+\hat z_k=h_k(x)
+$$
+
+y un residuo:
+
+$$
+e_k=h_k(x)-z_k
+$$
+
+El coste global se construye sumando sus contribuciones:
+
+$$
+F(x)=
+\sum_{k=1}^{m}
+e_k(x)^T\Omega_k e_k(x)
+$$
+
+Cada arista del grafo aporta uno de estos términos.
+
+---
+
+### 5.2.41. Mediciones incompatibles
+
+Con ruido, dos mediciones pueden no admitir una solución que las satisfaga exactamente.
+
+Ejemplo:
+
+```text
+medición A:
+x₁ - x₀ = 3.0 m
+
+medición B:
+x₁ - x₀ = 3.2 m
+```
+
+No puede cumplirse simultáneamente:
+
+```text
+3.0 m y 3.2 m
+```
+
+La solución dependerá de:
+
+- la incertidumbre de A;
+- la incertidumbre de B;
+- otras restricciones;
+- la estructura global del problema.
+
+La optimización busca un compromiso.
+
+---
+
+### 5.2.42. Error local y estado global
+
+Una medición suele depender de pocas variables.
+
+Por ejemplo:
+
+$$
+e_{ij}=e(x_i,x_j)
+$$
+
+El residuo es local porque solo utiliza \(x_i\) y \(x_j\).
+
+Sin embargo, modificar una pose puede afectar a varias restricciones conectadas a ella.
+
+Por tanto:
+
+```text
+residuo local
+→ contribución local al coste
+→ efecto global sobre la solución
+```
+
+Esta propiedad explica la estructura dispersa de Graph SLAM.
+
+---
+
+### 5.2.43. El residuo como función de las variables
+
+El residuo no es un número fijo.
+
+Es una función:
+
+$$
+e(x)
+$$
+
+Cuando cambia la estimación:
+
+$$
+x\rightarrow x+\Delta x
+$$
+
+también cambian:
+
+$$
+\hat z=h(x)
+$$
+
+$$
+e=h(x)-z
+$$
+
+$$
+E=e^T\Omega e
+$$
+
+La optimización busca una modificación \(\Delta x\) que reduzca el coste.
+
+---
+
+### 5.2.44. Linealización y jacobianos
+
+Cuando \(h(x)\) es no lineal, se aproxima alrededor de la estimación actual:
+
+$$
+e(x+\Delta x)
+\approx
+e(x)+J\Delta x
+$$
+
+donde:
+
+$$
+J=
+\frac{\partial e}{\partial x}
+$$
+
+El jacobiano indica la sensibilidad del residuo respecto a las variables.
+
+Para una restricción entre dos poses suelen aparecer dos bloques:
+
+$$
+J_i=
+\frac{\partial e_{ij}}{\partial x_i}
+$$
+
+$$
+J_j=
+\frac{\partial e_{ij}}{\partial x_j}
+$$
+
+Esta linealización será importante al estudiar mínimos cuadrados y algoritmos como Gauss-Newton.
+
+---
+
+### 5.2.45. Código del apartado
+
+`<22_medicion_prediccion_error.py>: se hará más adelante cuando se cree el código del apartado.`
+
+El futuro script deberá crear un ejemplo 2D determinista con:
+
+```text
+dos poses estimadas
+una medición relativa
+una predicción calculada desde las poses
+un residuo entre medición y predicción
+una covarianza
+una matriz de información
+un coste sin ponderar
+un coste ponderado
+```
+
+La implementación deberá separar explícitamente:
+
+```text
+variable estimada
+medición del sensor
+predicción del modelo
+residuo
+```
+
+Las funciones previstas podrán ser:
+
+```python
+def normalizar_angulo():
+    ...
+
+def pose_a_matriz_se2():
+    ...
+
+def matriz_a_pose_se2():
+    ...
+
+def componer_poses_se2():
+    ...
+
+def invertir_pose_se2():
+    ...
+
+def calcular_prediccion_relativa():
+    ...
+
+def calcular_pose_esperada():
+    ...
+
+def calcular_residuo_se2():
+    ...
+
+def calcular_error_visual():
+    ...
+
+def crear_covarianza():
+    ...
+
+def calcular_matriz_informacion():
+    ...
+
+def calcular_error_cuadratico():
+    ...
+
+def calcular_error_ponderado():
+    ...
+
+def crear_grafo_medicion_prediccion():
+    ...
+
+def crear_estados_animacion():
+    ...
+
+def validar_resultados():
+    ...
+```
+
+También deberá comprobar:
+
+- dimensiones de poses y matrices;
+- normalización angular;
+- coherencia de sistemas de referencia;
+- simetría de la covarianza;
+- definición positiva;
+- invertibilidad;
+- igualdad entre medición y predicción en el caso corregido;
+- reducción del coste durante la corrección.
+
+Hasta que se cree el código, este subapartado permanecerá como marcador.
+
+---
+
+### 5.2.46. Resultado visual
+
+`<22_medicion_prediccion_error.png>: se hará más adelante cuando se cree el código del apartado.`
+
+La futura figura deberá mostrar tres flechas principales que parten de la pose de origen:
+
+```text
+medición del sensor
+predicción de las poses actuales
+error entre ambas
+```
+
+Una posible leyenda será:
+
+| Elemento | Significado |
+|---|---|
+| Azul | Pose de origen |
+| Naranja | Pose estimada de destino |
+| Verde | Medición relativa del sensor |
+| Morado | Predicción según las poses actuales |
+| Rojo | Diferencia o residuo |
+| Elipse tenue | Incertidumbre de la medición |
+
+La imagen deberá incluir además:
+
+- los sistemas de referencia locales;
+- los valores de \(x_0\) y \(x_1\);
+- el valor de \(z_{01}\);
+- la predicción \(\hat z_{01}\);
+- el residuo \(e_{01}\);
+- el error angular;
+- la covarianza o sus desviaciones estándar;
+- el coste ponderado.
+
+La figura deberá dejar clara la siguiente relación:
+
+```text
+las variables producen la predicción
+
+el sensor produce la medición
+
+la comparación produce el residuo
+```
+
+---
+
+### 5.2.47. Vídeo o demostración visual
+
+`<Vídeo de 22_medicion_prediccion_error.py>: se hará más adelante cuando se cree el código y la animación del apartado.`
+
+La futura animación deberá mostrar, de forma progresiva:
+
+1. las dos variables de pose;
+2. el valor actual de cada variable;
+3. la medición relativa procedente del sensor;
+4. el sistema de referencia en el que está expresada;
+5. la función de predicción;
+6. la predicción calculada desde las poses;
+7. la superposición de medición y predicción;
+8. el residuo de traslación;
+9. el residuo angular;
+10. la normalización del ángulo;
+11. la incertidumbre de la medición;
+12. el error sin ponderar;
+13. el error ponderado;
+14. una modificación progresiva de la pose estimada;
+15. la actualización de la predicción;
+16. la reducción del residuo;
+17. la transición hacia una suma de muchos errores.
+
+```text
+INSERTAR VÍDEO DE VARIABLES, MEDICIÓN, PREDICCIÓN Y ERROR AQUÍ
+```
+
+El vídeo deberá insistir en que:
+
+```text
+la medición permanece fija
+
+la variable cambia
+
+la predicción cambia con la variable
+
+el residuo se vuelve a calcular
+```
+
+Esta secuencia será la preparación directa para estudiar la función de coste y los mínimos cuadrados.
+
+---
+
+### 5.2.48. Resumen rápido
+
+- Una variable representa una cantidad desconocida.
+- El algoritmo mantiene una estimación de esa variable.
+- El estado verdadero suele ser desconocido.
+- Una medición es un dato producido por un sensor.
+- Una medición contiene ruido e incertidumbre.
+- La predicción se calcula aplicando un modelo a las variables actuales.
+- Medición y predicción deben expresarse en espacios compatibles.
+- En una pose relativa, la predicción es \(x_i^{-1}\oplus x_j\).
+- Una medición relativa puede producir una pose global esperada.
+- La pose esperada no es lo mismo que la medición.
+- El residuo compara predicción y medición.
+- El signo del residuo depende de la convención elegida.
+- En \(SE(2)\) deben utilizarse composición e inversión.
+- El error angular debe normalizarse.
+- El residuo no es necesariamente el error verdadero del estado.
+- Un residuo puede ser escalar o vectorial.
+- Las componentes pueden tener unidades distintas.
+- La covarianza representa incertidumbre.
+- La matriz de información es la inversa de la covarianza.
+- El coste ponderado es \(e^T\Omega e\).
+- Varias mediciones producen varios residuos.
+- El coste global suma sus contribuciones.
+- Las mediciones ruidosas pueden ser incompatibles.
+- La optimización busca un compromiso ponderado.
+- Los jacobianos indican cómo cambia el residuo al cambiar las variables.
+
+---
+
+### 5.2.49. Conexiones con otras páginas
+
+| Página / apartado | Relación |
+|---|---|
+| [5.1. De grafos normales a grafos de restricciones](https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos-(3)#51-de-grafos-normales-a-grafos-de-restricciones) | Introduce la arista como medición, incertidumbre y función de error |
+| Función de coste | Utiliza los residuos individuales para construir un objetivo global |
+| Mínimos cuadrados | Busca las variables que minimizan la suma de errores cuadrados |
+| Mínimos cuadrados ponderados | Añade la matriz de información de cada medición |
+| Gauss-Newton | Linealiza los residuos y calcula una corrección iterativa |
+| Levenberg–Marquardt | Añade amortiguamiento para mejorar la estabilidad |
+| [Graph SLAM](https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos-(3)#62-graph-slam) | Aplica variables de pose, mediciones relativas, predicciones y residuos a una trayectoria completa |
+| Odometría | Produce mediciones relativas entre poses consecutivas |
+| Cierres de ciclo | Añaden mediciones entre poses alejadas temporalmente |
+| Fusión sensorial | Combina mediciones con incertidumbres diferentes |
+| Calibración | Estima parámetros a partir de residuos entre observaciones y predicciones |
+
+---
+
+### 5.2.50. Siguiente lectura recomendada
+
+Después de distinguir variables, mediciones, predicciones y residuos, el siguiente paso es estudiar cómo se combinan matemáticamente.
+
+La continuidad natural es:
+
+```text
+variable
+→ predicción
+→ medición
+→ residuo
+→ coste individual
+→ coste global
+→ minimización
+```
+
+Lecturas recomendadas:
+
+1. **Función de coste**  
+   Para convertir cada residuo en una contribución escalar y sumar todas las restricciones.
+
+2. **Mínimos cuadrados y mínimos cuadrados ponderados**  
+   Para comprender por qué se minimizan residuos al cuadrado y cómo interviene la incertidumbre.
+
+3. **Gauss-Newton y Levenberg–Marquardt**  
+   Para calcular correcciones iterativas de las variables.
+
+4. [Graph SLAM](https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos-(3)#62-graph-slam)  
+   Para aplicar estas ideas a una trayectoria completa con odometría y cierres de ciclo.
+
+> **Idea de continuidad:**  
+> En este apartado se ha calculado el residuo de una medición. El siguiente paso consiste en reunir todos los residuos del grafo y encontrar las variables que minimizan su coste total.
 
 ---
 
