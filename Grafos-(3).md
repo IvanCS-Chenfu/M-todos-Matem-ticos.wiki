@@ -4535,9 +4535,7 @@ El pequeño pose graph incluido al final anticipa el siguiente paso: cuando exis
 
 ### 5.1.47. Vídeo o demostración visual
 
-```text
-INSERTAR VÍDEO DE LA ANIMACIÓN COMPLETA DEL GRAFO BÁSICO DE RESTRICCIONES AQUÍ
-```
+[01_grafo_restricciones_basico.webm](https://github.com/user-attachments/assets/2c1dc9c2-2a4f-4f02-84d3-492306ef0632)
 
 El vídeo recoge la animación completa de principio a fin.
 
