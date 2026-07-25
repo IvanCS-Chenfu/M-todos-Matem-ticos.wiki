@@ -2643,15 +2643,15 @@ La restricción no se cumple exactamente.
 
 El error es:
 
-\[
+$$
 e_{01}=(x_1-x_0)-z_{01}
-\]
+$$
 
 Por tanto:
 
-\[
+$$
 e_{01}=4.4-4.0=0.4\text{ m}
-\]
+$$
 
 La optimización deberá modificar las variables para reducir ese error, teniendo en cuenta el resto de las restricciones del grafo.
 
@@ -2710,14 +2710,14 @@ Cada vértice representa una variable que se desea estimar.
 
 En Pose Graph SLAM, una variable suele ser una pose:
 
-\[
+$$
 x_i =
 \begin{bmatrix}
 x_i\\
 y_i\\
 \theta_i
 \end{bmatrix}
-\]
+$$
 
 donde:
 
@@ -2752,14 +2752,14 @@ la medición \(z_{ij}\) describe cómo el sensor cree que se encuentra \(x_j\) r
 
 En dos dimensiones puede incluir:
 
-\[
+$$
 z_{ij} =
 \begin{bmatrix}
 \Delta x_{ij}\\
 \Delta y_{ij}\\
 \Delta \theta_{ij}
 \end{bmatrix}
-\]
+$$
 
 Esta medición puede proceder de:
 
@@ -2837,29 +2837,29 @@ La diferencia produce el residuo.
 
 La función \(h\) expresa qué medición debería observarse si las variables actuales fueran correctas.
 
-\[
+$$
 \hat z_{ij}=h(x_i,x_j)
-\]
+$$
 
 El símbolo \(\hat z_{ij}\) representa la medición predicha.
 
 En el caso unidimensional:
 
-\[
+$$
 h(x_i,x_j)=x_j-x_i
-\]
+$$
 
 Por ejemplo:
 
-\[
+$$
 x_i=2,\qquad x_j=6.4
-\]
+$$
 
 entonces:
 
-\[
+$$
 \hat z_{ij}=6.4-2=4.4
-\]
+$$
 
 Si el sensor midió \(4.0\), existe una discrepancia de \(0.4\).
 
@@ -2875,15 +2875,15 @@ La comparación central es:
 
 En forma conceptual:
 
-\[
+$$
 e_{ij}=\hat z_{ij}-z_{ij}
-\]
+$$
 
 o:
 
-\[
+$$
 e_{ij}=h(x_i,x_j)-z_{ij}
-\]
+$$
 
 En poses 2D no siempre puede utilizarse una resta directa, porque las orientaciones y transformaciones requieren operaciones geométricas adecuadas.
 
@@ -2901,20 +2901,20 @@ residuo grande
 
 Para una medida escalar:
 
-\[
+$$
 e_{ij}=h(x_i,x_j)-z_{ij}
-\]
+$$
 
 Para una pose 2D, el residuo puede contener tres componentes:
 
-\[
+$$
 e_{ij}=
 \begin{bmatrix}
 e_x\\
 e_y\\
 e_\theta
 \end{bmatrix}
-\]
+$$
 
 Esto permite distinguir:
 
@@ -2926,37 +2926,37 @@ Esto permite distinguir:
 
 Supongamos:
 
-\[
+$$
 x_0=1.0\text{ m}
-\]
+$$
 
-\[
+$$
 x_1=4.7\text{ m}
-\]
+$$
 
 La medición relativa es:
 
-\[
+$$
 z_{01}=3.5\text{ m}
-\]
+$$
 
 La predicción es:
 
-\[
+$$
 \hat z_{01}=x_1-x_0=4.7-1.0=3.7\text{ m}
-\]
+$$
 
 El residuo es:
 
-\[
+$$
 e_{01}=3.7-3.5=0.2\text{ m}
-\]
+$$
 
 El error cuadrático es:
 
-\[
+$$
 e_{01}^2=0.04\text{ m}^2
-\]
+$$
 
 Si solo existiera esta restricción, muchas parejas de valores podrían satisfacerla:
 
@@ -2972,19 +2972,19 @@ Por ello es necesario fijar una referencia.
 
 En dos dimensiones, cada pose puede representarse como:
 
-\[
+$$
 x_i=(p_i,\theta_i)
-\]
+$$
 
 con:
 
-\[
+$$
 p_i=
 \begin{bmatrix}
 x_i\\
 y_i
 \end{bmatrix}
-\]
+$$
 
 Supongamos:
 
@@ -3029,9 +3029,9 @@ La orientación de \(x_0\) determina cómo deben rotarse los desplazamientos rel
 
 La operación conceptual:
 
-\[
+$$
 x_j=x_i\oplus z_{ij}
-\]
+$$
 
 significa:
 
@@ -3045,7 +3045,7 @@ El operador \(\oplus\) incluye:
 
 Para poses 2D:
 
-\[
+$$
 x_i=
 \begin{bmatrix}
 x_i\\
@@ -3059,18 +3059,18 @@ z_{ij}=
 \Delta y\\
 \Delta \theta
 \end{bmatrix}
-\]
+$$
 
 la composición puede escribirse como:
 
-\[
+$$
 x_i\oplus z_{ij}=
 \begin{bmatrix}
 x_i+\cos\theta_i\Delta x-\sin\theta_i\Delta y\\
 y_i+\sin\theta_i\Delta x+\cos\theta_i\Delta y\\
 \theta_i+\Delta\theta
 \end{bmatrix}
-\]
+$$
 
 La orientación final debe normalizarse.
 
@@ -3080,17 +3080,17 @@ La pose inversa permite cambiar el sentido de una transformación.
 
 Conceptualmente:
 
-\[
+$$
 x_i^{-1}
-\]
+$$
 
 representa la transformación que lleva desde el sistema global hasta el sistema asociado a \(x_i\).
 
 La relación predicha entre dos poses puede obtenerse mediante:
 
-\[
+$$
 \hat z_{ij}=x_i^{-1}\oplus x_j
-\]
+$$
 
 Esta operación responde:
 
@@ -3107,26 +3107,26 @@ Sin entrar todavía en toda su teoría, una pose combina:
 
 La predicción relativa es:
 
-\[
+$$
 \hat z_{ij}=x_i^{-1}\oplus x_j
-\]
+$$
 
 y el error compara la predicción con la medición:
 
-\[
+$$
 e_{ij}=z_{ij}^{-1}\oplus\hat z_{ij}
-\]
+$$
 
 El resultado vuelve a expresarse como un vector de error:
 
-\[
+$$
 e_{ij}=
 \begin{bmatrix}
 e_x\\
 e_y\\
 e_\theta
 \end{bmatrix}
-\]
+$$
 
 ### 5.1.17. Normalización del error angular
 
@@ -3150,9 +3150,9 @@ error real = -2°
 
 Por ello el error angular debe normalizarse, por ejemplo, al intervalo:
 
-\[
+$$
 [-\pi,\pi)
-\]
+$$
 
 ### 5.1.18. Por qué las restricciones no se cumplen exactamente
 
@@ -3180,26 +3180,26 @@ Un optimizador necesita comparar soluciones mediante un valor escalar.
 
 Una opción sencilla es utilizar el error cuadrático:
 
-\[
+$$
 \|e_{ij}\|^2=e_{ij}^{T}e_{ij}
-\]
+$$
 
 Para:
 
-\[
+$$
 e_{ij}=
 \begin{bmatrix}
 0.2\\
 -0.1\\
 0.05
 \end{bmatrix}
-\]
+$$
 
 se obtiene:
 
-\[
+$$
 \|e_{ij}\|^2=0.2^2+(-0.1)^2+0.05^2
-\]
+$$
 
 Sin embargo, no todas las componentes tienen la misma unidad ni la misma fiabilidad. Por eso se introduce una ponderación.
 
@@ -3223,9 +3223,9 @@ Aunque las medidas difieran, la primera debería influir más en la solución.
 
 La incertidumbre puede representarse mediante una matriz de covarianza:
 
-\[
+$$
 \Sigma_{ij}
-\]
+$$
 
 En una pose 2D, esta matriz puede describir incertidumbre en:
 
@@ -3238,14 +3238,14 @@ En una pose 2D, esta matriz puede describir incertidumbre en:
 
 Una matriz diagonal sencilla puede ser:
 
-\[
+$$
 \Sigma_{ij}=
 \begin{bmatrix}
 \sigma_x^2 & 0 & 0\\
 0 & \sigma_y^2 & 0\\
 0 & 0 & \sigma_\theta^2
 \end{bmatrix}
-\]
+$$
 
 Valores pequeños indican gran precisión.
 
@@ -3257,9 +3257,9 @@ Las componentes fuera de la diagonal permiten expresar correlaciones, por ejempl
 
 La matriz de información es la inversa de la covarianza:
 
-\[
+$$
 \Omega_{ij}=\Sigma_{ij}^{-1}
-\]
+$$
 
 La interpretación se invierte:
 
@@ -3279,9 +3279,9 @@ En bibliotecas de optimización es frecuente almacenar la matriz de información
 
 El coste de una restricción puede escribirse como:
 
-\[
+$$
 E_{ij}=e_{ij}^{T}\Omega_{ij}e_{ij}
-\]
+$$
 
 Esta expresión tiene tres elementos:
 
@@ -3295,33 +3295,33 @@ Una misma discrepancia produce un coste mayor si la medición se considera muy p
 
 Supongamos un error escalar:
 
-\[
+$$
 e=0.2
-\]
+$$
 
 #### Medición precisa
 
-\[
+$$
 \sigma^2=0.01,
 \qquad
 \Omega=100
-\]
+$$
 
-\[
+$$
 E=e^2\Omega=0.2^2\cdot100=4
-\]
+$$
 
 #### Medición poco precisa
 
-\[
+$$
 \sigma^2=1,
 \qquad
 \Omega=1
-\]
+$$
 
-\[
+$$
 E=0.2^2\cdot1=0.04
-\]
+$$
 
 La discrepancia geométrica es la misma, pero el optimizador penaliza mucho más el incumplimiento de la medida precisa.
 
@@ -3387,9 +3387,9 @@ prior ──> x₀
 
 Puede escribirse como:
 
-\[
+$$
 e_0=x_0-\bar x_0
-\]
+$$
 
 donde \(\bar x_0\) es la pose de referencia.
 
@@ -3443,12 +3443,12 @@ La optimización no corrige una única arista aislada. Ajusta muchas variables p
 
 Si el grafo contiene varias restricciones, el coste total es:
 
-\[
+$$
 F(x)=\sum_{(i,j)\in E}
 e_{ij}(x_i,x_j)^T
 \Omega_{ij}
 e_{ij}(x_i,x_j)
-\]
+$$
 
 donde:
 
@@ -3582,9 +3582,9 @@ eᵢⱼ       residuo
 
 El término de coste es:
 
-\[
+$$
 E_{ij}(x_i,x_j)=e_{ij}^T\Omega_{ij}e_{ij}
-\]
+$$
 
 Por ello una arista de optimización puede interpretarse como una pequeña función matemática conectada a sus variables.
 
@@ -3616,9 +3616,9 @@ Las restricciones de poses suelen ser no lineales debido a las rotaciones.
 
 Para optimizarlas se aproximan localmente mediante una expansión de primer orden:
 
-\[
+$$
 e(x+\Delta x)\approx e(x)+J\Delta x
-\]
+$$
 
 donde \(J\) es el jacobiano.
 
@@ -3640,13 +3640,13 @@ Un jacobiano indica cómo cambia el error cuando cambia una variable.
 
 Para una restricción entre \(x_i\) y \(x_j\):
 
-\[
+$$
 J_i=\frac{\partial e_{ij}}{\partial x_i}
-\]
+$$
 
-\[
+$$
 J_j=\frac{\partial e_{ij}}{\partial x_j}
-\]
+$$
 
 Interpretación:
 
