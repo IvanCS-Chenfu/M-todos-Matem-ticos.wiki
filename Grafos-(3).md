@@ -11507,278 +11507,1428 @@ Ambas deben expresarse en sistemas de referencia coherentes.
 
 ### 5.4.45. Código del apartado
 
-`<24_incertidumbre_pesos.py>: se hará más adelante cuando se cree el código del apartado.`
+El código principal de este apartado se encuentra en:
 
-El futuro script deberá crear un ejemplo determinista con dos mediciones 2D:
+[Ver `04_incertidumbre_pesos.py` en el repositorio](https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/blob/main/Grafos/05_optimizacion/04_incertidumbre_pesos.py)
+
+El ejemplo compara dos mediciones bidimensionales con niveles de incertidumbre muy diferentes:
 
 ```text
 medición fiable
+→ covarianza pequeña
+→ información grande
+→ peso alto
+
 medición poco fiable
+→ covarianza grande
+→ información pequeña
+→ peso bajo
 ```
 
-Cada medición deberá contener:
+Cada medición se representa mediante una media:
 
-```text
-media
-desviaciones estándar
-covarianza
-matriz de información
-autovalores
-autovectores
-elipse de incertidumbre
-peso o confianza
-```
+$$
+\mu_k=
+\begin{bmatrix}
+\mu_{x,k}\\
+\mu_{y,k}
+\end{bmatrix}
+$$
 
-El código deberá calcular, como mínimo:
+y una matriz de covarianza:
 
-```text
-varianzas
-covarianzas
-informaciones
-distancias euclídeas
-distancias de Mahalanobis
-costes ponderados
-fusión no ponderada
-fusión ponderada
-elipses de confianza
-```
+$$
+\Sigma_k=
+\begin{bmatrix}
+\sigma_{x,k}^2 &
+\rho_k\sigma_{x,k}\sigma_{y,k}\\
+\rho_k\sigma_{x,k}\sigma_{y,k} &
+\sigma_{y,k}^2
+\end{bmatrix}
+$$
 
-Las funciones previstas podrán ser:
+La matriz de información es:
+
+$$
+\Omega_k=\Sigma_k^{-1}
+$$
+
+El coste asociado a un residuo se calcula mediante:
+
+$$
+F_k=e_k^T\Omega_ke_k
+$$
+
+Los datos deterministas utilizados por el programa son:
 
 ```python
-def validar_medicion():
-    ...
+CORRELACION_FIABLE = 0.35
 
-def validar_covarianza():
-    ...
+MEDICION_POCO_FIABLE = np.array([4.2, 3.0], dtype=float)
+SIGMAS_POCO_FIABLE = np.array([0.85, 1.20], dtype=float)
+CORRELACION_POCO_FIABLE = -0.25
 
-def crear_covarianza_diagonal():
-    ...
+RESIDUO_COMUN = np.array([0.45, -0.30], dtype=float)
+NIVEL_ELIPSE = 2.0
 
-def crear_covarianza_correlacionada():
-    ...
 
-def calcular_matriz_informacion():
-    ...
-
-def calcular_desviaciones_estandar():
-    ...
-
-def calcular_correlacion():
-    ...
-
-def descomponer_covarianza():
-    ...
-
-def calcular_parametros_elipse():
-    ...
-
-def calcular_distancia_euclidea():
-    ...
-
-def calcular_distancia_mahalanobis():
-    ...
-
-def calcular_coste_ponderado():
-    ...
-
-def calcular_media_no_ponderada():
-    ...
-
-def calcular_media_ponderada():
-    ...
-
-def fusionar_mediciones_gaussianas():
-    ...
-
-def crear_grafo_incertidumbre():
-    ...
-
-def comparar_mediciones():
-    ...
-
-def crear_estados_animacion():
-    ...
-
-def validar_resultados():
-    ...
 ```
 
-El futuro ejemplo podrá utilizar valores como:
+Por tanto:
 
 ```text
 medición fiable:
-μ₁ = (3.0 m, 2.0 m)
-σ₁ = (0.15 m, 0.25 m)
+μ₁ = (3.000 m, 2.000 m)
+σ₁ = (0.180 m, 0.300 m)
+ρ₁ = 0.350
 
 medición poco fiable:
-μ₂ = (4.0 m, 2.8 m)
-σ₂ = (0.80 m, 1.20 m)
+μ₂ = (4.200 m, 3.000 m)
+σ₂ = (0.850 m, 1.200 m)
+ρ₂ = -0.250
+
+residuo común:
+e = (0.450 m, -0.300 m)
+
+nivel de las elipses:
+c = 2
 ```
 
-El script deberá comprobar:
+---
 
-- dimensiones de medias y matrices;
+#### Validación de vectores bidimensionales
+
+```python
+def validar_vector_2d(vector, nombre="vector"):
+    """Valida un vector bidimensional y devuelve una copia float."""
+
+    vector = np.asarray(vector, dtype=float)
+
+    if vector.shape != (2,):
+        raise ValueError(f"{nombre} debe contener exactamente dos componentes.")
+
+    if not np.all(np.isfinite(vector)):
+        raise ValueError(f"{nombre} debe contener valores finitos.")
+
+    return vector.copy()
+```
+
+Esta función obliga a que una medición, una media o un residuo:
+
+- tenga exactamente dos componentes;
+- sea convertible a valores reales;
+- no contenga infinitos ni valores `NaN`;
+- se devuelva como una copia independiente.
+
+De esta manera se evita modificar accidentalmente los datos originales.
+
+---
+
+#### Validación del coeficiente de correlación
+
+```python
+def validar_correlacion(correlacion):
+    """Valida un coeficiente de correlación estrictamente interior a [-1, 1]."""
+
+    correlacion = float(correlacion)
+
+    if not np.isfinite(correlacion):
+        raise ValueError("La correlación debe ser finita.")
+
+    if not -1.0 < correlacion < 1.0:
+        raise ValueError("La correlación debe pertenecer al intervalo (-1, 1).")
+
+    return correlacion
+```
+
+El coeficiente debe pertenecer al intervalo abierto:
+
+$$
+-1<\rho<1
+$$
+
+Los valores extremos \(\rho=\pm1\) producirían una covarianza singular en este ejemplo.
+
+---
+
+#### Construcción de una covarianza correlacionada
+
+```python
+def crear_covarianza_correlacionada(sigmas, correlacion=0.0):
+    """Construye una covarianza 2D a partir de sigmas y correlación."""
+
+    sigmas = validar_vector_2d(sigmas, "sigmas")
+    correlacion = validar_correlacion(correlacion)
+
+    if np.any(sigmas <= 0.0):
+        raise ValueError("Las desviaciones estándar deben ser positivas.")
+
+    sigma_x, sigma_y = sigmas
+    covarianza_xy = correlacion * sigma_x * sigma_y
+
+    covarianza = np.array(
+        [
+            [sigma_x**2, covarianza_xy],
+            [covarianza_xy, sigma_y**2],
+        ],
+        dtype=float,
+    )
+
+    validar_covarianza(covarianza)
+    return covarianza
+```
+
+A partir de:
+
+```text
+σx
+σy
+ρ
+```
+
+se construye:
+
+$$
+\Sigma=
+\begin{bmatrix}
+\sigma_x^2 & \rho\sigma_x\sigma_y\\
+\rho\sigma_x\sigma_y & \sigma_y^2
+\end{bmatrix}
+$$
+
+Para la medición fiable:
+
+$$
+\Sigma_1=
+\begin{bmatrix}
+0.0324 & 0.0189\\
+0.0189 & 0.0900
+\end{bmatrix}
+$$
+
+Para la medición poco fiable:
+
+$$
+\Sigma_2=
+\begin{bmatrix}
+0.7225 & -0.2550\\
+-0.2550 & 1.4400
+\end{bmatrix}
+$$
+
+Los términos situados fuera de la diagonal producen el giro de las elipses.
+
+---
+
+#### Validación de la covarianza
+
+```python
+def validar_covarianza(covarianza):
+    """Comprueba dimensiones, simetría y definición positiva."""
+
+    covarianza = np.asarray(covarianza, dtype=float)
+
+    if covarianza.shape != (2, 2):
+        raise ValueError("La covarianza debe ser una matriz 2x2.")
+
+    if not np.all(np.isfinite(covarianza)):
+        raise ValueError("La covarianza debe contener valores finitos.")
+
+    if not np.allclose(covarianza, covarianza.T, atol=1e-12):
+        raise ValueError("La covarianza debe ser simétrica.")
+
+    autovalores = np.linalg.eigvalsh(covarianza)
+
+    if np.any(autovalores <= 0.0):
+        raise ValueError("La covarianza debe ser definida positiva.")
+
+    return covarianza.copy()
+```
+
+La función comprueba:
+
+- dimensiones \(2\times2\);
 - valores finitos;
-- simetría de las covarianzas;
-- definición positiva;
-- autovalores positivos;
-- correspondencia entre covarianza e información;
-- que \(\Sigma\Omega\) sea aproximadamente la identidad;
-- que la medición fiable tenga mayor información;
-- que su elipse sea más pequeña;
-- que el mismo residuo produzca un coste mayor con menor incertidumbre;
-- que la fusión ponderada quede más cerca de la medición fiable;
-- que las elipses se construyan con los autovalores correctos;
-- que exista una secuencia didáctica suficientemente amplia.
+- simetría;
+- autovalores estrictamente positivos.
 
-Hasta que se cree el código, este subapartado permanecerá como marcador.
+La condición:
+
+$$
+\lambda_i>0
+$$
+
+garantiza que la matriz sea definida positiva y pueda invertirse.
+
+---
+
+#### Cálculo de la matriz de información
+
+```python
+def calcular_matriz_informacion(covarianza):
+    """Calcula Ω = Σ⁻¹ después de validar la covarianza."""
+
+    covarianza = validar_covarianza(covarianza)
+    informacion = np.linalg.inv(covarianza)
+
+    if not np.all(np.isfinite(informacion)):
+        raise ValueError("La matriz de información contiene valores no finitos.")
+
+    if not np.allclose(informacion, informacion.T, atol=1e-12):
+        raise ValueError("La matriz de información debe ser simétrica.")
+
+    return informacion
+```
+
+La información se calcula mediante:
+
+$$
+\Omega=\Sigma^{-1}
+$$
+
+Las matrices obtenidas son aproximadamente:
+
+$$
+\Omega_1=
+\begin{bmatrix}
+35.172875 & -7.386304\\
+-7.386304 & 12.662235
+\end{bmatrix}
+$$
+
+$$
+\Omega_2=
+\begin{bmatrix}
+1.476355 & 0.261438\\
+0.261438 & 0.740741
+\end{bmatrix}
+$$
+
+La traza resume parcialmente la magnitud de la información:
+
+```text
+tr(Ω₁) = 47.835110
+tr(Ω₂) =  2.217096
+```
+
+La medición fiable tiene una matriz de información mucho mayor.
+
+---
+
+#### Recuperación de las desviaciones estándar
+
+```python
+def calcular_desviaciones_estandar(covarianza):
+    """Recupera las desviaciones estándar desde la diagonal de Σ."""
+
+    covarianza = validar_covarianza(covarianza)
+    return np.sqrt(np.diag(covarianza))
+```
+
+La diagonal de la covarianza contiene las varianzas:
+
+$$
+\operatorname{diag}(\Sigma)=
+\begin{bmatrix}
+\sigma_x^2\\
+\sigma_y^2
+\end{bmatrix}
+$$
+
+Por ello:
+
+$$
+\sigma=
+\sqrt{\operatorname{diag}(\Sigma)}
+$$
+
+---
+
+#### Recuperación de la correlación
+
+```python
+def calcular_correlacion(covarianza):
+    """Calcula ρxy = σxy / (σx σy)."""
+
+    covarianza = validar_covarianza(covarianza)
+    sigmas = calcular_desviaciones_estandar(covarianza)
+    return float(covarianza[0, 1] / (sigmas[0] * sigmas[1]))
+```
+
+La correlación se obtiene mediante:
+
+$$
+\rho=
+\frac{\sigma_{xy}}
+{\sigma_x\sigma_y}
+$$
+
+El programa recupera:
+
+```text
+ρ₁ =  0.350
+ρ₂ = -0.250
+```
+
+Esto también sirve para comprobar que la covarianza se construyó correctamente.
+
+---
+
+#### Descomposición espectral de la covarianza
+
+```python
+def descomponer_covarianza(covarianza):
+    """Devuelve autovalores y autovectores ordenados de mayor a menor."""
+
+    covarianza = validar_covarianza(covarianza)
+    autovalores, autovectores = np.linalg.eigh(covarianza)
+    orden = np.argsort(autovalores)[::-1]
+
+    return autovalores[orden], autovectores[:, orden]
+```
+
+La descomposición utilizada es:
+
+$$
+\Sigma=Q\Lambda Q^T
+$$
+
+donde:
+
+- los autovalores de \(\Lambda\) determinan la dispersión en los ejes principales;
+- los autovectores de \(Q\) determinan la orientación;
+- los autovalores se ordenan de mayor a menor.
+
+Para la medición fiable:
+
+```text
+λ₁ ≈ 0.095648
+λ₂ ≈ 0.026752
+```
+
+Para la medición poco fiable:
+
+```text
+λ₁ ≈ 1.521394
+λ₂ ≈ 0.641106
+```
+
+---
+
+#### Parámetros de la elipse de incertidumbre
+
+```python
+def calcular_parametros_elipse(covarianza, nivel=NIVEL_ELIPSE):
+    """Calcula anchura, altura, ángulo y área de una elipse de confianza."""
+
+    nivel = float(nivel)
+
+    if not np.isfinite(nivel) or nivel <= 0.0:
+        raise ValueError("El nivel de la elipse debe ser positivo y finito.")
+
+    autovalores, autovectores = descomponer_covarianza(covarianza)
+    eje_mayor = nivel * np.sqrt(autovalores[0])
+    eje_menor = nivel * np.sqrt(autovalores[1])
+    vector_principal = autovectores[:, 0]
+    angulo = np.degrees(np.arctan2(vector_principal[1], vector_principal[0]))
+
+    return {
+        "width": float(2.0 * eje_mayor),
+        "height": float(2.0 * eje_menor),
+        "angle_deg": float(angulo),
+        "semi_major": float(eje_mayor),
+        "semi_minor": float(eje_menor),
+        "area": float(np.pi * eje_mayor * eje_menor),
+        "eigenvalues": autovalores.copy(),
+        "eigenvectors": autovectores.copy(),
+    }
+```
+
+Para una elipse de nivel \(c\), sus semiejes son:
+
+$$
+a=c\sqrt{\lambda_1}
+$$
+
+$$
+b=c\sqrt{\lambda_2}
+$$
+
+La anchura y la altura completas son:
+
+$$
+\text{anchura}=2a
+$$
+
+$$
+\text{altura}=2b
+$$
+
+Su área es:
+
+$$
+A=\pi ab
+$$
+
+Con \(c=2\), los resultados son:
+
+| Magnitud | Medición fiable | Medición poco fiable |
+|---|---:|---:|
+| Anchura | `1.237079 m` | `4.933792 m` |
+| Altura | `0.654244 m` | `3.202764 m` |
+| Ángulo | `73.362556°` | `107.702634°` |
+| Área | `0.635663 m²` | `12.410683 m²` |
+
+La elipse poco fiable ocupa un área casi veinte veces mayor.
+
+---
+
+#### Distancia euclídea
+
+```python
+def calcular_distancia_euclidea(residuo):
+    """Calcula ||e||₂."""
+
+    residuo = validar_vector_2d(residuo, "residuo")
+    return float(np.linalg.norm(residuo))
+```
+
+Para el residuo común:
+
+$$
+e=
+\begin{bmatrix}
+0.45\\
+-0.30
+\end{bmatrix}
+$$
+
+la distancia euclídea es:
+
+$$
+\lVert e\rVert_2
+=
+\sqrt{0.45^2+(-0.30)^2}
+=
+0.540833
+$$
+
+Esta distancia es idéntica en las dos comparaciones porque se aplica exactamente el mismo vector.
+
+---
+
+#### Distancia de Mahalanobis cuadrada
+
+```python
+def calcular_distancia_mahalanobis_cuadrada(residuo, informacion):
+    """Calcula d² = eᵀ Ω e."""
+
+    residuo = validar_vector_2d(residuo, "residuo")
+    informacion = np.asarray(informacion, dtype=float)
+
+    if informacion.shape != (2, 2):
+        raise ValueError("La información debe ser una matriz 2x2.")
+
+    if not np.all(np.isfinite(informacion)):
+        raise ValueError("La información debe contener valores finitos.")
+
+    if not np.allclose(informacion, informacion.T, atol=1e-12):
+        raise ValueError("La información debe ser simétrica.")
+
+    coste = float(residuo.T @ informacion @ residuo)
+
+    if coste < -1e-12:
+        raise ValueError("La distancia de Mahalanobis no puede ser negativa.")
+
+    return max(coste, 0.0)
+```
+
+La función calcula:
+
+$$
+d_M^2=e^T\Omega e
+$$
+
+También verifica:
+
+- dimensiones \(2\times2\);
+- valores finitos;
+- simetría de la información;
+- que el resultado no sea negativo salvo por un pequeño error numérico.
+
+Para el mismo residuo:
+
+```text
+medición fiable:
+eᵀΩ₁e = 10.256410
+
+medición poco fiable:
+eᵀΩ₂e = 0.295040
+```
+
+El residuo geométrico es el mismo, pero resulta mucho menos compatible con la medición precisa.
+
+---
+
+#### Distancia de Mahalanobis
+
+```python
+def calcular_distancia_mahalanobis(residuo, informacion):
+    """Calcula la raíz de la distancia de Mahalanobis cuadrada."""
+
+    return float(
+        np.sqrt(
+            calcular_distancia_mahalanobis_cuadrada(
+                residuo,
+                informacion,
+            )
+        )
+    )
+```
+
+La distancia, sin elevar al cuadrado, es:
+
+$$
+d_M=\sqrt{e^T\Omega e}
+$$
+
+Los valores obtenidos son:
+
+```text
+dM fiable       = 3.202563
+dM poco fiable  = 0.543176
+```
+
+---
+
+#### Media no ponderada
+
+```python
+def calcular_media_no_ponderada(mediciones):
+    """Calcula la media geométrica de varias mediciones 2D."""
+
+    mediciones = np.asarray(mediciones, dtype=float)
+
+    if mediciones.ndim != 2 or mediciones.shape[1] != 2:
+        raise ValueError("Las mediciones deben formar una matriz n x 2.")
+
+    if mediciones.shape[0] < 1 or not np.all(np.isfinite(mediciones)):
+        raise ValueError("Debe existir al menos una medición 2D finita.")
+
+    return np.mean(mediciones, axis=0)
+```
+
+Si se ignora la incertidumbre, la fusión es simplemente:
+
+$$
+\bar\mu=
+\frac{\mu_1+\mu_2}{2}
+$$
+
+En el ejemplo:
+
+$$
+\bar\mu=
+\begin{bmatrix}
+3.600000\\
+2.500000
+\end{bmatrix}
+$$
+
+Este punto queda exactamente a mitad de camino entre las dos mediciones.
+
+---
+
+#### Fusión gaussiana mediante información
+
+```python
+def fusionar_mediciones_gaussianas(mediciones, covarianzas):
+    """Fusiona gaussianas independientes mediante suma de informaciones."""
+
+    mediciones = np.asarray(mediciones, dtype=float)
+
+    if mediciones.ndim != 2 or mediciones.shape[1] != 2:
+        raise ValueError("Las mediciones deben formar una matriz n x 2.")
+
+    if len(covarianzas) != mediciones.shape[0]:
+        raise ValueError("Debe existir una covarianza por medición.")
+
+    informaciones = [
+        calcular_matriz_informacion(covarianza)
+        for covarianza in covarianzas
+    ]
+
+    informacion_fusionada = np.sum(informaciones, axis=0)
+    covarianza_fusionada = np.linalg.inv(informacion_fusionada)
+
+    termino = np.zeros(2, dtype=float)
+
+    for medicion, informacion in zip(mediciones, informaciones):
+        termino += informacion @ medicion
+
+    media_fusionada = covarianza_fusionada @ termino
+
+    return {
+        "mean": media_fusionada,
+        "covariance": covarianza_fusionada,
+        "information": informacion_fusionada,
+        "individual_information": informaciones,
+    }
+```
+
+Para gaussianas independientes se suman las informaciones:
+
+$$
+\Omega_f=
+\sum_k\Omega_k
+$$
+
+La covarianza fusionada es:
+
+$$
+\Sigma_f=\Omega_f^{-1}
+$$
+
+La media fusionada se calcula mediante:
+
+$$
+\mu_f=
+\Sigma_f
+\sum_k
+\Omega_k\mu_k
+$$
+
+En este ejemplo:
+
+$$
+\mu_f=
+\begin{bmatrix}
+3.078925\\
+2.120630
+\end{bmatrix}
+$$
+
+La matriz de información fusionada es:
+
+$$
+\Omega_f=
+\begin{bmatrix}
+36.649230 & -7.124866\\
+-7.124866 & 13.402976
+\end{bmatrix}
+$$
+
+y la covarianza fusionada:
+
+$$
+\Sigma_f=
+\begin{bmatrix}
+0.030431 & 0.016177\\
+0.016177 & 0.083210
+\end{bmatrix}
+$$
+
+La solución queda claramente más cerca de la medición fiable.
+
+Además, la incertidumbre fusionada es menor que la incertidumbre de cualquiera de las mediciones consideradas por separado bajo el supuesto de independencia.
+
+---
+
+#### Escalado de la incertidumbre
+
+```python
+def escalar_covarianza(covarianza, factor_sigma):
+    """Escala las desviaciones estándar por un factor y Σ por su cuadrado."""
+
+    covarianza = validar_covarianza(covarianza)
+    factor_sigma = float(factor_sigma)
+
+    if not np.isfinite(factor_sigma) or factor_sigma <= 0.0:
+        raise ValueError("El factor de escala debe ser positivo y finito.")
+
+    return covarianza * factor_sigma**2
+```
+
+Si las desviaciones estándar se multiplican por un factor \(s\):
+
+$$
+\sigma' = s\sigma
+$$
+
+la covarianza debe multiplicarse por:
+
+$$
+\Sigma'=s^2\Sigma
+$$
+
+La animación utiliza los factores:
+
+```text
+0.65
+0.80
+1.00
+1.25
+1.50
+1.80
+2.20
+```
+
+Al aumentar \(s\):
+
+```text
+crece el área de la elipse
+disminuye la traza de la información
+disminuye el coste del mismo residuo
+```
+
+Por ejemplo:
+
+| Escala de \(\sigma\) | Área | `tr(Ω)` | \(e^T\Omega e\) |
+|---:|---:|---:|---:|
+| 0.65 | `5.243513` | `5.247564` | `0.698320` |
+| 1.00 | `12.410683` | `2.217096` | `0.295040` |
+| 1.50 | `27.924036` | `0.985376` | `0.131129` |
+| 2.20 | `60.067705` | `0.458078` | `0.060959` |
+
+---
+
+#### Creación del grafo de factores
+
+```python
+def crear_grafo_incertidumbre(
+    medicion_fiable,
+    covarianza_fiable,
+    medicion_poco_fiable,
+    covarianza_poco_fiable,
+):
+    """Crea un grafo de factores con una variable y dos mediciones 2D."""
+
+    medicion_fiable = validar_vector_2d(medicion_fiable, "medición fiable")
+    medicion_poco_fiable = validar_vector_2d(
+        medicion_poco_fiable,
+        "medición poco fiable",
+    )
+    covarianza_fiable = validar_covarianza(covarianza_fiable)
+    covarianza_poco_fiable = validar_covarianza(covarianza_poco_fiable)
+
+    informacion_fiable = calcular_matriz_informacion(covarianza_fiable)
+    informacion_poco_fiable = calcular_matriz_informacion(
+        covarianza_poco_fiable
+    )
+
+    graph = nx.Graph()
+    graph.graph["name"] = "Incertidumbre, covarianza e información"
+    graph.graph["objective"] = "sum_k e_k.T @ Omega_k @ e_k"
+    graph.graph["variable"] = "p"
+
+    graph.add_node(
+        "p",
+        node_type="variable",
+        dimension=2,
+        label="p",
+        description="Posición 2D que se desea estimar.",
+    )
+
+    factors = [
+        (
+            "f_fiable",
+            "Medición fiable",
+            medicion_fiable,
+            covarianza_fiable,
+            informacion_fiable,
+            "Sensor A",
+        ),
+        (
+            "f_poco_fiable",
+            "Medición poco fiable",
+            medicion_poco_fiable,
+            covarianza_poco_fiable,
+            informacion_poco_fiable,
+            "Sensor B",
+        ),
+    ]
+
+    for factor, label, measurement, covariance, information, sensor in factors:
+        graph.add_node(
+            factor,
+            node_type="measurement_factor",
+            bipartite=1,
+            label=label,
+            sensor=sensor,
+            measurement=measurement.copy(),
+            covariance=covariance.copy(),
+            information=information.copy(),
+            information_trace=float(np.trace(information)),
+        )
+        graph.add_edge(
+            "p",
+            factor,
+            relation="gaussian_measurement_2d",
+            measurement=measurement.copy(),
+            covariance=covariance.copy(),
+            information=information.copy(),
+            residual_model="p - z_k",
+            cost_model="e_k.T @ Omega_k @ e_k",
+        )
+
+    return graph
+```
+
+El programa crea un grafo no dirigido con tres nodos:
+
+```text
+p
+f_fiable
+f_poco_fiable
+```
+
+Su estructura conceptual es:
+
+```text
+f_fiable ── p ── f_poco_fiable
+```
+
+El nodo `p` representa la posición 2D que se desea estimar.
+
+Cada factor almacena:
+
+```text
+medición
+covarianza
+información
+traza de la información
+sensor asociado
+```
+
+Cada arista guarda:
+
+```text
+relation       = gaussian_measurement_2d
+measurement    = z_k
+covariance     = Σ_k
+information    = Ω_k
+residual_model = p - z_k
+cost_model     = e_kᵀ Ω_k e_k
+```
+
+Por tanto, cada factor aporta un término local:
+
+$$
+F_k(p)
+=
+(p-z_k)^T
+\Omega_k
+(p-z_k)
+$$
+
+y el objetivo total es:
+
+$$
+F(p)
+=
+\sum_k
+(p-z_k)^T
+\Omega_k
+(p-z_k)
+$$
+
+---
+
+#### Comparación completa de las mediciones
+
+```python
+def comparar_mediciones(
+    medicion_fiable,
+    covarianza_fiable,
+    medicion_poco_fiable,
+    covarianza_poco_fiable,
+    residuo_comun,
+):
+    """Calcula el resumen numérico utilizado por la demostración."""
+
+    mediciones = np.vstack(
+        [
+            validar_vector_2d(medicion_fiable, "medición fiable"),
+            validar_vector_2d(
+                medicion_poco_fiable,
+                "medición poco fiable",
+            ),
+        ]
+    )
+    covarianzas = [
+        validar_covarianza(covarianza_fiable),
+        validar_covarianza(covarianza_poco_fiable),
+    ]
+    residuo_comun = validar_vector_2d(residuo_comun, "residuo común")
+    informaciones = [
+        calcular_matriz_informacion(covarianza)
+        for covarianza in covarianzas
+    ]
+    elipses = [
+        calcular_parametros_elipse(covarianza)
+        for covarianza in covarianzas
+    ]
+    fusion = fusionar_mediciones_gaussianas(mediciones, covarianzas)
+
+    return {
+        "measurements": mediciones,
+        "covariances": covarianzas,
+        "informations": informaciones,
+        "sigmas": [
+            calcular_desviaciones_estandar(covarianza)
+            for covarianza in covarianzas
+        ],
+        "correlations": [
+            calcular_correlacion(covarianza)
+            for covarianza in covarianzas
+        ],
+        "ellipses": elipses,
+        "residual": residuo_comun,
+        "euclidean_distance": calcular_distancia_euclidea(residuo_comun),
+        "mahalanobis_squared": [
+            calcular_distancia_mahalanobis_cuadrada(
+                residuo_comun,
+                informacion,
+            )
+            for informacion in informaciones
+        ],
+        "mahalanobis": [
+            calcular_distancia_mahalanobis(
+                residuo_comun,
+                informacion,
+            )
+            for informacion in informaciones
+        ],
+        "unweighted_mean": calcular_media_no_ponderada(mediciones),
+        "fusion": fusion,
+        "fused_ellipse": calcular_parametros_elipse(
+            fusion["covariance"],
+        ),
+    }
+```
+
+Esta función reúne todos los cálculos necesarios para la demostración:
+
+1. agrupa las dos medias;
+2. valida las covarianzas;
+3. calcula las matrices de información;
+4. obtiene desviaciones estándar;
+5. recupera las correlaciones;
+6. calcula las elipses;
+7. evalúa el mismo residuo;
+8. calcula las distancias de Mahalanobis;
+9. calcula la media no ponderada;
+10. realiza la fusión gaussiana;
+11. calcula la elipse de la estimación fusionada.
+
+El diccionario devuelto mantiene separados:
+
+```text
+measurements
+covariances
+informations
+sigmas
+correlations
+ellipses
+residual
+euclidean_distance
+mahalanobis_squared
+mahalanobis
+unweighted_mean
+fusion
+fused_ellipse
+```
+
+---
+
+#### Validación del grafo
+
+```python
+def validar_grafo_incertidumbre(graph):
+    """Valida la variable, los factores y sus matrices estadísticas."""
+
+    if not isinstance(graph, nx.Graph) or graph.is_directed():
+        raise TypeError("El ejemplo debe utilizar un nx.Graph no dirigido.")
+
+    expected_nodes = {"p", "f_fiable", "f_poco_fiable"}
+
+    if set(graph.nodes()) != expected_nodes:
+        raise ValueError("El grafo debe contener p y dos factores de medición.")
+
+    if graph.nodes["p"].get("node_type") != "variable":
+        raise ValueError("El nodo p debe representar una variable 2D.")
+
+    for factor in ("f_fiable", "f_poco_fiable"):
+        if graph.nodes[factor].get("node_type") != "measurement_factor":
+            raise ValueError(f"{factor} debe representar un factor de medición.")
+
+        if not graph.has_edge("p", factor):
+            raise ValueError(f"Falta la arista entre p y {factor}.")
+
+        edge = graph.edges["p", factor]
+        covariance = validar_covarianza(edge["covariance"])
+        information = np.asarray(edge["information"], dtype=float)
+
+        if not np.allclose(
+            covariance @ information,
+            np.eye(2),
+            atol=1e-10,
+        ):
+            raise ValueError("ΣΩ debe ser aproximadamente la identidad.")
+
+        if edge.get("residual_model") != "p - z_k":
+            raise ValueError("El modelo de residuo debe ser p - z_k.")
+
+        if edge.get("cost_model") != "e_k.T @ Omega_k @ e_k":
+            raise ValueError("El modelo de coste ponderado es incorrecto.")
+```
+
+La validación exige:
+
+- un `nx.Graph` no dirigido;
+- exactamente una variable y dos factores;
+- una arista entre la variable y cada factor;
+- matrices estadísticas válidas;
+- que \(\Sigma\Omega\) sea aproximadamente la identidad;
+- el modelo de residuo `p - z_k`;
+- el coste de Mahalanobis `e_k.T @ Omega_k @ e_k`.
+
+---
+
+#### Validación de los resultados
+
+```python
+def validar_resultados(graph, result):
+    """Comprueba incertidumbres, costes, fusión y secuencia didáctica."""
+
+    validar_grafo_incertidumbre(graph)
+    comparison = result["comparison"]
+
+    covariance_reliable, covariance_uncertain = comparison["covariances"]
+    information_reliable, information_uncertain = comparison["informations"]
+    ellipse_reliable, ellipse_uncertain = comparison["ellipses"]
+    cost_reliable, cost_uncertain = comparison["mahalanobis_squared"]
+
+    if np.linalg.det(covariance_reliable) >= np.linalg.det(covariance_uncertain):
+        raise ValueError("La medición fiable debe tener menor covarianza.")
+
+    if np.trace(information_reliable) <= np.trace(information_uncertain):
+        raise ValueError("La medición fiable debe tener mayor información.")
+
+    if ellipse_reliable["area"] >= ellipse_uncertain["area"]:
+        raise ValueError("La elipse fiable debe tener menor área.")
+
+    if cost_reliable <= cost_uncertain:
+        raise ValueError(
+            "El mismo residuo debe costar más en la medición fiable."
+        )
+
+    if not np.isclose(
+        comparison["euclidean_distance"],
+        np.linalg.norm(RESIDUO_COMUN),
+    ):
+        raise ValueError("La distancia euclídea del residuo es incorrecta.")
+
+    unweighted = comparison["unweighted_mean"]
+    weighted = comparison["fusion"]["mean"]
+
+    distance_unweighted_to_reliable = np.linalg.norm(
+        unweighted - MEDICION_FIABLE
+    )
+    distance_weighted_to_reliable = np.linalg.norm(
+        weighted - MEDICION_FIABLE
+    )
+
+    if distance_weighted_to_reliable >= distance_unweighted_to_reliable:
+        raise ValueError(
+            "La fusión ponderada debe quedar más cerca de la medición fiable."
+        )
+
+    fused_covariance = comparison["fusion"]["covariance"]
+
+    if np.linalg.det(fused_covariance) >= np.linalg.det(covariance_reliable):
+        raise ValueError(
+            "La fusión independiente debe reducir la incertidumbre resultante."
+        )
+
+    for covariance, information in zip(
+        comparison["covariances"],
+        comparison["informations"],
+    ):
+        if not np.allclose(covariance @ information, np.eye(2), atol=1e-10):
+            raise ValueError("Una matriz de información no es la inversa de Σ.")
+
+    scale_history = result["scale_history"]
+    areas = [item["area"] for item in scale_history]
+    traces = [item["information_trace"] for item in scale_history]
+    costs = [item["cost"] for item in scale_history]
+
+    if any(next_area <= area for area, next_area in zip(areas, areas[1:])):
+        raise ValueError("El área debe crecer al aumentar la escala de sigma.")
+
+    if any(next_trace >= trace for trace, next_trace in zip(traces, traces[1:])):
+        raise ValueError("La información debe disminuir al crecer la covarianza.")
+
+    if any(next_cost >= cost for cost, next_cost in zip(costs, costs[1:])):
+        raise ValueError("El coste debe disminuir para el mismo residuo.")
+
+    if len(result["states"]) < 50:
+        raise ValueError("La animación debe contener al menos cincuenta estados.")
+
+    graph.nodes["p"]["unweighted_estimate"] = unweighted.copy()
+    graph.nodes["p"]["weighted_estimate"] = weighted.copy()
+    graph.nodes["p"]["fused_covariance"] = fused_covariance.copy()
+```
+
+La comprobación final verifica que:
+
+- la medición fiable tenga menor determinante de covarianza;
+- su información tenga mayor traza;
+- su elipse tenga menor área;
+- el mismo residuo tenga un coste mayor en ella;
+- la distancia euclídea sea correcta;
+- la fusión ponderada quede más cerca de la medición fiable;
+- la covarianza fusionada sea menor;
+- todas las informaciones sean inversas de sus covarianzas;
+- el área aumente al escalar la incertidumbre;
+- la información disminuya;
+- el coste del mismo residuo disminuya;
+- existan al menos cincuenta estados didácticos.
+
+Después de validar, el nodo `p` almacena:
+
+```text
+unweighted_estimate
+weighted_estimate
+fused_covariance
+```
+
+Los resultados principales son:
+
+| Magnitud | Valor |
+|---|---:|
+| Variables 2D | 1 |
+| Factores de medición | 2 |
+| Nodos del grafo | 3 |
+| Aristas del grafo | 2 |
+| Estados de la demostración | 59 |
+| Área de la elipse fiable | `0.635663 m²` |
+| Área de la elipse poco fiable | `12.410683 m²` |
+| Distancia euclídea común | `0.540833 m` |
+| Coste fiable | `10.256410` |
+| Coste poco fiable | `0.295040` |
+| Media no ponderada | `(3.600000, 2.500000)` |
+| Fusión con información | `(3.078925, 2.120630)` |
+| Área de la elipse fusionada | `0.598775 m²` |
+
+La idea central del código es:
+
+```text
+la covarianza describe la dispersión
+
+la información describe la confianza
+
+el coste compara el residuo
+con la incertidumbre esperada
+
+la fusión favorece
+las mediciones más informativas
+```
 
 ---
 
 ### 5.4.46. Resultado visual
 
-`<24_incertidumbre_pesos.png>: se hará más adelante cuando se cree el código del apartado.`
+![Incertidumbre, covarianza y matriz de información](https://raw.githubusercontent.com/IvanCS-Chenfu/M-todos-Matem-ticos/main/Grafos/assets/05_optimizacion/04_incertidumbre_pesos.png)
 
-La futura figura deberá mostrar dos mediciones 2D.
+La imagen final compara de manera directa una medición fiable y otra poco fiable.
 
-#### Medición fiable
+En el panel geométrico central aparecen:
 
-Deberá representarse mediante:
+- la medición fiable, situada en \((3.0,2.0)\);
+- su elipse pequeña de incertidumbre;
+- la medición poco fiable, situada en \((4.2,3.0)\);
+- su elipse mucho más amplia;
+- los ejes principales de ambas elipses;
+- el mismo vector de residuo aplicado a las dos mediciones;
+- la media sin pesos;
+- la estimación fusionada utilizando las matrices de información;
+- la elipse correspondiente a la fusión.
 
-- un punto central;
-- una elipse pequeña;
-- desviaciones estándar reducidas;
-- matriz de información grande;
-- peso alto.
-
-#### Medición poco fiable
-
-Deberá representarse mediante:
-
-- un punto central;
-- una elipse amplia;
-- desviaciones estándar grandes;
-- matriz de información pequeña;
-- peso bajo.
-
-La figura deberá incluir:
+La medición fiable posee:
 
 ```text
-media de cada medición
-covarianza
-información
-autovalores
-orientación de la elipse
-área relativa
-peso equivalente
+Σ pequeña
+Ω grande
+elipse pequeña
+peso alto
 ```
 
-También deberá mostrar un mismo punto de prueba o estimación frente a ambas mediciones.
-
-Así podrá compararse:
+La medición poco fiable posee:
 
 ```text
-misma distancia geométrica
-distinto coste de Mahalanobis
+Σ grande
+Ω pequeña
+elipse grande
+peso bajo
 ```
 
-Una posible leyenda será:
-
-| Elemento | Significado |
-|---|---|
-| Punto verde | Medición fiable |
-| Elipse verde pequeña | Baja incertidumbre |
-| Punto naranja | Medición poco fiable |
-| Elipse naranja grande | Alta incertidumbre |
-| Punto morado | Estimación comparada |
-| Línea discontinua | Residuo geométrico |
-| Etiqueta numérica | Coste de Mahalanobis |
-| Flecha final | Resultado de la fusión |
-
-La imagen deberá reforzar la idea:
+Aunque el vector morado tiene la misma longitud euclídea en ambos casos, los costes mostrados son distintos:
 
 ```text
-la elipse no representa el error exacto
+fiable:
+eᵀΩ₁e = 10.2564
 
-representa una región de incertidumbre
+poco fiable:
+eᵀΩ₂e = 0.2950
+```
 
-la información indica cuánto pesa
-esa medición en la optimización
+El panel inferior muestra el experimento de escalado:
+
+```text
+al aumentar la covarianza
+→ crece la elipse
+→ disminuye la información
+→ disminuye el coste
+```
+
+En la parte derecha se muestran las matrices de covarianza e información y el grafo de factores:
+
+```text
+f₁ fiable ── p ── f₂ poco fiable
+```
+
+La figura termina conectando el ejemplo con SLAM:
+
+```text
+sensor
+→ medición y covarianza
+→ información
+→ coste ponderado
+→ optimización
 ```
 
 ---
 
 ### 5.4.47. Vídeo o demostración visual
 
-`<Vídeo de 24_incertidumbre_pesos.py>: se hará más adelante cuando se cree el código y la animación del apartado.`
+[04_incertidumbre_pesos.webm](https://github.com/user-attachments/assets/7e42f49f-f384-43fc-926c-da1094ce8d00)
 
-La animación es recomendable porque permite introducir progresivamente la incertidumbre y observar su efecto sobre el coste.
+El vídeo recoge la demostración completa desde la aparición de la primera medición hasta su conexión con las aristas de SLAM.
 
-Una secuencia posible será:
+La animación comienza mostrando que una medición no debe representarse únicamente mediante un punto.
 
-1. mostrar una medición como un punto;
-2. introducir el concepto de desviación estándar;
-3. dibujar un círculo de incertidumbre isotrópica;
-4. cambiar las desviaciones en \(x\) e \(y\);
-5. transformar el círculo en una elipse;
-6. introducir una covarianza no diagonal;
-7. girar la elipse según sus autovectores;
-8. mostrar los autovalores;
-9. añadir una segunda medición;
-10. comparar las dos regiones de incertidumbre;
-11. calcular sus matrices de información;
-12. representar la relación \(\Omega=\Sigma^{-1}\);
-13. situar una estimación a igual distancia de ambas;
-14. calcular los residuos euclídeos;
-15. calcular los costes de Mahalanobis;
-16. mostrar que la medición precisa penaliza más;
-17. fusionar ambas mediciones sin pesos;
-18. fusionarlas con información;
-19. desplazar el resultado hacia la medición fiable;
-20. conectar cada medición con una arista de SLAM.
+Primero aparece la medición fiable:
 
 ```text
-INSERTAR VÍDEO DE INCERTIDUMBRE, COVARIANZA Y MATRIZ DE INFORMACIÓN AQUÍ
+μ₁ = (3.0 m, 2.0 m)
+σ₁ = (0.18 m, 0.30 m)
+ρ₁ = 0.35
 ```
 
-Durante la parte principal deberá observarse:
+A continuación se construye su covarianza y se dibuja una elipse pequeña.
+
+Después aparece la medición poco fiable:
 
 ```text
-el centro de la medición permanece fijo
+μ₂ = (4.2 m, 3.0 m)
+σ₂ = (0.85 m, 1.20 m)
+ρ₂ = -0.25
+```
 
-aumenta la covarianza
+Su elipse es mucho mayor y presenta una orientación diferente debido a la correlación negativa.
+
+La secuencia muestra progresivamente:
+
+1. el valor central de una medición;
+2. sus desviaciones estándar;
+3. la matriz de covarianza;
+4. la elipse asociada;
+5. sus ejes principales;
+6. la segunda medición;
+7. la comparación entre las dos elipses;
+8. la relación \(\Omega=\Sigma^{-1}\);
+9. las dos matrices de información;
+10. el mismo residuo aplicado a ambas mediciones;
+11. la distancia euclídea común;
+12. los dos costes de Mahalanobis;
+13. el aumento progresivo de la covarianza;
+14. el crecimiento del área de la elipse;
+15. la disminución de la información;
+16. la disminución del coste del mismo residuo;
+17. la media no ponderada;
+18. la fusión gaussiana;
+19. el desplazamiento hacia la medición fiable;
+20. la covarianza de la fusión;
+21. el grafo de factores;
+22. la conexión con odometría, LiDAR, cámara, IMU y SLAM.
+
+Durante el experimento se mantiene fijo el residuo:
+
+$$
+e=
+\begin{bmatrix}
+0.45\\
+-0.30
+\end{bmatrix}
+$$
+
+Lo que cambia es la covarianza de la medición poco fiable.
+
+El proceso observado es:
+
+```text
+aumenta σ
+→ aumenta Σ
 → crece la elipse
-→ disminuye la información
-→ disminuye el coste para un mismo residuo
+→ disminuye Ω
+→ disminuye eᵀΩe
 ```
 
-Después:
+Después se comparan dos estimaciones.
+
+Sin utilizar incertidumbre:
 
 ```text
-disminuye la covarianza
-→ se contrae la elipse
-→ aumenta la información
-→ aumenta el peso de la medición
+media sin pesos = (3.600000, 2.500000)
 ```
 
-El vídeo deberá terminar con la expresión:
+Utilizando información:
+
+```text
+fusión ponderada = (3.078925, 2.120630)
+```
+
+La segunda queda mucho más cerca de la medición fiable.
+
+El vídeo termina mostrando el grafo:
+
+```text
+f₁ fiable ── p ── f₂ poco fiable
+```
+
+y la función objetivo:
 
 $$
-F(x)
+F(p)
 =
-\sum_{(i,j)\in E}
-e_{ij}(x)^T
-\Omega_{ij}
-e_{ij}(x)
+\sum_k
+(p-z_k)^T
+\Omega_k
+(p-z_k)
 $$
 
-y con el mensaje:
+La idea final de la animación es:
 
 ```text
-cada arista no solo aporta una medición
+cada arista aporta una medición
 
-también aporta cuánto debemos confiar en ella
+su covarianza describe la incertidumbre
+
+su información determina el peso
+
+el optimizador utiliza ambos datos
+para construir el coste
 ```
 
 ---
