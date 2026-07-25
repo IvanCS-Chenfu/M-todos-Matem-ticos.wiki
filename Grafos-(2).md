@@ -15924,19 +15924,35 @@ El vídeo permite apreciar con claridad que el mapa de ocupación se trata inter
 - La replanificación actualiza la ruta cuando cambia el entorno.
 - La ruta global todavía debe convertirse en movimientos controlables por el robot.
 
-### 4.2.49. Conexiones con otros apartados y páginas
+### 4.2.49. Conexiones con otras páginas
 
-Este apartado se relaciona especialmente con:
+Este apartado se relaciona directamente con otras partes de la Wiki:
 
-- [3.3. Caminos mínimos con Dijkstra](https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos#33-caminos-mínimos-con-dijkstra)
-- [3.4. Caminos mínimos con A*](https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos#34-caminos-mínimos-con-a)
-- [4.1. Por qué los grafos son importantes en robótica](https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos-(2)#41-por-qué-los-grafos-son-importantes-en-robótica)
-- [[ROS2]]
-- [[Nav2]]
-- [[Gazebo]]
-- [[Robots móviles]]
-- [[Mapas de ocupación]]
-- [[SLAM]]
+- [2.1. Cómo representar un grafo en un ordenador](https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos#21-cómo-representar-un-grafo-en-un-ordenador): permite entender cómo una cuadrícula, una lista de adyacencia o una matriz pueden almacenar el mapa utilizado por el robot.
+- [3.3. Caminos mínimos con Dijkstra](https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos#33-caminos-mínimos-con-dijkstra): proporciona una alternativa para calcular rutas óptimas cuando no se utiliza una heurística.
+- [3.4. Caminos mínimos con A*](https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos#34-caminos-mínimos-con-a): explica con detalle el algoritmo empleado en el ejemplo de navegación sobre el mapa de ocupación.
+- [4.1. Por qué los grafos son importantes en robótica](https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos-(2)#41-por-qué-los-grafos-son-importantes-en-robótica): presenta la navegación como una de las principales aplicaciones robóticas de los grafos.
+- [4.3. Grafos para planificación de movimiento](https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos-(2)#43-grafos-para-planificación-de-movimiento): continúa desde la ruta global hasta los movimientos y configuraciones que debe ejecutar realmente el robot.
+- [[ROS2]] y [[Nav2]]: conectan estos conceptos con una arquitectura real de navegación para robots móviles.
+- [[Gazebo]]: permite probar mapas, obstáculos, sensores y replanificación dentro de un entorno simulado.
+- [[Mapas de ocupación]] y [[SLAM]]: explican cómo puede obtenerse y actualizarse el mapa sobre el que se realiza la planificación.
+
+Estas conexiones muestran que la navegación no depende únicamente del algoritmo de búsqueda. También requiere una representación adecuada del entorno, una estimación de la posición del robot y mecanismos para actualizar la ruta cuando el mapa cambia.
+
+### 4.2.50. Siguiente lectura recomendada
+
+La continuación recomendada es:
+
+➡️ **[4.3. Grafos para planificación de movimiento](https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos-(2)#43-grafos-para-planificación-de-movimiento)**
+
+En este apartado se ha calculado una ruta global formada por casillas o lugares conectados. El siguiente paso consiste en estudiar cómo representar las configuraciones válidas del robot y cómo transformar esa ruta abstracta en movimientos que puedan ejecutarse sin colisionar con el entorno.
+
+La diferencia principal será:
+
+- **navegación:** decide por qué zonas debe pasar el robot;
+- **planificación de movimiento:** decide qué configuraciones, giros y desplazamientos concretos debe realizar para recorrerlas.
+
+Antes de continuar, conviene dominar especialmente la relación entre **casillas y vértices**, el funcionamiento de **A\*** y el concepto de **replanificación** cuando aparece un obstáculo.
 
 
 ---
