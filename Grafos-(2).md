@@ -17333,13 +17333,30 @@ Después de estudiar cómo representar configuraciones, comprobar movimientos lo
 
 <a id="4-4-grafos-para-planificacion-de-tareas"></a>
 
-## 4.4. Grafos para planificación de tareas
+4.4. Grafos para planificación de tareas
+Descripción breve:
+Explicar cómo las acciones de un robot pueden representarse como un grafo dirigido de dependencias.
+Código:
+19_planificacion_tareas_robot.py
+Crear un grafo de acciones para una misión robótica.
 
-> **Estado:** apartado preparado para su desarrollo.
+GUI / resultado visual:
+Grafo dirigido con acciones como:
 
-Describirá dependencias entre acciones, precedencias, DAG y secuenciación de tareas robóticas.
+detectar objeto,
+acercarse,
+agarrar,
+transportar,
+soltar.
 
-[⬆️ Volver al índice de Grafos (2)](#indice-grafos-2)
+También se muestra el orden de ejecución.
+
+Vídeo:
+Opcional.
+Imágenes:
+Sí. Imagen del grafo de tareas.
+Conexiones recomendadas:
+ROS2 Actions, planificación simbólica, automatización, robots manipuladores.
 
 ---
 
