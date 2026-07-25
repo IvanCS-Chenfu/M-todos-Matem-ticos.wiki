@@ -15967,11 +15967,868 @@ Después de estudiar cómo convertir un mapa de ocupación en un grafo, calcular
 
 ## 4.3. Grafos para planificación de movimiento
 
-> **Estado:** apartado preparado para su desarrollo.
+La **planificación de movimiento** estudia cómo encontrar una secuencia de movimientos que lleve a un robot desde una configuración inicial hasta una configuración objetivo sin atravesar obstáculos y respetando sus restricciones geométricas y cinemáticas.
 
-Estudiará grafos de configuraciones, espacios de estados y conexiones válidas entre movimientos.
+En este contexto, un grafo no representa necesariamente habitaciones o zonas completas. Sus vértices pueden representar **configuraciones válidas del robot**, mientras que sus aristas representan **movimientos locales que pueden ejecutarse sin colisión**.
 
-[⬆️ Volver al índice de Grafos (2)](#indice-grafos-2)
+```mermaid
+flowchart LR
+    A["4.3. Grafos para planificación de movimiento"]
+    B["Espacio de configuraciones"]
+    C["Colisiones y movimientos válidos"]
+    D["PRM y métodos de muestreo"]
+    E["Robots móviles y manipuladores"]
+    F["Trayectorias y ejecución"]
+
+    A --> B
+    A --> C
+    A --> D
+    A --> E
+    A --> F
+
+    click A "https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos-(2)#43-grafos-para-planificación-de-movimiento"
+    click B "https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos-(2)#436-el-espacio-de-configuraciones"
+    click C "https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos-(2)#4311-cuándo-existe-una-arista"
+    click D "https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos-(2)#4316-probabilistic-roadmap-prm"
+    click E "https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos-(2)#4328-planificación-para-un-robot-móvil"
+    click F "https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos-(2)#4336-camino-trayectoria-y-control"
+```
+
+### 4.3.1. Idea central
+
+Un robot no puede desplazarse directamente entre dos estados cualesquiera. El movimiento debe ser compatible con:
+
+- la forma y el tamaño del robot;
+- la posición de los obstáculos;
+- los límites de sus articulaciones;
+- las direcciones en las que puede moverse;
+- la velocidad y la aceleración permitidas;
+- la necesidad de evitar colisiones durante toda la transición.
+
+La idea fundamental consiste en construir un grafo:
+
+\[
+G=(V,E)
+\]
+
+donde:
+
+- cada vértice \(v\in V\) representa una configuración válida del robot;
+- cada arista \((u,v)\in E\) representa un movimiento local válido entre dos configuraciones;
+- un camino dentro del grafo representa una posible solución al problema de movimiento.
+
+### 4.3.2. Qué aprenderás en este apartado
+
+Al finalizar este apartado deberías poder:
+
+1. distinguir entre posición, pose y configuración;
+2. comprender qué es el espacio de configuraciones;
+3. representar configuraciones válidas mediante vértices;
+4. decidir cuándo dos configuraciones pueden conectarse mediante una arista;
+5. entender el papel de la comprobación de colisiones;
+6. interpretar el funcionamiento general de PRM;
+7. relacionar la planificación de un robot móvil con la de un manipulador;
+8. distinguir entre camino geométrico, trayectoria temporal y control;
+9. comprender la conexión con Gazebo, MoveIt, Nav2 y la cinemática robótica.
+
+### 4.3.3. Navegación y planificación de movimiento no son exactamente lo mismo
+
+En el apartado anterior se estudió la navegación sobre un mapa de ocupación. Allí, una casilla libre podía convertirse en un vértice y A* buscaba una ruta entre dos casillas.
+
+La planificación de movimiento es más general. No solo pregunta por qué lugares debe pasar el robot, sino también:
+
+- qué configuración exacta debe adoptar;
+- si su volumen cabe entre los obstáculos;
+- si puede girar o cambiar de orientación;
+- si sus articulaciones pueden realizar la transición;
+- si el movimiento intermedio permanece libre de colisiones.
+
+Por tanto:
+
+| Navegación | Planificación de movimiento |
+|---|---|
+| Se centra en llegar a una zona o posición | Se centra en encontrar configuraciones y movimientos ejecutables |
+| Puede usar celdas o lugares como vértices | Usa configuraciones completas como vértices |
+| Suele trabajar en el espacio físico | Trabaja frecuentemente en el espacio de configuraciones |
+| Produce una ruta global | Produce un camino geométrico que después debe convertirse en trayectoria |
+
+### 4.3.4. Posición, pose y configuración
+
+Estos conceptos están relacionados, pero no son equivalentes.
+
+#### Posición
+
+Describe dónde se encuentra un punto del robot. En dos dimensiones puede escribirse como:
+
+\[
+p=(x,y)
+\]
+
+#### Pose
+
+Incluye la posición y la orientación. Para un robot móvil planar:
+
+\[
+q=(x,y,\theta)
+\]
+
+#### Configuración
+
+Es el conjunto mínimo de variables necesarias para describir completamente el estado geométrico del robot.
+
+Para un brazo de dos articulaciones rotacionales:
+
+\[
+q=(q_1,q_2)
+\]
+
+Una configuración no tiene por qué coincidir con una posición cartesiana. En un manipulador, representa normalmente los valores de sus articulaciones.
+
+### 4.3.5. Formulación del problema
+
+Un problema básico de planificación de movimiento contiene:
+
+- una configuración inicial \(q_{inicio}\);
+- una configuración objetivo \(q_{objetivo}\);
+- una descripción del robot;
+- una descripción de los obstáculos;
+- un conjunto de restricciones;
+- un criterio para comparar soluciones.
+
+Se busca un camino continuo:
+
+\[
+\sigma:[0,1]\rightarrow \mathcal{C}_{libre}
+\]
+
+que cumpla:
+
+\[
+\sigma(0)=q_{inicio}
+\]
+
+\[
+\sigma(1)=q_{objetivo}
+\]
+
+Además, todas las configuraciones recorridas deben permanecer libres de colisión.
+
+### 4.3.6. El espacio de configuraciones
+
+El **espacio de configuraciones**, representado por \(\mathcal{C}\), contiene todas las configuraciones que el robot puede adoptar.
+
+Ejemplos:
+
+- robot puntual en 2D: \(\mathcal{C}=\mathbb{R}^2\);
+- robot móvil con orientación: \(\mathcal{C}=\mathbb{R}^2\times S^1\);
+- brazo planar de dos articulaciones: \(\mathcal{C}=S^1\times S^1\), considerando articulaciones rotacionales completas;
+- manipulador de \(n\) articulaciones: cada configuración puede escribirse como \(q=(q_1,\ldots,q_n)\).
+
+Cada punto de \(\mathcal{C}\) representa una configuración completa del robot.
+
+### 4.3.7. Configuraciones libres y configuraciones en colisión
+
+El espacio de configuraciones se divide en dos regiones:
+
+\[
+\mathcal{C}=\mathcal{C}_{libre}\cup\mathcal{C}_{obs}
+\]
+
+- \(\mathcal{C}_{libre}\): configuraciones en las que el robot no colisiona;
+- \(\mathcal{C}_{obs}\): configuraciones en las que alguna parte del robot intersecta un obstáculo.
+
+El planificador debe construir un camino contenido completamente en \(\mathcal{C}_{libre}\).
+
+No basta con comprobar que la configuración inicial y la final sean válidas. Todas las configuraciones intermedias del movimiento deben serlo también.
+
+### 4.3.8. Por qué transformar el problema al espacio de configuraciones
+
+En el espacio físico puede resultar difícil razonar simultáneamente sobre:
+
+- la posición del robot;
+- su orientación;
+- su tamaño;
+- la posición de cada articulación;
+- las colisiones de todas sus partes.
+
+El espacio de configuraciones transforma el problema en otro más abstracto:
+
+> mover un punto, que representa la configuración completa del robot, desde \(q_{inicio}\) hasta \(q_{objetivo}\) evitando la región \(\mathcal{C}_{obs}\).
+
+Esta transformación no elimina la dificultad, pero permite formular el problema de manera matemática y aplicar algoritmos de búsqueda sobre grafos.
+
+### 4.3.9. Robot puntual y robot con volumen
+
+Un robot puntual puede considerarse libre siempre que su posición no coincida con un obstáculo.
+
+Sin embargo, un robot real tiene anchura, longitud y forma. Aunque su centro no esté dentro de un obstáculo, una parte de su cuerpo podría colisionar.
+
+Una técnica habitual consiste en ampliar los obstáculos según el radio o la geometría del robot. Después, el robot puede tratarse aproximadamente como un punto que se mueve entre los obstáculos ampliados.
+
+Esta operación introduce un **margen de seguridad** y simplifica la comprobación geométrica.
+
+### 4.3.10. Qué representa un vértice
+
+En un grafo de planificación de movimiento, un vértice puede representar:
+
+- una posición \((x,y)\) de un robot puntual;
+- una pose \((x,y,\theta)\) de un robot móvil;
+- una configuración articular \((q_1,q_2)\);
+- una configuración de un manipulador de más grados de libertad;
+- una muestra aleatoria de \(\mathcal{C}_{libre}\);
+- una configuración inicial u objetivo añadida expresamente al grafo.
+
+El significado debe indicarse siempre de forma explícita. Dos grafos pueden tener la misma estructura y representar robots completamente diferentes.
+
+### 4.3.11. Cuándo existe una arista
+
+Dos vértices se conectan cuando existe un movimiento local válido entre sus configuraciones.
+
+Para añadir la arista \((q_i,q_j)\), normalmente se comprueba que:
+
+1. ambas configuraciones pertenecen a \(\mathcal{C}_{libre}\);
+2. el robot puede interpolar o desplazarse entre ellas;
+3. el movimiento no atraviesa obstáculos;
+4. se respetan los límites articulares;
+5. se cumplen las restricciones cinemáticas consideradas por el modelo.
+
+Una arista no significa simplemente que dos configuraciones estén cerca. Significa que el planificador local ha aceptado la transición.
+
+### 4.3.12. El planificador local
+
+El **planificador local** intenta conectar dos configuraciones cercanas mediante un movimiento sencillo.
+
+Algunos ejemplos son:
+
+- segmento recto entre dos posiciones 2D;
+- interpolación lineal de las articulaciones;
+- arco compatible con el giro de un vehículo;
+- integración breve de un modelo cinemático;
+- movimiento cartesiano restringido del efector final.
+
+El planificador local responde a una pregunta concreta:
+
+> ¿puede el robot pasar directamente de \(q_i\) a \(q_j\) sin colisionar y respetando las restricciones consideradas?
+
+### 4.3.13. Comprobación de colisiones de una arista
+
+Para validar una arista no basta con comprobar sus extremos. La transición debe muestrearse en varios puntos intermedios.
+
+Si se interpola entre \(q_i\) y \(q_j\), pueden comprobarse configuraciones de la forma:
+
+\[
+q(\alpha)=(1-\alpha)q_i+\alpha q_j,
+\qquad 0\leq \alpha\leq 1
+\]
+
+Para cada valor de \(\alpha\), se verifica si el robot colisiona.
+
+Una resolución demasiado baja puede omitir una colisión estrecha. Una resolución excesivamente alta aumenta el coste computacional.
+
+### 4.3.14. Pesos y costes de las aristas
+
+Las aristas pueden tener un peso que represente:
+
+- distancia recorrida;
+- cambio articular;
+- tiempo estimado;
+- consumo energético;
+- proximidad a obstáculos;
+- dificultad del movimiento;
+- suavidad;
+- riesgo;
+- combinación ponderada de varios criterios.
+
+Para dos posiciones 2D puede utilizarse la distancia euclídea:
+
+\[
+w(q_i,q_j)=\sqrt{(x_j-x_i)^2+(y_j-y_i)^2}
+\]
+
+Para configuraciones articulares puede emplearse una norma:
+
+\[
+w(q_i,q_j)=\lVert q_j-q_i\rVert
+\]
+
+El camino final puede calcularse con Dijkstra o A* sobre el roadmap construido.
+
+### 4.3.15. Discretización y muestreo
+
+Existen dos estrategias generales para obtener vértices:
+
+#### Discretización regular
+
+Se divide el espacio en celdas o valores uniformes. Es sencilla, pero el número de estados puede crecer rápidamente al aumentar las dimensiones.
+
+#### Muestreo
+
+Se selecciona un conjunto de configuraciones representativas de \(\mathcal{C}_{libre}\). Después se intenta conectarlas.
+
+El muestreo es especialmente importante cuando el espacio de configuraciones tiene muchas dimensiones y una cuadrícula completa sería demasiado grande.
+
+### 4.3.16. Probabilistic Roadmap: PRM
+
+**PRM**, o *Probabilistic Roadmap*, es un método de planificación basado en muestreo.
+
+Su objetivo es construir un grafo llamado **roadmap**:
+
+- los vértices son configuraciones libres muestreadas;
+- las aristas son conexiones locales válidas;
+- una búsqueda posterior encuentra un camino dentro del roadmap.
+
+PRM resulta especialmente útil cuando se desea reutilizar el mismo entorno para resolver varias consultas con diferentes configuraciones iniciales y finales.
+
+### 4.3.17. Fases principales de PRM
+
+PRM puede separarse en dos fases.
+
+#### Fase de construcción
+
+1. se generan configuraciones candidatas;
+2. se descartan las que están en colisión;
+3. se buscan vecinos cercanos;
+4. se intentan conexiones mediante un planificador local;
+5. se añaden las aristas válidas al roadmap.
+
+#### Fase de consulta
+
+1. se incorporan \(q_{inicio}\) y \(q_{objetivo}\);
+2. se conectan con configuraciones cercanas;
+3. se ejecuta un algoritmo de caminos mínimos;
+4. se reconstruye el camino;
+5. opcionalmente se suaviza la solución.
+
+### 4.3.18. Muestreo de configuraciones
+
+El muestreo puede realizarse de distintas maneras:
+
+- aleatorio uniforme;
+- mediante una rejilla;
+- con secuencias de baja discrepancia;
+- aumentando la densidad cerca de obstáculos;
+- favoreciendo pasos estrechos;
+- combinando muestras aleatorias y deterministas.
+
+En un ejemplo didáctico conviene utilizar una semilla fija para que el roadmap sea reproducible.
+
+### 4.3.19. Descartar muestras en colisión
+
+Cada configuración candidata debe comprobarse antes de entrar en el grafo.
+
+Para un robot puntual en 2D, la comprobación puede consistir en verificar si el punto cae dentro de un obstáculo.
+
+Para un robot con volumen o un manipulador, deben comprobarse las intersecciones entre:
+
+- el cuerpo del robot y los obstáculos;
+- cada eslabón y los obstáculos;
+- partes diferentes del propio robot, cuando se considere la autocolisión.
+
+Solo las configuraciones válidas pasan a formar parte del roadmap.
+
+### 4.3.20. Selección de vecinos
+
+Una vez aceptada una muestra, PRM intenta conectarla con otras configuraciones cercanas.
+
+Dos criterios frecuentes son:
+
+- conectar con los \(k\) vecinos más próximos;
+- conectar con todos los vecinos situados dentro de un radio \(r\).
+
+Un valor demasiado pequeño puede producir un grafo desconectado. Un valor demasiado grande genera muchas comprobaciones de colisión y aristas innecesarias.
+
+### 4.3.21. Validación de las conexiones
+
+Para cada pareja candidata se aplica el planificador local.
+
+Si el segmento o la interpolación atraviesa un obstáculo:
+
+```text
+muestra A ───── obstáculo ───── muestra B
+```
+
+no se añade la arista.
+
+Si toda la transición es válida:
+
+```text
+muestra A ───────────────────── muestra B
+```
+
+la arista se incorpora con su peso correspondiente.
+
+Esta etapa transforma una nube de puntos libres en un grafo utilizable.
+
+### 4.3.22. Búsqueda del camino sobre el roadmap
+
+Una vez construido el roadmap, el problema vuelve a ser una búsqueda sobre grafos.
+
+Puede utilizarse:
+
+- BFS, si todas las aristas tienen el mismo coste;
+- Dijkstra, si los costes son no negativos;
+- A*, si existe una heurística adecuada;
+- otros métodos según las restricciones del problema.
+
+La salida es una secuencia:
+
+\[
+q_{inicio},q_1,q_2,\ldots,q_k,q_{objetivo}
+\]
+
+Cada pareja consecutiva está conectada por una arista validada.
+
+### 4.3.23. Completitud probabilística
+
+PRM no garantiza encontrar una solución con un número finito concreto de muestras, aunque exista un camino.
+
+Sin embargo, bajo condiciones adecuadas, al aumentar el número de muestras aumenta la probabilidad de capturar la conectividad de \(\mathcal{C}_{libre}\). Esta propiedad se denomina **completitud probabilística**.
+
+En términos prácticos:
+
+- pocas muestras pueden no descubrir un paso válido;
+- más muestras suelen mejorar la conectividad;
+- el coste de construcción también aumenta.
+
+### 4.3.24. Pasos estrechos
+
+Los pasos estrechos constituyen una dificultad importante para los métodos de muestreo.
+
+Si una región libre ocupa muy poco volumen dentro de \(\mathcal{C}\), es poco probable que un muestreo uniforme coloque suficientes vértices en ella.
+
+Posibles estrategias:
+
+- aumentar el número de muestras;
+- muestrear cerca de los límites de los obstáculos;
+- introducir puntos deterministas en zonas críticas;
+- adaptar el radio de conexión;
+- utilizar técnicas específicas para pasos estrechos.
+
+### 4.3.25. Número de muestras y densidad del roadmap
+
+Existe un compromiso entre calidad y coste computacional.
+
+| Roadmap poco denso | Roadmap muy denso |
+|---|---|
+| Menos vértices y aristas | Más vértices y aristas |
+| Construcción rápida | Más comprobaciones de colisión |
+| Puede quedar desconectado | Mayor probabilidad de encontrar rutas |
+| Caminos posiblemente pobres | Caminos generalmente más flexibles |
+
+No existe un único número correcto de muestras para todos los problemas.
+
+### 4.3.26. Suavizado del camino
+
+El camino obtenido sobre el roadmap puede contener giros innecesarios porque debe pasar por los vértices muestreados.
+
+Una técnica sencilla de suavizado consiste en:
+
+1. seleccionar dos configuraciones no consecutivas del camino;
+2. comprobar si pueden conectarse directamente;
+3. sustituir el tramo intermedio si la conexión es válida;
+4. repetir el proceso varias veces.
+
+El suavizado reduce la longitud y el número de cambios de dirección, pero cada atajo debe volver a comprobarse contra colisiones.
+
+### 4.3.27. Reutilización del roadmap
+
+Una ventaja característica de PRM es que la fase costosa de construcción puede reutilizarse.
+
+Si el entorno no cambia, el mismo roadmap puede servir para distintas consultas:
+
+```text
+consulta 1: qA → qB
+consulta 2: qC → qD
+consulta 3: qE → qF
+```
+
+En cada consulta solo es necesario conectar el nuevo origen y el nuevo objetivo con el grafo y ejecutar la búsqueda.
+
+Esta propiedad resulta útil en entornos conocidos donde el robot realiza muchas tareas.
+
+### 4.3.28. Planificación para un robot móvil
+
+Para un robot puntual en 2D, cada configuración puede ser:
+
+\[
+q=(x,y)
+\]
+
+Si también importa la orientación:
+
+\[
+q=(x,y,\theta)
+\]
+
+Dos posiciones cercanas pueden ser fáciles de conectar para un robot omnidireccional, pero no necesariamente para un vehículo que no puede desplazarse lateralmente.
+
+La definición de las aristas debe reflejar el modelo de movimiento real considerado.
+
+### 4.3.29. Restricciones no holónomas
+
+Un robot tipo automóvil no puede moverse instantáneamente en cualquier dirección. Su movimiento está condicionado por la orientación y el radio de giro.
+
+Por ello, una línea recta entre dos poses puede ser geométricamente libre y, aun así, no ser ejecutable.
+
+En estos casos, el planificador local puede utilizar:
+
+- curvas de Dubins;
+- curvas de Reeds-Shepp;
+- integración de controles;
+- primitivas de movimiento predefinidas;
+- modelos cinemáticos específicos.
+
+El grafo debe representar transiciones físicamente realizables, no solo proximidad geométrica.
+
+### 4.3.30. Planificación para un manipulador
+
+En un manipulador, cada vértice puede representar un vector articular:
+
+\[
+q=(q_1,q_2,\ldots,q_n)
+\]
+
+Una arista representa una transición entre dos configuraciones articulares.
+
+El planificador debe comprobar:
+
+- límites articulares;
+- colisiones de los eslabones con el entorno;
+- autocolisiones;
+- continuidad del movimiento;
+- restricciones adicionales de la tarea.
+
+Dos configuraciones cercanas en el espacio articular pueden producir movimientos complejos en el espacio cartesiano.
+
+### 4.3.31. Brazo planar de dos articulaciones
+
+Un brazo planar con dos articulaciones rotacionales puede describirse mediante:
+
+\[
+q=(q_1,q_2)
+\]
+
+Si las longitudes de los eslabones son \(L_1\) y \(L_2\), la posición del extremo es:
+
+\[
+x=L_1\cos(q_1)+L_2\cos(q_1+q_2)
+\]
+
+\[
+y=L_1\sin(q_1)+L_2\sin(q_1+q_2)
+\]
+
+Cada punto del espacio \((q_1,q_2)\) representa una postura completa del brazo, no una posición directa del efector final.
+
+### 4.3.32. El mismo objetivo puede tener varias configuraciones
+
+Un manipulador puede alcanzar una misma posición cartesiana mediante configuraciones diferentes.
+
+Por ejemplo, un brazo de dos eslabones puede llegar a un punto con:
+
+- el codo orientado hacia arriba;
+- el codo orientado hacia abajo.
+
+Estas soluciones pueden pertenecer a regiones distintas del espacio de configuraciones y tener diferentes posibilidades de colisión.
+
+El planificador debe elegir una configuración objetivo concreta o considerar varias alternativas válidas.
+
+### 4.3.33. Colisiones de un manipulador
+
+Para validar una configuración de un brazo es necesario construir la geometría de sus eslabones mediante cinemática directa.
+
+Después se comprueba si:
+
+- el primer eslabón intersecta un obstáculo;
+- el segundo eslabón intersecta un obstáculo;
+- el efector final entra en una zona prohibida;
+- existe autocolisión, si la geometría del robot lo permite.
+
+Para validar una arista, esta comprobación debe repetirse en configuraciones intermedias.
+
+### 4.3.34. Roadmap en el espacio articular
+
+Un roadmap de un manipulador puede dibujarse en el plano \((q_1,q_2)\):
+
+- cada punto es una configuración articular libre;
+- las regiones prohibidas corresponden a colisiones en el espacio físico;
+- las aristas representan interpolaciones articulares válidas;
+- el camino es una secuencia de valores articulares.
+
+Aunque el grafo se dibuje en el espacio articular, la validez de cada muestra se decide observando la geometría real del brazo.
+
+### 4.3.35. Interpolación articular
+
+Una transición sencilla entre dos configuraciones puede definirse como:
+
+\[
+q(\alpha)=(1-\alpha)q_i+\alpha q_j
+\]
+
+Esto produce una interpolación lineal de los ángulos o desplazamientos articulares.
+
+Sin embargo, deben considerarse:
+
+- la periodicidad de los ángulos;
+- el sentido de giro más corto;
+- los límites articulares;
+- las colisiones intermedias;
+- la velocidad máxima de cada articulación.
+
+### 4.3.36. Camino, trayectoria y control
+
+Estos tres conceptos deben distinguirse.
+
+#### Camino
+
+Secuencia geométrica de configuraciones sin especificar tiempos.
+
+\[
+q_0,q_1,\ldots,q_k
+\]
+
+#### Trayectoria
+
+Asigna un tiempo a las configuraciones:
+
+\[
+q(t)
+\]
+
+Incluye velocidades y, en muchos casos, aceleraciones.
+
+#### Control
+
+Genera las órdenes que hacen que el robot siga la trayectoria:
+
+- velocidades de ruedas;
+- pares articulares;
+- posiciones objetivo;
+- señales de actuadores.
+
+Un camino válido todavía no es una orden directamente ejecutable.
+
+### 4.3.37. Parametrización temporal
+
+Después de encontrar y suavizar un camino, se necesita decidir a qué velocidad recorrerlo.
+
+La parametrización temporal debe respetar:
+
+- velocidad máxima;
+- aceleración máxima;
+- límites articulares;
+- continuidad;
+- estabilidad;
+- capacidad de seguimiento del controlador.
+
+Dos trayectorias pueden recorrer el mismo camino geométrico con tiempos y velocidades diferentes.
+
+### 4.3.38. Obstáculos dinámicos y replanificación
+
+PRM clásico se adapta especialmente bien a entornos estáticos. Si aparece un obstáculo dinámico, algunas aristas del roadmap pueden dejar de ser válidas.
+
+El sistema puede:
+
+1. identificar las aristas afectadas;
+2. eliminarlas o marcarlas como bloqueadas;
+3. buscar un camino alternativo;
+4. añadir nuevas muestras si el grafo queda desconectado;
+5. reconstruir parcialmente el roadmap.
+
+La replanificación combina percepción, actualización del grafo y búsqueda de caminos.
+
+### 4.3.39. Distancia de seguridad e incertidumbre
+
+En un sistema real, la posición del robot y de los obstáculos no se conoce con precisión perfecta.
+
+Por ello, suele añadirse una distancia de seguridad:
+
+- ampliando obstáculos;
+- penalizando movimientos próximos a ellos;
+- rechazando pasos demasiado estrechos;
+- incorporando incertidumbre al coste.
+
+El camino matemáticamente más corto no siempre es el más seguro ni el más fácil de ejecutar.
+
+### 4.3.40. Relación con ROS 2, Nav2 y MoveIt
+
+En un sistema robótico completo pueden coexistir varias capas:
+
+- **Nav2** se utiliza principalmente para navegación de robots móviles;
+- los planificadores globales buscan rutas sobre mapas o representaciones discretas;
+- los planificadores locales generan comandos inmediatos y evitan obstáculos;
+- **MoveIt** proporciona herramientas de planificación para manipuladores;
+- los algoritmos basados en muestreo construyen caminos en espacios articulares de varias dimensiones;
+- ROS 2 coordina mapas, transformaciones, sensores, planificadores, controladores y actuadores.
+
+El grafo estudiado aquí representa la estructura matemática sobre la que se realiza parte de esa planificación.
+
+### 4.3.41. Relación con Gazebo
+
+Gazebo permite comprobar si el camino calculado puede ejecutarse en una simulación física.
+
+Una demostración completa puede seguir esta secuencia:
+
+1. construir el entorno y los obstáculos;
+2. generar el roadmap;
+3. calcular un camino libre de colisión;
+4. convertirlo en una trayectoria;
+5. enviar referencias al robot simulado;
+6. observar errores de seguimiento, colisiones o limitaciones dinámicas.
+
+La simulación no sustituye las validaciones matemáticas, pero permite estudiar efectos que un grafo geométrico simplificado no representa.
+
+### 4.3.42. Errores comunes
+
+#### Confundir el espacio físico con el espacio de configuraciones
+
+Una configuración de un brazo no es simplemente la posición de su extremo.
+
+#### Conectar muestras solo porque están cerca
+
+La proximidad no garantiza que la transición esté libre de colisiones.
+
+#### Comprobar únicamente los extremos de una arista
+
+El movimiento puede atravesar un obstáculo entre ambos extremos.
+
+#### Ignorar el tamaño del robot
+
+Una ruta válida para un punto puede ser imposible para un robot con volumen.
+
+#### Usar muy pocas muestras
+
+El roadmap puede quedar desconectado aunque exista una solución.
+
+#### Crear demasiadas conexiones
+
+Aumenta mucho el número de comprobaciones de colisión sin aportar necesariamente mejores caminos.
+
+#### Confundir camino con trayectoria
+
+El camino no contiene por sí solo velocidades, aceleraciones ni tiempos.
+
+#### Ignorar las restricciones cinemáticas
+
+Una conexión geométrica puede no ser ejecutable por el robot real.
+
+### 4.3.43. Criterios para construir un buen grafo de movimiento
+
+Un grafo útil debería cumplir:
+
+1. **validez:** todos los vértices pertenecen a \(\mathcal{C}_{libre}\);
+2. **aristas verificadas:** cada transición se ha comprobado completa;
+3. **cobertura:** las muestras representan las regiones importantes;
+4. **conectividad:** el roadmap contiene alternativas suficientes;
+5. **costes coherentes:** los pesos representan el objetivo de planificación;
+6. **reproducibilidad:** las demostraciones usan semillas o datos estables;
+7. **márgenes de seguridad:** el modelo evita rozar obstáculos;
+8. **compatibilidad cinemática:** las aristas respetan el movimiento posible;
+9. **eficiencia:** no se añaden comprobaciones o conexiones innecesarias;
+10. **claridad semántica:** se explica qué representa cada vértice, arista y peso.
+
+### 4.3.44. Preguntas de comprobación
+
+1. ¿Qué representa un vértice en un roadmap de movimiento?
+2. ¿Qué diferencia existe entre \(\mathcal{C}_{libre}\) y \(\mathcal{C}_{obs}\)?
+3. ¿Por qué no basta con comprobar los extremos de una arista?
+4. ¿Qué función cumple el planificador local?
+5. ¿Qué dos fases principales tiene PRM?
+6. ¿Por qué los pasos estrechos son difíciles para el muestreo uniforme?
+7. ¿Qué ventaja tiene reutilizar un roadmap?
+8. ¿Qué representa una configuración de un brazo de dos articulaciones?
+9. ¿Por qué un camino no es todavía una trayectoria ejecutable?
+10. ¿Cómo puede afectar la aparición de un nuevo obstáculo al grafo?
+
+---
+
+### 4.3.45. Código del apartado
+
+`<03_prm_robot_movil.py>: se hará más adelante cuando se cree el código del apartado.`
+
+El script principal se destinará a construir un espacio bidimensional con obstáculos, muestrear configuraciones libres, crear las conexiones válidas del roadmap y calcular un camino entre una configuración inicial y una configuración objetivo.
+
+`<04_brazo_2d_configuraciones.py>: se hará más adelante cuando se cree el código opcional del brazo planar.`
+
+El segundo script será opcional y se utilizará para representar configuraciones de un brazo de dos articulaciones, comprobar colisiones y mostrar una transición entre configuraciones articulares.
+
+---
+
+### 4.3.46. Resultado visual
+
+`<03_prm_robot_movil.png>: se hará más adelante cuando se cree el código del apartado.`
+
+La futura imagen mostrará:
+
+- los obstáculos del entorno;
+- las muestras aceptadas en el espacio libre;
+- las conexiones del roadmap que superan la comprobación de colisiones;
+- la configuración inicial y la configuración objetivo;
+- el camino final resaltado.
+
+`<04_brazo_2d_configuraciones.png>: se hará más adelante si se desarrolla el ejemplo opcional del manipulador.`
+
+---
+
+### 4.3.47. Vídeo o demostración visual
+
+`<Vídeo de construcción del roadmap y movimiento del robot>: se hará más adelante cuando se cree la animación del apartado.`
+
+La animación podrá mostrar progresivamente el muestreo, el rechazo de configuraciones en colisión, la creación de aristas válidas, la búsqueda del camino y el desplazamiento final del robot.
+
+`<Vídeo del brazo planar>: se hará más adelante si se desarrolla y anima el ejemplo opcional.`
+
+---
+
+### 4.3.48. Resumen rápido
+
+- Una configuración describe completamente el estado geométrico necesario para planificar el movimiento del robot.
+- El espacio de configuraciones se divide en configuraciones libres y configuraciones en colisión.
+- Los vértices representan configuraciones válidas.
+- Las aristas representan movimientos locales que han superado una comprobación de colisiones.
+- PRM construye un roadmap mediante muestreo y después resuelve consultas sobre ese grafo.
+- Dijkstra o A* pueden buscar el camino final dentro del roadmap.
+- Un robot móvil puede requerir posición y orientación; un manipulador utiliza variables articulares.
+- Un camino geométrico debe suavizarse y parametrizarse temporalmente antes de convertirse en una trayectoria ejecutable.
+- La planificación real debe considerar geometría, cinemática, seguridad e incertidumbre.
+
+---
+
+### 4.3.49. Conexiones con otras páginas
+
+| Página / apartado | Relación |
+|---|---|
+| [1.2. Elementos básicos de un grafo](https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos#12-elementos-básicos-de-un-grafo) | Permite interpretar las configuraciones como vértices y los movimientos locales válidos como aristas |
+| [1.4. Caminos, ciclos, conectividad y árboles](https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos#14-caminos-ciclos-conectividad-y-árboles) | Fundamenta la existencia de caminos, componentes desconectadas y alternativas dentro del roadmap |
+| [2.1. Cómo representar un grafo en un ordenador](https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos#21-cómo-representar-un-grafo-en-un-ordenador) | Explica cómo almacenar muestras, vecinos, aristas y pesos del roadmap |
+| [3.3. Caminos mínimos con Dijkstra](https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos#33-caminos-mínimos-con-dijkstra) | Puede calcular el camino de menor coste después de construir las conexiones válidas |
+| [3.4. Caminos mínimos con A*](https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos#34-caminos-mínimos-con-a) | Permite orientar la búsqueda dentro del roadmap mediante una heurística |
+| [4.1. Por qué los grafos son importantes en robótica](https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos-(2)#41-por-qué-los-grafos-son-importantes-en-robótica) | Introduce las configuraciones del robot y los movimientos válidos como una aplicación de los grafos |
+| [4.2. Grafos para navegación](https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos-(2)#42-grafos-para-navegación) | Presenta rutas sobre mapas discretos antes de generalizar el problema al espacio de configuraciones |
+| [4.4. Grafos para planificación de tareas](https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos-(2)#44-grafos-para-planificación-de-tareas) | Permite combinar el movimiento físico con decisiones de más alto nivel y dependencias entre acciones |
+| [5.2. Variables, mediciones y predicciones](https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos-(2)#52-variables-mediciones-y-predicciones) | Ayuda a distinguir las configuraciones utilizadas para planificar de las variables estimadas en un grafo de optimización |
+| [6.1. Introducción a SLAM](https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos-(2)#61-introducción-a-slam) | Relaciona la planificación con la necesidad de disponer de una estimación de la pose y del mapa |
+
+---
+
+### 4.3.50. Siguiente lectura recomendada
+
+Después de estudiar cómo representar configuraciones, comprobar movimientos locales y construir un roadmap, las siguientes lecturas recomendadas son:
+
+1. [4.4. Grafos para planificación de tareas](https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos-(2)#44-grafos-para-planificación-de-tareas)  
+   Para pasar de los movimientos geométricos a una secuencia de acciones, dependencias y objetivos de más alto nivel.
+
+2. [4.5. Grafos de conocimiento y grafos semánticos](https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos-(2)#45-grafos-de-conocimiento-y-grafos-semánticos)  
+   Para representar objetos, lugares, propiedades y relaciones que pueden influir en la selección de tareas y movimientos.
+
+3. [5.1. Restricciones como aristas](https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos-(2)#51-restricciones-como-aristas)  
+   Para comprender cómo las relaciones entre variables también pueden expresarse mediante grafos de optimización.
+
+4. [6.1. Introducción a SLAM](https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos-(2)#61-introducción-a-slam)  
+   Para estudiar cómo el robot estima su pose y construye el mapa que posteriormente utiliza para navegar y planificar.
+
+> **Idea de continuidad:**  
+> Este apartado busca una secuencia de configuraciones geométricamente válida. El siguiente nivel consiste en decidir qué tarea debe realizar el robot, en qué orden y qué movimientos debe ejecutar para completar cada acción.
 
 ---
 
