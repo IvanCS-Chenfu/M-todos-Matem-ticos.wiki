@@ -18558,75 +18558,526 @@ Un grafo de tareas útil debería cumplir:
 
 ### 4.4.45. Código del apartado
 
-`<05_planificacion_tareas_robot.py>: se hará más adelante cuando se cree el código del apartado.`
+El código principal de este apartado se encuentra en:
 
-El futuro script deberá crear un grafo dirigido para una misión robótica de recogida y entrega.
+[Ver `04_planificacion_tareas_robot.py` en el repositorio](https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/blob/main/Grafos/04_robotica/04_planificacion_tareas_robot.py)
 
-La demostración prevista incluirá acciones como:
+Este script representa una misión robótica mediante un **grafo dirigido acíclico**:
+
+- cada vértice es una tarea;
+- cada arista dirigida es una dependencia;
+- las tareas almacenan duración, categoría, recurso y resultado programado;
+- las aristas pueden activarse siempre, tras un éxito o tras un fallo;
+- el ejecutor permite tareas paralelas siempre que no compartan el mismo recurso;
+- el primer control de agarre falla de forma programada y activa una rama de recuperación;
+- al terminar se calcula el camino crítico del subgrafo realmente ejecutado.
+
+La misión contiene acciones de percepción, planificación, navegación, manipulación, verificación y recuperación. Entre las acciones principales aparecen:
 
 ```text
-activar sensores
 detectar objeto
-estimar pose
-planificar acercamiento
-acercarse
-abrir pinza
-agarrar
-verificar agarre
-transportar
-posicionarse
-soltar
-verificar entrega
+→ acercarse al objeto
+→ agarrar el objeto
+→ transportar el objeto
+→ soltar el objeto
 ```
 
-El programa deberá comprobar que el grafo es acíclico, calcular uno o varios órdenes topológicos válidos, identificar las tareas disponibles en cada paso y distinguir las tareas secuenciales de las que podrían ejecutarse en paralelo.
+Además, se incluyen tareas auxiliares como la activación de sensores, la carga del mapa, la estimación de la pose, las comprobaciones de agarre y la recuperación tras un fallo.
 
-Hasta que se cree el código, este subapartado permanecerá como marcador.
+#### Creación del grafo de tareas
+
+La función `crear_grafo_mision()` construye el `DiGraph`, añade los atributos de cada tarea y crea las dependencias dirigidas con su condición de activación.
+
+```python
+def crear_grafo_mision():
+    """Crea el DAG de una misión robótica de recogida y entrega."""
+
+    graph = nx.DiGraph()
+
+    for node, attributes in TASKS.items():
+        node_attributes = dict(attributes)
+        node_attributes.setdefault("programmed_result", SUCCESS)
+        graph.add_node(node, **node_attributes)
+
+    for origin, destination, condition in DEPENDENCIES:
+        graph.add_edge(
+            origin,
+            destination,
+            condition=condition,
+            label=(
+                ""
+                if condition == ALWAYS
+                else "éxito" if condition == SUCCESS else "fallo"
+            ),
+        )
+
+    graph.graph["resource_order"] = list(RESOURCE_ORDER)
+    graph.graph["resource_labels"] = dict(RESOURCE_LABELS)
+    graph.graph["start_node"] = "INI"
+    graph.graph["end_node"] = "FIN"
+
+    return graph
+```
+
+Los vértices se definen en el diccionario `TASKS`. Cada tarea almacena información como:
+
+```python
+{
+    "name": "Detectar objeto",
+    "short_name": "Detectar",
+    "category": "percepcion",
+    "duration": 3,
+    "resource": "camara",
+}
+```
+
+Las dependencias se definen como ternas:
+
+```text
+(origen, destino, condición)
+```
+
+Por ejemplo:
+
+```python
+("SEN", "DET", ALWAYS)
+("VAG1", "PLT", SUCCESS)
+("VAG1", "REC1", FAILURE)
+```
+
+La primera dependencia indica que la detección requiere que los sensores estén activados. Las otras dos expresan una bifurcación condicionada: si la primera verificación del agarre termina con éxito se continúa hacia el transporte; si falla, se activa la recuperación.
+
+#### Validación estructural del plan
+
+Antes de simular la misión se comprueba que el grafo sea dirigido, acíclico, alcanzable desde `INI` y capaz de conducir a `FIN`.
+
+```python
+def validar_grafo_tareas(graph):
+    """Valida la estructura estática del grafo antes de ejecutarlo."""
+
+    if not graph.is_directed():
+        raise ValueError("La misión debe representarse con un grafo dirigido.")
+
+    if not nx.is_directed_acyclic_graph(graph):
+        cycle = nx.find_cycle(graph, orientation="original")
+        raise ValueError(f"El grafo de tareas contiene un ciclo: {cycle}")
+
+    start_node = graph.graph["start_node"]
+    end_node = graph.graph["end_node"]
+
+    if graph.in_degree(start_node) != 0:
+        raise ValueError("La tarea INI no puede tener predecesores.")
+
+    if graph.out_degree(end_node) != 0:
+        raise ValueError("La tarea FIN no puede tener sucesores.")
+
+    unreachable = [
+        node
+        for node in graph.nodes()
+        if node != start_node and not nx.has_path(graph, start_node, node)
+    ]
+
+    if unreachable:
+        raise ValueError(
+            "Todas las tareas deben ser alcanzables desde INI: "
+            + ", ".join(unreachable)
+        )
+
+    dead_ends = [
+        node
+        for node in graph.nodes()
+        if node != end_node and not nx.has_path(graph, node, end_node)
+    ]
+
+    if dead_ends:
+        raise ValueError(
+            "Todas las tareas deben poder conducir a FIN: "
+            + ", ".join(dead_ends)
+        )
+
+    for node, data in graph.nodes(data=True):
+        if data.get("duration", -1) < 0:
+            raise ValueError(f"La duración de {node} no puede ser negativa.")
+
+        if not data.get("resource"):
+            raise ValueError(f"La tarea {node} debe declarar un recurso.")
+
+    valid_conditions = {ALWAYS, SUCCESS, FAILURE}
+
+    for origin, destination, data in graph.edges(data=True):
+        condition = data.get("condition", ALWAYS)
+
+        if condition not in valid_conditions:
+            raise ValueError(
+                f"Condición desconocida en {origin}→{destination}: {condition}"
+            )
+
+    return {
+        "topological_order": list(nx.topological_sort(graph)),
+        "number_of_tasks": graph.number_of_nodes(),
+        "number_of_dependencies": graph.number_of_edges(),
+    }
+```
+
+Esta validación también calcula un orden topológico y devuelve el número de tareas y dependencias.
+
+#### Comprobación de dependencias
+
+La función siguiente distingue entre:
+
+- dependencias obligatorias de tipo AND;
+- ramas condicionales activadas por éxito o fallo.
+
+```python
+def dependencias_satisfechas(
+    graph,
+    node,
+    statuses,
+    triggered_condition_edges,
+):
+    """Comprueba dependencias AND y activaciones condicionales OR."""
+
+    incoming = list(graph.in_edges(node, data=True))
+
+    if not incoming:
+        return True
+
+    always_edges = [
+        (origin, destination)
+        for origin, destination, data in incoming
+        if data.get("condition", ALWAYS) == ALWAYS
+    ]
+
+    conditional_edges = [
+        (origin, destination)
+        for origin, destination, data in incoming
+        if data.get("condition", ALWAYS) != ALWAYS
+    ]
+
+    always_ready = all(
+        statuses[origin] == COMPLETED
+        for origin, _ in always_edges
+    )
+
+    if not always_ready:
+        return False
+
+    if not conditional_edges:
+        return True
+
+    return any(
+        edge in triggered_condition_edges
+        for edge in conditional_edges
+    )
+```
+
+Una tarea con varias dependencias permanentes solo queda preparada cuando todas se han completado. En cambio, si recibe varias aristas condicionales, basta con que se haya activado la rama correspondiente al resultado producido.
+
+#### Obtención de las tareas disponibles
+
+```python
+def obtener_tareas_disponibles(
+    graph,
+    statuses,
+    triggered_condition_edges,
+):
+    """Devuelve las tareas pendientes cuyas dependencias están satisfechas."""
+
+    return [
+        node
+        for node in graph.nodes()
+        if statuses[node] == PENDING
+        and dependencias_satisfechas(
+            graph=graph,
+            node=node,
+            statuses=statuses,
+            triggered_condition_edges=triggered_condition_edges,
+        )
+    ]
+```
+
+Esta función recorre las tareas pendientes y selecciona aquellas cuyas dependencias ya están satisfechas. El conjunto puede contener varias tareas simultáneamente, lo que permite representar paralelismo.
+
+#### Activación de ramas según el resultado
+
+```python
+def activar_dependencias_por_resultado(
+    graph,
+    node,
+    result,
+    satisfied_edges,
+    triggered_condition_edges,
+    inactive_condition_edges,
+):
+    """Actualiza aristas satisfechas, activadas e inactivas tras una tarea."""
+
+    recent_edges = set()
+
+    for _, successor, data in graph.out_edges(node, data=True):
+        edge = (node, successor)
+        condition = data.get("condition", ALWAYS)
+
+        if condition == ALWAYS:
+            if result == SUCCESS:
+                satisfied_edges.add(edge)
+                recent_edges.add(edge)
+            continue
+
+        if condition == result:
+            triggered_condition_edges.add(edge)
+            satisfied_edges.add(edge)
+            recent_edges.add(edge)
+        else:
+            inactive_condition_edges.add(edge)
+
+    return recent_edges
+```
+
+Cuando una tarea termina:
+
+- las aristas permanentes se satisfacen si la tarea tuvo éxito;
+- la rama que coincide con el resultado se activa;
+- las ramas incompatibles quedan inactivas.
+
+Esto permite representar el fallo del primer agarre sin introducir un ciclo. La recuperación se desarrolla mediante nuevas tareas:
+
+```text
+VAG1
+  └─ fallo → REC1 → REC2 → AGR2 → VAG2
+```
+
+#### Cálculo del camino crítico activo
+
+El camino crítico no se calcula sobre ramas que nunca llegaron a ejecutarse. Primero se construye el subgrafo activo y después se acumulan las duraciones según el orden topológico.
+
+```python
+def calcular_camino_critico_activo(
+    graph,
+    statuses,
+    triggered_condition_edges,
+):
+    """Calcula el camino crítico del subgrafo realmente ejecutado."""
+
+    executed_nodes = {
+        node
+        for node, status in statuses.items()
+        if status in {COMPLETED, FAILED}
+    }
+
+    active_graph = nx.DiGraph()
+
+    for node in executed_nodes:
+        active_graph.add_node(node, **graph.nodes[node])
+
+    for origin, destination, data in graph.edges(data=True):
+        if origin not in executed_nodes or destination not in executed_nodes:
+            continue
+
+        condition = data.get("condition", ALWAYS)
+
+        if condition == ALWAYS or (origin, destination) in triggered_condition_edges:
+            active_graph.add_edge(origin, destination)
+
+    order = list(nx.topological_sort(active_graph))
+    earliest_finish = {}
+    predecessor = {}
+
+    for node in order:
+        duration = active_graph.nodes[node].get("duration", 0)
+        incoming = list(active_graph.predecessors(node))
+
+        if not incoming:
+            earliest_finish[node] = duration
+            predecessor[node] = None
+            continue
+
+        best_predecessor = max(
+            incoming,
+            key=lambda candidate: earliest_finish[candidate],
+        )
+
+        earliest_finish[node] = (
+            earliest_finish[best_predecessor] + duration
+        )
+        predecessor[node] = best_predecessor
+
+    end_node = graph.graph["end_node"]
+
+    if end_node not in predecessor:
+        raise ValueError("FIN no pertenece al subgrafo ejecutado.")
+
+    critical_path = [end_node]
+    current = end_node
+
+    while predecessor[current] is not None:
+        current = predecessor[current]
+        critical_path.append(current)
+
+    critical_path.reverse()
+
+    critical_edges = {
+        (origin, destination)
+        for origin, destination in zip(
+            critical_path[:-1],
+            critical_path[1:],
+        )
+    }
+
+    return {
+        "path": critical_path,
+        "nodes": set(critical_path),
+        "edges": critical_edges,
+        "duration": earliest_finish[end_node],
+        "active_graph": active_graph,
+    }
+```
+
+La función obtiene:
+
+- el camino crítico;
+- sus vértices;
+- sus aristas;
+- su duración;
+- el subgrafo realmente ejecutado.
+
+En esta demostración, el camino crítico incluye la recuperación activada tras el primer agarre fallido.
+
+#### Validación de la ejecución
+
+Al terminar se comprueba que la simulación haya alcanzado `FIN`, que el primer agarre haya fallado, que la recuperación se haya activado, que el segundo agarre haya tenido éxito y que ningún recurso se haya usado simultáneamente por dos tareas.
+
+```python
+def validar_ejecucion(graph, result):
+    """Comprueba los resultados esenciales de la simulación."""
+
+    statuses = result["statuses"]
+
+    if statuses["FIN"] != COMPLETED:
+        raise ValueError("La misión debe alcanzar FIN.")
+
+    if statuses["VAG1"] != FAILED:
+        raise ValueError("El primer control de agarre debe fallar.")
+
+    if statuses["VAG2"] != COMPLETED:
+        raise ValueError("El segundo control de agarre debe tener éxito.")
+
+    if ("VAG1", "REC1") not in result["triggered_condition_edges"]:
+        raise ValueError("El fallo debe activar la rama de recuperación.")
+
+    if ("VAG1", "PLT") not in result["inactive_condition_edges"]:
+        raise ValueError("La rama de éxito del primer intento debe desactivarse.")
+
+    if ("VAG2", "PLT") not in result["triggered_condition_edges"]:
+        raise ValueError("El segundo agarre debe desbloquear el transporte.")
+
+    if result["total_duration"] <= 0:
+        raise ValueError("La duración total debe ser positiva.")
+
+    if result["critical_path"][0] != "INI":
+        raise ValueError("El camino crítico debe comenzar en INI.")
+
+    if result["critical_path"][-1] != "FIN":
+        raise ValueError("El camino crítico debe terminar en FIN.")
+
+    intervals_by_resource = {}
+
+    for node, start_time in result["start_times"].items():
+        duration = graph.nodes[node]["duration"]
+
+        if duration == 0:
+            continue
+
+        resource = graph.nodes[node]["resource"]
+        interval = (
+            start_time,
+            result["end_times"][node],
+            node,
+        )
+        intervals_by_resource.setdefault(resource, []).append(interval)
+
+    for resource, intervals in intervals_by_resource.items():
+        intervals.sort()
+
+        for first, second in zip(intervals[:-1], intervals[1:]):
+            if first[1] > second[0]:
+                raise ValueError(
+                    f"El recurso {resource} se usa simultáneamente por "
+                    f"{first[2]} y {second[2]}."
+                )
+```
+
+Los resultados deterministas de la demostración son:
+
+| Resultado | Valor |
+|---|---:|
+| Tareas | 21 |
+| Dependencias | 23 |
+| Duración total | 34 unidades |
+| Tareas inicialmente paralelas | `SEN`, `MAP`, `AP0` |
+| Fallo programado | `VAG1` |
+| Rama de recuperación | `REC1 → REC2 → AGR2 → VAG2` |
+| Estados de la animación | 93 |
 
 ---
 
 ### 4.4.46. Resultado visual
 
-`<05_planificacion_tareas_robot.png>: se hará más adelante cuando se cree el código del apartado.`
+![Planificación de tareas de una misión robótica](https://raw.githubusercontent.com/IvanCS-Chenfu/M-todos-Matem-ticos/main/Grafos/assets/04_robotica/04_planificacion_tareas_robot.png)
 
-La futura imagen deberá mostrar:
+La imagen representa el estado final de la misión.
 
-- las acciones como vértices;
-- las dependencias mediante flechas;
-- las tareas iniciales;
-- las tareas terminales;
-- las ramas que pueden ejecutarse en paralelo;
-- el grado de entrada o nivel de cada tarea;
-- un orden topológico válido;
-- una leyenda que diferencie tareas pendientes, disponibles y completadas.
+En la parte superior aparece el grafo dirigido completo. Los vértices corresponden a tareas y las flechas muestran sus dependencias. El camino crítico activo se resalta y atraviesa la rama de recuperación, ya que la primera verificación del agarre termina con fallo.
 
-La imagen deberá poder entenderse sin reproducir el vídeo.
+La rama directa entre `VAG1` y `PLT` queda atenuada porque no llegó a activarse. En su lugar, la ejecución continúa por:
+
+```text
+VAG1 → REC1 → REC2 → AGR2 → VAG2 → PLT
+```
+
+El panel izquierdo resume el estado final:
+
+- tiempo total igual a 34;
+- ninguna tarea disponible;
+- ninguna tarea en ejecución;
+- 20 tareas completadas;
+- una tarea fallida.
+
+La parte inferior muestra una línea temporal por recursos. En ella pueden observarse:
+
+- la ejecución paralela inicial de `SEN`, `MAP` y `AP0`;
+- el uso exclusivo de la cámara, el cómputo, la base móvil, el brazo y la verificación;
+- la duración de cada tarea;
+- el instante final de la misión.
 
 ---
 
 ### 4.4.47. Vídeo o demostración visual
 
-`<Vídeo de ejecución del grafo de tareas>: se hará más adelante si se crea la animación opcional del apartado.`
-
-La futura animación podrá mostrar:
-
-1. el grafo completo;
-2. las tareas con grado de entrada cero;
-3. la selección de una tarea disponible;
-4. su paso al estado «en ejecución»;
-5. su finalización;
-6. la reducción de los grados de entrada de sus sucesores;
-7. la aparición de nuevas tareas disponibles;
-8. la construcción progresiva del orden topológico;
-9. la ejecución de ramas paralelas;
-10. la finalización de la misión.
-
-También podrá incluir una ejecución alternativa en la que una acción falle y se active una rama de recuperación.
-
 ```text
-INSERTAR VÍDEO DE LA EJECUCIÓN DEL GRAFO DE TAREAS AQUÍ
+INSERTAR VÍDEO DE LA ANIMACIÓN COMPLETA DE LA PLANIFICACIÓN DE TAREAS AQUÍ
 ```
 
+El vídeo debe mostrar la animación completa desde la validación inicial del DAG hasta el resumen final.
+
+Durante la reproducción se observa:
+
+1. la presentación del grafo completo;
+2. la activación de `INI`;
+3. el desbloqueo simultáneo de `SEN`, `MAP` y `AP0`;
+4. la ejecución paralela de tareas que utilizan recursos diferentes;
+5. la aparición progresiva de nuevas tareas disponibles;
+6. la reducción de dependencias pendientes;
+7. la ejecución de percepción, planificación, navegación y manipulación;
+8. el fallo programado de `VAG1`;
+9. la desactivación de la rama directa de éxito;
+10. la activación de la rama de recuperación;
+11. el segundo intento de agarre;
+12. la continuación hacia el transporte y la entrega;
+13. la llegada a `FIN`;
+14. el resaltado del camino crítico activo;
+15. el resumen temporal y el uso de recursos.
+
+La animación permite comprender que el grafo no es solamente una lista fija de acciones. Durante la ejecución, las tareas cambian de estado, compiten por recursos, desbloquean sucesoras y activan ramas distintas según su resultado.
 ---
 
 ### 4.4.48. Resumen rápido
