@@ -10106,11 +10106,1779 @@ Las siguientes lecturas recomendadas son:
 
 ## 5.4. Incertidumbre, covarianza y matriz de información
 
-> **Estado:** apartado preparado para su desarrollo.
+En los apartados anteriores se ha visto que una medición produce un residuo y que ese residuo contribuye a una función de coste.
 
-Relacionará la confianza de las mediciones con matrices de covarianza e información.
+Sin embargo, no todas las mediciones son igual de fiables.
 
-[⬆️ Volver al índice de Grafos (3)](#indice-grafos-3)
+```text
+Una medición puede ser muy precisa.
+
+Otra puede tener una dispersión mucho mayor.
+
+Ambas pueden producir el mismo residuo geométrico,
+pero no deberían influir con la misma intensidad.
+```
+
+La incertidumbre permite representar matemáticamente cuánto confiamos en una medición.
+
+En el caso escalar puede utilizarse una varianza:
+
+$$
+\sigma^2
+$$
+
+En el caso vectorial se utiliza una matriz de covarianza:
+
+$$
+\Sigma
+$$
+
+La matriz de información es su inversa:
+
+$$
+\Omega=\Sigma^{-1}
+$$
+
+Conceptualmente:
+
+```text
+incertidumbre pequeña
+→ covarianza pequeña
+→ información grande
+→ peso alto en la optimización
+
+incertidumbre grande
+→ covarianza grande
+→ información pequeña
+→ peso bajo en la optimización
+```
+
+En Graph SLAM, cada arista puede almacenar:
+
+```text
+medición
+covarianza
+matriz de información
+```
+
+y su coste ponderado se expresa como:
+
+$$
+F_{ij}
+=
+e_{ij}^T
+\Omega_{ij}
+e_{ij}
+$$
+
+```mermaid
+flowchart LR
+    A["Sensor"]
+    B["Medición z"]
+    C["Incertidumbre Σ"]
+    D["Información Ω = Σ⁻¹"]
+    E["Residuo e"]
+    F["Coste eᵀΩe"]
+    G["Peso en la optimización"]
+
+    A --> B
+    A --> C
+    C --> D
+    B --> E
+    D --> F
+    E --> F
+    F --> G
+
+    click E "https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos-(3)#52-variables-mediciones-predicciones-y-errores"
+    click F "https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos-(3)#53-funciones-de-coste-y-mínimos-cuadrados"
+    click G "https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos-(3)#62-graph-slam"
+```
+
+---
+
+### 5.4.1. Idea central
+
+La incertidumbre no indica cuánto error contiene exactamente una medición concreta.
+
+Indica la dispersión esperada del proceso de medición.
+
+Por ejemplo:
+
+```text
+Medición A:
+posición = 3.0 m
+desviación estándar = 0.05 m
+
+Medición B:
+posición = 3.0 m
+desviación estándar = 0.80 m
+```
+
+Las dos mediciones tienen el mismo valor central, pero no expresan la misma confianza.
+
+La primera está mucho más concentrada alrededor de `3.0 m`.
+
+La segunda admite una región mucho más amplia de valores plausibles.
+
+---
+
+### 5.4.2. Qué aprenderás en este apartado
+
+Al finalizar este apartado deberías poder:
+
+1. distinguir error, ruido e incertidumbre;
+2. interpretar una variable aleatoria;
+3. definir media, varianza y desviación estándar;
+4. interpretar una distribución gaussiana;
+5. construir una covarianza escalar;
+6. construir una matriz de covarianza;
+7. interpretar los elementos de la diagonal;
+8. interpretar los términos de correlación;
+9. reconocer una matriz simétrica;
+10. reconocer una matriz definida positiva;
+11. distinguir incertidumbre isotrópica y anisotrópica;
+12. interpretar círculos y elipses de incertidumbre;
+13. relacionar autovalores y ejes de una elipse;
+14. relacionar autovectores y orientación de una elipse;
+15. calcular una matriz de información;
+16. interpretar la información como confianza;
+17. relacionar peso y varianza;
+18. calcular un coste de Mahalanobis;
+19. comparar dos mediciones con distinta incertidumbre;
+20. comprender la fusión de mediciones;
+21. calcular una media ponderada;
+22. distinguir ruido independiente y correlacionado;
+23. interpretar incertidumbre en posición y orientación;
+24. reconocer problemas de unidades;
+25. transformar covarianzas entre sistemas de referencia;
+26. comprender la propagación de incertidumbre;
+27. reconocer la aproximación lineal mediante jacobianos;
+28. interpretar incertidumbre de odometría;
+29. interpretar incertidumbre de LiDAR;
+30. interpretar incertidumbre de cámara;
+31. interpretar incertidumbre de IMU;
+32. distinguir precisión y exactitud;
+33. reconocer sensores sesgados;
+34. reconocer covarianzas demasiado optimistas;
+35. reconocer covarianzas demasiado conservadoras;
+36. entender el efecto de la información en Graph SLAM;
+37. interpretar el peso de un cierre de ciclo;
+38. reconocer matrices mal condicionadas;
+39. comprender por qué no debe invertirse una covarianza singular;
+40. conectar incertidumbre, coste y optimización.
+
+---
+
+### 5.4.3. Medición determinista y medición incierta
+
+Una medición determinista se escribiría simplemente como:
+
+$$
+z=3.0
+$$
+
+Una medición incierta necesita además una descripción de su dispersión:
+
+$$
+z\sim\mathcal{N}(\mu,\sigma^2)
+$$
+
+donde:
+
+- \(\mu\) es el valor medio;
+- \(\sigma^2\) es la varianza;
+- \(\sigma\) es la desviación estándar.
+
+Por ejemplo:
+
+$$
+z\sim\mathcal{N}(3.0,0.05^2)
+$$
+
+indica una medición muy concentrada alrededor de `3.0`.
+
+---
+
+### 5.4.4. Variable aleatoria
+
+Una variable aleatoria representa una magnitud cuyo valor no se conoce de forma exacta antes de observarla.
+
+Puede representar:
+
+- ruido de un encoder;
+- error de profundidad;
+- error angular de una IMU;
+- error de correspondencia;
+- posición estimada de un landmark;
+- transformación entre sensores.
+
+No significa que la magnitud física cambie arbitrariamente.
+
+Significa que nuestro conocimiento sobre ella se modela probabilísticamente.
+
+---
+
+### 5.4.5. Media
+
+La media representa el centro esperado de una distribución.
+
+Para una variable aleatoria \(X\):
+
+$$
+\mu=E[X]
+$$
+
+En un conjunto de observaciones:
+
+$$
+x_1,x_2,\ldots,x_n
+$$
+
+la media muestral es:
+
+$$
+\bar x=
+\frac{1}{n}
+\sum_{k=1}^{n}x_k
+$$
+
+La media no describe por sí sola la dispersión.
+
+Dos sensores pueden tener la misma media y comportamientos muy diferentes.
+
+---
+
+### 5.4.6. Varianza
+
+La varianza mide la dispersión cuadrática alrededor de la media:
+
+$$
+\sigma^2
+=
+E[(X-\mu)^2]
+$$
+
+Una varianza pequeña indica que los valores suelen estar cerca de la media.
+
+Una varianza grande indica una distribución más extendida.
+
+La varianza tiene unidades al cuadrado:
+
+```text
+posición en metros
+→ varianza en metros²
+
+ángulo en radianes
+→ varianza en radianes²
+```
+
+---
+
+### 5.4.7. Desviación estándar
+
+La desviación estándar es:
+
+$$
+\sigma=\sqrt{\sigma^2}
+$$
+
+Tiene las mismas unidades que la variable original.
+
+Por ello suele ser más intuitiva que la varianza.
+
+Ejemplo:
+
+```text
+σ = 0.10 m
+```
+
+indica una dispersión típica del orden de diez centímetros.
+
+---
+
+### 5.4.8. Distribución gaussiana
+
+Una distribución gaussiana unidimensional se representa como:
+
+$$
+p(x)=
+\frac{1}{\sqrt{2\pi\sigma^2}}
+\exp\left(
+-\frac{(x-\mu)^2}{2\sigma^2}
+\right)
+$$
+
+Sus parámetros son:
+
+```text
+μ:
+centro de la distribución
+
+σ²:
+dispersión
+```
+
+Al aumentar \(\sigma\):
+
+- la curva se hace más ancha;
+- su altura máxima disminuye;
+- se consideran plausibles valores más alejados de la media.
+
+---
+
+### 5.4.9. Regla aproximada de una gaussiana
+
+En una distribución gaussiana unidimensional:
+
+```text
+aproximadamente 68 %:
+dentro de ±1σ
+
+aproximadamente 95 %:
+dentro de ±2σ
+
+aproximadamente 99.7 %:
+dentro de ±3σ
+```
+
+Esta regla ayuda a interpretar las regiones de confianza.
+
+No significa que todos los errores reales sigan exactamente una distribución gaussiana.
+
+---
+
+### 5.4.10. Ruido
+
+El ruido representa variaciones aleatorias en las mediciones.
+
+Un modelo frecuente es:
+
+$$
+z=z^{\text{verdadero}}+\varepsilon
+$$
+
+con:
+
+$$
+\varepsilon\sim\mathcal{N}(0,\sigma^2)
+$$
+
+El supuesto de media cero indica que el ruido no desplaza sistemáticamente las mediciones hacia un lado.
+
+Cuando existe un desplazamiento sistemático se habla de sesgo.
+
+---
+
+### 5.4.11. Sesgo
+
+Un sensor puede ser preciso pero estar sesgado.
+
+Ejemplo:
+
+```text
+valor real:
+10.0 m
+
+mediciones:
+10.48, 10.52, 10.50, 10.49 m
+```
+
+La dispersión es pequeña, pero el centro está desplazado.
+
+Por tanto:
+
+```text
+precisión alta
+exactitud baja
+```
+
+Una covarianza pequeña no corrige automáticamente un sesgo.
+
+Si el modelo no incluye ese sesgo, el optimizador puede confiar demasiado en una medición sistemáticamente incorrecta.
+
+---
+
+### 5.4.12. Precisión y exactitud
+
+#### Precisión
+
+Indica cuánto se agrupan las mediciones entre sí.
+
+#### Exactitud
+
+Indica cuánto se aproximan al valor verdadero.
+
+Pueden darse cuatro situaciones:
+
+| Precisión | Exactitud | Interpretación |
+|---|---|---|
+| Alta | Alta | Mediciones concentradas y correctas |
+| Alta | Baja | Mediciones concentradas pero sesgadas |
+| Baja | Alta en promedio | Mediciones dispersas alrededor del valor verdadero |
+| Baja | Baja | Mediciones dispersas y desplazadas |
+
+La covarianza describe principalmente dispersión, no exactitud absoluta.
+
+---
+
+### 5.4.13. Incertidumbre escalar
+
+En una medición escalar basta una varianza:
+
+$$
+\Sigma=\sigma^2
+$$
+
+La información escalar es:
+
+$$
+\Omega=
+\frac{1}{\sigma^2}
+$$
+
+Por ejemplo:
+
+```text
+σ = 0.10
+σ² = 0.01
+Ω = 100
+```
+
+Si:
+
+```text
+σ = 1.00
+σ² = 1.00
+Ω = 1
+```
+
+la primera medición tiene cien veces más información.
+
+---
+
+### 5.4.14. Dos mediciones con distinta incertidumbre
+
+Consideremos:
+
+```text
+Medición fiable:
+z₁ = 4.0
+σ₁ = 0.2
+
+Medición poco fiable:
+z₂ = 7.0
+σ₂ = 1.5
+```
+
+Sus pesos son:
+
+$$
+w_1=
+\frac{1}{0.2^2}
+=
+25
+$$
+
+$$
+w_2=
+\frac{1}{1.5^2}
+\approx
+0.444
+$$
+
+La primera medición influye mucho más en una estimación ponderada.
+
+---
+
+### 5.4.15. Media ponderada por incertidumbre
+
+Para mediciones escalares independientes:
+
+$$
+z_1,z_2,\ldots,z_m
+$$
+
+con varianzas:
+
+$$
+\sigma_1^2,\sigma_2^2,\ldots,\sigma_m^2
+$$
+
+se utilizan pesos:
+
+$$
+w_k=
+\frac{1}{\sigma_k^2}
+$$
+
+La estimación fusionada es:
+
+$$
+x^*
+=
+\frac{
+\sum_{k=1}^{m}w_kz_k
+}{
+\sum_{k=1}^{m}w_k
+}
+$$
+
+La solución queda más cerca de las mediciones con menor incertidumbre.
+
+---
+
+### 5.4.16. Ejemplo de fusión escalar
+
+Con:
+
+```text
+z₁ = 4.0
+σ₁ = 0.2
+w₁ = 25
+
+z₂ = 7.0
+σ₂ = 1.5
+w₂ ≈ 0.444
+```
+
+la media no ponderada sería:
+
+$$
+\frac{4.0+7.0}{2}=5.5
+$$
+
+La media ponderada es:
+
+$$
+x^*
+=
+\frac{
+25\cdot4.0+
+0.444\cdot7.0
+}{
+25+0.444
+}
+$$
+
+aproximadamente:
+
+$$
+x^*\approx4.052
+$$
+
+La solución queda muy cerca de `4.0`.
+
+---
+
+### 5.4.17. Incertidumbre vectorial
+
+Cuando una medición tiene varias componentes se utiliza un vector:
+
+$$
+z=
+\begin{bmatrix}
+z_1\\
+z_2\\
+\vdots\\
+z_n
+\end{bmatrix}
+$$
+
+y una matriz de covarianza:
+
+$$
+\Sigma=
+E[
+(z-\mu)
+(z-\mu)^T
+]
+$$
+
+La matriz contiene:
+
+- varianzas en la diagonal;
+- covarianzas fuera de la diagonal.
+
+---
+
+### 5.4.18. Matriz de covarianza 2D
+
+Para una posición 2D:
+
+$$
+p=
+\begin{bmatrix}
+x\\
+y
+\end{bmatrix}
+$$
+
+la covarianza es:
+
+$$
+\Sigma=
+\begin{bmatrix}
+\sigma_x^2 & \sigma_{xy}\\
+\sigma_{xy} & \sigma_y^2
+\end{bmatrix}
+$$
+
+Los elementos significan:
+
+```text
+σx²:
+incertidumbre en x
+
+σy²:
+incertidumbre en y
+
+σxy:
+relación estadística entre los errores de x e y
+```
+
+---
+
+### 5.4.19. Diagonal de la covarianza
+
+La diagonal contiene las varianzas individuales:
+
+$$
+\operatorname{diag}(\Sigma)
+=
+\begin{bmatrix}
+\sigma_x^2\\
+\sigma_y^2
+\end{bmatrix}
+$$
+
+Si:
+
+$$
+\Sigma=
+\begin{bmatrix}
+0.01 & 0\\
+0 & 0.25
+\end{bmatrix}
+$$
+
+entonces:
+
+```text
+σx = 0.1
+σy = 0.5
+```
+
+La medición es mucho más precisa en \(x\) que en \(y\).
+
+---
+
+### 5.4.20. Covarianza entre componentes
+
+El término:
+
+$$
+\sigma_{xy}
+$$
+
+indica cómo varían conjuntamente los errores de \(x\) e \(y\).
+
+#### Covarianza positiva
+
+Cuando el error en \(x\) aumenta, el de \(y\) tiende también a aumentar.
+
+#### Covarianza negativa
+
+Cuando uno aumenta, el otro tiende a disminuir.
+
+#### Covarianza nula
+
+No existe correlación lineal en el modelo.
+
+Covarianza nula no implica necesariamente independencia estadística completa.
+
+---
+
+### 5.4.21. Simetría
+
+Una matriz de covarianza debe ser simétrica:
+
+$$
+\Sigma=\Sigma^T
+$$
+
+Por tanto:
+
+$$
+\sigma_{xy}=\sigma_{yx}
+$$
+
+Si una matriz obtenida numéricamente no es exactamente simétrica debido a redondeos, puede utilizarse:
+
+$$
+\Sigma_{\text{sim}}
+=
+\frac{\Sigma+\Sigma^T}{2}
+$$
+
+Sin embargo, una asimetría importante suele indicar un error de cálculo o de implementación.
+
+---
+
+### 5.4.22. Definición positiva
+
+Una covarianza válida debe ser semidefinida positiva:
+
+$$
+v^T\Sigma v\geq0
+$$
+
+para cualquier vector \(v\).
+
+Si se desea invertirla de forma ordinaria, normalmente se exige que sea definida positiva:
+
+$$
+v^T\Sigma v>0
+$$
+
+para cualquier \(v\neq0\).
+
+Esto garantiza autovalores positivos y una inversa bien definida.
+
+---
+
+### 5.4.23. Covarianza singular
+
+Una covarianza singular tiene al menos un autovalor igual a cero.
+
+Puede representar una dirección sin incertidumbre en el modelo.
+
+Sin embargo:
+
+$$
+\Sigma^{-1}
+$$
+
+no existe como inversa ordinaria.
+
+Esto puede aparecer por:
+
+- variables duplicadas;
+- restricciones exactas;
+- dimensiones no observables;
+- errores de construcción;
+- redondeo extremo;
+- pesos infinitos.
+
+En la práctica pueden utilizarse:
+
+- regularización;
+- pseudoinversa;
+- eliminación de dimensiones deterministas;
+- reformulación del modelo.
+
+---
+
+### 5.4.24. Incertidumbre isotrópica
+
+Una incertidumbre isotrópica tiene la misma varianza en todas las direcciones:
+
+$$
+\Sigma=
+\sigma^2I
+$$
+
+En dos dimensiones:
+
+$$
+\Sigma=
+\begin{bmatrix}
+\sigma^2 & 0\\
+0 & \sigma^2
+\end{bmatrix}
+$$
+
+La región de igual probabilidad tiene forma circular.
+
+No existe una dirección preferente.
+
+---
+
+### 5.4.25. Incertidumbre anisotrópica
+
+Una incertidumbre anisotrópica tiene distinta dispersión según la dirección.
+
+Ejemplo:
+
+$$
+\Sigma=
+\begin{bmatrix}
+0.04 & 0\\
+0 & 0.64
+\end{bmatrix}
+$$
+
+La desviación estándar es:
+
+```text
+σx = 0.2
+σy = 0.8
+```
+
+La región de confianza tiene forma elíptica y es mucho más alargada en \(y\).
+
+---
+
+### 5.4.26. Elipse de incertidumbre
+
+En dos dimensiones, una región de igual distancia de Mahalanobis cumple:
+
+$$
+(p-\mu)^T
+\Sigma^{-1}
+(p-\mu)
+=
+c^2
+$$
+
+Esta ecuación describe una elipse.
+
+El parámetro \(c\) determina el nivel de la región:
+
+```text
+c = 1:
+elipse de una desviación típica generalizada
+
+c = 2:
+región más amplia
+
+c = 3:
+región todavía más amplia
+```
+
+La probabilidad exacta contenida depende de la dimensión.
+
+---
+
+### 5.4.27. Autovalores y tamaño de la elipse
+
+Si:
+
+$$
+\Sigma=
+Q\Lambda Q^T
+$$
+
+con:
+
+$$
+\Lambda=
+\begin{bmatrix}
+\lambda_1 & 0\\
+0 & \lambda_2
+\end{bmatrix}
+$$
+
+los semiejes de una elipse de nivel \(c\) son:
+
+$$
+a=c\sqrt{\lambda_1}
+$$
+
+$$
+b=c\sqrt{\lambda_2}
+$$
+
+Autovalores grandes producen ejes largos.
+
+Autovalores pequeños producen ejes cortos.
+
+---
+
+### 5.4.28. Autovectores y orientación de la elipse
+
+Las columnas de \(Q\) son los autovectores de \(\Sigma\).
+
+Estos vectores indican las direcciones principales de incertidumbre.
+
+En una figura:
+
+```text
+autovector principal
+→ dirección del eje mayor
+
+segundo autovector
+→ dirección del eje menor
+```
+
+Si existen términos de covarianza no nulos, la elipse puede aparecer girada respecto a los ejes globales.
+
+---
+
+### 5.4.29. Coeficiente de correlación
+
+La correlación normalizada entre dos componentes es:
+
+$$
+\rho_{xy}
+=
+\frac{\sigma_{xy}}
+{\sigma_x\sigma_y}
+$$
+
+Su valor está entre:
+
+$$
+-1\leq\rho_{xy}\leq1
+$$
+
+Interpretación:
+
+```text
+ρ ≈ 1:
+correlación positiva fuerte
+
+ρ ≈ -1:
+correlación negativa fuerte
+
+ρ ≈ 0:
+correlación lineal débil o nula
+```
+
+---
+
+### 5.4.30. Matriz de información
+
+La matriz de información se define como:
+
+$$
+\Omega=\Sigma^{-1}
+$$
+
+La covarianza describe dispersión.
+
+La información describe confianza o rigidez de la restricción.
+
+```text
+Σ grande
+→ Ω pequeña
+
+Σ pequeña
+→ Ω grande
+```
+
+En un coste:
+
+$$
+F=e^T\Omega e
+$$
+
+la matriz de información determina cuánto penaliza cada dirección del residuo.
+
+---
+
+### 5.4.31. Información escalar
+
+En una dimensión:
+
+$$
+\Omega=
+\frac{1}{\sigma^2}
+$$
+
+Ejemplo:
+
+| \(\sigma\) | \(\sigma^2\) | \(\Omega\) |
+|---:|---:|---:|
+| 0.1 | 0.01 | 100 |
+| 0.2 | 0.04 | 25 |
+| 0.5 | 0.25 | 4 |
+| 1.0 | 1.00 | 1 |
+| 2.0 | 4.00 | 0.25 |
+
+Duplicar la desviación estándar divide la información entre cuatro.
+
+---
+
+### 5.4.32. Información vectorial
+
+Para una covarianza diagonal:
+
+$$
+\Sigma=
+\begin{bmatrix}
+\sigma_x^2 & 0\\
+0 & \sigma_y^2
+\end{bmatrix}
+$$
+
+la información es:
+
+$$
+\Omega=
+\begin{bmatrix}
+1/\sigma_x^2 & 0\\
+0 & 1/\sigma_y^2
+\end{bmatrix}
+$$
+
+Cada componente recibe un peso inversamente proporcional a su varianza.
+
+---
+
+### 5.4.33. Coste de Mahalanobis
+
+Para un residuo vectorial:
+
+$$
+e=
+\begin{bmatrix}
+e_x\\
+e_y
+\end{bmatrix}
+$$
+
+el coste es:
+
+$$
+F=e^T\Omega e
+$$
+
+Si \(\Omega\) es diagonal:
+
+$$
+F=
+\frac{e_x^2}{\sigma_x^2}
++
+\frac{e_y^2}{\sigma_y^2}
+$$
+
+Cada error se mide en relación con la incertidumbre esperada de su componente.
+
+---
+
+### 5.4.34. Mismo residuo, distinto coste
+
+Supongamos un residuo escalar:
+
+$$
+e=0.5
+$$
+
+#### Sensor preciso
+
+$$
+\sigma=0.1
+$$
+
+$$
+F=
+\frac{0.5^2}{0.1^2}
+=
+25
+$$
+
+#### Sensor incierto
+
+$$
+\sigma=1.0
+$$
+
+$$
+F=
+\frac{0.5^2}{1.0^2}
+=
+0.25
+$$
+
+El residuo geométrico es idéntico, pero su interpretación estadística es muy diferente.
+
+---
+
+### 5.4.35. Curvas de coste con distinta incertidumbre
+
+Para una medición escalar \(z\):
+
+$$
+F(x)
+=
+\frac{(x-z)^2}{\sigma^2}
+$$
+
+Una desviación estándar pequeña produce una parábola estrecha y muy curvada.
+
+Una desviación estándar grande produce una parábola más ancha y plana.
+
+```text
+sensor fiable
+→ alejarse del centro cuesta mucho
+
+sensor poco fiable
+→ el coste crece lentamente
+```
+
+Esta comparación es especialmente útil para una animación.
+
+---
+
+### 5.4.36. Incertidumbre en una pose 2D
+
+Una pose de \(SE(2)\) tiene:
+
+$$
+x=
+\begin{bmatrix}
+p_x\\
+p_y\\
+\theta
+\end{bmatrix}
+$$
+
+Una covarianza sencilla puede ser:
+
+$$
+\Sigma=
+\begin{bmatrix}
+\sigma_x^2 & 0 & 0\\
+0 & \sigma_y^2 & 0\\
+0 & 0 & \sigma_\theta^2
+\end{bmatrix}
+$$
+
+En un modelo más completo pueden existir correlaciones entre:
+
+- posición \(x\);
+- posición \(y\);
+- orientación \(\theta\).
+
+---
+
+### 5.4.37. Problema de las unidades
+
+En una pose 2D aparecen:
+
+```text
+metros
+metros
+radianes
+```
+
+La covarianza contiene:
+
+```text
+metros²
+metros²
+radianes²
+```
+
+y términos cruzados como:
+
+```text
+metros · radianes
+```
+
+No debe compararse directamente el tamaño numérico de una varianza angular con una varianza traslacional sin considerar las unidades.
+
+La matriz de información se encarga de ponderar cada componente dentro del modelo elegido.
+
+---
+
+### 5.4.38. Transformación de covarianzas
+
+Al cambiar de sistema de referencia, la media y la covarianza deben transformarse.
+
+Para una transformación lineal:
+
+$$
+y=Ax+b
+$$
+
+la covarianza cambia como:
+
+$$
+\Sigma_y
+=
+A\Sigma_xA^T
+$$
+
+El término \(b\) no afecta a la covarianza porque solo desplaza la media.
+
+---
+
+### 5.4.39. Propagación no lineal
+
+Si:
+
+$$
+y=f(x)
+$$
+
+y \(f\) es no lineal, una aproximación de primer orden utiliza el jacobiano:
+
+$$
+J=
+\frac{\partial f}{\partial x}
+$$
+
+Entonces:
+
+$$
+\Sigma_y
+\approx
+J\Sigma_xJ^T
+$$
+
+Esta operación aparece en:
+
+- composición de poses;
+- odometría;
+- proyección de cámara;
+- transformación de landmarks;
+- filtros de Kalman;
+- linealización de restricciones.
+
+---
+
+### 5.4.40. Acumulación de incertidumbre en odometría
+
+La odometría integra desplazamientos sucesivos.
+
+Cada incremento introduce incertidumbre.
+
+Conceptualmente:
+
+```text
+pose 0
+→ incremento 1 con ruido
+→ pose 1 incierta
+→ incremento 2 con ruido
+→ pose 2 todavía más incierta
+```
+
+La incertidumbre suele crecer con la distancia recorrida.
+
+También puede cambiar de orientación debido a la rotación del sistema local del robot.
+
+---
+
+### 5.4.41. Incertidumbre de distintos sensores
+
+#### Encoders y odometría
+
+Sufren:
+
+- deslizamiento;
+- resolución limitada;
+- errores de radio de rueda;
+- errores de separación entre ruedas.
+
+#### LiDAR
+
+Sufre:
+
+- ruido de rango;
+- geometría poco informativa;
+- superficies reflectantes;
+- correspondencias ambiguas.
+
+#### Cámara
+
+Sufre:
+
+- ruido de píxel;
+- profundidad poco observable;
+- desenfoque;
+- iluminación;
+- asociación de características.
+
+#### IMU
+
+Sufre:
+
+- ruido;
+- sesgos;
+- deriva;
+- integración temporal;
+- cambios de temperatura.
+
+Cada sensor requiere un modelo de incertidumbre diferente.
+
+---
+
+### 5.4.42. Peso de una arista en SLAM
+
+En un grafo de poses, una arista puede almacenar:
+
+```text
+zᵢⱼ:
+medición relativa
+
+Σᵢⱼ:
+covarianza
+
+Ωᵢⱼ:
+información
+```
+
+Su coste es:
+
+$$
+F_{ij}
+=
+e_{ij}^T
+\Omega_{ij}
+e_{ij}
+$$
+
+Una arista con información grande intenta mantener las poses muy cerca de su medición.
+
+Una arista con información pequeña permite una mayor desviación.
+
+---
+
+### 5.4.43. Cierre de ciclo fiable y poco fiable
+
+Supongamos dos cierres de ciclo con el mismo residuo.
+
+#### Cierre fiable
+
+- coincidencia geométrica clara;
+- muchas correspondencias;
+- baja covarianza;
+- alta información.
+
+#### Cierre poco fiable
+
+- pocas características;
+- entorno repetitivo;
+- alta covarianza;
+- baja información.
+
+El segundo debería deformar menos el mapa.
+
+Sin embargo, si es un falso positivo, incluso un peso moderado puede ser peligroso. Para estos casos se utilizan validación geométrica y pérdidas robustas.
+
+---
+
+### 5.4.44. Errores comunes
+
+#### Confundir desviación estándar y varianza
+
+$$
+\sigma\neq\sigma^2
+$$
+
+#### Utilizar pesos negativos
+
+Una información válida no debe asignar pesos negativos a direcciones observables.
+
+#### Invertir una matriz singular
+
+Una covarianza singular no tiene inversa ordinaria.
+
+#### Ignorar las unidades
+
+Metros y radianes no deben ponderarse arbitrariamente.
+
+#### Suponer independencia sin comprobarla
+
+Una covarianza diagonal descarta correlaciones.
+
+#### Utilizar covarianzas demasiado pequeñas
+
+El optimizador confía demasiado en la medición.
+
+#### Utilizar covarianzas demasiado grandes
+
+La restricción apenas influye.
+
+#### Confundir precisión con exactitud
+
+Una medición muy concentrada puede estar sesgada.
+
+#### Dibujar una elipse sin descomposición espectral
+
+Los ejes y la orientación deben proceder de autovalores y autovectores.
+
+#### Transformar la media pero no la covarianza
+
+Ambas deben expresarse en sistemas de referencia coherentes.
+
+---
+
+### 5.4.45. Código del apartado
+
+`<24_incertidumbre_pesos.py>: se hará más adelante cuando se cree el código del apartado.`
+
+El futuro script deberá crear un ejemplo determinista con dos mediciones 2D:
+
+```text
+medición fiable
+medición poco fiable
+```
+
+Cada medición deberá contener:
+
+```text
+media
+desviaciones estándar
+covarianza
+matriz de información
+autovalores
+autovectores
+elipse de incertidumbre
+peso o confianza
+```
+
+El código deberá calcular, como mínimo:
+
+```text
+varianzas
+covarianzas
+informaciones
+distancias euclídeas
+distancias de Mahalanobis
+costes ponderados
+fusión no ponderada
+fusión ponderada
+elipses de confianza
+```
+
+Las funciones previstas podrán ser:
+
+```python
+def validar_medicion():
+    ...
+
+def validar_covarianza():
+    ...
+
+def crear_covarianza_diagonal():
+    ...
+
+def crear_covarianza_correlacionada():
+    ...
+
+def calcular_matriz_informacion():
+    ...
+
+def calcular_desviaciones_estandar():
+    ...
+
+def calcular_correlacion():
+    ...
+
+def descomponer_covarianza():
+    ...
+
+def calcular_parametros_elipse():
+    ...
+
+def calcular_distancia_euclidea():
+    ...
+
+def calcular_distancia_mahalanobis():
+    ...
+
+def calcular_coste_ponderado():
+    ...
+
+def calcular_media_no_ponderada():
+    ...
+
+def calcular_media_ponderada():
+    ...
+
+def fusionar_mediciones_gaussianas():
+    ...
+
+def crear_grafo_incertidumbre():
+    ...
+
+def comparar_mediciones():
+    ...
+
+def crear_estados_animacion():
+    ...
+
+def validar_resultados():
+    ...
+```
+
+El futuro ejemplo podrá utilizar valores como:
+
+```text
+medición fiable:
+μ₁ = (3.0 m, 2.0 m)
+σ₁ = (0.15 m, 0.25 m)
+
+medición poco fiable:
+μ₂ = (4.0 m, 2.8 m)
+σ₂ = (0.80 m, 1.20 m)
+```
+
+El script deberá comprobar:
+
+- dimensiones de medias y matrices;
+- valores finitos;
+- simetría de las covarianzas;
+- definición positiva;
+- autovalores positivos;
+- correspondencia entre covarianza e información;
+- que \(\Sigma\Omega\) sea aproximadamente la identidad;
+- que la medición fiable tenga mayor información;
+- que su elipse sea más pequeña;
+- que el mismo residuo produzca un coste mayor con menor incertidumbre;
+- que la fusión ponderada quede más cerca de la medición fiable;
+- que las elipses se construyan con los autovalores correctos;
+- que exista una secuencia didáctica suficientemente amplia.
+
+Hasta que se cree el código, este subapartado permanecerá como marcador.
+
+---
+
+### 5.4.46. Resultado visual
+
+`<24_incertidumbre_pesos.png>: se hará más adelante cuando se cree el código del apartado.`
+
+La futura figura deberá mostrar dos mediciones 2D.
+
+#### Medición fiable
+
+Deberá representarse mediante:
+
+- un punto central;
+- una elipse pequeña;
+- desviaciones estándar reducidas;
+- matriz de información grande;
+- peso alto.
+
+#### Medición poco fiable
+
+Deberá representarse mediante:
+
+- un punto central;
+- una elipse amplia;
+- desviaciones estándar grandes;
+- matriz de información pequeña;
+- peso bajo.
+
+La figura deberá incluir:
+
+```text
+media de cada medición
+covarianza
+información
+autovalores
+orientación de la elipse
+área relativa
+peso equivalente
+```
+
+También deberá mostrar un mismo punto de prueba o estimación frente a ambas mediciones.
+
+Así podrá compararse:
+
+```text
+misma distancia geométrica
+distinto coste de Mahalanobis
+```
+
+Una posible leyenda será:
+
+| Elemento | Significado |
+|---|---|
+| Punto verde | Medición fiable |
+| Elipse verde pequeña | Baja incertidumbre |
+| Punto naranja | Medición poco fiable |
+| Elipse naranja grande | Alta incertidumbre |
+| Punto morado | Estimación comparada |
+| Línea discontinua | Residuo geométrico |
+| Etiqueta numérica | Coste de Mahalanobis |
+| Flecha final | Resultado de la fusión |
+
+La imagen deberá reforzar la idea:
+
+```text
+la elipse no representa el error exacto
+
+representa una región de incertidumbre
+
+la información indica cuánto pesa
+esa medición en la optimización
+```
+
+---
+
+### 5.4.47. Vídeo o demostración visual
+
+`<Vídeo de 24_incertidumbre_pesos.py>: se hará más adelante cuando se cree el código y la animación del apartado.`
+
+La animación es recomendable porque permite introducir progresivamente la incertidumbre y observar su efecto sobre el coste.
+
+Una secuencia posible será:
+
+1. mostrar una medición como un punto;
+2. introducir el concepto de desviación estándar;
+3. dibujar un círculo de incertidumbre isotrópica;
+4. cambiar las desviaciones en \(x\) e \(y\);
+5. transformar el círculo en una elipse;
+6. introducir una covarianza no diagonal;
+7. girar la elipse según sus autovectores;
+8. mostrar los autovalores;
+9. añadir una segunda medición;
+10. comparar las dos regiones de incertidumbre;
+11. calcular sus matrices de información;
+12. representar la relación \(\Omega=\Sigma^{-1}\);
+13. situar una estimación a igual distancia de ambas;
+14. calcular los residuos euclídeos;
+15. calcular los costes de Mahalanobis;
+16. mostrar que la medición precisa penaliza más;
+17. fusionar ambas mediciones sin pesos;
+18. fusionarlas con información;
+19. desplazar el resultado hacia la medición fiable;
+20. conectar cada medición con una arista de SLAM.
+
+```text
+INSERTAR VÍDEO DE INCERTIDUMBRE, COVARIANZA Y MATRIZ DE INFORMACIÓN AQUÍ
+```
+
+Durante la parte principal deberá observarse:
+
+```text
+el centro de la medición permanece fijo
+
+aumenta la covarianza
+→ crece la elipse
+→ disminuye la información
+→ disminuye el coste para un mismo residuo
+```
+
+Después:
+
+```text
+disminuye la covarianza
+→ se contrae la elipse
+→ aumenta la información
+→ aumenta el peso de la medición
+```
+
+El vídeo deberá terminar con la expresión:
+
+$$
+F(x)
+=
+\sum_{(i,j)\in E}
+e_{ij}(x)^T
+\Omega_{ij}
+e_{ij}(x)
+$$
+
+y con el mensaje:
+
+```text
+cada arista no solo aporta una medición
+
+también aporta cuánto debemos confiar en ella
+```
+
+---
+
+### 5.4.48. Resumen rápido
+
+- Una medición puede tener distintos niveles de incertidumbre.
+- La incertidumbre describe dispersión esperada.
+- La media describe el centro de una distribución.
+- La varianza es la dispersión cuadrática.
+- La desviación estándar tiene las unidades originales.
+- Una gaussiana se caracteriza por media y covarianza.
+- La covarianza escalar es \(\sigma^2\).
+- Una matriz de covarianza contiene varianzas y correlaciones.
+- La diagonal contiene las varianzas.
+- Los términos fuera de la diagonal representan covarianzas.
+- Una covarianza debe ser simétrica.
+- Para invertirla debe ser definida positiva.
+- Una covarianza singular no tiene inversa ordinaria.
+- La incertidumbre isotrópica produce círculos.
+- La incertidumbre anisotrópica produce elipses.
+- Los autovalores determinan el tamaño de los ejes.
+- Los autovectores determinan su orientación.
+- La información es \(\Omega=\Sigma^{-1}\).
+- Menor incertidumbre implica mayor información.
+- Mayor información implica mayor peso.
+- En una dimensión, \(w=1/\sigma^2\).
+- El coste ponderado es \(e^T\Omega e\).
+- Un mismo residuo puede producir costes diferentes.
+- La media ponderada favorece mediciones fiables.
+- Precisión y exactitud no son lo mismo.
+- Un sensor preciso puede estar sesgado.
+- La covarianza debe expresarse en el sistema de referencia correcto.
+- La propagación lineal utiliza \(A\Sigma A^T\).
+- La propagación no lineal aproximada utiliza \(J\Sigma J^T\).
+- La odometría acumula incertidumbre.
+- LiDAR, cámara e IMU necesitan modelos distintos.
+- En SLAM, cada arista almacena una matriz de información.
+- Un cierre de ciclo fiable debe tener mayor confianza.
+- Una confianza excesiva puede deformar el mapa.
+- Una confianza demasiado baja puede inutilizar una medición.
+- Las pérdidas robustas complementan, pero no sustituyen, un buen modelo de incertidumbre.
+
+---
+
+### 5.4.49. Conexiones con otras páginas
+
+| Página / apartado | Relación |
+|---|---|
+| [5.1. De grafos normales a grafos de restricciones](https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos-(3)#51-de-grafos-normales-a-grafos-de-restricciones) | Introduce covarianza e información como atributos de una arista |
+| [5.2. Variables, mediciones, predicciones y errores](https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos-(3)#52-variables-mediciones-predicciones-y-errores) | Define el residuo que será ponderado |
+| [5.3. Funciones de coste y mínimos cuadrados](https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos-(3)#53-funciones-de-coste-y-mínimos-cuadrados) | Explica cómo los pesos modifican el mínimo |
+| Sensores | Cada sensor necesita un modelo de ruido e incertidumbre |
+| Odometría | La incertidumbre crece al integrar desplazamientos |
+| LiDAR | La geometría observada determina direcciones más o menos precisas |
+| Cámara | La profundidad y la proyección generan incertidumbre anisotrópica |
+| IMU | Los sesgos y la integración producen deriva |
+| Fusión sensorial | Combina mediciones mediante sus covarianzas |
+| Filtro de Kalman | Propaga y actualiza medias y covarianzas |
+| Mínimos cuadrados ponderados | Utiliza la matriz de información como peso |
+| Pérdidas robustas | Reducen la influencia de outliers no explicados por la covarianza |
+| [Graph SLAM](https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos-(3)#62-graph-slam) | Cada arista aporta \(e_{ij}^T\Omega_{ij}e_{ij}\) |
+| Cierres de ciclo | Su confianza determina cuánto corrigen la trayectoria |
+| Calibración | La incertidumbre permite comparar residuos de distintas fuentes |
+
+---
+
+### 5.4.50. Siguiente lectura recomendada
+
+Después de comprender la covarianza y la información, la continuidad natural es:
+
+```text
+medición
+→ incertidumbre
+→ información
+→ residuo ponderado
+→ coste local
+→ coste global
+→ optimización
+```
+
+Las siguientes lecturas recomendadas son:
+
+1. **Mínimos cuadrados ponderados**  
+   Para estudiar con más detalle cómo se combinan residuos y matrices de información.
+
+2. **Propagación de incertidumbre**  
+   Para transformar covarianzas mediante modelos lineales y no lineales.
+
+3. **Optimización no lineal**  
+   Para comprender cómo se actualizan las variables utilizando residuos ponderados.
+
+4. **Gauss-Newton y Levenberg–Marquardt**  
+   Para construir y resolver el sistema lineal aproximado.
+
+5. [Graph SLAM](https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos-(3)#62-graph-slam)  
+   Para aplicar covarianzas e información a odometrías y cierres de ciclo.
+
+> **Idea de continuidad:**  
+> No basta con conocer el error de una medición. También es necesario indicar cuánto debe confiar el optimizador en ese error. La matriz de información proporciona precisamente ese peso.
 
 ---
 
