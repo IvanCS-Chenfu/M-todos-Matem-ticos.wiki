@@ -16147,11 +16147,1722 @@ Las siguientes lecturas recomendadas son:
 
 ## 5.6. Optimización no lineal
 
-> **Estado:** apartado preparado para su desarrollo.
+En los apartados anteriores se ha visto cómo construir residuos, ponderarlos mediante matrices de información y fijar el sistema de referencia con un prior.
 
-Introducirá la linealización iterativa y métodos habituales para resolver funciones de coste no lineales.
+El siguiente paso consiste en encontrar los valores de las variables que minimizan el coste total.
 
-[⬆️ Volver al índice de Grafos (3)](#indice-grafos-3)
+En algunos problemas sencillos, el mínimo puede calcularse mediante una fórmula cerrada. Sin embargo, en SLAM aparecen:
+
+- rotaciones;
+- composiciones de poses;
+- proyecciones de cámara;
+- distancias;
+- transformaciones entre sistemas de referencia;
+- modelos de sensores no lineales.
+
+Por ello, la función de coste suele ser no lineal.
+
+```text
+problema lineal
+→ puede resolverse directamente
+
+problema no lineal
+→ se aproxima localmente
+→ se calcula una actualización
+→ se repite el proceso
+```
+
+La idea general es:
+
+$$
+x^{(0)}
+\rightarrow
+x^{(1)}
+\rightarrow
+x^{(2)}
+\rightarrow
+\cdots
+\rightarrow
+x^*
+$$
+
+donde cada nueva estimación intenta reducir:
+
+$$
+F(x)
+=
+\sum_k
+e_k(x)^T
+\Omega_k
+e_k(x)
+$$
+
+```mermaid
+flowchart LR
+    A["Estimación inicial x⁽⁰⁾"]
+    B["Calcular residuos"]
+    C["Calcular coste"]
+    D["Linealizar"]
+    E["Resolver actualización Δx"]
+    F["Actualizar x ← x ⊕ Δx"]
+    G{"¿Convergencia?"}
+    H["Solución final"]
+
+    A --> B
+    B --> C
+    C --> D
+    D --> E
+    E --> F
+    F --> G
+    G -- "No" --> B
+    G -- "Sí" --> H
+
+    click B "https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos-(3)#52-variables-mediciones-predicciones-y-errores"
+    click C "https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos-(3)#53-funciones-de-coste-y-mínimos-cuadrados"
+    click H "https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos-(3)#62-graph-slam"
+```
+
+---
+
+### 5.6.1. Idea central
+
+La optimización no lineal no intenta resolver todo el problema de una sola vez.
+
+Trabaja de forma iterativa:
+
+1. parte de una estimación inicial;
+2. calcula el error actual;
+3. aproxima localmente el problema;
+4. obtiene una corrección;
+5. actualiza las variables;
+6. vuelve a evaluar el coste;
+7. repite hasta converger.
+
+La aproximación local suele ser válida únicamente cerca de la estimación actual.
+
+---
+
+### 5.6.2. Qué aprenderás en este apartado
+
+Al finalizar este apartado deberías poder:
+
+1. distinguir un problema lineal de uno no lineal;
+2. reconocer funciones de coste no lineales;
+3. interpretar una estimación inicial;
+4. entender qué significa iterar;
+5. construir residuos para un ajuste de curva;
+6. definir una función objetivo;
+7. interpretar la superficie de coste;
+8. comprender la linealización local;
+9. utilizar una expansión de Taylor de primer orden;
+10. interpretar el jacobiano;
+11. relacionar jacobiano y sensibilidad;
+12. construir un sistema lineal aproximado;
+13. interpretar el vector de incremento;
+14. entender la actualización de parámetros;
+15. interpretar descenso del coste;
+16. distinguir convergencia y divergencia;
+17. definir criterios de parada;
+18. comprender el método de descenso por gradiente;
+19. comprender la idea de Newton;
+20. comprender Gauss-Newton;
+21. comprender Levenberg-Marquardt;
+22. interpretar amortiguación o *damping*;
+23. reconocer la importancia de la inicialización;
+24. reconocer mínimos locales;
+25. reconocer regiones planas;
+26. reconocer problemas mal condicionados;
+27. interpretar el tamaño del paso;
+28. distinguir paso aceptado y rechazado;
+29. comprender el papel de la matriz Hessiana;
+30. reconocer la aproximación \(J^T\Omega J\);
+31. interpretar el gradiente \(J^T\Omega e\);
+32. entender el efecto de los pesos;
+33. reconocer la necesidad de normalizar escalas;
+34. interpretar curvas de coste por iteración;
+35. comprobar que el coste disminuye;
+36. detectar oscilaciones;
+37. detectar pasos demasiado grandes;
+38. detectar convergencia lenta;
+39. comprender el ajuste de curvas;
+40. conectar el ajuste de curvas con SLAM;
+41. interpretar una actualización en poses;
+42. reconocer la diferencia entre suma y composición;
+43. comprender la retractación sobre variedades;
+44. entender por qué las rotaciones requieren cuidado;
+45. distinguir error geométrico y error algebraico;
+46. reconocer el papel de los priors;
+47. conectar el método con Gauss-Newton;
+48. conectar el método con Levenberg-Marquardt;
+49. conectar el método con Graph SLAM;
+50. interpretar el resultado final de una optimización iterativa.
+
+---
+
+### 5.6.3. Problema lineal
+
+Un modelo es lineal en sus parámetros cuando puede escribirse como:
+
+$$
+y=Ax
+$$
+
+o, con un término independiente:
+
+$$
+y=Ax+b
+$$
+
+En mínimos cuadrados lineales se busca:
+
+$$
+x^*
+=
+\arg\min_x
+\lVert Ax-b\rVert^2
+$$
+
+Las ecuaciones normales son:
+
+$$
+A^TAx=A^Tb
+$$
+
+Si el sistema está bien condicionado y tiene rango suficiente, puede resolverse directamente.
+
+---
+
+### 5.6.4. Problema no lineal
+
+Un problema es no lineal cuando el modelo depende de los parámetros de forma no lineal.
+
+Ejemplos:
+
+$$
+y=a\sin(bx+c)
+$$
+
+$$
+y=ae^{bx}
+$$
+
+$$
+y=\frac{a}{1+e^{-b(x-c)}}
+$$
+
+$$
+z_{ij}\approx x_i^{-1}\oplus x_j
+$$
+
+En estos casos no suele existir una fórmula directa sencilla para obtener todos los parámetros óptimos.
+
+---
+
+### 5.6.5. No linealidad en SLAM
+
+En Pose Graph SLAM, una medición relativa puede modelarse como:
+
+$$
+\hat z_{ij}(x)
+=
+x_i^{-1}\oplus x_j
+$$
+
+La inversa y la composición de poses incluyen:
+
+- senos;
+- cosenos;
+- productos entre variables;
+- normalización angular.
+
+Por tanto, el residuo:
+
+$$
+e_{ij}(x)
+=
+z_{ij}^{-1}
+\oplus
+\hat z_{ij}(x)
+$$
+
+es no lineal respecto a las poses.
+
+---
+
+### 5.6.6. No linealidad en una cámara
+
+En una cámara pinhole:
+
+$$
+u=f_x\frac{X}{Z}+c_x
+$$
+
+$$
+v=f_y\frac{Y}{Z}+c_y
+$$
+
+La división por \(Z\) hace que la proyección sea no lineal.
+
+En Bundle Adjustment se optimizan simultáneamente:
+
+- poses de cámara;
+- posiciones de puntos 3D;
+- a veces parámetros intrínsecos.
+
+---
+
+### 5.6.7. Ejemplo de ajuste de curva
+
+Consideremos puntos medidos:
+
+$$
+(x_k,y_k)
+$$
+
+y un modelo no lineal:
+
+$$
+\hat y(x;a,b,c)
+=
+a\sin(bx+c)
+$$
+
+El vector de parámetros es:
+
+$$
+\theta=
+\begin{bmatrix}
+a\\
+b\\
+c
+\end{bmatrix}
+$$
+
+Para cada punto se define el residuo:
+
+$$
+e_k(\theta)
+=
+y_k-\hat y(x_k;\theta)
+$$
+
+---
+
+### 5.6.8. Función de coste del ajuste
+
+El coste no ponderado es:
+
+$$
+F(\theta)
+=
+\sum_{k=1}^{m}
+e_k(\theta)^2
+$$
+
+Si cada observación tiene una varianza diferente:
+
+$$
+F(\theta)
+=
+\sum_{k=1}^{m}
+w_ke_k(\theta)^2
+$$
+
+con:
+
+$$
+w_k=\frac{1}{\sigma_k^2}
+$$
+
+La optimización busca:
+
+$$
+\theta^*
+=
+\arg\min_\theta
+F(\theta)
+$$
+
+---
+
+### 5.6.9. Curva inicial
+
+Antes de optimizar se dispone de una estimación:
+
+$$
+\theta^{(0)}
+$$
+
+La curva inicial puede estar:
+
+- desplazada;
+- demasiado alta;
+- demasiado baja;
+- con frecuencia incorrecta;
+- con fase incorrecta.
+
+La calidad de esta estimación afecta al proceso de convergencia.
+
+---
+
+### 5.6.10. Iteración
+
+Una iteración completa contiene:
+
+```text
+evaluar el modelo
+
+calcular residuos
+
+calcular el coste
+
+construir una aproximación local
+
+resolver una actualización
+
+modificar los parámetros
+```
+
+La iteración \(t\) produce:
+
+$$
+\theta^{(t+1)}
+=
+\theta^{(t)}
++
+\Delta\theta^{(t)}
+$$
+
+---
+
+### 5.6.11. Superficie de coste
+
+Si existen dos parámetros, el coste puede imaginarse como una superficie:
+
+$$
+F(\theta_1,\theta_2)
+$$
+
+Las zonas bajas representan mejores ajustes.
+
+Las zonas altas representan errores mayores.
+
+El optimizador intenta desplazarse desde el punto inicial hasta un valle de menor coste.
+
+---
+
+### 5.6.12. Gradiente
+
+El gradiente reúne las derivadas parciales:
+
+$$
+\nabla F(\theta)
+=
+\begin{bmatrix}
+\frac{\partial F}{\partial\theta_1}\\
+\frac{\partial F}{\partial\theta_2}\\
+\vdots\\
+\frac{\partial F}{\partial\theta_n}
+\end{bmatrix}
+$$
+
+Indica la dirección de máximo crecimiento local.
+
+Por tanto:
+
+$$
+-\nabla F(\theta)
+$$
+
+indica una dirección local de descenso.
+
+---
+
+### 5.6.13. Descenso por gradiente
+
+La actualización básica es:
+
+$$
+\theta^{(t+1)}
+=
+\theta^{(t)}
+-
+\alpha
+\nabla F(\theta^{(t)})
+$$
+
+donde \(\alpha\) es la tasa de aprendizaje.
+
+#### \(\alpha\) pequeña
+
+- pasos seguros;
+- convergencia lenta.
+
+#### \(\alpha\) grande
+
+- pasos rápidos;
+- riesgo de oscilación;
+- riesgo de divergencia.
+
+---
+
+### 5.6.14. Limitaciones del descenso por gradiente
+
+El descenso por gradiente utiliza únicamente la pendiente.
+
+No considera directamente la curvatura.
+
+Puede ser lento cuando:
+
+- el valle es estrecho;
+- las escalas de los parámetros son muy diferentes;
+- existe mala condición;
+- el gradiente cambia rápidamente;
+- el mínimo se encuentra en una región plana.
+
+---
+
+### 5.6.15. Segunda derivada y curvatura
+
+En una dimensión, la segunda derivada es:
+
+$$
+F''(x)
+$$
+
+En varias dimensiones se utiliza la Hessiana:
+
+$$
+H(\theta)
+=
+\frac{\partial^2F}
+{\partial\theta^2}
+$$
+
+La Hessiana describe cómo cambia la pendiente.
+
+Puede utilizarse para adaptar la actualización a la curvatura local.
+
+---
+
+### 5.6.16. Método de Newton
+
+Newton utiliza:
+
+$$
+H(\theta)
+\Delta\theta
+=
+-\nabla F(\theta)
+$$
+
+y actualiza:
+
+$$
+\theta_{\text{nuevo}}
+=
+\theta+\Delta\theta
+$$
+
+En una región donde la aproximación cuadrática es buena, puede converger muy rápidamente.
+
+Sin embargo, calcular la Hessiana exacta puede ser costoso.
+
+---
+
+### 5.6.17. Residuos vectoriales
+
+En mínimos cuadrados no lineales se agrupan todos los residuos:
+
+$$
+e(\theta)
+=
+\begin{bmatrix}
+e_1(\theta)\\
+e_2(\theta)\\
+\vdots\\
+e_m(\theta)
+\end{bmatrix}
+$$
+
+El coste es:
+
+$$
+F(\theta)
+=
+e(\theta)^T
+\Omega
+e(\theta)
+$$
+
+Si las mediciones son independientes, \(\Omega\) puede ser bloque diagonal.
+
+---
+
+### 5.6.18. Linealización local
+
+Alrededor de una estimación actual \(\theta\), se aproxima:
+
+$$
+e(\theta+\Delta\theta)
+\approx
+e(\theta)
++
+J(\theta)\Delta\theta
+$$
+
+Esta es una expansión de Taylor de primer orden.
+
+El problema original sigue siendo no lineal, pero cada iteración resuelve una aproximación lineal local.
+
+---
+
+### 5.6.19. Jacobiano
+
+El jacobiano contiene las derivadas de los residuos:
+
+$$
+J=
+\frac{\partial e}{\partial\theta}
+$$
+
+Su elemento \(J_{kj}\) es:
+
+$$
+J_{kj}
+=
+\frac{\partial e_k}
+{\partial\theta_j}
+$$
+
+Indica cuánto cambia el residuo \(e_k\) al modificar el parámetro \(\theta_j\).
+
+---
+
+### 5.6.20. Jacobiano del modelo sinusoidal
+
+Para:
+
+$$
+\hat y_k
+=
+a\sin(bx_k+c)
+$$
+
+y:
+
+$$
+e_k=y_k-\hat y_k
+$$
+
+se obtiene:
+
+$$
+\frac{\partial e_k}{\partial a}
+=
+-\sin(bx_k+c)
+$$
+
+$$
+\frac{\partial e_k}{\partial b}
+=
+-a x_k\cos(bx_k+c)
+$$
+
+$$
+\frac{\partial e_k}{\partial c}
+=
+-a\cos(bx_k+c)
+$$
+
+Cada fila del jacobiano corresponde a un punto medido.
+
+---
+
+### 5.6.21. Problema linealizado
+
+Sustituyendo la aproximación:
+
+$$
+e(\theta+\Delta\theta)
+\approx
+e+J\Delta\theta
+$$
+
+el coste local es:
+
+$$
+F_{\mathrm{local}}(\Delta\theta)
+=
+(e+J\Delta\theta)^T
+\Omega
+(e+J\Delta\theta)
+$$
+
+Ahora el problema es cuadrático respecto a \(\Delta\theta\).
+
+---
+
+### 5.6.22. Gauss-Newton
+
+Al derivar el coste linealizado se obtiene:
+
+$$
+J^T\Omega J
+\Delta\theta
+=
+-
+J^T\Omega e
+$$
+
+Se definen:
+
+$$
+H_{\mathrm{GN}}
+=
+J^T\Omega J
+$$
+
+$$
+g=
+J^T\Omega e
+$$
+
+y se resuelve:
+
+$$
+H_{\mathrm{GN}}
+\Delta\theta
+=
+-g
+$$
+
+---
+
+### 5.6.23. Aproximación de la Hessiana
+
+La Hessiana exacta de un coste de mínimos cuadrados contiene dos términos:
+
+$$
+H
+=
+J^T\Omega J
++
+\sum_k
+e_k
+\frac{\partial^2e_k}
+{\partial\theta^2}
+$$
+
+Gauss-Newton descarta el segundo término:
+
+$$
+H\approx J^T\Omega J
+$$
+
+Esta aproximación suele funcionar bien cuando los residuos son pequeños cerca de la solución.
+
+---
+
+### 5.6.24. Actualización de Gauss-Newton
+
+Cada iteración realiza:
+
+```text
+1. calcular e
+
+2. calcular J
+
+3. construir H = JᵀΩJ
+
+4. construir g = JᵀΩe
+
+5. resolver HΔθ = -g
+
+6. actualizar θ ← θ + Δθ
+```
+
+Después se repite el proceso con la nueva estimación.
+
+---
+
+### 5.6.25. Levenberg-Marquardt
+
+Levenberg-Marquardt añade amortiguación:
+
+$$
+(H+\lambda I)
+\Delta\theta
+=
+-g
+$$
+
+Una variante utiliza:
+
+$$
+(H+\lambda\operatorname{diag}(H))
+\Delta\theta
+=
+-g
+$$
+
+El parámetro:
+
+$$
+\lambda>0
+$$
+
+controla el tamaño y la estabilidad del paso.
+
+---
+
+### 5.6.26. Interpretación de \(\lambda\)
+
+Cuando \(\lambda\) es pequeño:
+
+```text
+comportamiento parecido a Gauss-Newton
+```
+
+Cuando \(\lambda\) es grande:
+
+```text
+paso más conservador
+comportamiento más cercano al descenso por gradiente
+```
+
+Levenberg-Marquardt combina rapidez cerca del mínimo y estabilidad lejos de él.
+
+---
+
+### 5.6.27. Paso aceptado
+
+Después de calcular una actualización se evalúa el nuevo coste.
+
+Si:
+
+$$
+F(\theta+\Delta\theta)
+<
+F(\theta)
+$$
+
+el paso puede aceptarse.
+
+En Levenberg-Marquardt suele reducirse \(\lambda\) cuando el paso funciona.
+
+```text
+paso bueno
+→ aceptar actualización
+→ confiar más en el modelo local
+→ disminuir damping
+```
+
+---
+
+### 5.6.28. Paso rechazado
+
+Si:
+
+$$
+F(\theta+\Delta\theta)
+\geq
+F(\theta)
+$$
+
+el paso puede rechazarse.
+
+En ese caso se aumenta \(\lambda\) y se intenta una actualización más conservadora.
+
+```text
+paso malo
+→ conservar estimación anterior
+→ aumentar damping
+→ calcular un paso menor
+```
+
+---
+
+### 5.6.29. Región de confianza
+
+Otra familia de métodos limita explícitamente el tamaño de la actualización:
+
+$$
+\lVert\Delta\theta\rVert
+\leq
+\Delta
+$$
+
+La aproximación local solo se considera fiable dentro de una región.
+
+Si el modelo predice bien la reducción real, la región puede ampliarse.
+
+Si predice mal, debe reducirse.
+
+---
+
+### 5.6.30. Importancia de la inicialización
+
+Una buena inicialización puede:
+
+- reducir el número de iteraciones;
+- evitar mínimos incorrectos;
+- mantener válidas las linealizaciones;
+- mejorar el condicionamiento;
+- evitar inversiones geométricas.
+
+En SLAM, la odometría suele proporcionar una estimación inicial de la trayectoria.
+
+---
+
+### 5.6.31. Inicialización lejana
+
+Si la estimación inicial está demasiado lejos:
+
+- el jacobiano puede describir mal el problema;
+- la actualización puede apuntar en una dirección equivocada;
+- el coste puede aumentar;
+- el método puede converger a otro mínimo;
+- el proceso puede divergir.
+
+La optimización no lineal no garantiza siempre encontrar el mínimo global.
+
+---
+
+### 5.6.32. Mínimo local
+
+Un mínimo local cumple:
+
+$$
+F(\theta^*)
+\leq
+F(\theta)
+$$
+
+para puntos cercanos.
+
+Sin embargo, puede existir otro punto más lejano con menor coste.
+
+En funciones periódicas, como una sinusoide, pueden aparecer diferentes combinaciones de fase y frecuencia con ajustes similares.
+
+---
+
+### 5.6.33. Mínimo global
+
+El mínimo global satisface:
+
+$$
+F(\theta^*)
+\leq
+F(\theta)
+$$
+
+para cualquier \(\theta\) del dominio.
+
+En problemas grandes y no convexos, encontrarlo de manera garantizada puede ser muy difícil.
+
+En SLAM se utilizan:
+
+- buenas inicializaciones;
+- cierres de ciclo validados;
+- estrategias robustas;
+- optimización incremental;
+- métodos jerárquicos.
+
+---
+
+### 5.6.34. Convergencia
+
+Se dice que el algoritmo converge cuando las estimaciones se estabilizan:
+
+$$
+\theta^{(t+1)}
+\approx
+\theta^{(t)}
+$$
+
+También puede comprobarse:
+
+$$
+F^{(t+1)}
+\approx
+F^{(t)}
+$$
+
+o:
+
+$$
+\nabla F(\theta^{(t)})
+\approx0
+$$
+
+La convergencia numérica no garantiza que la solución sea físicamente correcta.
+
+---
+
+### 5.6.35. Criterios de parada
+
+Un optimizador puede detenerse cuando se cumple alguno de estos criterios:
+
+#### Cambio pequeño de parámetros
+
+$$
+\lVert\Delta\theta\rVert
+<
+\varepsilon_\theta
+$$
+
+#### Cambio pequeño de coste
+
+$$
+|F^{(t+1)}-F^{(t)}|
+<
+\varepsilon_F
+$$
+
+#### Gradiente pequeño
+
+$$
+\lVert g\rVert
+<
+\varepsilon_g
+$$
+
+#### Máximo de iteraciones
+
+```text
+t ≥ tmax
+```
+
+---
+
+### 5.6.36. Coste por iteración
+
+Una gráfica de:
+
+$$
+F^{(0)},F^{(1)},F^{(2)},\ldots
+$$
+
+permite observar el comportamiento del método.
+
+Una secuencia típica es:
+
+```text
+reducción grande al principio
+
+reducciones menores cerca del mínimo
+
+estabilización final
+```
+
+La escala logarítmica puede ayudar cuando el coste disminuye varios órdenes de magnitud.
+
+---
+
+### 5.6.37. Oscilación
+
+Una secuencia puede alternar entre regiones:
+
+```text
+izquierda del mínimo
+derecha del mínimo
+izquierda del mínimo
+...
+```
+
+Puede deberse a:
+
+- tasa de aprendizaje excesiva;
+- damping insuficiente;
+- mala escala;
+- aproximación local deficiente.
+
+Reducir el tamaño del paso puede estabilizarla.
+
+---
+
+### 5.6.38. Divergencia
+
+Existe divergencia cuando:
+
+- el coste crece repetidamente;
+- los parámetros aumentan sin límite;
+- aparecen valores no finitos;
+- la curva se aleja de los datos;
+- la actualización deja de ser físicamente válida.
+
+El código debe detectar:
+
+```text
+NaN
+infinito
+matriz singular
+coste creciente
+parámetros fuera del dominio
+```
+
+---
+
+### 5.6.39. Condicionamiento
+
+Un sistema está mal condicionado cuando pequeñas variaciones en los datos producen cambios grandes en la solución.
+
+Puede ocurrir si:
+
+- dos parámetros tienen efectos casi iguales;
+- las mediciones no observan alguna dirección;
+- existen escalas muy diferentes;
+- faltan priors;
+- la geometría es degenerada.
+
+El número de condición ayuda a detectarlo.
+
+---
+
+### 5.6.40. Escala de los parámetros
+
+En un mismo problema pueden aparecer:
+
+```text
+metros
+radianes
+píxeles
+segundos
+```
+
+Si las escalas son muy diferentes, el sistema puede estar mal equilibrado.
+
+Las matrices de información y una parametrización adecuada ayudan a normalizar el efecto de cada componente.
+
+---
+
+### 5.6.41. Actualización de poses
+
+Para parámetros euclídeos puede utilizarse:
+
+$$
+\theta_{\mathrm{nuevo}}
+=
+\theta+\Delta\theta
+$$
+
+Para una pose, especialmente en \(SE(2)\) o \(SE(3)\), es preferible una actualización mediante composición:
+
+$$
+x_{\mathrm{nuevo}}
+=
+x\oplus\Delta x
+$$
+
+o mediante una aplicación exponencial:
+
+$$
+T_{\mathrm{nuevo}}
+=
+\operatorname{Exp}(\Delta\xi)T
+$$
+
+---
+
+### 5.6.42. Variedades y retractación
+
+Las rotaciones no forman un espacio euclídeo ordinario.
+
+Por ejemplo, sumar directamente ángulos o matrices de rotación puede producir representaciones inválidas.
+
+Una retractación transforma un incremento local en una variable válida:
+
+$$
+x_{\mathrm{nuevo}}
+=
+\mathcal{R}_x(\Delta x)
+$$
+
+En \(SE(3)\), la exponencial de Lie es una elección habitual.
+
+---
+
+### 5.6.43. Priors dentro de la optimización
+
+Un prior añade residuos absolutos:
+
+$$
+e_{\mathrm{prior}}(x)
+$$
+
+Durante cada iteración:
+
+- se evalúa su residuo;
+- se calcula su jacobiano;
+- se añade al sistema lineal;
+- se mantiene fijado el marco global.
+
+Sin un anclaje suficiente, la Hessiana puede ser singular.
+
+---
+
+### 5.6.44. Errores comunes
+
+#### Suponer que una única iteración es suficiente
+
+La aproximación es local y debe recalcularse.
+
+#### Confundir coste pequeño con modelo correcto
+
+Un modelo inadecuado puede ajustar datos de forma engañosa.
+
+#### Ignorar la inicialización
+
+Un problema no convexo puede converger a otra solución.
+
+#### Utilizar un paso demasiado grande
+
+Puede aumentar el coste o provocar divergencia.
+
+#### No comprobar el nuevo coste
+
+Una actualización calculada no debe aceptarse automáticamente.
+
+#### Resolver mediante inversa explícita
+
+Es preferible resolver:
+
+$$
+H\Delta=-g
+$$
+
+sin calcular \(H^{-1}\) directamente.
+
+#### Ignorar matrices singulares
+
+Pueden indicar gauge, degeneración o falta de observabilidad.
+
+#### Mezclar unidades sin ponderación
+
+Metros y radianes necesitan escalas coherentes.
+
+#### No normalizar ángulos
+
+Pueden aparecer residuos discontinuos.
+
+#### Confundir convergencia con mínimo global
+
+El método puede detenerse en un mínimo local.
+
+#### No guardar el historial
+
+Sin el coste por iteración es difícil diagnosticar el comportamiento.
+
+#### No limitar iteraciones
+
+Un error numérico puede producir un bucle indefinido.
+
+#### Recalcular mal el jacobiano
+
+Debe evaluarse alrededor de la estimación actual.
+
+#### Usar tolerancias demasiado estrictas
+
+Puede desperdiciarse tiempo intentando mejorar cambios irrelevantes.
+
+#### Usar tolerancias demasiado laxas
+
+El algoritmo puede detenerse antes de obtener un ajuste adecuado.
+
+---
+
+### 5.6.45. Código del apartado
+
+`<26_optimizacion_iterativa.py>: se hará más adelante cuando se cree el código del apartado.`
+
+El futuro script deberá generar puntos con ruido a partir de una curva conocida y ajustar una curva no lineal mediante un método iterativo.
+
+Una opción adecuada será:
+
+$$
+y(x)
+=
+a\sin(bx+c)+d
+$$
+
+con parámetros:
+
+$$
+\theta=
+\begin{bmatrix}
+a\\
+b\\
+c\\
+d
+\end{bmatrix}
+$$
+
+El ejemplo deberá incluir:
+
+```text
+parámetros verdaderos
+
+puntos con ruido determinista
+
+estimación inicial incorrecta
+
+curva inicial
+
+iteraciones del optimizador
+
+curva final
+
+historial de coste
+```
+
+Las funciones previstas podrán ser:
+
+```python
+def validar_vector():
+    ...
+
+def validar_parametros():
+    ...
+
+def generar_datos_ruidosos():
+    ...
+
+def evaluar_modelo():
+    ...
+
+def calcular_residuos():
+    ...
+
+def calcular_coste():
+    ...
+
+def calcular_jacobiano_analitico():
+    ...
+
+def calcular_jacobiano_numerico():
+    ...
+
+def validar_jacobiano():
+    ...
+
+def construir_sistema_gauss_newton():
+    ...
+
+def resolver_actualizacion():
+    ...
+
+def aplicar_actualizacion():
+    ...
+
+def calcular_reduccion_predicha():
+    ...
+
+def ejecutar_gauss_newton():
+    ...
+
+def ejecutar_levenberg_marquardt():
+    ...
+
+def actualizar_amortiguacion():
+    ...
+
+def comprobar_convergencia():
+    ...
+
+def comparar_curvas():
+    ...
+
+def calcular_metricas_ajuste():
+    ...
+
+def crear_historial_iteraciones():
+    ...
+
+def crear_estados_animacion():
+    ...
+
+def validar_descenso_coste():
+    ...
+
+def validar_resultados():
+    ...
+```
+
+El código deberá calcular, como mínimo:
+
+```text
+valores predichos
+
+residuos
+
+coste total
+
+jacobiano
+
+gradiente aproximado
+
+Hessiana de Gauss-Newton
+
+incremento de parámetros
+
+norma del incremento
+
+reducción del coste
+
+damping de Levenberg-Marquardt
+
+número de condición
+
+criterio de parada
+
+error respecto a los parámetros verdaderos
+```
+
+Una configuración posible será:
+
+```text
+parámetros verdaderos:
+a = 1.8
+b = 1.25
+c = 0.45
+d = 0.30
+
+estimación inicial:
+a = 0.9
+b = 0.75
+c = -0.40
+d = 0.80
+```
+
+El ruido deberá ser determinista para que la demostración sea reproducible.
+
+El script deberá comparar:
+
+```text
+curva verdadera
+curva inicial
+curvas intermedias
+curva final ajustada
+```
+
+También podrá comparar dos estrategias:
+
+```text
+Gauss-Newton
+
+Levenberg-Marquardt
+```
+
+Las validaciones deberán comprobar:
+
+- que los datos tengan dimensiones coherentes;
+- que todos los valores sean finitos;
+- que el modelo se evalúe correctamente;
+- que el jacobiano analítico coincida con uno numérico;
+- que el coste sea no negativo;
+- que la Hessiana aproximada sea simétrica;
+- que el sistema se resuelva sin usar una inversa explícita;
+- que el coste final sea menor que el inicial;
+- que las actualizaciones permanezcan finitas;
+- que el historial conserve todas las iteraciones;
+- que el criterio de parada sea reproducible;
+- que el ajuste final quede cerca de los datos;
+- que los parámetros finales sean razonables;
+- que el damping aumente después de un paso rechazado;
+- que el damping disminuya después de un paso aceptado;
+- que se detecten matrices mal condicionadas;
+- que existan suficientes estados didácticos para la animación.
+
+Hasta que se cree el código, este subapartado permanecerá como marcador.
+
+---
+
+### 5.6.46. Resultado visual
+
+`<26_optimizacion_iterativa.png>: se hará más adelante cuando se cree el código del apartado.`
+
+La futura figura deberá incluir al menos dos paneles.
+
+#### Panel principal: ajuste de la curva
+
+Deberá mostrar:
+
+- puntos medidos con ruido;
+- curva verdadera;
+- curva inicial;
+- varias curvas intermedias;
+- curva final ajustada;
+- residuos finales;
+- parámetros iniciales y finales.
+
+Una posible leyenda será:
+
+| Elemento | Significado |
+|---|---|
+| Puntos | Mediciones con ruido |
+| Línea discontinua | Curva verdadera |
+| Línea tenue | Curva inicial |
+| Líneas transparentes | Iteraciones intermedias |
+| Línea destacada | Curva final |
+| Segmentos verticales | Residuos |
+| Texto lateral | Parámetros y coste |
+
+#### Panel secundario: coste por iteración
+
+Deberá mostrar:
+
+$$
+F^{(0)},F^{(1)},\ldots,F^{(T)}
+$$
+
+La gráfica permitirá observar:
+
+```text
+coste inicial alto
+
+reducción rápida en las primeras iteraciones
+
+reducción menor cerca del mínimo
+
+estabilización final
+```
+
+También podrá incluir:
+
+- norma de la actualización;
+- damping \(\lambda\);
+- pasos aceptados;
+- pasos rechazados;
+- criterio de parada.
+
+Una comparación adicional podría mostrar:
+
+```text
+Gauss-Newton:
+pasos más agresivos
+
+Levenberg-Marquardt:
+pasos amortiguados
+```
+
+La imagen deberá reforzar la idea:
+
+```text
+el modelo no salta directamente
+a la solución final
+
+se aproxima iteración a iteración
+mientras disminuye el coste
+```
+
+---
+
+### 5.6.47. Vídeo o demostración visual
+
+`<Vídeo de 26_optimizacion_iterativa.py>: se hará más adelante cuando se cree el código y la animación del apartado.`
+
+La animación es recomendable porque permite ver simultáneamente el movimiento de la curva y la reducción del coste.
+
+Una secuencia posible será:
+
+1. mostrar la curva verdadera;
+2. generar los puntos con ruido;
+3. ocultar la curva verdadera o dejarla como referencia;
+4. mostrar la estimación inicial;
+5. calcular las predicciones;
+6. dibujar los residuos;
+7. calcular el coste inicial;
+8. construir el jacobiano;
+9. mostrar la aproximación local;
+10. resolver el primer incremento;
+11. actualizar los parámetros;
+12. dibujar la nueva curva;
+13. añadir el nuevo punto a la gráfica de coste;
+14. repetir varias iteraciones;
+15. mostrar una actualización demasiado agresiva;
+16. introducir amortiguación;
+17. aceptar o rechazar el paso;
+18. reducir progresivamente el coste;
+19. mostrar la convergencia;
+20. comparar parámetros iniciales y finales;
+21. comparar curva inicial y curva final;
+22. conectar el ajuste con Gauss-Newton;
+23. conectar el ajuste con Levenberg-Marquardt;
+24. conectar la iteración con Graph SLAM.
+
+```text
+INSERTAR VÍDEO DE LA OPTIMIZACIÓN NO LINEAL ITERATIVA AQUÍ
+```
+
+Durante cada iteración deberá aparecer:
+
+```text
+iteración t
+
+parámetros actuales
+
+coste actual
+
+norma del gradiente
+
+norma de la actualización
+
+damping
+
+paso aceptado o rechazado
+```
+
+La animación seguirá la secuencia:
+
+$$
+\theta^{(t)}
+\rightarrow
+e^{(t)}
+\rightarrow
+J^{(t)}
+\rightarrow
+\Delta\theta^{(t)}
+\rightarrow
+\theta^{(t+1)}
+$$
+
+La gráfica de coste crecerá simultáneamente:
+
+$$
+F^{(0)}
+>
+F^{(1)}
+>
+F^{(2)}
+>
+\cdots
+$$
+
+No es necesario que todas las iteraciones reduzcan el coste si se muestra Levenberg-Marquardt con pasos rechazados. En ese caso, la curva solo se actualizará después de aceptar el paso.
+
+El vídeo deberá terminar con:
+
+```text
+curva inicial
+→ residuos grandes
+→ coste alto
+
+curva final
+→ residuos pequeños
+→ coste bajo
+```
+
+y con la conexión:
+
+```text
+ajuste de curva:
+optimiza pocos parámetros
+
+Graph SLAM:
+optimiza muchas poses y landmarks
+
+la estructura iterativa es la misma
+```
+
+---
+
+### 5.6.48. Resumen rápido
+
+- Muchos problemas de SLAM son no lineales.
+- Las rotaciones y composiciones de poses introducen no linealidad.
+- Las proyecciones de cámara también son no lineales.
+- Un optimizador parte de una estimación inicial.
+- Cada iteración calcula residuos y coste.
+- El problema se linealiza alrededor de la estimación actual.
+- La linealización utiliza una expansión de Taylor.
+- El jacobiano mide la sensibilidad de los residuos.
+- El coste linealizado es cuadrático en el incremento.
+- Gauss-Newton utiliza \(J^T\Omega J\).
+- El gradiente aproximado es \(J^T\Omega e\).
+- La actualización resuelve un sistema lineal.
+- No debe calcularse la inversa explícita de la Hessiana.
+- Levenberg-Marquardt añade amortiguación.
+- Un damping grande produce pasos conservadores.
+- Un damping pequeño se aproxima a Gauss-Newton.
+- Los pasos deben evaluarse antes de aceptarse.
+- La inicialización influye en la convergencia.
+- Una mala inicialización puede causar divergencia.
+- Los problemas no convexos pueden tener mínimos locales.
+- La convergencia no garantiza un mínimo global.
+- El coste por iteración ayuda a diagnosticar el proceso.
+- Un coste decreciente suele indicar progreso.
+- Las oscilaciones pueden indicar pasos demasiado grandes.
+- Una matriz singular puede indicar falta de observabilidad.
+- Las escalas incoherentes empeoran el condicionamiento.
+- Las poses deben actualizarse respetando su geometría.
+- Las rotaciones requieren normalización o herramientas de Lie.
+- Los priors ayudan a eliminar libertades globales.
+- En Graph SLAM se recalculan residuos y jacobianos.
+- Cada arista aporta bloques al sistema lineal.
+- La solución se obtiene mediante correcciones sucesivas.
+- Los criterios de parada evitan iteraciones innecesarias.
+- Deben controlarse valores `NaN` e infinitos.
+- El ajuste de curvas es una analogía visual de la optimización de grafos.
+
+---
+
+### 5.6.49. Conexiones con otras páginas
+
+| Página / apartado | Relación |
+|---|---|
+| [5.2. Variables, mediciones, predicciones y errores](https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos-(3)#52-variables-mediciones-predicciones-y-errores) | Define los residuos que se recalculan en cada iteración |
+| [5.3. Funciones de coste y mínimos cuadrados](https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos-(3)#53-funciones-de-coste-y-mínimos-cuadrados) | Define el objetivo que debe disminuir |
+| [5.4. Incertidumbre, covarianza y matriz de información](https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos-(3)#54-incertidumbre-covarianza-y-matriz-de-información) | Introduce los pesos \(\Omega\) del sistema |
+| [5.5. Priors y anclaje del grafo](https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos-(3)#55-priors-y-anclaje-del-grafo) | Elimina el gauge y evita una Hessiana singular |
+| Descenso por gradiente | Utiliza únicamente la pendiente |
+| Método de Newton | Utiliza gradiente y Hessiana |
+| Gauss-Newton | Aproxima la Hessiana mediante \(J^T\Omega J\) |
+| Levenberg-Marquardt | Añade amortiguación al sistema |
+| Ajuste de curvas | Ejemplo visual de mínimos cuadrados no lineales |
+| Bundle Adjustment | Optimiza poses de cámara y puntos 3D |
+| Odometría visual | Requiere linealizar proyecciones y transformaciones |
+| ICP | Ajusta transformaciones mediante iteraciones |
+| Pose Graph SLAM | Optimiza simultáneamente muchas poses |
+| Landmarks | Añaden variables y residuos no lineales |
+| Cierres de ciclo | Introducen correcciones globales |
+| [Graph SLAM](https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos-(3)#62-graph-slam) | Repite linealización, resolución y actualización |
+
+---
+
+### 5.6.50. Siguiente lectura recomendada
+
+Después de comprender la optimización iterativa, la continuidad natural es:
+
+```text
+residuos no lineales
+→ linealización
+→ jacobiano
+→ sistema normal
+→ incremento
+→ actualización
+→ nueva linealización
+```
+
+Las siguientes lecturas recomendadas son:
+
+1. **Jacobianos de restricciones**  
+   Para derivar cómo cambia cada residuo al modificar las variables.
+
+2. **Gauss-Newton**  
+   Para estudiar la construcción completa de \(H\) y \(g\).
+
+3. **Levenberg-Marquardt**  
+   Para controlar pasos inestables mediante amortiguación.
+
+4. **Álgebras de Lie**  
+   Para actualizar poses 2D y 3D respetando la geometría de las rotaciones.
+
+5. [Graph SLAM](https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos-(3)#62-graph-slam)  
+   Para aplicar el ciclo iterativo a un grafo completo de poses y restricciones.
+
+> **Idea de continuidad:**  
+> La optimización no lineal convierte repetidamente un problema complejo en una aproximación lineal local. Cada solución parcial actualiza las variables, reduce el coste y prepara una nueva linealización más cercana al mínimo.
 
 ---
 
