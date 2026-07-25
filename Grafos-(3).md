@@ -17374,19 +17374,21 @@ El algoritmo puede detenerse antes de obtener un ajuste adecuado.
 
 ### 5.6.45. Código del apartado
 
-`<26_optimizacion_iterativa.py>: se hará más adelante cuando se cree el código del apartado.`
+El código principal de este apartado se encuentra en:
 
-El futuro script deberá generar puntos con ruido a partir de una curva conocida y ajustar una curva no lineal mediante un método iterativo.
+[Ver `06_optimizacion_iterativa.py` en el repositorio](https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/blob/main/Grafos/05_optimizacion/06_optimizacion_iterativa.py)
 
-Una opción adecuada será:
+En este apartado no se construye un grafo de `NetworkX`. El script crea un problema de mínimos cuadrados no lineales que sirve como analogía visual de la optimización utilizada posteriormente en Graph SLAM.
+
+El modelo ajustado es:
 
 $$
-y(x)
+\hat y(x;\theta)
 =
 a\sin(bx+c)+d
 $$
 
-con parámetros:
+con:
 
 $$
 \theta=
@@ -17398,322 +17400,2093 @@ d
 \end{bmatrix}
 $$
 
-El ejemplo deberá incluir:
+El proceso completo es:
 
 ```text
-parámetros verdaderos
-
-puntos con ruido determinista
-
-estimación inicial incorrecta
-
-curva inicial
-
-iteraciones del optimizador
-
-curva final
-
-historial de coste
+generar puntos con ruido
+→ evaluar la curva inicial
+→ calcular residuos
+→ construir J, H y g
+→ proponer una actualización amortiguada
+→ aceptar o rechazar el paso
+→ actualizar lambda
+→ repetir hasta converger
 ```
 
-Las funciones previstas podrán ser:
+Los datos deterministas y parámetros del optimizador son:
 
 ```python
-def validar_vector():
-    ...
+    dtype=float,
+)
 
-def validar_parametros():
-    ...
+PARAMETROS_INICIALES = np.array(
+    [1.00, 1.00, 0.00, 0.70],
+    dtype=float,
+)
 
-def generar_datos_ruidosos():
-    ...
+NUMERO_PUNTOS = 32
+DOMINIO_X = (0.0, 6.0)
+SIGMA_MEDICION = 0.10
 
-def evaluar_modelo():
-    ...
+LAMBDA_INICIAL = 1e-4
+FACTOR_AUMENTO_LAMBDA = 10.0
+LAMBDA_MINIMA = 1e-12
+LAMBDA_MAXIMA = 1e12
 
-def calcular_residuos():
-    ...
+MAXIMO_INTENTOS = 40
+TOLERANCIA_PASO = 1e-7
+TOLERANCIA_COSTE = 1e-10
+TOLERANCIA_GRADIENTE = 1e-7
 
-def calcular_coste():
-    ...
 
-def calcular_jacobiano_analitico():
-    ...
-
-def calcular_jacobiano_numerico():
-    ...
-
-def validar_jacobiano():
-    ...
-
-def construir_sistema_gauss_newton():
-    ...
-
-def resolver_actualizacion():
-    ...
-
-def aplicar_actualizacion():
-    ...
-
-def calcular_reduccion_predicha():
-    ...
-
-def ejecutar_gauss_newton():
-    ...
-
-def ejecutar_levenberg_marquardt():
-    ...
-
-def actualizar_amortiguacion():
-    ...
-
-def comprobar_convergencia():
-    ...
-
-def comparar_curvas():
-    ...
-
-def calcular_metricas_ajuste():
-    ...
-
-def crear_historial_iteraciones():
-    ...
-
-def crear_estados_animacion():
-    ...
-
-def validar_descenso_coste():
-    ...
-
-def validar_resultados():
-    ...
 ```
 
-El código deberá calcular, como mínimo:
+Los parámetros verdaderos son:
+
+$$
+\theta_{\mathrm{verdadera}}
+=
+\begin{bmatrix}
+1.80\\
+1.25\\
+0.45\\
+0.30
+\end{bmatrix}
+$$
+
+La estimación inicial es:
+
+$$
+\theta^{(0)}
+=
+\begin{bmatrix}
+1.00\\
+1.00\\
+0.00\\
+0.70
+\end{bmatrix}
+$$
+
+Se utilizan:
 
 ```text
-valores predichos
+32 puntos
+dominio x ∈ [0, 6]
+sigma de medición = 0.10
+lambda inicial = 1e-4
+máximo de intentos = 40
+```
 
+---
+
+#### Validación de vectores
+
+```python
+def validar_vector(vector, nombre="vector", longitud=None):
+    """Convierte un vector a float y valida dimensiones y valores finitos."""
+
+    vector = np.asarray(vector, dtype=float)
+
+    if vector.ndim != 1:
+        raise ValueError(f"{nombre} debe ser un vector unidimensional.")
+    if longitud is not None and vector.shape != (longitud,):
+        raise ValueError(
+            f"{nombre} debe contener exactamente {longitud} componentes."
+        )
+    if not np.all(np.isfinite(vector)):
+        raise ValueError(f"{nombre} debe contener valores finitos.")
+
+    return vector.copy()
+```
+
+La función convierte los datos a `float` y comprueba:
+
+- que el resultado sea un vector unidimensional;
+- que tenga la longitud esperada cuando se especifica;
+- que no contenga valores `NaN`;
+- que no contenga infinitos;
+- que se devuelva una copia independiente.
+
+---
+
+#### Validación de parámetros
+
+```python
+def validar_parametros(parametros):
+    """Valida los parámetros (amplitud, frecuencia, fase, desplazamiento)."""
+
+    parametros = validar_vector(
+        parametros,
+        "parámetros",
+        longitud=4,
+    )
+
+    amplitud, frecuencia, fase, desplazamiento = parametros
+
+    if amplitud <= 0.0:
+        raise ValueError("La amplitud debe ser positiva.")
+    if frecuencia <= 0.0:
+        raise ValueError("La frecuencia debe ser positiva.")
+    if not np.isfinite(fase) or not np.isfinite(desplazamiento):
+        raise ValueError("La fase y el desplazamiento deben ser finitos.")
+
+    return parametros
+```
+
+Los cuatro parámetros representan:
+
+```text
+a:
+amplitud
+
+b:
+frecuencia
+
+c:
+fase
+
+d:
+desplazamiento vertical
+```
+
+La amplitud y la frecuencia deben ser estrictamente positivas. La fase y el desplazamiento deben ser finitos.
+
+---
+
+#### Evaluación del modelo no lineal
+
+```python
+def evaluar_modelo(x, parametros):
+    """Evalúa y = a sin(bx + c) + d."""
+
+    x = validar_vector(x, "x")
+    amplitud, frecuencia, fase, desplazamiento = validar_parametros(parametros)
+
+    return (
+        amplitud * np.sin(frecuencia * x + fase)
+        + desplazamiento
+    )
+```
+
+El modelo es:
+
+$$
+\hat y_k
+=
+a\sin(bx_k+c)+d
+$$
+
+La dependencia respecto a $b$ y $c$ es no lineal, por lo que no puede resolverse mediante una única ecuación lineal global.
+
+---
+
+#### Generación de puntos con ruido
+
+```python
+def generar_datos_ruidosos(
+    numero_puntos=NUMERO_PUNTOS,
+    dominio=DOMINIO_X,
+    parametros_verdaderos=PARAMETROS_VERDADEROS,
+):
+    """Genera puntos reproducibles mediante una combinación determinista de ondas."""
+
+    numero_puntos = int(numero_puntos)
+
+    if numero_puntos < 8:
+        raise ValueError("Se necesitan al menos ocho puntos.")
+    if len(dominio) != 2:
+        raise ValueError("El dominio debe contener un límite inferior y otro superior.")
+
+    x_min, x_max = map(float, dominio)
+
+    if not np.isfinite(x_min) or not np.isfinite(x_max) or x_min >= x_max:
+        raise ValueError("El dominio debe ser finito y creciente.")
+
+    x = np.linspace(x_min, x_max, numero_puntos, dtype=float)
+    curva_verdadera = evaluar_modelo(x, parametros_verdaderos)
+
+    ruido = (
+        0.090 * np.sin(2.70 * x)
+        + 0.045 * np.cos(5.10 * x)
+        + 0.020 * np.sin(8.30 * x)
+    )
+
+    y = curva_verdadera + ruido
+    sigmas = np.full(numero_puntos, SIGMA_MEDICION, dtype=float)
+
+    return {
+        "x": x,
+        "y": y,
+        "true_curve": curva_verdadera,
+        "noise": ruido,
+        "sigmas": sigmas,
+    }
+```
+
+Los puntos se generan de forma reproducible.
+
+La curva verdadera se evalúa con los parámetros conocidos y después se añade:
+
+$$
+n(x)
+=
+0.090\sin(2.70x)
++
+0.045\cos(5.10x)
++
+0.020\sin(8.30x)
+$$
+
+Por tanto:
+
+$$
+y_k
+=
+\hat y(x_k;\theta_{\mathrm{verdadera}})
++
+n(x_k)
+$$
+
+El ruido no utiliza números aleatorios. Así, todas las ejecuciones producen exactamente los mismos puntos y resultados.
+
+La función devuelve:
+
+```text
+x
+y medido
+curva verdadera
+ruido añadido
+desviaciones estándar
+```
+
+---
+
+#### Cálculo de residuos
+
+```python
+def calcular_residuos(x, y, parametros):
+    """Calcula e = y_medido - y_predicho."""
+
+    x = validar_vector(x, "x")
+    y = validar_vector(y, "y")
+
+    if x.shape != y.shape:
+        raise ValueError("x e y deben tener la misma longitud.")
+
+    return y - evaluar_modelo(x, parametros)
+```
+
+El residuo de cada punto es:
+
+$$
+e_k
+=
+y_k-\hat y(x_k;\theta)
+$$
+
+Un residuo positivo indica que el punto medido se encuentra por encima de la curva predicha.
+
+Un residuo negativo indica que se encuentra por debajo.
+
+---
+
+#### Cálculo de pesos
+
+```python
+def calcular_pesos(sigmas):
+    """Calcula pesos escalares inversamente proporcionales a la varianza."""
+
+    sigmas = validar_vector(sigmas, "sigmas")
+
+    if np.any(sigmas <= 0.0):
+        raise ValueError("Todas las desviaciones estándar deben ser positivas.")
+
+    return 1.0 / (sigmas**2)
+```
+
+Cada observación recibe:
+
+$$
+w_k
+=
+\frac{1}{\sigma_k^2}
+$$
+
+Como todas las desviaciones estándar son:
+
+$$
+\sigma_k=0.10
+$$
+
+los pesos utilizados son:
+
+$$
+w_k=100
+$$
+
+---
+
+#### Función de coste
+
+```python
+def calcular_coste(residuos, pesos):
+    """Calcula 1/2 sum_k w_k e_k²."""
+
+    residuos = validar_vector(residuos, "residuos")
+    pesos = validar_vector(pesos, "pesos")
+
+    if residuos.shape != pesos.shape:
+        raise ValueError("Los residuos y los pesos deben tener la misma longitud.")
+    if np.any(pesos <= 0.0):
+        raise ValueError("Los pesos deben ser positivos.")
+
+    coste = 0.5 * float(np.sum(pesos * residuos**2))
+
+    if coste < -1e-12:
+        raise ValueError("El coste no puede ser negativo.")
+
+    return max(coste, 0.0)
+```
+
+El script utiliza el coste:
+
+$$
+F(\theta)
+=
+\frac{1}{2}
+\sum_k
+w_ke_k^2
+$$
+
+El factor \(1/2\) simplifica las derivadas y no cambia la posición del mínimo.
+
+Los costes principales son:
+
+
+```text
+coste inicial:
+2753.255409952
+
+coste final:
+6.925793850
+
+reducción:
+2746.329616102
+```
+
+---
+
+#### Jacobiano analítico
+
+```python
+def calcular_jacobiano_analitico(x, parametros):
+    """Calcula el jacobiano de e = y - [a sin(bx+c) + d]."""
+
+    x = validar_vector(x, "x")
+    amplitud, frecuencia, fase, _ = validar_parametros(parametros)
+
+    argumento = frecuencia * x + fase
+    seno = np.sin(argumento)
+    coseno = np.cos(argumento)
+
+    return np.column_stack(
+        [
+            -seno,
+            -amplitud * x * coseno,
+            -amplitud * coseno,
+            -np.ones_like(x),
+        ]
+    )
+```
+
+Para:
+
+$$
+e_k
+=
+y_k-
+\left[
+a\sin(bx_k+c)+d
+\right]
+$$
+
+las derivadas son:
+
+$$
+\frac{\partial e_k}{\partial a}
+=
+-\sin(bx_k+c)
+$$
+
+$$
+\frac{\partial e_k}{\partial b}
+=
+-ax_k\cos(bx_k+c)
+$$
+
+$$
+\frac{\partial e_k}{\partial c}
+=
+-a\cos(bx_k+c)
+$$
+
+$$
+\frac{\partial e_k}{\partial d}
+=
+-1
+$$
+
+Cada fila del jacobiano corresponde a un punto y cada columna a un parámetro.
+
+Con 32 puntos y cuatro parámetros:
+
+$$
+J\in\mathbb{R}^{32\times4}
+$$
+
+---
+
+#### Jacobiano numérico
+
+```python
+def calcular_jacobiano_numerico(x, y, parametros, epsilon=1e-7):
+    """Aproxima el jacobiano de los residuos mediante diferencias centrales."""
+
+    x = validar_vector(x, "x")
+    y = validar_vector(y, "y")
+    parametros = validar_parametros(parametros)
+    epsilon = float(epsilon)
+
+    if x.shape != y.shape:
+        raise ValueError("x e y deben tener la misma longitud.")
+    if not np.isfinite(epsilon) or epsilon <= 0.0:
+        raise ValueError("epsilon debe ser positivo y finito.")
+
+    jacobiano = np.zeros((x.size, parametros.size), dtype=float)
+
+    for columna in range(parametros.size):
+        positivos = parametros.copy()
+        negativos = parametros.copy()
+        positivos[columna] += epsilon
+        negativos[columna] -= epsilon
+
+        if columna in {0, 1} and negativos[columna] <= 0.0:
+            raise ValueError(
+                "epsilon es demasiado grande para amplitud o frecuencia."
+            )
+
+        residuos_positivos = calcular_residuos(x, y, positivos)
+        residuos_negativos = calcular_residuos(x, y, negativos)
+
+        jacobiano[:, columna] = (
+            residuos_positivos - residuos_negativos
+        ) / (2.0 * epsilon)
+
+    return jacobiano
+```
+
+La derivada numérica utiliza diferencias centrales:
+
+$$
+J_{:,j}
+\approx
+\frac{
+e(\theta+\varepsilon u_j)
+-
+e(\theta-\varepsilon u_j)
+}{
+2\varepsilon
+}
+$$
+
+con:
+
+```text
+epsilon = 1e-7
+```
+
+Esta versión no se usa como jacobiano principal del optimizador. Se utiliza para comprobar que la expresión analítica es correcta.
+
+---
+
+#### Validación del jacobiano
+
+```python
+def validar_jacobiano(
+    x,
+    y,
+    parametros,
+    tolerancia_absoluta=2e-6,
+    tolerancia_relativa=2e-6,
+):
+    """Compara el jacobiano analítico con uno calculado numéricamente."""
+
+    analitico = calcular_jacobiano_analitico(x, parametros)
+    numerico = calcular_jacobiano_numerico(x, y, parametros)
+
+    error_maximo = float(np.max(np.abs(analitico - numerico)))
+
+    if not np.allclose(
+        analitico,
+        numerico,
+        atol=tolerancia_absoluta,
+        rtol=tolerancia_relativa,
+    ):
+        raise ValueError(
+            "El jacobiano analítico no coincide con el jacobiano numérico."
+        )
+
+    return error_maximo
+```
+
+La función compara:
+
+```text
+jacobiano analítico
+jacobiano numérico
+```
+
+y exige coincidencia dentro de tolerancias absolutas y relativas.
+
+La comprobación se realiza tanto con los parámetros iniciales como con los parámetros finales.
+
+---
+
+#### Construcción del sistema de Gauss-Newton
+
+```python
+def construir_sistema_gauss_newton(
+    x,
+    y,
+    parametros,
+    pesos,
+):
+    """Construye H = JᵀWJ y g = JᵀWe."""
+
+    residuos = calcular_residuos(x, y, parametros)
+    pesos = validar_vector(pesos, "pesos")
+
+    if pesos.shape != residuos.shape:
+        raise ValueError("Los pesos no coinciden con el número de residuos.")
+
+    jacobiano = calcular_jacobiano_analitico(x, parametros)
+    raiz_pesos = np.sqrt(pesos)
+
+    jacobiano_ponderado = jacobiano * raiz_pesos[:, None]
+    residuos_ponderados = residuos * raiz_pesos
+
+    hessiana = jacobiano_ponderado.T @ jacobiano_ponderado
+    gradiente = jacobiano_ponderado.T @ residuos_ponderados
+
+    if not np.allclose(hessiana, hessiana.T, atol=1e-10):
+        raise ValueError("La Hessiana aproximada debe ser simétrica.")
+
+    singulares = np.linalg.svd(hessiana, compute_uv=False)
+    positivos = singulares[singulares > 1e-14]
+    condicion = (
+        float(positivos[0] / positivos[-1])
+        if positivos.size
+        else float("inf")
+    )
+
+    return {
+        "residuals": residuos,
+        "jacobian": jacobiano,
+        "weighted_jacobian": jacobiano_ponderado,
+        "weighted_residuals": residuos_ponderados,
+        "hessian": hessiana,
+        "gradient": gradiente,
+        "cost": calcular_coste(residuos, pesos),
+        "gradient_norm": float(np.linalg.norm(gradiente)),
+        "condition_number": condicion,
+    }
+```
+
+Primero se ponderan los residuos y el jacobiano:
+
+$$
+J_w=W^{1/2}J
+$$
+
+$$
+e_w=W^{1/2}e
+$$
+
+Después se construyen:
+
+$$
+H
+=
+J_w^TJ_w
+=
+J^TWJ
+$$
+
+$$
+g
+=
+J_w^Te_w
+=
+J^TWe
+$$
+
+La función devuelve:
+
+```text
 residuos
-
-coste total
-
 jacobiano
-
-gradiente aproximado
-
-Hessiana de Gauss-Newton
-
-incremento de parámetros
-
-norma del incremento
-
-reducción del coste
-
-damping de Levenberg-Marquardt
-
+jacobiano ponderado
+residuos ponderados
+Hessiana aproximada
+gradiente
+coste
+norma del gradiente
 número de condición
-
-criterio de parada
-
-error respecto a los parámetros verdaderos
 ```
 
-Una configuración posible será:
+La Hessiana aproximada debe ser simétrica:
 
-```text
-parámetros verdaderos:
-a = 1.8
-b = 1.25
-c = 0.45
-d = 0.30
+$$
+H=H^T
+$$
 
-estimación inicial:
-a = 0.9
-b = 0.75
-c = -0.40
-d = 0.80
+El número de condición permite detectar sistemas numéricamente delicados.
+
+---
+
+#### Resolución de la actualización amortiguada
+
+```python
+def resolver_actualizacion(
+    hessiana,
+    gradiente,
+    amortiguacion,
+):
+    """Resuelve (H + lambda diag(H)) delta = -g sin invertir matrices."""
+
+    hessiana = np.asarray(hessiana, dtype=float)
+    gradiente = validar_vector(gradiente, "gradiente")
+    amortiguacion = float(amortiguacion)
+
+    if hessiana.shape != (gradiente.size, gradiente.size):
+        raise ValueError("H y g tienen dimensiones incompatibles.")
+    if not np.all(np.isfinite(hessiana)):
+        raise ValueError("La Hessiana debe contener valores finitos.")
+    if not np.isfinite(amortiguacion) or amortiguacion <= 0.0:
+        raise ValueError("La amortiguación debe ser positiva y finita.")
+
+    diagonal = np.maximum(np.diag(hessiana), 1e-12)
+    sistema = hessiana + amortiguacion * np.diag(diagonal)
+
+    try:
+        incremento = np.linalg.solve(sistema, -gradiente)
+    except np.linalg.LinAlgError as exc:
+        raise ValueError("No se pudo resolver el sistema amortiguado.") from exc
+
+    if not np.all(np.isfinite(incremento)):
+        raise ValueError("La actualización contiene valores no finitos.")
+
+    return {
+        "delta": incremento,
+        "damped_hessian": sistema,
+        "diagonal": diagonal,
+    }
 ```
 
-El ruido deberá ser determinista para que la demostración sea reproducible.
+Levenberg-Marquardt resuelve:
 
-El script deberá comparar:
+$$
+\left(
+H+\lambda\operatorname{diag}(H)
+\right)
+\Delta\theta
+=
+-g
+$$
+
+La implementación utiliza:
+
+```python
+np.linalg.solve(...)
+```
+
+y no calcula la inversa explícita de la matriz.
+
+El término diagonal se limita inferiormente para evitar amortiguaciones nulas en componentes degeneradas.
+
+---
+
+#### Aplicación de la actualización
+
+```python
+def aplicar_actualizacion(parametros, incremento):
+    """Suma un incremento y valida el nuevo vector de parámetros."""
+
+    parametros = validar_parametros(parametros)
+    incremento = validar_vector(
+        incremento,
+        "incremento",
+        longitud=parametros.size,
+    )
+
+    candidato = parametros + incremento
+
+    if candidato[0] <= 0.0 or candidato[1] <= 0.0:
+        return None
+
+    return validar_parametros(candidato)
+```
+
+La propuesta es:
+
+$$
+\theta_{\mathrm{candidata}}
+=
+\theta+\Delta\theta
+$$
+
+Si la amplitud o la frecuencia dejan de ser positivas, la propuesta se considera inválida y se rechaza.
+
+---
+
+#### Reducción predicha
+
+```python
+def calcular_reduccion_predicha(
+    gradiente,
+    hessiana,
+    incremento,
+):
+    """Calcula la reducción del modelo cuadrático de Gauss-Newton."""
+
+    gradiente = validar_vector(gradiente, "gradiente")
+    incremento = validar_vector(
+        incremento,
+        "incremento",
+        longitud=gradiente.size,
+    )
+    hessiana = np.asarray(hessiana, dtype=float)
+
+    reduccion = -float(
+        gradiente @ incremento
+        + 0.5 * incremento @ hessiana @ incremento
+    )
+
+    return reduccion
+```
+
+El modelo cuadrático local predice una reducción:
+
+$$
+\Delta F_{\mathrm{pred}}
+=
+-
+\left(
+g^T\Delta\theta
++
+\frac{1}{2}
+\Delta\theta^TH\Delta\theta
+\right)
+$$
+
+Esta cantidad se compara con la reducción real:
+
+$$
+\Delta F_{\mathrm{real}}
+=
+F(\theta)
+-
+F(\theta+\Delta\theta)
+$$
+
+---
+
+#### Actualización del damping
+
+```python
+def actualizar_amortiguacion(
+    amortiguacion,
+    rho,
+    aceptado,
+):
+    """Actualiza lambda: disminuye tras un buen paso y aumenta tras un rechazo."""
+
+    amortiguacion = float(amortiguacion)
+    rho = float(rho)
+
+    if aceptado:
+        factor = min(
+            1.0,
+            max(
+                1.0 / 3.0,
+                1.0 - (2.0 * rho - 1.0) ** 3,
+            ),
+        )
+        nueva = amortiguacion * factor
+    else:
+        nueva = amortiguacion * FACTOR_AUMENTO_LAMBDA
+
+    return float(np.clip(nueva, LAMBDA_MINIMA, LAMBDA_MAXIMA))
+```
+
+Se define:
+
+$$
+\rho
+=
+\frac{
+\Delta F_{\mathrm{real}}
+}{
+\Delta F_{\mathrm{pred}}
+}
+$$
+
+Si el paso es aceptado, \(\lambda\) disminuye o se mantiene.
+
+Si el paso es rechazado:
+
+$$
+\lambda_{\mathrm{nueva}}
+=
+10\lambda
+$$
+
+El damping queda limitado al intervalo:
+
+$$
+10^{-12}
+\leq
+\lambda
+\leq
+10^{12}
+$$
+
+---
+
+#### Criterios de convergencia
+
+```python
+def comprobar_convergencia(
+    coste_anterior,
+    coste_nuevo,
+    norma_incremento,
+    norma_gradiente,
+):
+    """Evalúa tres criterios de parada independientes."""
+
+    cambio_coste = abs(float(coste_anterior) - float(coste_nuevo))
+
+    return {
+        "step": norma_incremento < TOLERANCIA_PASO,
+        "cost": cambio_coste < TOLERANCIA_COSTE,
+        "gradient": norma_gradiente < TOLERANCIA_GRADIENTE,
+        "converged": (
+            norma_incremento < TOLERANCIA_PASO
+            or cambio_coste < TOLERANCIA_COSTE
+            or norma_gradiente < TOLERANCIA_GRADIENTE
+        ),
+        "cost_change": cambio_coste,
+    }
+```
+
+El algoritmo puede detenerse por cualquiera de estos criterios:
+
+#### Paso pequeño
+
+$$
+\lVert\Delta\theta\rVert
+<
+10^{-7}
+$$
+
+#### Cambio de coste pequeño
+
+$$
+|F_{\mathrm{anterior}}-F_{\mathrm{nuevo}}|
+<
+10^{-10}
+$$
+
+#### Gradiente pequeño
+
+$$
+\lVert g\rVert
+<
+10^{-7}
+$$
+
+La función devuelve cada criterio por separado y una marca conjunta de convergencia.
+
+---
+
+#### Optimización completa con Levenberg-Marquardt
+
+```python
+def ejecutar_levenberg_marquardt(
+    x,
+    y,
+    sigmas,
+    parametros_iniciales=PARAMETROS_INICIALES,
+    lambda_inicial=LAMBDA_INICIAL,
+    maximo_intentos=MAXIMO_INTENTOS,
+):
+    """Ajusta la curva y conserva cada propuesta aceptada o rechazada."""
+
+    x = validar_vector(x, "x")
+    y = validar_vector(y, "y")
+    sigmas = validar_vector(sigmas, "sigmas")
+    parametros = validar_parametros(parametros_iniciales)
+
+    if x.shape != y.shape or x.shape != sigmas.shape:
+        raise ValueError("x, y y sigmas deben tener la misma longitud.")
+
+    pesos = calcular_pesos(sigmas)
+    amortiguacion = float(lambda_inicial)
+    historial = []
+    costes_aceptados = []
+
+    sistema_inicial = construir_sistema_gauss_newton(
+        x,
+        y,
+        parametros,
+        pesos,
+    )
+    costes_aceptados.append(sistema_inicial["cost"])
+
+    convergencia = {
+        "converged": False,
+        "step": False,
+        "cost": False,
+        "gradient": False,
+        "cost_change": float("inf"),
+    }
+
+    for intento in range(int(maximo_intentos)):
+        sistema = construir_sistema_gauss_newton(
+            x,
+            y,
+            parametros,
+            pesos,
+        )
+        solucion = resolver_actualizacion(
+            sistema["hessian"],
+            sistema["gradient"],
+            amortiguacion,
+        )
+
+        incremento = solucion["delta"]
+        norma_incremento = float(np.linalg.norm(incremento))
+        candidato = aplicar_actualizacion(parametros, incremento)
+
+        coste_actual = sistema["cost"]
+        coste_candidato = float("inf")
+
+        if candidato is not None:
+            residuos_candidato = calcular_residuos(x, y, candidato)
+            coste_candidato = calcular_coste(
+                residuos_candidato,
+                pesos,
+            )
+
+        reduccion_real = coste_actual - coste_candidato
+        reduccion_predicha = calcular_reduccion_predicha(
+            sistema["gradient"],
+            sistema["hessian"],
+            incremento,
+        )
+
+        rho = (
+            reduccion_real / reduccion_predicha
+            if reduccion_predicha > 0.0
+            else float("-inf")
+        )
+
+        aceptado = bool(
+            candidato is not None
+            and np.isfinite(coste_candidato)
+            and reduccion_real > 0.0
+            and rho > 1e-4
+        )
+
+        lambda_siguiente = actualizar_amortiguacion(
+            amortiguacion,
+            rho,
+            aceptado,
+        )
+
+        registro = {
+            "trial": intento,
+            "accepted": aceptado,
+            "parameters": parametros.copy(),
+            "candidate_parameters": (
+                candidato.copy()
+                if candidato is not None
+                else None
+            ),
+            "cost": coste_actual,
+            "candidate_cost": coste_candidato,
+            "lambda": amortiguacion,
+            "next_lambda": lambda_siguiente,
+            "delta": incremento.copy(),
+            "step_norm": norma_incremento,
+            "gradient_norm": sistema["gradient_norm"],
+            "condition_number": sistema["condition_number"],
+            "predicted_reduction": reduccion_predicha,
+            "actual_reduction": reduccion_real,
+            "rho": rho,
+        }
+
+        if aceptado:
+            convergencia = comprobar_convergencia(
+                coste_actual,
+                coste_candidato,
+                norma_incremento,
+                sistema["gradient_norm"],
+            )
+            parametros = candidato
+            costes_aceptados.append(coste_candidato)
+        else:
+            convergencia = {
+                "converged": False,
+                "step": False,
+                "cost": False,
+                "gradient": False,
+                "cost_change": 0.0,
+            }
+
+        registro["convergence"] = dict(convergencia)
+        historial.append(registro)
+        amortiguacion = lambda_siguiente
+
+        if aceptado and convergencia["converged"]:
+            break
+
+    sistema_final = construir_sistema_gauss_newton(
+        x,
+        y,
+        parametros,
+        pesos,
+    )
+
+    return {
+        "initial_parameters": validar_parametros(parametros_iniciales),
+        "final_parameters": parametros,
+        "weights": pesos,
+        "history": historial,
+        "accepted_costs": np.asarray(costes_aceptados, dtype=float),
+        "initial_cost": float(costes_aceptados[0]),
+        "final_cost": sistema_final["cost"],
+        "final_residuals": sistema_final["residuals"],
+        "final_jacobian": sistema_final["jacobian"],
+        "final_hessian": sistema_final["hessian"],
+        "final_gradient": sistema_final["gradient"],
+        "final_gradient_norm": sistema_final["gradient_norm"],
+        "final_condition_number": sistema_final["condition_number"],
+        "final_lambda": amortiguacion,
+        "convergence": convergencia,
+    }
+```
+
+Esta función contiene el bucle iterativo principal.
+
+En cada intento:
+
+1. calcula \(e\), \(J\), \(H\) y \(g\);
+2. resuelve la actualización amortiguada;
+3. construye los parámetros candidatos;
+4. calcula el coste candidato;
+5. calcula la reducción real;
+6. calcula la reducción predicha;
+7. obtiene \(\rho\);
+8. acepta o rechaza el paso;
+9. actualiza \(\lambda\);
+10. registra todas las magnitudes;
+11. comprueba la convergencia.
+
+Un paso se acepta cuando:
 
 ```text
+el candidato es válido
+el coste candidato es finito
+la reducción real es positiva
+rho > 1e-4
+```
+
+Cada registro conserva:
+
+```text
+número de intento
+aceptación o rechazo
+parámetros actuales
+parámetros candidatos
+coste actual
+coste candidato
+lambda actual
+lambda siguiente
+incremento
+norma del paso
+norma del gradiente
+número de condición
+reducción predicha
+reducción real
+rho
+criterios de convergencia
+```
+
+La ejecución produce:
+
+
+```text
+intentos totales:
+15
+
+pasos aceptados:
+11
+
+pasos rechazados:
+4
+
+coste inicial:
+2753.255409952
+
+coste final:
+6.925793850
+
+lambda final:
+5.80786899943e-05
+```
+
+Un paso rechazado representativo es:
+
+
+```text
+intento:
+1
+
+coste actual:
+1459.785488793
+
+coste candidato:
+2525.562656312
+
+lambda:
+0.0001
+
+lambda siguiente:
+0.001
+
+rho:
+-0.735235463
+
+resultado:
+rechazado
+```
+
+Un paso aceptado representativo es:
+
+
+```text
+intento:
+0
+
+coste actual:
+2753.255409952
+
+coste candidato:
+1459.785488793
+
+lambda:
+0.0001
+
+lambda siguiente:
+0.0001
+
+rho:
+0.491185408
+
+resultado:
+aceptado
+```
+
+---
+
+#### Métricas del ajuste
+
+```python
+def calcular_metricas_ajuste(
+    x,
+    y,
+    parametros,
+    parametros_verdaderos,
+):
+    """Calcula RMSE, error máximo y distancia a los parámetros verdaderos."""
+
+    residuos = calcular_residuos(x, y, parametros)
+    parametros = validar_parametros(parametros)
+    parametros_verdaderos = validar_parametros(parametros_verdaderos)
+
+    return {
+        "rmse": float(np.sqrt(np.mean(residuos**2))),
+        "mae": float(np.mean(np.abs(residuos))),
+        "max_abs_error": float(np.max(np.abs(residuos))),
+        "parameter_error": float(
+            np.linalg.norm(parametros - parametros_verdaderos)
+        ),
+    }
+```
+
+La función calcula:
+
+#### RMSE
+
+$$
+\operatorname{RMSE}
+=
+\sqrt{
+\frac{1}{m}
+\sum_k e_k^2
+}
+$$
+
+#### MAE
+
+$$
+\operatorname{MAE}
+=
+\frac{1}{m}
+\sum_k |e_k|
+$$
+
+#### Error máximo
+
+$$
+e_{\max}
+=
+\max_k |e_k|
+$$
+
+#### Error de parámetros
+
+$$
+e_\theta
+=
+\left\lVert
+\theta-\theta_{\mathrm{verdadera}}
+\right\rVert_2
+$$
+
+Los resultados son:
+
+| Métrica | Inicial | Final |
+|---|---:|---:|
+| RMSE | `1.311786809` | `0.065792258` |
+| MAE | `1.152179779` | `0.055155711` |
+| Error máximo | `2.064035002` | `0.139887670` |
+| Error de parámetros | `1.031988372` | `0.039155167` |
+
+---
+
+#### Creación de un estado didáctico
+
+```python
+def crear_estado_animacion(
+    *,
+    phase,
+    message,
+    data,
+    optimization,
+    visible_points=None,
+    current_parameters=None,
+    candidate_parameters=None,
+    visible_history_count=0,
+    show_true_curve=False,
+    show_initial_curve=False,
+    show_current_curve=False,
+    show_candidate_curve=False,
+    show_final_curve=False,
+    show_residuals=False,
+    show_cost_history=False,
+    show_linearization=False,
+    show_damping=False,
+    show_connections=False,
+    accepted=None,
+    trial=None,
+):
+    """Crea un fotograma independiente con todos los datos necesarios."""
+
+    if visible_points is None:
+        visible_points = data["x"].size
+    if current_parameters is None:
+        current_parameters = optimization["initial_parameters"]
+
+    current_parameters = validar_parametros(current_parameters)
+    candidate_curve = None
+
+    if candidate_parameters is not None:
+        candidate_parameters = validar_parametros(candidate_parameters)
+        candidate_curve = evaluar_modelo(
+            data["x"],
+            candidate_parameters,
+        )
+
+    current_curve = evaluar_modelo(
+        data["x"],
+        current_parameters,
+    )
+
+    current_residuals = data["y"] - current_curve
+    current_cost = calcular_coste(
+        current_residuals,
+        optimization["weights"],
+    )
+
+    record = None
+    if trial is not None and 0 <= trial < len(optimization["history"]):
+        record = optimization["history"][trial]
+
+    return {
+        "phase": phase,
+        "message": message,
+        "x_values": _serializar_vector(data["x"]),
+        "y_values": _serializar_vector(data["y"]),
+        "true_curve": _serializar_vector(data["true_curve"]),
+        "initial_curve": _serializar_vector(
+            evaluar_modelo(
+                data["x"],
+                optimization["initial_parameters"],
+            )
+        ),
+        "current_curve": _serializar_vector(current_curve),
+        "candidate_curve": (
+            _serializar_vector(candidate_curve)
+            if candidate_curve is not None
+            else None
+        ),
+        "final_curve": _serializar_vector(
+            evaluar_modelo(
+                data["x"],
+                optimization["final_parameters"],
+            )
+        ),
+        "true_parameters": _serializar_vector(PARAMETROS_VERDADEROS),
+        "initial_parameters": _serializar_vector(
+            optimization["initial_parameters"]
+        ),
+        "current_parameters": _serializar_vector(current_parameters),
+        "candidate_parameters": (
+            _serializar_vector(candidate_parameters)
+            if candidate_parameters is not None
+            else None
+        ),
+        "final_parameters": _serializar_vector(
+            optimization["final_parameters"]
+        ),
+        "current_residuals": _serializar_vector(current_residuals),
+        "initial_cost": float(optimization["initial_cost"]),
+        "current_cost": float(current_cost),
+        "final_cost": float(optimization["final_cost"]),
+        "accepted_costs": _serializar_vector(
+            optimization["accepted_costs"]
+        ),
+        "history": _serializar_historial(optimization["history"]),
+        "visible_history_count": int(visible_history_count),
+        "visible_points": int(visible_points),
+        "show_true_curve": bool(show_true_curve),
+        "show_initial_curve": bool(show_initial_curve),
+        "show_current_curve": bool(show_current_curve),
+        "show_candidate_curve": bool(show_candidate_curve),
+        "show_final_curve": bool(show_final_curve),
+        "show_residuals": bool(show_residuals),
+        "show_cost_history": bool(show_cost_history),
+        "show_linearization": bool(show_linearization),
+        "show_damping": bool(show_damping),
+        "show_connections": bool(show_connections),
+        "accepted": accepted,
+        "trial": trial,
+        "lambda": (
+            float(record["lambda"])
+            if record is not None
+            else float(LAMBDA_INICIAL)
+        ),
+        "next_lambda": (
+            float(record["next_lambda"])
+            if record is not None
+            else float(LAMBDA_INICIAL)
+        ),
+        "step_norm": (
+            float(record["step_norm"])
+            if record is not None
+            else 0.0
+        ),
+        "gradient_norm": (
+            float(record["gradient_norm"])
+            if record is not None
+            else 0.0
+        ),
+        "condition_number": (
+            float(record["condition_number"])
+            if record is not None
+            else 0.0
+        ),
+        "rho": (
+            float(record["rho"])
+            if record is not None
+            else 0.0
+        ),
+        "candidate_cost": (
+            float(record["candidate_cost"])
+            if record is not None
+            else float(current_cost)
+        ),
+        "actual_reduction": (
+            float(record["actual_reduction"])
+            if record is not None
+            else 0.0
+        ),
+        "predicted_reduction": (
+            float(record["predicted_reduction"])
+            if record is not None
+            else 0.0
+        ),
+        "final_metrics": calcular_metricas_ajuste(
+            data["x"],
+            data["y"],
+            optimization["final_parameters"],
+            PARAMETROS_VERDADEROS,
+        ),
+        "initial_metrics": calcular_metricas_ajuste(
+            data["x"],
+            data["y"],
+            optimization["initial_parameters"],
+            PARAMETROS_VERDADEROS,
+        ),
+    }
+```
+
+El script principal prepara estados independientes con:
+
+```text
+puntos visibles
 curva verdadera
 curva inicial
-curvas intermedias
-curva final ajustada
+curva actual
+curva candidata
+curva final
+residuos
+historial de costes
+lambda
+norma del paso
+norma del gradiente
+número de condición
+rho
+reducción real y predicha
+métricas iniciales y finales
 ```
 
-También podrá comparar dos estrategias:
+Esta función únicamente organiza los resultados calculados. No contiene el código encargado de dibujarlos.
+
+---
+
+#### Secuencia completa de estados
+
+```python
+def crear_estados_animacion(data, optimization):
+    """Crea una secuencia didáctica completa para el apartado 5.6."""
+
+    states = []
+
+    def add(phase, message, repeat=1, **kwargs):
+        for _ in range(repeat):
+            states.append(
+                crear_estado_animacion(
+                    phase=phase,
+                    message=message,
+                    data=data,
+                    optimization=optimization,
+                    **kwargs,
+                )
+            )
+
+    add(
+        "introduction",
+        "Los modelos no lineales se ajustan mediante aproximaciones locales sucesivas.",
+        repeat=3,
+        visible_points=0,
+    )
+
+    add(
+        "true_model",
+        "La curva verdadera solo se utiliza para generar y validar el ejemplo.",
+        repeat=3,
+        visible_points=0,
+        show_true_curve=True,
+    )
+
+    for count in [4, 8, 12, 18, 24, data["x"].size]:
+        add(
+            "measurements",
+            "Se incorporan mediciones con ruido determinista.",
+            visible_points=count,
+            show_true_curve=True,
+        )
+
+    add(
+        "initial_curve",
+        "La estimación inicial no explica correctamente los puntos medidos.",
+        repeat=3,
+        show_true_curve=True,
+        show_initial_curve=True,
+        show_current_curve=True,
+    )
+
+    add(
+        "initial_residuals",
+        "Los segmentos verticales representan los residuos de la estimación actual.",
+        repeat=3,
+        show_true_curve=True,
+        show_initial_curve=True,
+        show_current_curve=True,
+        show_residuals=True,
+        show_cost_history=True,
+    )
+
+    add(
+        "linearization",
+        "Se linealizan los residuos y se construyen J, H=JᵀWJ y g=JᵀWe.",
+        repeat=3,
+        show_true_curve=True,
+        show_initial_curve=True,
+        show_current_curve=True,
+        show_residuals=True,
+        show_cost_history=True,
+        show_linearization=True,
+    )
+
+    current_parameters = optimization["initial_parameters"].copy()
+    visible_history = 0
+
+    for trial, record in enumerate(optimization["history"]):
+        candidate = record["candidate_parameters"]
+
+        add(
+            "proposal",
+            "Levenberg-Marquardt propone una actualización amortiguada.",
+            current_parameters=current_parameters,
+            candidate_parameters=candidate,
+            visible_history_count=visible_history,
+            show_true_curve=True,
+            show_initial_curve=True,
+            show_current_curve=True,
+            show_candidate_curve=candidate is not None,
+            show_residuals=True,
+            show_cost_history=True,
+            show_linearization=True,
+            show_damping=True,
+            accepted=None,
+            trial=trial,
+        )
+
+        visible_history = trial + 1
+
+        if record["accepted"]:
+            add(
+                "accepted",
+                "El coste disminuye: el paso se acepta y lambda se reduce.",
+                current_parameters=current_parameters,
+                candidate_parameters=candidate,
+                visible_history_count=visible_history,
+                show_true_curve=True,
+                show_initial_curve=True,
+                show_current_curve=True,
+                show_candidate_curve=True,
+                show_residuals=True,
+                show_cost_history=True,
+                show_linearization=True,
+                show_damping=True,
+                accepted=True,
+                trial=trial,
+            )
+
+            current_parameters = candidate.copy()
+
+            add(
+                "updated",
+                "La curva aceptada se convierte en la nueva estimación.",
+                current_parameters=current_parameters,
+                visible_history_count=visible_history,
+                show_true_curve=True,
+                show_initial_curve=True,
+                show_current_curve=True,
+                show_residuals=True,
+                show_cost_history=True,
+                show_linearization=True,
+                show_damping=True,
+                accepted=True,
+                trial=trial,
+            )
+        else:
+            add(
+                "rejected",
+                "El coste aumentaría: el paso se rechaza y lambda se incrementa.",
+                repeat=2,
+                current_parameters=current_parameters,
+                candidate_parameters=candidate,
+                visible_history_count=visible_history,
+                show_true_curve=True,
+                show_initial_curve=True,
+                show_current_curve=True,
+                show_candidate_curve=candidate is not None,
+                show_residuals=True,
+                show_cost_history=True,
+                show_linearization=True,
+                show_damping=True,
+                accepted=False,
+                trial=trial,
+            )
+
+    add(
+        "convergence",
+        "Las actualizaciones ya son pequeñas y el coste se ha estabilizado.",
+        repeat=4,
+        current_parameters=optimization["final_parameters"],
+        visible_history_count=len(optimization["history"]),
+        show_true_curve=True,
+        show_initial_curve=True,
+        show_current_curve=True,
+        show_final_curve=True,
+        show_residuals=True,
+        show_cost_history=True,
+        show_linearization=True,
+        show_damping=True,
+        accepted=True,
+        trial=len(optimization["history"]) - 1,
+    )
+
+    add(
+        "connections",
+        "La misma estructura iterativa aparece en Gauss-Newton, LM y Graph SLAM.",
+        repeat=4,
+        current_parameters=optimization["final_parameters"],
+        visible_history_count=len(optimization["history"]),
+        show_true_curve=True,
+        show_initial_curve=True,
+        show_current_curve=True,
+        show_final_curve=True,
+        show_residuals=True,
+        show_cost_history=True,
+        show_linearization=True,
+        show_damping=True,
+        show_connections=True,
+        accepted=True,
+        trial=len(optimization["history"]) - 1,
+    )
+
+    add(
+        "summary",
+        "Linealizar, resolver, actualizar y repetir transforma el ajuste no lineal.",
+        repeat=4,
+        current_parameters=optimization["final_parameters"],
+        visible_history_count=len(optimization["history"]),
+        show_true_curve=True,
+        show_initial_curve=True,
+        show_current_curve=True,
+        show_final_curve=True,
+        show_residuals=True,
+        show_cost_history=True,
+        show_linearization=True,
+        show_damping=True,
+        show_connections=True,
+        accepted=True,
+        trial=len(optimization["history"]) - 1,
+    )
+
+    for index, state in enumerate(states, start=1):
+        state["step"] = index
+        state["total_steps"] = len(states)
+
+    return states
+```
+
+La secuencia didáctica muestra:
+
+1. introducción al problema no lineal;
+2. curva verdadera;
+3. aparición progresiva de los puntos;
+4. curva inicial;
+5. residuos iniciales;
+6. linealización;
+7. propuesta de cada actualización;
+8. aceptación de pasos útiles;
+9. rechazo de pasos perjudiciales;
+10. actualización del damping;
+11. convergencia;
+12. conexión con Gauss-Newton, Levenberg-Marquardt y Graph SLAM;
+13. resumen final.
+
+El resultado contiene:
+
 
 ```text
-Gauss-Newton
-
-Levenberg-Marquardt
+78 estados
 ```
 
-Las validaciones deberán comprobar:
+---
 
-- que los datos tengan dimensiones coherentes;
-- que todos los valores sean finitos;
-- que el modelo se evalúe correctamente;
-- que el jacobiano analítico coincida con uno numérico;
-- que el coste sea no negativo;
-- que la Hessiana aproximada sea simétrica;
-- que el sistema se resuelva sin usar una inversa explícita;
-- que el coste final sea menor que el inicial;
-- que las actualizaciones permanezcan finitas;
-- que el historial conserve todas las iteraciones;
-- que el criterio de parada sea reproducible;
-- que el ajuste final quede cerca de los datos;
-- que los parámetros finales sean razonables;
-- que el damping aumente después de un paso rechazado;
-- que el damping disminuya después de un paso aceptado;
-- que se detecten matrices mal condicionadas;
-- que existan suficientes estados didácticos para la animación.
+#### Validación del descenso del coste
 
-Hasta que se cree el código, este subapartado permanecerá como marcador.
+```python
+def validar_descenso_coste(optimization):
+    """Comprueba que los costes aceptados sean monótonos no crecientes."""
+
+    accepted_costs = validar_vector(
+        optimization["accepted_costs"],
+        "costes aceptados",
+    )
+
+    if accepted_costs.size < 2:
+        raise ValueError("Debe existir al menos una actualización aceptada.")
+
+    differences = np.diff(accepted_costs)
+
+    if np.any(differences > 1e-9):
+        raise ValueError("Un paso aceptado aumentó el coste.")
+
+    return differences
+```
+
+Los costes de los pasos aceptados deben cumplir:
+
+$$
+F^{(t+1)}
+\leq
+F^{(t)}
+$$
+
+Los candidatos rechazados pueden tener un coste mayor, pero nunca sustituyen a la estimación actual.
+
+---
+
+#### Validación completa
+
+```python
+def validar_resultados(data, optimization, states):
+    """Ejecuta comprobaciones matemáticas, numéricas y didácticas."""
+
+    x = validar_vector(data["x"], "x")
+    y = validar_vector(data["y"], "y")
+    sigmas = validar_vector(data["sigmas"], "sigmas")
+
+    if x.shape != y.shape or x.shape != sigmas.shape:
+        raise ValueError("Los datos del ejemplo no tienen dimensiones coherentes.")
+
+    validar_jacobiano(
+        x,
+        y,
+        optimization["initial_parameters"],
+    )
+    validar_jacobiano(
+        x,
+        y,
+        optimization["final_parameters"],
+    )
+
+    validar_descenso_coste(optimization)
+
+    if optimization["final_cost"] >= optimization["initial_cost"]:
+        raise ValueError("El coste final debe ser menor que el coste inicial.")
+
+    if not np.all(np.isfinite(optimization["final_parameters"])):
+        raise ValueError("Los parámetros finales deben ser finitos.")
+
+    initial_metrics = calcular_metricas_ajuste(
+        x,
+        y,
+        optimization["initial_parameters"],
+        PARAMETROS_VERDADEROS,
+    )
+    final_metrics = calcular_metricas_ajuste(
+        x,
+        y,
+        optimization["final_parameters"],
+        PARAMETROS_VERDADEROS,
+    )
+
+    if final_metrics["rmse"] >= initial_metrics["rmse"]:
+        raise ValueError("El RMSE final debe ser menor que el inicial.")
+    if final_metrics["parameter_error"] >= initial_metrics["parameter_error"]:
+        raise ValueError(
+            "Los parámetros finales deben acercarse a los parámetros verdaderos."
+        )
+
+    rejected = [
+        record
+        for record in optimization["history"]
+        if not record["accepted"]
+    ]
+    accepted = [
+        record
+        for record in optimization["history"]
+        if record["accepted"]
+    ]
+
+    if not rejected:
+        raise ValueError(
+            "La demostración debe contener al menos un paso rechazado."
+        )
+    if not accepted:
+        raise ValueError(
+            "La demostración debe contener al menos un paso aceptado."
+        )
+
+    for record in rejected:
+        if record["next_lambda"] <= record["lambda"]:
+            raise ValueError("lambda debe aumentar tras un rechazo.")
+
+    for record in accepted:
+        if record["next_lambda"] > record["lambda"] * 1.000001:
+            raise ValueError("lambda no debe aumentar tras un paso aceptado.")
+
+    if len(states) < 60:
+        raise ValueError("La demostración debe contener al menos sesenta estados.")
+    if states[-1].get("phase") != "summary":
+        raise ValueError("El último estado debe ser el resumen final.")
+    if not states[-1].get("show_final_curve"):
+        raise ValueError("La imagen final debe mostrar la curva ajustada.")
+    if not states[-1].get("show_cost_history"):
+        raise ValueError("La imagen final debe mostrar el historial de coste.")
+
+    return {
+        "initial_metrics": initial_metrics,
+        "final_metrics": final_metrics,
+        "accepted_steps": len(accepted),
+        "rejected_steps": len(rejected),
+    }
+```
+
+La validación comprueba:
+
+- coherencia de dimensiones;
+- valores finitos;
+- jacobiano analítico frente al numérico;
+- descenso monótono de los costes aceptados;
+- coste final menor que el inicial;
+- parámetros finales finitos;
+- RMSE final menor;
+- parámetros más próximos a los verdaderos;
+- existencia de pasos aceptados;
+- existencia de pasos rechazados;
+- aumento de \(\lambda\) después de un rechazo;
+- no aumento de \(\lambda\) después de un paso aceptado;
+- al menos sesenta estados;
+- presencia de la curva final;
+- presencia del historial de coste.
+
+Los parámetros obtenidos son:
+
+
+$$
+\theta_{\mathrm{final}}
+=
+\begin{bmatrix}
+1.808920\\
+1.241056\\
+0.484508\\
+0.313520
+\end{bmatrix}
+$$
+
+La comparación completa es:
+
+| Parámetro | Verdadero | Inicial | Final |
+|---|---:|---:|---:|
+| $a$ | `1.800000` | `1.000000` | `1.808920` |
+| $b$ | `1.250000` | `1.000000` | `1.241056` |
+| $c$ | `0.450000` | `0.000000` | `0.484508` |
+| $d$ | `0.300000` | `0.700000` | `0.313520` |
+
+La idea central del código es:
+
+```text
+un problema no lineal
+se resuelve mediante aproximaciones locales
+
+cada intento propone una curva candidata
+
+los pasos que reducen el coste se aceptan
+
+los pasos perjudiciales se rechazan
+
+el damping regula la confianza
+en la aproximación de Gauss-Newton
+```
 
 ---
 
 ### 5.6.46. Resultado visual
 
-`<26_optimizacion_iterativa.png>: se hará más adelante cuando se cree el código del apartado.`
+![Optimización no lineal iterativa](https://raw.githubusercontent.com/IvanCS-Chenfu/M-todos-Matem-ticos/main/Grafos/assets/05_optimizacion/06_optimizacion_iterativa.png)
 
-La futura figura deberá incluir al menos dos paneles.
+La imagen final resume todo el ajuste no lineal.
 
-#### Panel principal: ajuste de la curva
+En el panel principal aparecen:
 
-Deberá mostrar:
+- los 32 puntos con ruido;
+- la curva verdadera utilizada para generar el ejemplo;
+- la curva inicial;
+- la curva final ajustada;
+- los residuos finales;
+- los parámetros verdaderos, iniciales y finales.
 
-- puntos medidos con ruido;
-- curva verdadera;
-- curva inicial;
-- varias curvas intermedias;
-- curva final ajustada;
-- residuos finales;
-- parámetros iniciales y finales.
-
-Una posible leyenda será:
-
-| Elemento | Significado |
-|---|---|
-| Puntos | Mediciones con ruido |
-| Línea discontinua | Curva verdadera |
-| Línea tenue | Curva inicial |
-| Líneas transparentes | Iteraciones intermedias |
-| Línea destacada | Curva final |
-| Segmentos verticales | Residuos |
-| Texto lateral | Parámetros y coste |
-
-#### Panel secundario: coste por iteración
-
-Deberá mostrar:
-
-$$
-F^{(0)},F^{(1)},\ldots,F^{(T)}
-$$
-
-La gráfica permitirá observar:
+La curva inicial no explica correctamente las mediciones:
 
 ```text
-coste inicial alto
-
-reducción rápida en las primeras iteraciones
-
-reducción menor cerca del mínimo
-
-estabilización final
+coste inicial:
+2753.255409952
 ```
 
-También podrá incluir:
-
-- norma de la actualización;
-- damping \(\lambda\);
-- pasos aceptados;
-- pasos rechazados;
-- criterio de parada.
-
-Una comparación adicional podría mostrar:
+Después de la optimización:
 
 ```text
-Gauss-Newton:
-pasos más agresivos
-
-Levenberg-Marquardt:
-pasos amortiguados
+coste final:
+6.925793850
 ```
 
-La imagen deberá reforzar la idea:
+La curva final queda muy próxima a la curva verdadera y atraviesa de forma coherente la nube de puntos.
+
+El panel de coste muestra todos los intentos de Levenberg-Marquardt.
+
+Los pasos aceptados aparecen como reducciones válidas del coste. Los pasos rechazados muestran propuestas que no sustituyeron a la estimación actual.
+
+La demostración contiene:
 
 ```text
-el modelo no salta directamente
-a la solución final
+15 intentos
 
-se aproxima iteración a iteración
-mientras disminuye el coste
+11 pasos aceptados
+
+4 pasos rechazados
+```
+
+El panel de diagnóstico muestra la evolución de:
+
+```text
+lambda
+norma del incremento
+norma del gradiente
+número de condición
+rho
+```
+
+La figura refuerza que la solución no se obtiene de una sola vez:
+
+```text
+curva inicial
+→ propuesta
+→ evaluación
+→ aceptación o rechazo
+→ nueva linealización
+→ curva final
+```
+
+La parte final conecta el ajuste de cuatro parámetros con Graph SLAM:
+
+```text
+ajuste de curva:
+pocos parámetros y muchos puntos
+
+Graph SLAM:
+muchas poses, landmarks y restricciones
+
+estructura matemática:
+residuos
+jacobianos
+Hessiana aproximada
+actualizaciones iterativas
 ```
 
 ---
 
 ### 5.6.47. Vídeo o demostración visual
 
-`<Vídeo de 26_optimizacion_iterativa.py>: se hará más adelante cuando se cree el código y la animación del apartado.`
+[06_optimizacion_iterativa.webm](https://github.com/user-attachments/assets/b33b0ae9-0c56-4b8d-b2fa-64b6da17b31f)
 
-La animación es recomendable porque permite ver simultáneamente el movimiento de la curva y la reducción del coste.
+El vídeo recoge la demostración completa desde la generación de los datos hasta la convergencia de Levenberg-Marquardt.
 
-Una secuencia posible será:
+La secuencia comienza mostrando la curva verdadera:
 
-1. mostrar la curva verdadera;
-2. generar los puntos con ruido;
-3. ocultar la curva verdadera o dejarla como referencia;
-4. mostrar la estimación inicial;
-5. calcular las predicciones;
-6. dibujar los residuos;
-7. calcular el coste inicial;
-8. construir el jacobiano;
-9. mostrar la aproximación local;
-10. resolver el primer incremento;
-11. actualizar los parámetros;
-12. dibujar la nueva curva;
-13. añadir el nuevo punto a la gráfica de coste;
-14. repetir varias iteraciones;
-15. mostrar una actualización demasiado agresiva;
-16. introducir amortiguación;
-17. aceptar o rechazar el paso;
-18. reducir progresivamente el coste;
-19. mostrar la convergencia;
-20. comparar parámetros iniciales y finales;
-21. comparar curva inicial y curva final;
-22. conectar el ajuste con Gauss-Newton;
-23. conectar el ajuste con Levenberg-Marquardt;
-24. conectar la iteración con Graph SLAM.
+$$
+y
+=
+1.8\sin(1.25x+0.45)+0.30
+$$
+
+Después aparecen progresivamente los 32 puntos con ruido determinista.
+
+A continuación se muestra la estimación inicial:
+
+$$
+y
+=
+1.0\sin(1.0x+0.0)+0.70
+$$
+
+La curva inicial produce residuos grandes y un coste:
+
+$$
+F^{(0)}
+=
+2753.255409952
+$$
+
+La animación muestra entonces:
+
+1. los residuos verticales;
+2. el vector de errores;
+3. el jacobiano;
+4. la Hessiana aproximada;
+5. el gradiente;
+6. la actualización amortiguada;
+7. la curva candidata;
+8. el coste candidato;
+9. la relación \(\rho\);
+10. la decisión de aceptar o rechazar;
+11. la actualización de \(\lambda\);
+12. la siguiente linealización.
+
+Cuando un paso reduce el coste:
 
 ```text
-INSERTAR VÍDEO DE LA OPTIMIZACIÓN NO LINEAL ITERATIVA AQUÍ
+se acepta la curva candidata
+
+la curva candidata se convierte
+en la nueva estimación
+
+lambda disminuye o se mantiene
 ```
 
-Durante cada iteración deberá aparecer:
+Cuando un paso empeora el ajuste:
 
 ```text
-iteración t
+se rechaza la curva candidata
 
-parámetros actuales
+la estimación anterior se conserva
 
-coste actual
+lambda aumenta
 
-norma del gradiente
-
-norma de la actualización
-
-damping
-
-paso aceptado o rechazado
+el siguiente paso será más conservador
 ```
 
-La animación seguirá la secuencia:
+El vídeo incluye los:
+
+```text
+15 intentos
+11 pasos aceptados
+4 pasos rechazados
+```
+
+Mientras la curva se desplaza, la gráfica del coste se actualiza de forma simultánea.
+
+El proceso matemático repetido es:
 
 $$
 \theta^{(t)}
@@ -17722,47 +19495,65 @@ e^{(t)}
 \rightarrow
 J^{(t)}
 \rightarrow
+H^{(t)},g^{(t)}
+\rightarrow
 \Delta\theta^{(t)}
 \rightarrow
-\theta^{(t+1)}
+\theta_{\mathrm{candidata}}
 $$
 
-La gráfica de coste crecerá simultáneamente:
+El paso se acepta solo cuando la reducción real es positiva y la aproximación local resulta suficientemente fiable.
+
+La secuencia termina con:
 
 $$
-F^{(0)}
->
-F^{(1)}
->
-F^{(2)}
->
-\cdots
+\theta_{\mathrm{final}}
+=
+\begin{bmatrix}
+1.808920\\
+1.241056\\
+0.484508\\
+0.313520
+\end{bmatrix}
 $$
 
-No es necesario que todas las iteraciones reduzcan el coste si se muestra Levenberg-Marquardt con pasos rechazados. En ese caso, la curva solo se actualizará después de aceptar el paso.
+y:
 
-El vídeo deberá terminar con:
+$$
+F_{\mathrm{final}}
+=
+6.925793850
+$$
+
+La comparación final es:
 
 ```text
-curva inicial
-→ residuos grandes
-→ coste alto
+curva inicial:
+residuos grandes
+coste alto
+parámetros alejados
 
-curva final
-→ residuos pequeños
-→ coste bajo
+curva final:
+residuos pequeños
+coste bajo
+parámetros próximos a los verdaderos
 ```
 
-y con la conexión:
+El vídeo termina conectando la demostración con SLAM:
 
 ```text
-ajuste de curva:
-optimiza pocos parámetros
+en el ajuste de curva
+se actualizan cuatro parámetros
 
-Graph SLAM:
-optimiza muchas poses y landmarks
+en Graph SLAM
+se actualizan muchas poses y landmarks
 
-la estructura iterativa es la misma
+en ambos casos:
+linealizar
+resolver
+actualizar
+evaluar
+repetir
 ```
 
 ---
