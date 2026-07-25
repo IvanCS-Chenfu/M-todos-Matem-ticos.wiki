@@ -19053,9 +19053,7 @@ La parte inferior muestra una línea temporal por recursos. En ella pueden obser
 
 ### 4.4.47. Vídeo o demostración visual
 
-```text
-INSERTAR VÍDEO DE LA ANIMACIÓN COMPLETA DE LA PLANIFICACIÓN DE TAREAS AQUÍ
-```
+[04_planificacion_tareas_robot.webm](https://github.com/user-attachments/assets/3c251915-bbc7-49c0-b607-cd748e586c5e)
 
 El vídeo debe mostrar la animación completa desde la validación inicial del DAG hasta el resumen final.
 
