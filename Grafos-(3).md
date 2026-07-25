@@ -14193,276 +14193,356 @@ Las soluciones relacionadas por una transformación global pueden describir exac
 
 ### 5.5.45. Código del apartado
 
-`<25_prior_anclaje_grafo.py>: se hará más adelante cuando se cree el código del apartado.`
+El código principal de este apartado se encuentra en:
 
-El futuro script deberá construir un pequeño grafo de poses 2D con restricciones relativas.
+[Ver `05_prior_anclaje_grafo.py` en el repositorio](https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/blob/main/Grafos/05_optimizacion/05_prior_anclaje_grafo.py)
 
-Una estructura posible será:
+El ejemplo construye un pose graph de cuatro poses en $SE(2)$ y compara:
 
 ```text
-x₀ ── z₀₁ ── x₁ ── z₁₂ ── x₂ ── z₂₃ ── x₃
- \_____________________________________/
-                   z₃₀
+un grafo formado solo por restricciones relativas
+
+el mismo grafo con un prior sobre la primera pose
 ```
 
-El programa deberá crear y comparar:
+También genera tres configuraciones globales:
 
 ```text
-caso A:
-grafo sin prior
-
-caso B:
-mismo grafo con x₀ anclada
-```
-
-En el caso sin prior se generarán varias transformaciones globales equivalentes:
-
-```text
+A:
 configuración original
+
+B:
 configuración trasladada
-configuración girada y trasladada
+
+C:
+configuración rotada y trasladada
 ```
 
-Las tres deberán conservar:
+Las tres conservan la misma geometría interna y el mismo coste relativo. El prior rompe esa equivalencia y selecciona la configuración compatible con el sistema de referencia mundial.
 
-```text
-las mismas predicciones relativas
-los mismos residuos relativos
-el mismo coste relativo
-```
-
-En el caso anclado se añadirá:
-
-```text
-prior sobre x₀
-```
-
-y las configuraciones desplazadas deberán recibir un coste absoluto mayor.
-
-Las funciones previstas podrán ser:
+Los datos deterministas son:
 
 ```python
-def normalizar_angulo():
-    ...
+    "x1": np.array([2.0, 0.35, np.deg2rad(12.0)], dtype=float),
+    "x2": np.array([3.75, 1.55, np.deg2rad(36.0)], dtype=float),
+    "x3": np.array([2.25, 3.10, np.deg2rad(82.0)], dtype=float),
+}
 
-def pose_a_matriz_se2():
-    ...
+ARISTAS_RELATIVAS = [
+    ("x0", "x1", "odometría"),
+    ("x1", "x2", "odometría"),
+    ("x2", "x3", "odometría"),
+    ("x3", "x0", "cierre de ciclo"),
+]
 
-def matriz_a_pose_se2():
-    ...
+SIGMAS_RELATIVAS = np.array(
+    [0.18, 0.18, np.deg2rad(4.0)],
+    dtype=float,
+)
 
-def componer_poses_se2():
-    ...
+RUIDO_CIERRE = np.array(
+    [0.08, -0.05, np.deg2rad(2.0)],
+    dtype=float,
+)
 
-def invertir_pose_se2():
-    ...
+POSE_PRIOR = np.array([0.0, 0.0, 0.0], dtype=float)
+SIGMAS_PRIOR = np.array(
+    [0.10, 0.10, np.deg2rad(2.0)],
+    dtype=float,
+)
 
-def calcular_prediccion_relativa():
-    ...
+TRANSFORMACION_TRASLADADA = np.array(
+    [3.40, 1.45, 0.0],
+    dtype=float,
+)
 
-def calcular_residuo_relativo():
-    ...
+TRANSFORMACION_ROTADA = np.array(
+    [-1.20, 2.35, np.deg2rad(35.0)],
+    dtype=float,
+)
 
-def calcular_coste_relativo():
-    ...
 
-def aplicar_transformacion_global():
-    ...
-
-def crear_prior_pose():
-    ...
-
-def calcular_residuo_prior():
-    ...
-
-def calcular_coste_prior():
-    ...
-
-def calcular_coste_total():
-    ...
-
-def crear_grafo_sin_prior():
-    ...
-
-def agregar_prior_al_grafo():
-    ...
-
-def generar_configuraciones_equivalentes():
-    ...
-
-def construir_jacobiano_numerico():
-    ...
-
-def analizar_rango_y_nulidad():
-    ...
-
-def crear_estados_animacion():
-    ...
-
-def validar_invariancia_global():
-    ...
-
-def validar_anclaje():
-    ...
-
-def validar_resultados():
-    ...
 ```
 
-El futuro ejemplo debería calcular:
+Las poses base son:
+
+| Pose | Posición $x$ | Posición $y$ | Orientación |
+|---|---:|---:|---:|
+| `x0` | `0.000 m` | `0.000 m` | `0.000°` |
+| `x1` | `2.000 m` | `0.350 m` | `12.000°` |
+| `x2` | `3.750 m` | `1.550 m` | `36.000°` |
+| `x3` | `2.250 m` | `3.100 m` | `82.000°` |
+
+Las restricciones son:
 
 ```text
-predicciones relativas
-residuos de cada arista
-coste relativo
-residuo del prior
-coste del prior
-coste total
-transformación global aplicada
-rango aproximado del sistema
-dimensión del espacio nulo
+x0 → x1:
+odometría
+
+x1 → x2:
+odometría
+
+x2 → x3:
+odometría
+
+x3 → x0:
+cierre de ciclo
 ```
 
-Las validaciones deberán comprobar:
+El cierre de ciclo incorpora un pequeño error determinista:
 
-- que el grafo sea conectado;
-- que las mediciones relativas sean válidas;
-- que el coste relativo no cambie bajo una transformación global común;
-- que la forma interna del grafo se conserve;
-- que el prior esté conectado a una única variable;
-- que la configuración compatible con el prior tenga coste mínimo;
-- que una traslación global produzca coste de prior;
-- que una rotación global produzca coste de prior;
-- que el grafo sin prior tenga tres direcciones de gauge en \(SE(2)\);
-- que el anclaje elimine esas direcciones dentro de la tolerancia numérica;
-- que la primera pose permanezca fija en el caso de anclaje duro;
-- que existan suficientes estados para la demostración visual.
+$$
+\delta z_{30}
+=
+\begin{bmatrix}
+0.08\\
+-0.05\\
+2^\circ
+\end{bmatrix}
+$$
 
-Hasta que se cree el código, este subapartado permanecerá como marcador.
+Esto permite obtener un coste relativo pequeño, pero distinto de cero.
 
 ---
 
-### 5.5.46. Resultado visual
+#### Normalización angular
 
-`<25_prior_anclaje_grafo.png>: se hará más adelante cuando se cree el código del apartado.`
+```python
+def normalizar_angulo(angulo):
+    """Normaliza un ángulo al intervalo [-pi, pi)."""
 
-La futura imagen deberá utilizar dos paneles principales.
+    angulo = float(angulo)
+    if not np.isfinite(angulo):
+        raise ValueError("El ángulo debe ser finito.")
 
-#### Panel izquierdo: grafo sin prior
-
-Deberá mostrar:
-
-- una trayectoria de varias poses;
-- sus restricciones relativas;
-- varias copias transparentes del mismo grafo;
-- una copia trasladada;
-- una copia girada y trasladada;
-- el mismo coste relativo para todas ellas;
-- una indicación de “gauge libre” o “grafo flotante”.
-
-La idea visual será:
-
-```text
-la geometría interna coincide
-
-pero no existe un origen absoluto
+    return float((angulo + np.pi) % (2.0 * np.pi) - np.pi)
 ```
 
-#### Panel derecho: grafo con prior
+La orientación se normaliza al intervalo:
 
-Deberá mostrar:
+$$
+[-\pi,\pi)
+$$
 
-- la misma trayectoria;
-- un factor prior conectado a `x0`;
-- `x0` fijada en el origen;
-- ejes del sistema mundial;
-- la configuración compatible resaltada;
-- las configuraciones desplazadas penalizadas;
-- el coste relativo;
-- el coste del prior;
-- el coste total.
-
-Una posible leyenda será:
-
-| Elemento | Significado |
-|---|---|
-| Poses azules | Variables del grafo |
-| Aristas verdes | Restricciones relativas |
-| Copias grises | Soluciones globalmente equivalentes |
-| Factor rojo | Prior |
-| Candado | Pose anclada |
-| Ejes negros | Sistema de referencia mundial |
-| Coste relativo | Consistencia interna |
-| Coste del prior | Compatibilidad absoluta |
-
-La imagen deberá reforzar:
-
-```text
-sin prior:
-muchas ubicaciones globales tienen el mismo coste
-
-con prior:
-se elige una ubicación y orientación concretas
-```
-
-También podrá incluir un pequeño panel algebraico:
-
-```text
-sin prior:
-nulidad ≈ 3
-
-con prior:
-nulidad ≈ 0
-```
+Así, dos orientaciones equivalentes no generan residuos artificialmente grandes por atravesar el límite de $\pm\pi$.
 
 ---
 
-### 5.5.47. Vídeo o demostración visual
+#### Validación de poses
 
-`<Vídeo de 25_prior_anclaje_grafo.py>: se hará más adelante cuando se cree el código y la animación del apartado.`
+```python
+def validar_pose(pose, nombre="pose"):
+    """Valida una pose SE(2) representada por (x, y, theta)."""
 
-La animación es recomendable porque el concepto de gauge se entiende mejor observando cómo el grafo completo se mueve sin modificar su geometría interna.
+    pose = np.asarray(pose, dtype=float)
 
-Una secuencia posible será:
+    if pose.shape != (3,):
+        raise ValueError(f"{nombre} debe contener (x, y, theta).")
+    if not np.all(np.isfinite(pose)):
+        raise ValueError(f"{nombre} debe contener valores finitos.")
 
-1. mostrar una primera pose;
-2. añadir poses sucesivas;
-3. añadir restricciones relativas;
-4. construir la forma completa del grafo;
-5. calcular el coste relativo;
-6. trasladar todas las poses juntas;
-7. comprobar que las mediciones relativas no cambian;
-8. mostrar que el coste permanece igual;
-9. girar y trasladar el grafo;
-10. volver a comprobar el mismo coste;
-11. presentar las tres configuraciones equivalentes;
-12. introducir el concepto de libertad de gauge;
-13. mostrar las tres direcciones no observables de \(SE(2)\);
-14. presentar el factor prior;
-15. conectarlo a `x0`;
-16. fijar el origen y la orientación;
-17. comparar la configuración correcta con una trasladada;
-18. calcular el residuo del prior;
-19. mostrar el aumento del coste total;
-20. devolver el grafo a la referencia elegida;
-21. mostrar la Hessiana singular antes del anclaje;
-22. mostrar el rango recuperado después del anclaje;
-23. conectar el prior con landmarks conocidos y GPS;
-24. terminar con Pose Graph SLAM.
-
-```text
-INSERTAR VÍDEO DE PRIORS Y ANCLAJE DEL GRAFO AQUÍ
+    pose = pose.copy()
+    pose[2] = normalizar_angulo(pose[2])
+    return pose
 ```
 
-Durante la primera parte se deberá aplicar una transformación global:
+Cada pose debe contener exactamente:
+
+```text
+x
+y
+theta
+```
+
+La función comprueba las dimensiones, rechaza valores no finitos y normaliza la orientación.
+
+---
+
+#### Conversión entre poses y matrices homogéneas
+
+```python
+def pose_a_matriz_se2(pose):
+    """Convierte una pose (x, y, theta) en una matriz homogénea 3x3."""
+
+    x, y, theta = validar_pose(pose)
+    coseno = np.cos(theta)
+    seno = np.sin(theta)
+
+    return np.array(
+        [
+            [coseno, -seno, x],
+            [seno, coseno, y],
+            [0.0, 0.0, 1.0],
+        ],
+        dtype=float,
+    )
+```
+
+```python
+def matriz_a_pose_se2(matriz):
+    """Convierte una matriz homogénea 3x3 en una pose SE(2)."""
+
+    matriz = np.asarray(matriz, dtype=float)
+
+    if matriz.shape != (3, 3):
+        raise ValueError("La transformación debe ser una matriz 3x3.")
+    if not np.all(np.isfinite(matriz)):
+        raise ValueError("La transformación debe contener valores finitos.")
+    if not np.allclose(matriz[2], [0.0, 0.0, 1.0], atol=1e-12):
+        raise ValueError("La última fila de una transformación SE(2) no es válida.")
+
+    theta = np.arctan2(matriz[1, 0], matriz[0, 0])
+    return np.array(
+        [matriz[0, 2], matriz[1, 2], normalizar_angulo(theta)],
+        dtype=float,
+    )
+```
+
+Una pose:
+
+$$
+x=
+\begin{bmatrix}
+p_x\\
+p_y\\
+\theta
+\end{bmatrix}
+$$
+
+se representa mediante:
+
+$$
+T(x)=
+\begin{bmatrix}
+\cos\theta & -\sin\theta & p_x\\
+\sin\theta & \cos\theta & p_y\\
+0 & 0 & 1
+\end{bmatrix}
+$$
+
+La representación homogénea permite componer e invertir transformaciones con operaciones matriciales.
+
+---
+
+#### Composición e inversión en $SE(2)$
+
+```python
+def componer_poses_se2(pose_a, pose_b):
+    """Calcula pose_a ⊕ pose_b mediante matrices homogéneas."""
+
+    return matriz_a_pose_se2(
+        pose_a_matriz_se2(pose_a) @ pose_a_matriz_se2(pose_b)
+    )
+```
+
+```python
+def invertir_pose_se2(pose):
+    """Calcula la transformación inversa de una pose SE(2)."""
+
+    matriz = pose_a_matriz_se2(pose)
+    rotacion = matriz[:2, :2]
+    traslacion = matriz[:2, 2]
+
+    inversa = np.eye(3, dtype=float)
+    inversa[:2, :2] = rotacion.T
+    inversa[:2, 2] = -rotacion.T @ traslacion
+    return matriz_a_pose_se2(inversa)
+```
+
+La composición se calcula mediante:
+
+$$
+T(x_a\oplus x_b)=T(x_a)T(x_b)
+$$
+
+La inversa de:
+
+$$
+T=
+\begin{bmatrix}
+R&t\\
+0&1
+\end{bmatrix}
+$$
+
+es:
+
+$$
+T^{-1}=
+\begin{bmatrix}
+R^T&-R^Tt\\
+0&1
+\end{bmatrix}
+$$
+
+---
+
+#### Predicción y residuo relativos
+
+```python
+def calcular_prediccion_relativa(pose_i, pose_j):
+    """Calcula la pose de x_j expresada en el sistema de x_i."""
+
+    return componer_poses_se2(invertir_pose_se2(pose_i), pose_j)
+```
+
+```python
+def calcular_residuo_relativo(medicion, prediccion):
+    """Calcula el error SE(2): z_ij^-1 ⊕ (x_i^-1 ⊕ x_j)."""
+
+    error = componer_poses_se2(invertir_pose_se2(medicion), prediccion)
+    error[2] = normalizar_angulo(error[2])
+    return error
+```
+
+La predicción de la medición entre dos poses es:
+
+$$
+\hat z_{ij}
+=
+x_i^{-1}\oplus x_j
+$$
+
+El residuo utilizado por cada arista es:
+
+$$
+e_{ij}
+=
+z_{ij}^{-1}
+\oplus
+\left(
+x_i^{-1}\oplus x_j
+\right)
+$$
+
+El vector resultante contiene dos errores de traslación y un error angular.
+
+---
+
+#### Transformación global de todo el grafo
+
+```python
+def aplicar_transformacion_global(poses, transformacion_global):
+    """Aplica por la izquierda la misma transformación global a todas las poses."""
+
+    transformacion_global = validar_pose(
+        transformacion_global,
+        "transformación global",
+    )
+
+    return {
+        nombre: componer_poses_se2(transformacion_global, pose)
+        for nombre, pose in poses.items()
+    }
+```
+
+La misma transformación global $g$ se aplica a todas las poses:
 
 $$
 x_i'=g\oplus x_i
 $$
 
-a todas las poses.
-
-La animación comprobará:
+Las predicciones relativas permanecen invariantes:
 
 $$
 (x_i')^{-1}\oplus x_j'
@@ -14470,43 +14550,1496 @@ $$
 x_i^{-1}\oplus x_j
 $$
 
-y, por tanto:
+Por tanto, trasladar o girar todo el grafo no modifica sus restricciones internas.
+
+---
+
+#### Covarianza e información
+
+```python
+def crear_covarianza_diagonal(sigmas):
+    """Construye una covarianza diagonal a partir de desviaciones estándar."""
+
+    sigmas = np.asarray(sigmas, dtype=float)
+
+    if sigmas.shape != (3,):
+        raise ValueError("Se esperaban tres desviaciones estándar.")
+    if not np.all(np.isfinite(sigmas)) or np.any(sigmas <= 0.0):
+        raise ValueError("Las desviaciones estándar deben ser positivas y finitas.")
+
+    return np.diag(sigmas**2)
+```
+
+```python
+def calcular_matriz_informacion(covarianza):
+    """Calcula la inversa de una covarianza definida positiva."""
+
+    covarianza = np.asarray(covarianza, dtype=float)
+
+    if covarianza.shape != (3, 3):
+        raise ValueError("La covarianza debe ser una matriz 3x3.")
+    if not np.all(np.isfinite(covarianza)):
+        raise ValueError("La covarianza debe contener valores finitos.")
+    if not np.allclose(covarianza, covarianza.T, atol=1e-12):
+        raise ValueError("La covarianza debe ser simétrica.")
+    if np.any(np.linalg.eigvalsh(covarianza) <= 0.0):
+        raise ValueError("La covarianza debe ser definida positiva.")
+
+    informacion = np.linalg.inv(covarianza)
+
+    if not np.allclose(
+        covarianza @ informacion,
+        np.eye(3),
+        atol=1e-10,
+    ):
+        raise ValueError("La información no es la inversa de la covarianza.")
+
+    return informacion
+```
+
+Las restricciones relativas utilizan las desviaciones estándar:
+
+```text
+sigma_x     = 0.18 m
+sigma_y     = 0.18 m
+sigma_theta = 4°
+```
+
+El prior utiliza:
+
+```text
+sigma_x     = 0.10 m
+sigma_y     = 0.10 m
+sigma_theta = 2°
+```
+
+La covarianza diagonal es:
 
 $$
-F_{\text{rel}}(X')
+\Sigma
 =
-F_{\text{rel}}(X)
+\operatorname{diag}
+\left(
+\sigma_x^2,
+\sigma_y^2,
+\sigma_\theta^2
+\right)
 $$
 
-Después se añadirá un prior:
+La información es:
 
 $$
-F_0(x_0)
+\Omega=\Sigma^{-1}
+$$
+
+Para el prior se obtiene aproximadamente:
+
+$$
+\Sigma_0=
+\begin{bmatrix}
+0.010000000 & 0 & 0\\
+0 & 0.010000000 & 0\\
+0 & 0 & 0.001218470
+\end{bmatrix}
+$$
+
+y:
+
+$$
+\operatorname{diag}(\Omega_0)
 =
-e_0^T
-\Omega_0
+\begin{bmatrix}
+100.000000\\
+100.000000\\
+820.701588
+\end{bmatrix}
+$$
+
+---
+
+#### Coste cuadrático ponderado
+
+```python
+def calcular_coste_ponderado(residuo, informacion):
+    """Calcula e^T Omega e y evita negativos debidos a redondeo."""
+
+    residuo = validar_pose(residuo, "residuo")
+    informacion = np.asarray(informacion, dtype=float)
+
+    if informacion.shape != (3, 3):
+        raise ValueError("La información debe ser una matriz 3x3.")
+    if not np.all(np.isfinite(informacion)):
+        raise ValueError("La información debe contener valores finitos.")
+
+    coste = float(residuo.T @ informacion @ residuo)
+
+    if coste < -1e-10:
+        raise ValueError("Un coste cuadrático no puede ser negativo.")
+
+    return max(coste, 0.0)
+```
+
+Cada residuo aporta:
+
+$$
+F=e^T\Omega e
+$$
+
+La función también evita devolver valores negativos diminutos producidos únicamente por errores numéricos.
+
+---
+
+#### Creación de las mediciones relativas
+
+```python
+def crear_mediciones_relativas(poses):
+    """Crea mediciones relativas deterministas a partir de las poses base."""
+
+    mediciones = {}
+
+    for origen, destino, sensor in ARISTAS_RELATIVAS:
+        medicion = calcular_prediccion_relativa(
+            poses[origen],
+            poses[destino],
+        )
+
+        if sensor == "cierre de ciclo":
+            medicion = componer_poses_se2(medicion, RUIDO_CIERRE)
+
+        mediciones[(origen, destino)] = medicion
+
+    return mediciones
+```
+
+Para cada arista se calcula inicialmente:
+
+$$
+z_{ij}=x_i^{-1}\oplus x_j
+$$
+
+En el cierre de ciclo se compone además el ruido determinista definido al comienzo del script.
+
+---
+
+#### Residuos y coste relativo
+
+```python
+def calcular_residuos_relativos(graph, poses):
+    """Evalúa todos los residuos de las aristas relativas del pose graph."""
+
+    residuos = {}
+
+    for _, _, datos in graph.edges(data=True):
+        if datos.get("edge_type") != "relative_pose":
+            continue
+
+        origen = datos["origin"]
+        destino = datos["target"]
+        prediccion = calcular_prediccion_relativa(
+            poses[origen],
+            poses[destino],
+        )
+        residuos[(origen, destino)] = calcular_residuo_relativo(
+            datos["measurement"],
+            prediccion,
+        )
+
+    return residuos
+```
+
+```python
+def calcular_coste_relativo(graph, poses):
+    """Suma los costes de todas las restricciones relativas."""
+
+    residuos = calcular_residuos_relativos(graph, poses)
+    contribuciones = {}
+
+    for arista, residuo in residuos.items():
+        informacion = graph.edges[arista]["information"]
+        contribuciones[arista] = calcular_coste_ponderado(
+            residuo,
+            informacion,
+        )
+
+    return {
+        "residuals": residuos,
+        "contributions": contribuciones,
+        "cost": float(sum(contribuciones.values())),
+    }
+```
+
+El coste del grafo formado únicamente por restricciones relativas es:
+
+$$
+F_{\mathrm{rel}}(X)
+=
+\sum_{(i,j)\in E}
+e_{ij}^T
+\Omega_{ij}
+e_{ij}
+$$
+
+Las contribuciones calculadas en la configuración base son:
+
+| Arista | Coste |
+|---|---:|
+| `x0 → x1` | `0.000000000` |
+| `x3 → x0` | `0.524691358` |
+| `x1 → x2` | `0.000000000` |
+| `x2 → x3` | `0.000000000` |
+| **Total** | **`0.524691358`** |
+
+Las tres configuraciones globales conservan exactamente este mismo total.
+
+---
+
+#### Residuo y coste del prior
+
+```python
+def calcular_residuo_prior(pose, pose_prior):
+    """Calcula el residuo absoluto del prior en SE(2)."""
+
+    residuo = componer_poses_se2(
+        invertir_pose_se2(pose_prior),
+        pose,
+    )
+    residuo[2] = normalizar_angulo(residuo[2])
+    return residuo
+```
+
+```python
+def calcular_coste_prior(pose, pose_prior, informacion_prior):
+    """Calcula el término absoluto e_0^T Omega_0 e_0."""
+
+    residuo = calcular_residuo_prior(pose, pose_prior)
+    return {
+        "residual": residuo,
+        "cost": calcular_coste_ponderado(residuo, informacion_prior),
+    }
+```
+
+El prior fija:
+
+$$
+z_0^{\mathrm{prior}}
+=
+\begin{bmatrix}
+0\\
+0\\
+0
+\end{bmatrix}
+$$
+
+Su residuo es:
+
+$$
 e_0
+=
+\left(
+z_0^{\mathrm{prior}}
+\right)^{-1}
+\oplus x_0
 $$
 
-La misma transformación global producirá entonces:
+y su coste:
 
 $$
-F_{\text{total}}(X')
->
-F_{\text{total}}(X)
+F_0=e_0^T\Omega_0e_0
 $$
 
-cuando la configuración desplazada sea incompatible con el prior.
+La configuración original satisface exactamente el prior. Las configuraciones desplazadas conservan el coste relativo, pero reciben una penalización absoluta.
 
-El mensaje final deberá ser:
+---
+
+#### Coste total
+
+```python
+def calcular_coste_total(
+    graph,
+    poses,
+    pose_prior=None,
+    informacion_prior=None,
+):
+    """Calcula coste relativo, coste del prior y coste total."""
+
+    relativo = calcular_coste_relativo(graph, poses)
+
+    if pose_prior is None or informacion_prior is None:
+        prior = {
+            "residual": np.zeros(3, dtype=float),
+            "cost": 0.0,
+        }
+    else:
+        prior = calcular_coste_prior(
+            poses["x0"],
+            pose_prior,
+            informacion_prior,
+        )
+
+    return {
+        "relative": relativo,
+        "prior": prior,
+        "total_cost": relativo["cost"] + prior["cost"],
+    }
+```
+
+Sin prior:
+
+$$
+F_{\mathrm{total}}=F_{\mathrm{rel}}
+$$
+
+Con prior:
+
+$$
+F_{\mathrm{total}}
+=
+F_{\mathrm{rel}}
++
+F_0
+$$
+
+La función devuelve por separado el resultado relativo, el resultado del prior y la suma total.
+
+---
+
+#### Creación del grafo sin prior
+
+```python
+def crear_grafo_sin_prior(poses_base):
+    """Crea un pose graph conectado formado solo por restricciones relativas."""
+
+    poses_base = {
+        nombre: validar_pose(pose, nombre)
+        for nombre, pose in poses_base.items()
+    }
+    mediciones = crear_mediciones_relativas(poses_base)
+    covarianza = crear_covarianza_diagonal(SIGMAS_RELATIVAS)
+    informacion = calcular_matriz_informacion(covarianza)
+
+    graph = nx.Graph()
+    graph.graph["name"] = "Pose graph relativo sin prior"
+    graph.graph["gauge_dof_expected"] = 3
+    graph.graph["reference_frame"] = "no fijado"
+
+    for nombre, pose in poses_base.items():
+        graph.add_node(
+            nombre,
+            node_type="pose",
+            dimension=3,
+            estimate=pose.copy(),
+            label=nombre,
+        )
+
+    for origen, destino, sensor in ARISTAS_RELATIVAS:
+        graph.add_edge(
+            origen,
+            destino,
+            edge_type="relative_pose",
+            origin=origen,
+            target=destino,
+            sensor=sensor,
+            measurement=mediciones[(origen, destino)].copy(),
+            covariance=covarianza.copy(),
+            information=informacion.copy(),
+            residual_model="z_ij^-1 ⊕ (x_i^-1 ⊕ x_j)",
+            cost_model="e_ij.T @ Omega_ij @ e_ij",
+        )
+
+    return graph
+```
+
+El pose graph contiene cuatro nodos:
+
+```text
+x0
+x1
+x2
+x3
+```
+
+y cuatro restricciones:
+
+```text
+x0 ── x1
+x1 ── x2
+x2 ── x3
+x3 ── x0
+```
+
+Cada nodo almacena:
+
+```text
+node_type = pose
+dimension = 3
+estimate
+label
+```
+
+Cada arista almacena:
+
+```text
+edge_type = relative_pose
+origin
+target
+sensor
+measurement
+covariance
+information
+residual_model
+cost_model
+```
+
+El grafo declara que espera tres grados de libertad de gauge y que su sistema de referencia todavía no está fijado.
+
+---
+
+#### Adición del factor prior
+
+```python
+def agregar_prior_al_grafo(
+    graph,
+    pose_prior,
+    sigmas_prior,
+):
+    """Devuelve una copia del pose graph con un factor prior sobre x0."""
+
+    if not isinstance(graph, nx.Graph) or graph.is_directed():
+        raise TypeError("Se esperaba un nx.Graph no dirigido.")
+    if "x0" not in graph:
+        raise ValueError("El grafo debe contener la pose x0.")
+
+    pose_prior = validar_pose(pose_prior, "pose prior")
+    covarianza = crear_covarianza_diagonal(sigmas_prior)
+    informacion = calcular_matriz_informacion(covarianza)
+
+    anchored = graph.copy()
+    anchored.graph["name"] = "Pose graph con prior sobre x0"
+    anchored.graph["reference_frame"] = "definido por el prior"
+    anchored.graph["prior_node"] = "prior_x0"
+
+    anchored.add_node(
+        "prior_x0",
+        node_type="prior_factor",
+        dimension=3,
+        label="prior x0",
+        measurement=pose_prior.copy(),
+        covariance=covarianza.copy(),
+        information=informacion.copy(),
+        factor_type="unary_prior",
+    )
+    anchored.add_edge(
+        "prior_x0",
+        "x0",
+        edge_type="prior",
+        measurement=pose_prior.copy(),
+        covariance=covarianza.copy(),
+        information=informacion.copy(),
+        residual_model="prior^-1 ⊕ x0",
+        cost_model="e_0.T @ Omega_0 @ e_0",
+    )
+
+    return anchored
+```
+
+El grafo anclado añade:
+
+```text
+prior_x0 ── x0
+```
+
+El nuevo nodo tiene tipo:
+
+```text
+prior_factor
+```
+
+y la arista utiliza:
+
+```text
+residual_model = prior^-1 ⊕ x0
+cost_model     = e_0.T @ Omega_0 @ e_0
+```
+
+El grado del factor es uno, por lo que representa una restricción unaria.
+
+---
+
+#### Lectura del prior almacenado
+
+```python
+def obtener_datos_prior(graph_with_prior):
+    """Extrae la medición y la información del factor prior."""
+
+    if "prior_x0" not in graph_with_prior:
+        raise ValueError("El grafo anclado no contiene el factor prior_x0.")
+
+    datos = graph_with_prior.nodes["prior_x0"]
+    return datos["measurement"], datos["information"]
+```
+
+La medición absoluta y su información se recuperan desde el propio factor, de modo que los cálculos posteriores usan los datos almacenados en el grafo.
+
+---
+
+#### Vector de variables
+
+```python
+def obtener_nombres_poses(graph):
+    """Devuelve los nodos pose ordenados por su índice numérico."""
+
+    nombres = [
+        nodo
+        for nodo, datos in graph.nodes(data=True)
+        if datos.get("node_type") == "pose"
+    ]
+    return sorted(nombres, key=lambda nombre: int(nombre[1:]))
+```
+
+```python
+def poses_a_vector(poses, nombres):
+    """Apila las poses en un único vector de optimización."""
+
+    return np.concatenate(
+        [validar_pose(poses[nombre], nombre) for nombre in nombres]
+    )
+```
+
+```python
+def vector_a_poses(vector, nombres):
+    """Reconstruye el diccionario de poses desde el vector apilado."""
+
+    vector = np.asarray(vector, dtype=float)
+
+    if vector.shape != (3 * len(nombres),):
+        raise ValueError("El vector no coincide con el número de poses.")
+
+    poses = {}
+    for indice, nombre in enumerate(nombres):
+        pose = vector[3 * indice : 3 * indice + 3].copy()
+        pose[2] = normalizar_angulo(pose[2])
+        poses[nombre] = pose
+
+    return poses
+```
+
+Las poses se ordenan como:
+
+```text
+x0, x1, x2, x3
+```
+
+y se apilan en un vector de doce componentes:
+
+$$
+X\in\mathbb{R}^{12}
+$$
+
+La operación inversa reconstruye el diccionario de poses y vuelve a normalizar los ángulos.
+
+---
+
+#### Residuos ponderados
+
+```python
+def raiz_informacion(informacion):
+    """Devuelve L^T para que ||L^T e||² = e^T Omega e."""
+
+    informacion = np.asarray(informacion, dtype=float)
+    return np.linalg.cholesky(informacion).T
+```
+
+```python
+def construir_vector_residuos_ponderados(
+    graph,
+    poses,
+    incluir_prior=False,
+):
+    """Apila residuos relativos y, opcionalmente, el residuo del prior."""
+
+    valores = []
+
+    for _, _, datos in graph.edges(data=True):
+        if datos.get("edge_type") != "relative_pose":
+            continue
+
+        origen = datos["origin"]
+        destino = datos["target"]
+        prediccion = calcular_prediccion_relativa(
+            poses[origen],
+            poses[destino],
+        )
+        residuo = calcular_residuo_relativo(
+            datos["measurement"],
+            prediccion,
+        )
+        valores.append(raiz_informacion(datos["information"]) @ residuo)
+
+    if incluir_prior:
+        pose_prior, informacion_prior = obtener_datos_prior(graph)
+        residuo_prior = calcular_residuo_prior(poses["x0"], pose_prior)
+        valores.append(raiz_informacion(informacion_prior) @ residuo_prior)
+
+    if not valores:
+        return np.empty(0, dtype=float)
+
+    return np.concatenate(valores)
+```
+
+Mediante Cholesky:
+
+$$
+\Omega=LL^T
+$$
+
+se cumple:
+
+$$
+\lVert L^Te\rVert^2=e^T\Omega e
+$$
+
+Sin prior se apilan cuatro residuos de tres componentes:
+
+$$
+r_{\mathrm{sin}}\in\mathbb{R}^{12}
+$$
+
+Con prior se añaden tres componentes:
+
+$$
+r_{\mathrm{con}}\in\mathbb{R}^{15}
+$$
+
+---
+
+#### Jacobiano numérico
+
+```python
+def construir_jacobiano_numerico(
+    graph,
+    poses,
+    incluir_prior=False,
+    epsilon=1e-7,
+):
+    """Calcula por diferencias centrales el jacobiano de los residuos."""
+
+    epsilon = float(epsilon)
+    if not np.isfinite(epsilon) or epsilon <= 0.0:
+        raise ValueError("epsilon debe ser positivo y finito.")
+
+    nombres = obtener_nombres_poses(graph)
+    vector = poses_a_vector(poses, nombres)
+    referencia = construir_vector_residuos_ponderados(
+        graph,
+        poses,
+        incluir_prior=incluir_prior,
+    )
+    jacobiano = np.zeros((referencia.size, vector.size), dtype=float)
+
+    for columna in range(vector.size):
+        positivo = vector.copy()
+        negativo = vector.copy()
+        positivo[columna] += epsilon
+        negativo[columna] -= epsilon
+
+        poses_positivas = vector_a_poses(positivo, nombres)
+        poses_negativas = vector_a_poses(negativo, nombres)
+
+        residual_positivo = construir_vector_residuos_ponderados(
+            graph,
+            poses_positivas,
+            incluir_prior=incluir_prior,
+        )
+        residual_negativo = construir_vector_residuos_ponderados(
+            graph,
+            poses_negativas,
+            incluir_prior=incluir_prior,
+        )
+
+        jacobiano[:, columna] = (
+            residual_positivo - residual_negativo
+        ) / (2.0 * epsilon)
+
+    return jacobiano
+```
+
+Cada columna se aproxima mediante diferencias centrales:
+
+$$
+J_{:,k}
+\approx
+\frac{
+r(X+\varepsilon e_k)
+-
+r(X-\varepsilon e_k)
+}{
+2\varepsilon
+}
+$$
+
+Se utiliza:
+
+```text
+epsilon = 1e-7
+```
+
+Los tamaños calculados son:
+
+```text
+sin prior:
+J = 12 × 12
+
+con prior:
+J = 15 × 12
+```
+
+---
+
+#### Direcciones de gauge
+
+```python
+def construir_direcciones_gauge(poses, nombres):
+    """Construye traslación x, traslación y y rotación global infinitesimal."""
+
+    numero_variables = 3 * len(nombres)
+    traslacion_x = np.zeros(numero_variables, dtype=float)
+    traslacion_y = np.zeros(numero_variables, dtype=float)
+    rotacion = np.zeros(numero_variables, dtype=float)
+
+    for indice, nombre in enumerate(nombres):
+        x, y, _ = poses[nombre]
+        traslacion_x[3 * indice] = 1.0
+        traslacion_y[3 * indice + 1] = 1.0
+        rotacion[3 * indice] = -y
+        rotacion[3 * indice + 1] = x
+        rotacion[3 * indice + 2] = 1.0
+
+    return {
+        "translation_x": traslacion_x,
+        "translation_y": traslacion_y,
+        "rotation": rotacion,
+    }
+```
+
+Se construyen explícitamente tres perturbaciones infinitesimales:
+
+```text
+translation_x
+translation_y
+rotation
+```
+
+Para la rotación global, cada posición recibe:
+
+$$
+\delta p_i=
+\begin{bmatrix}
+-y_i\\
+x_i
+\end{bmatrix}
+$$
+
+y cada orientación:
+
+$$
+\delta\theta_i=1
+$$
+
+Estas tres direcciones representan las dos traslaciones y la rotación global de un pose graph 2D.
+
+---
+
+#### Rango, nulidad y Hessiana
+
+```python
+def analizar_rango_y_nulidad(jacobiano, tolerancia=1e-5):
+    """Calcula rango, nulidad, Hessiana aproximada y valores singulares."""
+
+    jacobiano = np.asarray(jacobiano, dtype=float)
+
+    if jacobiano.ndim != 2:
+        raise ValueError("El jacobiano debe ser bidimensional.")
+
+    singulares = np.linalg.svd(jacobiano, compute_uv=False)
+    rango = int(np.sum(singulares > tolerancia))
+    nulidad = int(jacobiano.shape[1] - rango)
+    hessiana = jacobiano.T @ jacobiano
+    autovalores_hessiana = np.linalg.eigvalsh(hessiana)
+
+    return {
+        "shape": jacobiano.shape,
+        "rank": rango,
+        "nullity": nulidad,
+        "singular_values": singulares,
+        "hessian": hessiana,
+        "hessian_eigenvalues": autovalores_hessiana,
+        "condition_nonzero": float(
+            singulares[0] / singulares[rango - 1]
+        ) if rango > 0 else float("inf"),
+    }
+```
+
+El rango se calcula a partir de los valores singulares.
+
+La nulidad es:
+
+$$
+\operatorname{nulidad}(J)
+=
+n-\operatorname{rango}(J)
+$$
+
+También se construye la Hessiana aproximada:
+
+$$
+H=J^TJ
+$$
+
+Los resultados son:
+
+| Situación | Forma de $J$ | Rango | Nulidad |
+|---|---:|---:|---:|
+| Sin prior | `(12, 12)` | `9` | `3` |
+| Con prior | `(15, 12)` | `12` | `0` |
+
+El sistema relativo pierde exactamente tres grados de libertad. El prior completo recupera el rango total.
+
+---
+
+#### Análisis de observabilidad
+
+```python
+def analizar_observabilidad(graph_without_prior, graph_with_prior, poses):
+    """Compara rango y espacio nulo antes y después de añadir el prior."""
+
+    jacobiano_sin = construir_jacobiano_numerico(
+        graph_without_prior,
+        poses,
+        incluir_prior=False,
+    )
+    jacobiano_con = construir_jacobiano_numerico(
+        graph_with_prior,
+        poses,
+        incluir_prior=True,
+    )
+
+    analisis_sin = analizar_rango_y_nulidad(jacobiano_sin)
+    analisis_con = analizar_rango_y_nulidad(jacobiano_con)
+
+    nombres = obtener_nombres_poses(graph_without_prior)
+    direcciones = construir_direcciones_gauge(poses, nombres)
+    normas = {
+        nombre: float(np.linalg.norm(jacobiano_sin @ direccion))
+        for nombre, direccion in direcciones.items()
+    }
+
+    return {
+        "jacobian_without_prior": jacobiano_sin,
+        "jacobian_with_prior": jacobiano_con,
+        "without_prior": analisis_sin,
+        "with_prior": analisis_con,
+        "gauge_directions": direcciones,
+        "gauge_projection_norms": normas,
+    }
+```
+
+La función comprueba que las direcciones globales pertenecen al espacio nulo:
+
+$$
+J_{\mathrm{sin}}v\approx0
+$$
+
+Los resultados son:
+
+| Dirección | $\lVert Jv\rVert$ |
+|---|---:|
+| `translation_x` | `1.748055232613e-08` |
+| `translation_y` | `2.835903879455e-08` |
+| `rotation` | `1.966932712020e-07` |
+
+Los valores cercanos a cero demuestran que esas perturbaciones no cambian los residuos relativos.
+
+---
+
+#### Configuraciones equivalentes
+
+```python
+def crear_configuraciones_equivalentes(
+    graph_without_prior,
+    graph_with_prior,
+    poses_base,
+):
+    """Crea tres copias globales del mismo pose graph y evalúa sus costes."""
+
+    pose_prior, informacion_prior = obtener_datos_prior(graph_with_prior)
+    especificaciones = [
+        (
+            "A",
+            "Original",
+            np.array([0.0, 0.0, 0.0], dtype=float),
+        ),
+        (
+            "B",
+            "Trasladada",
+            TRANSFORMACION_TRASLADADA,
+        ),
+        (
+            "C",
+            "Rotada y trasladada",
+            TRANSFORMACION_ROTADA,
+        ),
+    ]
+
+    configuraciones = []
+
+    for identificador, nombre, transformacion in especificaciones:
+        poses = aplicar_transformacion_global(poses_base, transformacion)
+        sin_prior = calcular_coste_total(graph_without_prior, poses)
+        con_prior = calcular_coste_total(
+            graph_without_prior,
+            poses,
+            pose_prior=pose_prior,
+            informacion_prior=informacion_prior,
+        )
+
+        configuraciones.append(
+            {
+                "id": identificador,
+                "name": nombre,
+                "transform": transformacion.copy(),
+                "poses": poses,
+                "relative_cost": sin_prior["relative"]["cost"],
+                "prior_residual": con_prior["prior"]["residual"],
+                "prior_cost": con_prior["prior"]["cost"],
+                "total_cost": con_prior["total_cost"],
+            }
+        )
+
+    return configuraciones
+```
+
+Las transformaciones utilizadas son:
+
+```text
+A:
+(0.0 m, 0.0 m, 0°)
+
+B:
+(3.4 m, 1.45 m, 0°)
+
+C:
+(-1.2 m, 2.35 m, 35°)
+```
+
+Los costes calculados son:
+
+| Configuración | Descripción | Transformación global | Coste relativo | Coste del prior | Coste total |
+|---|---|---|---:|---:|---:|
+| `A` | Original | `(0.000000, 0.000000, 0.000000°)` | `0.524691358` | `0.000000` | `0.524691` |
+| `B` | Trasladada | `(3.400000, 1.450000, 0.000000°)` | `0.524691358` | `1366.250000` | `1366.774691` |
+| `C` | Rotada y trasladada | `(-1.200000, 2.350000, 35.000000°)` | `0.524691358` | `1002.500000` | `1003.024691` |
+
+La tabla demuestra que:
+
+```text
+el coste relativo no cambia
+
+el prior selecciona una referencia global
+```
+
+---
+
+#### Evaluación de transformaciones intermedias
+
+```python
+def evaluar_transformacion_dinamica(
+    graph_without_prior,
+    graph_with_prior,
+    poses_base,
+    transformacion,
+):
+    """Evalúa una transformación global intermedia para la animación."""
+
+    poses = aplicar_transformacion_global(poses_base, transformacion)
+    pose_prior, informacion_prior = obtener_datos_prior(graph_with_prior)
+    evaluacion = calcular_coste_total(
+        graph_without_prior,
+        poses,
+        pose_prior=pose_prior,
+        informacion_prior=informacion_prior,
+    )
+
+    return {
+        "transform": transformacion.copy(),
+        "poses": poses,
+        "relative_cost": evaluacion["relative"]["cost"],
+        "prior_residual": evaluacion["prior"]["residual"],
+        "prior_cost": evaluacion["prior"]["cost"],
+        "total_cost": evaluacion["total_cost"],
+    }
+```
+
+La función permite estudiar cualquier transformación global intermedia y devuelve:
+
+```text
+poses transformadas
+coste relativo
+residuo del prior
+coste del prior
+coste total
+```
+
+Aunque estos valores se usan posteriormente en la demostración visual, todo el cálculo pertenece al script principal.
+
+---
+
+#### Validación del grafo relativo
+
+```python
+def validar_grafo_sin_prior(graph):
+    """Valida la estructura y las matrices del pose graph relativo."""
+
+    if not isinstance(graph, nx.Graph) or graph.is_directed():
+        raise TypeError("El pose graph debe ser un nx.Graph no dirigido.")
+
+    expected_nodes = set(POSES_BASE)
+    if set(graph.nodes()) != expected_nodes:
+        raise ValueError("El grafo sin prior debe contener x0, x1, x2 y x3.")
+    if not nx.is_connected(graph):
+        raise ValueError("El pose graph relativo debe ser conectado.")
+    if graph.number_of_edges() != len(ARISTAS_RELATIVAS):
+        raise ValueError("El número de restricciones relativas es incorrecto.")
+
+    for node in expected_nodes:
+        if graph.nodes[node].get("node_type") != "pose":
+            raise ValueError(f"{node} debe representar una pose.")
+        validar_pose(graph.nodes[node]["estimate"], node)
+
+    for origen, destino, datos in graph.edges(data=True):
+        if datos.get("edge_type") != "relative_pose":
+            raise ValueError("El grafo sin prior solo puede contener aristas relativas.")
+        if datos.get("origin") not in expected_nodes or datos.get("target") not in expected_nodes:
+            raise ValueError("La orientación almacenada de una arista no es válida.")
+        validar_pose(datos["measurement"], "medición relativa")
+        covarianza = np.asarray(datos["covariance"], dtype=float)
+        informacion = np.asarray(datos["information"], dtype=float)
+        if not np.allclose(
+            covarianza @ informacion,
+            np.eye(3),
+            atol=1e-10,
+        ):
+            raise ValueError("Sigma Omega debe ser aproximadamente la identidad.")
+```
+
+Se comprueba:
+
+- que el grafo sea no dirigido;
+- que contenga exactamente cuatro poses;
+- que sea conectado;
+- que tenga cuatro restricciones;
+- que todas las poses y mediciones sean válidas;
+- que todas las aristas sean relativas;
+- que $\Sigma\Omega$ sea aproximadamente la identidad.
+
+---
+
+#### Validación del grafo con prior
+
+```python
+def validar_grafo_con_prior(graph):
+    """Valida el factor unario y su conexión con x0."""
+
+    if "prior_x0" not in graph:
+        raise ValueError("Falta el factor prior_x0.")
+    if graph.nodes["prior_x0"].get("node_type") != "prior_factor":
+        raise ValueError("prior_x0 debe ser un factor prior.")
+    if not graph.has_edge("prior_x0", "x0"):
+        raise ValueError("El factor prior debe estar conectado a x0.")
+    if graph.degree("prior_x0") != 1:
+        raise ValueError("Un factor prior debe ser unario.")
+
+    datos = graph.edges["prior_x0", "x0"]
+    if datos.get("edge_type") != "prior":
+        raise ValueError("La arista del factor debe tener tipo prior.")
+
+    pose_prior, informacion = obtener_datos_prior(graph)
+    validar_pose(pose_prior, "pose prior")
+    if np.any(np.linalg.eigvalsh(informacion) <= 0.0):
+        raise ValueError("La información del prior debe ser definida positiva.")
+```
+
+El factor prior debe:
+
+- existir;
+- tener tipo `prior_factor`;
+- estar conectado con `x0`;
+- tener grado uno;
+- contener una información definida positiva.
+
+---
+
+#### Validación de la invariancia global
+
+```python
+def validar_invariancia_global(graph, configurations, tolerancia=1e-8):
+    """Comprueba que todas las copias tengan el mismo coste relativo."""
+
+    costes = [configuracion["relative_cost"] for configuracion in configurations]
+
+    if not np.allclose(costes, costes[0], atol=tolerancia, rtol=0.0):
+        raise ValueError("El coste relativo cambió bajo una transformación global.")
+
+    reference = configurations[0]["poses"]
+
+    for configuration in configurations[1:]:
+        for origen, destino, _ in ARISTAS_RELATIVAS:
+            prediccion_referencia = calcular_prediccion_relativa(
+                reference[origen],
+                reference[destino],
+            )
+            prediccion_transformada = calcular_prediccion_relativa(
+                configuration["poses"][origen],
+                configuration["poses"][destino],
+            )
+
+            if not np.allclose(
+                prediccion_referencia,
+                prediccion_transformada,
+                atol=1e-9,
+            ):
+                raise ValueError(
+                    "Una predicción relativa cambió al mover todo el grafo."
+                )
+```
+
+La función exige:
+
+$$
+F_{\mathrm{rel}}(A)
+=
+F_{\mathrm{rel}}(B)
+=
+F_{\mathrm{rel}}(C)
+$$
+
+Además, compara arista por arista las predicciones relativas antes y después de transformar el grafo.
+
+---
+
+#### Validación del anclaje
+
+```python
+def validar_anclaje(configurations, observability):
+    """Comprueba que el prior seleccione la configuración de referencia."""
+
+    original, translated, rotated = configurations
+
+    if original["prior_cost"] > 1e-10:
+        raise ValueError("La configuración original debe satisfacer el prior.")
+    if translated["prior_cost"] <= original["prior_cost"]:
+        raise ValueError("La configuración trasladada debe incumplir el prior.")
+    if rotated["prior_cost"] <= original["prior_cost"]:
+        raise ValueError("La configuración rotada debe incumplir el prior.")
+
+    if observability["without_prior"]["nullity"] != 3:
+        raise ValueError("El grafo SE(2) sin prior debe tener nulidad tres.")
+    if observability["with_prior"]["nullity"] != 0:
+        raise ValueError("El prior completo debe eliminar la nulidad global.")
+
+    for nombre, norma in observability["gauge_projection_norms"].items():
+        if norma > 2e-5:
+            raise ValueError(
+                f"La dirección de gauge {nombre} no pertenece al espacio nulo."
+            )
+```
+
+Se comprueba que:
+
+```text
+A satisface el prior
+
+B incumple el prior
+
+C incumple el prior
+
+nulidad sin prior = 3
+
+nulidad con prior = 0
+```
+
+También se verifica que las tres direcciones construidas pertenezcan numéricamente al espacio nulo del jacobiano relativo.
+
+---
+
+#### Validación completa
+
+```python
+def validar_resultados(
+    graph_without_prior,
+    graph_with_prior,
+    configurations,
+    observability,
+    states,
+):
+    """Ejecuta todas las comprobaciones matemáticas y didácticas."""
+
+    validar_grafo_sin_prior(graph_without_prior)
+    validar_grafo_con_prior(graph_with_prior)
+    validar_invariancia_global(graph_without_prior, configurations)
+    validar_anclaje(configurations, observability)
+
+    if len(states) < 50:
+        raise ValueError("La demostración debe contener al menos cincuenta estados.")
+    if states[-1].get("phase") != "summary":
+        raise ValueError("El último estado debe ser el resumen final.")
+    if not states[-1].get("show_prior"):
+        raise ValueError("La imagen final debe mostrar el factor prior.")
+    if not states[-1].get("show_rank_with"):
+        raise ValueError("La imagen final debe mostrar el rango con prior.")
+```
+
+La validación final reúne las comprobaciones estructurales, geométricas y numéricas.
+
+Los resultados principales son:
+
+| Magnitud | Valor |
+|---|---:|
+| Poses | `4` |
+| Restricciones relativas | `4` |
+| Nodos sin prior | `4` |
+| Nodos con prior | `5` |
+| Aristas sin prior | `4` |
+| Aristas con prior | `5` |
+| Estados de la demostración | `65` |
+| Coste relativo común | `0.524691358` |
+| Rango sin prior | `9` |
+| Nulidad sin prior | `3` |
+| Rango con prior | `12` |
+| Nulidad con prior | `0` |
+
+La idea central del código es:
 
 ```text
 las restricciones relativas fijan la forma
 
-el prior fija el sistema de referencia
+una transformación global común
+no altera esa forma
 
-ambos elementos son necesarios
-para obtener un mapa expresado
+sin prior existen tres libertades globales
+
+el factor prior fija el marco
+y elimina la nulidad
+```
+
+---
+
+### 5.5.46. Resultado visual
+
+![Priors y anclaje del grafo](https://raw.githubusercontent.com/IvanCS-Chenfu/M-todos-Matem-ticos/main/Grafos/assets/05_optimizacion/05_prior_anclaje_grafo.png)
+
+La imagen compara el pose graph sin prior y con prior.
+
+En el panel **sin prior** aparecen tres copias de la misma geometría:
+
+```text
+A:
+original
+
+B:
+trasladada
+
+C:
+rotada y trasladada
+```
+
+Las tres poseen:
+
+- las mismas restricciones relativas;
+- las mismas predicciones;
+- los mismos residuos;
+- el mismo coste relativo;
+- distinta posición y orientación global.
+
+El panel indica:
+
+```text
+rango = 9
+nulidad = 3
+```
+
+Las tres direcciones no observables son:
+
+```text
+traslación global en x
+traslación global en y
+rotación global
+```
+
+En el panel **con prior**, el factor `prior_x0` se conecta únicamente a `x0` y define:
+
+```text
+x0 = (0 m, 0 m, 0°)
+```
+
+La configuración original tiene coste de prior cero. Las copias trasladada y rotada mantienen el mismo coste relativo, pero reciben una penalización absoluta elevada.
+
+El sistema pasa a:
+
+```text
+rango = 12
+nulidad = 0
+```
+
+La figura permite distinguir:
+
+```text
+coste relativo:
+coherencia interna del grafo
+
+coste del prior:
+compatibilidad con el sistema mundial
+```
+
+También conecta el anclaje con GPS, landmarks conocidos, rumbo absoluto y Pose Graph SLAM.
+
+---
+
+### 5.5.47. Vídeo o demostración visual
+
+[05_prior_anclaje_grafo.webm](https://github.com/user-attachments/assets/3d53cd01-da50-4206-bfd5-2d039adaaca2)
+
+El vídeo recoge toda la demostración desde la creación del grafo hasta su anclaje final.
+
+La secuencia comienza añadiendo las poses:
+
+```text
+x0
+x1
+x2
+x3
+```
+
+Después se incorporan:
+
+```text
+tres restricciones de odometría
+un cierre de ciclo
+```
+
+Una vez construida la geometría se muestra el coste relativo:
+
+
+$$
+F_{\mathrm{rel}}
+=
+0.524691358
+$$
+
+A continuación, todas las poses se trasladan juntas.
+
+Durante este movimiento:
+
+```text
+cambian las coordenadas globales
+
+no cambian las relaciones entre poses
+
+no cambia el coste relativo
+```
+
+Después se aplica una rotación y una traslación globales, verificando de nuevo:
+
+$$
+(x_i')^{-1}\oplus x_j'
+=
+x_i^{-1}\oplus x_j
+$$
+
+La animación presenta las tres configuraciones equivalentes y las tres libertades de gauge de $SE(2)$:
+
+```text
+tx
+ty
+rotación
+```
+
+El jacobiano sin prior muestra:
+
+```text
+forma   = (12, 12)
+rango   = 9
+nulidad = 3
+```
+
+Después aparece el factor:
+
+```text
+prior_x0
+```
+
+conectado a `x0`.
+
+El prior establece:
+
+$$
+x_0=
+\begin{bmatrix}
+0\\
+0\\
+0
+\end{bmatrix}
+$$
+
+La configuración original mantiene:
+
+```text
+coste del prior = 0
+```
+
+Las otras configuraciones pasan a tener:
+
+
+```text
+configuración B:
+Fprior = 1366.250000
+
+configuración C:
+Fprior = 1002.500000
+```
+
+El vídeo permite observar que el coste relativo sigue siendo idéntico, pero el coste total deja de ser invariante.
+
+Finalmente se compara:
+
+```text
+sin prior:
+rango 9
+nulidad 3
+
+con prior:
+rango 12
+nulidad 0
+```
+
+La demostración termina conectando el prior con:
+
+- el origen local del mapa;
+- una pose inicial fijada;
+- GPS;
+- landmarks conocidos;
+- rumbo absoluto;
+- Pose Graph SLAM.
+
+La idea final es:
+
+```text
+las aristas relativas fijan la forma
+
+el prior fija el marco global
+
+sin prior el grafo puede flotar
+
+con prior la solución queda expresada
 en coordenadas concretas
 ```
 
