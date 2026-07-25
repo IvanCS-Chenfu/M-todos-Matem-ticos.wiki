@@ -13036,11 +13036,1577 @@ Las siguientes lecturas recomendadas son:
 
 ## 5.5. Priors y anclaje del grafo
 
-> **Estado:** apartado preparado para su desarrollo.
+En un grafo de restricciones relativas, las aristas indican cómo deben relacionarse unas variables con otras.
 
-Explicará por qué algunas variables deben fijarse o recibir información previa para eliminar ambigüedades.
+Por ejemplo, una medición entre dos poses puede expresar:
 
-[⬆️ Volver al índice de Grafos (3)](#indice-grafos-3)
+$$
+z_{ij}\approx x_i^{-1}\oplus x_j
+$$
+
+Esta restricción permite conocer la posición de \(x_j\) respecto a \(x_i\), pero no determina por sí sola dónde está situado el conjunto completo respecto al mundo.
+
+```text
+las aristas relativas fijan la forma interna del grafo
+
+pero no fijan su posición y orientación globales
+```
+
+Si todas las poses se trasladan y giran juntas, las transformaciones relativas pueden permanecer exactamente iguales.
+
+El grafo conserva su geometría interna, pero puede “flotar” sobre el plano.
+
+Para elegir un sistema de referencia se introduce un **prior**, es decir, una restricción absoluta sobre una variable.
+
+```text
+sin prior
+→ existe libertad global de traslación y rotación
+
+con prior
+→ se define el origen y la orientación del mapa
+```
+
+En un problema de poses 2D, un prior sobre la primera pose puede escribirse como:
+
+$$
+x_0\approx z_0^{\text{prior}}
+$$
+
+Su coste es:
+
+$$
+F_0(x_0)
+=
+e_0(x_0)^T
+\Omega_0
+e_0(x_0)
+$$
+
+El coste total del grafo pasa a ser:
+
+$$
+F(x)
+=
+F_0(x_0)
++
+\sum_{(i,j)\in E}
+e_{ij}(x)^T
+\Omega_{ij}
+e_{ij}(x)
+$$
+
+```mermaid
+flowchart LR
+    W["Sistema de referencia mundial"]
+    P["Prior sobre x₀"]
+    X0["Pose x₀"]
+    X1["Pose x₁"]
+    X2["Pose x₂"]
+    R1["Restricción relativa z₀₁"]
+    R2["Restricción relativa z₁₂"]
+    M["Mapa anclado"]
+
+    W --> P
+    P --> X0
+    X0 --> R1
+    R1 --> X1
+    X1 --> R2
+    R2 --> X2
+    X2 --> M
+
+    click R1 "https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos-(3)#51-de-grafos-normales-a-grafos-de-restricciones"
+    click P "https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos-(3)#55-priors-y-anclaje-del-grafo"
+    click M "https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos-(3)#62-graph-slam"
+```
+
+---
+
+### 5.5.1. Idea central
+
+Un grafo formado exclusivamente por restricciones relativas puede determinar:
+
+- distancias relativas;
+- orientaciones relativas;
+- forma de la trayectoria;
+- coherencia interna;
+- cierres de ciclo.
+
+Sin embargo, no puede determinar de manera única:
+
+- el origen global;
+- la orientación global;
+- la posición absoluta de la trayectoria.
+
+La solución no es un único conjunto de poses, sino una familia de soluciones equivalentes.
+
+---
+
+### 5.5.2. Ejemplo intuitivo
+
+Supongamos tres poses en línea:
+
+```text
+x₀ ── 1 m ── x₁ ── 1 m ── x₂
+```
+
+Una posible solución es:
+
+```text
+x₀ = (0, 0)
+x₁ = (1, 0)
+x₂ = (2, 0)
+```
+
+Otra solución igualmente válida es:
+
+```text
+x₀ = (10, 5)
+x₁ = (11, 5)
+x₂ = (12, 5)
+```
+
+Las diferencias relativas siguen siendo:
+
+```text
+x₁ - x₀ = 1 m
+x₂ - x₁ = 1 m
+```
+
+El coste relativo no cambia.
+
+---
+
+### 5.5.3. Traslación global
+
+Si todas las posiciones se trasladan mediante el mismo vector \(t\):
+
+$$
+p_i'=p_i+t
+$$
+
+entonces:
+
+$$
+p_j'-p_i'
+=
+(p_j+t)-(p_i+t)
+$$
+
+y:
+
+$$
+p_j'-p_i'=p_j-p_i
+$$
+
+Las restricciones relativas no pueden observar esa traslación común.
+
+En dos dimensiones existen dos grados de libertad de traslación:
+
+```text
+traslación global en x
+traslación global en y
+```
+
+---
+
+### 5.5.4. Rotación global
+
+En un grafo de poses 2D, también puede aplicarse una rotación global.
+
+Si:
+
+$$
+x_i'=g\oplus x_i
+$$
+
+para una transformación global fija \(g\), entonces:
+
+$$
+(x_i')^{-1}\oplus x_j'
+$$
+
+mantiene la misma relación relativa que:
+
+$$
+x_i^{-1}\oplus x_j
+$$
+
+Por tanto, el grafo completo puede girarse sin cambiar sus mediciones relativas.
+
+---
+
+### 5.5.5. Libertad de gauge
+
+La libertad global que no puede observarse recibe el nombre de **libertad de gauge**.
+
+En un pose graph conectado de \(SE(2)\), normalmente existen tres grados de libertad de gauge:
+
+```text
+traslación global en x
+traslación global en y
+rotación global
+```
+
+En \(SE(3)\) aparecen seis:
+
+```text
+tres traslaciones
+tres rotaciones
+```
+
+El término *gauge* indica que varias representaciones describen la misma geometría física relativa.
+
+---
+
+### 5.5.6. Soluciones equivalentes
+
+Sea una solución:
+
+$$
+X=
+\{x_0,x_1,\ldots,x_n\}
+$$
+
+Si se aplica la misma transformación global \(g\) a todas las poses:
+
+$$
+X'=
+\{g\oplus x_0,g\oplus x_1,\ldots,g\oplus x_n\}
+$$
+
+entonces, para restricciones puramente relativas:
+
+$$
+F(X')=F(X)
+$$
+
+Ambos conjuntos pertenecen a la misma clase de equivalencia.
+
+El optimizador no puede elegir uno de ellos sin información adicional.
+
+---
+
+### 5.5.7. El grafo puede conservar su forma
+
+La ausencia de prior no significa que el grafo carezca de estructura.
+
+Puede estar perfectamente determinada su geometría interna.
+
+```text
+distancias relativas:
+determinadas
+
+ángulos relativos:
+determinados
+
+posición global:
+indeterminada
+
+orientación global:
+indeterminada
+```
+
+Esto distingue un problema de gauge de un problema con pocas restricciones internas.
+
+---
+
+### 5.5.8. Grafo flotante
+
+Se dice que el grafo “flota” porque puede trasladarse o girarse como un bloque rígido.
+
+La expresión es visualmente útil:
+
+```text
+las aristas mantienen unidos los nodos
+
+pero nada une el conjunto al mundo
+```
+
+Una animación puede mostrar varias copias del mismo grafo en posiciones diferentes, todas con el mismo coste.
+
+---
+
+### 5.5.9. Qué es un prior
+
+Un prior es una restricción que expresa conocimiento previo sobre una variable.
+
+Para una pose:
+
+$$
+x_i\approx z_i^{\text{prior}}
+$$
+
+Puede representar:
+
+- el origen elegido para el mapa;
+- una pose conocida;
+- una observación GPS;
+- un landmark con posición conocida;
+- una calibración previa;
+- una condición inicial;
+- una referencia externa.
+
+En un factor graph, suele representarse mediante un factor unario.
+
+---
+
+### 5.5.10. Factor unario
+
+Una restricción relativa conecta dos variables:
+
+```text
+xᵢ ── factor binario ── xⱼ
+```
+
+Un prior afecta a una sola:
+
+```text
+prior ── x₀
+```
+
+Por ello se denomina factor unario.
+
+Su función de error depende únicamente de la variable anclada:
+
+$$
+e_0=e_0(x_0)
+$$
+
+---
+
+### 5.5.11. Prior sobre una pose 2D
+
+Para una pose:
+
+$$
+x_0=
+\begin{bmatrix}
+p_x\\
+p_y\\
+\theta
+\end{bmatrix}
+$$
+
+un prior puede fijar:
+
+$$
+z_0^{\text{prior}}
+=
+\begin{bmatrix}
+p_x^0\\
+p_y^0\\
+\theta^0
+\end{bmatrix}
+$$
+
+Un caso frecuente es:
+
+$$
+z_0^{\text{prior}}
+=
+\begin{bmatrix}
+0\\
+0\\
+0
+\end{bmatrix}
+$$
+
+Así, la primera pose define el origen del mapa.
+
+---
+
+### 5.5.12. Residuo del prior
+
+En forma simplificada:
+
+$$
+e_0=
+x_0-z_0^{\text{prior}}
+$$
+
+En una implementación coherente con \(SE(2)\), puede utilizarse:
+
+$$
+e_0
+=
+\operatorname{Log}
+\left(
+(z_0^{\text{prior}})^{-1}
+\oplus x_0
+\right)
+$$
+
+La función `Log` transforma la diferencia de grupo en un vector del espacio tangente.
+
+---
+
+### 5.5.13. Coste del prior
+
+El término de coste es:
+
+$$
+F_0
+=
+e_0^T
+\Omega_0
+e_0
+$$
+
+donde:
+
+$$
+\Omega_0=\Sigma_0^{-1}
+$$
+
+Una información grande obliga a que la pose quede muy cerca del valor prior.
+
+Una información pequeña permite que el resto de las restricciones la desplace.
+
+---
+
+### 5.5.14. Prior duro
+
+Un prior duro fija una variable exactamente.
+
+Conceptualmente:
+
+```text
+x₀ no se optimiza
+x₀ permanece constante
+```
+
+Puede implementarse:
+
+- eliminando sus grados de libertad del sistema;
+- marcando la variable como fija;
+- imponiendo una restricción exacta.
+
+Ventajas:
+
+- elimina directamente el gauge;
+- reduce el número de incógnitas;
+- evita elegir una covarianza artificial.
+
+---
+
+### 5.5.15. Prior blando
+
+Un prior blando permite modificar la variable, pero penaliza su separación respecto al valor conocido.
+
+Se expresa mediante una covarianza finita:
+
+$$
+\Sigma_0
+$$
+
+y una información:
+
+$$
+\Omega_0=\Sigma_0^{-1}
+$$
+
+Ventajas:
+
+- representa conocimiento absoluto incierto;
+- permite fusionar GPS, balizas o landmarks conocidos;
+- evita tratar como exacta una referencia ruidosa.
+
+---
+
+### 5.5.16. Diferencia entre fijar y medir
+
+Debe distinguirse:
+
+```text
+pose fijada:
+no forma parte de las variables libres
+
+pose con prior:
+sigue siendo una variable,
+pero recibe un coste absoluto
+```
+
+Ambas estrategias eliminan el gauge si restringen suficientemente los grados de libertad globales.
+
+No obstante, su interpretación probabilística y numérica es diferente.
+
+---
+
+### 5.5.17. Prior e inicialización no son lo mismo
+
+Una estimación inicial es el punto desde el que comienza un método iterativo.
+
+Un prior es una restricción que permanece en la función de coste.
+
+```text
+inicialización:
+indica dónde empieza el optimizador
+
+prior:
+indica qué soluciones deben ser penalizadas
+```
+
+Asignar inicialmente:
+
+```text
+x₀ = (0,0,0)
+```
+
+no ancla el grafo si después \(x_0\) sigue siendo completamente libre y no existe un factor absoluto.
+
+---
+
+### 5.5.18. Origen del mapa
+
+En muchos sistemas se elige:
+
+$$
+x_0=(0,0,0)
+$$
+
+Esto no significa necesariamente que el robot se encuentre en el origen de un sistema geográfico real.
+
+Significa que:
+
+```text
+el mapa local adopta la primera pose
+como origen y orientación de referencia
+```
+
+Todas las demás poses se interpretan respecto a ese marco.
+
+---
+
+### 5.5.19. Sistema local y sistema global
+
+Un mapa puede ser coherente en un sistema local sin estar georreferenciado.
+
+#### Sistema local
+
+```text
+origen elegido arbitrariamente
+orientación definida por la primera pose
+```
+
+#### Sistema global
+
+```text
+coordenadas conocidas respecto al mundo
+por ejemplo UTM, GPS o una instalación
+```
+
+Un prior local fija el gauge.
+
+Un prior global también relaciona el mapa con una referencia física externa.
+
+---
+
+### 5.5.20. Landmark conocido
+
+Un landmark con posición absoluta conocida puede anclar el grafo.
+
+Supongamos:
+
+$$
+l_k=l_k^{\text{mundo}}
+$$
+
+Si el robot observa ese landmark mediante una restricción:
+
+$$
+z_{ik}\approx h(x_i,l_k)
+$$
+
+la posición conocida de \(l_k\) transmite información absoluta a la pose \(x_i\).
+
+Después, las restricciones relativas propagan esa referencia al resto del grafo.
+
+---
+
+### 5.5.21. Un landmark puede no fijar toda la orientación
+
+El efecto de un landmark depende del modelo de observación.
+
+Por ejemplo, una única distancia a un punto conocido puede restringir la posición a una circunferencia, pero no determinar una pose completa.
+
+Una observación de rumbo y distancia aporta más información.
+
+Por tanto, para eliminar todo el gauge debe comprobarse qué grados de libertad observa realmente la restricción absoluta.
+
+---
+
+### 5.5.22. GPS como prior
+
+Una medición GPS puede proporcionar una restricción absoluta sobre la posición:
+
+$$
+e_i^{\text{GPS}}
+=
+p_i-z_i^{\text{GPS}}
+$$
+
+Normalmente no fija directamente la orientación.
+
+En \(SE(2)\), si solo se añade una posición GPS aislada, puede quedar libertad de rotación global alrededor de ese punto.
+
+Varias observaciones GPS en poses diferentes pueden contribuir a determinar también la orientación de la trayectoria.
+
+---
+
+### 5.5.23. Brújula o rumbo absoluto
+
+Una brújula puede proporcionar un prior angular:
+
+$$
+e_i^\theta
+=
+\operatorname{wrap}
+(\theta_i-z_i^\theta)
+$$
+
+Este factor restringe la orientación global, pero no la traslación.
+
+La combinación:
+
+```text
+posición absoluta
++
+rumbo absoluto
+```
+
+puede anclar completamente una pose 2D.
+
+---
+
+### 5.5.24. Prior parcial
+
+Un prior no tiene por qué restringir todas las componentes.
+
+Puede afectar solo a:
+
+- \(x\);
+- \(y\);
+- \(\theta\);
+- una combinación de ellas.
+
+Una matriz de información diagonal puede reflejarlo:
+
+$$
+\Omega_0=
+\begin{bmatrix}
+\omega_x & 0 & 0\\
+0 & \omega_y & 0\\
+0 & 0 & \omega_\theta
+\end{bmatrix}
+$$
+
+Un peso nulo representa una dirección no restringida en el modelo idealizado.
+
+---
+
+### 5.5.25. Prior completo en \(SE(2)\)
+
+Para eliminar los tres grados de libertad globales de un grafo 2D conectado, puede utilizarse un prior completo sobre una pose:
+
+$$
+\Omega_0\succ0
+$$
+
+Esto significa que la información es definida positiva y penaliza:
+
+```text
+traslación en x
+traslación en y
+orientación
+```
+
+La solución queda expresada en el marco definido por ese prior.
+
+---
+
+### 5.5.26. Componentes desconectadas
+
+Si el grafo tiene varias componentes conectadas, un único prior solo ancla la componente que contiene la variable priorizada.
+
+```text
+componente A con prior:
+anclada
+
+componente B sin conexión:
+continúa flotando
+```
+
+Cada componente independiente necesita suficiente información absoluta para eliminar su propio gauge.
+
+---
+
+### 5.5.27. Cierre de ciclo no sustituye al prior
+
+Un cierre de ciclo mejora la consistencia interna:
+
+```text
+x₀ → x₁ → x₂ → x₃ → x₀
+```
+
+Puede corregir deriva y deformaciones relativas.
+
+Sin embargo, todas las poses del ciclo todavía pueden trasladarse y girarse juntas.
+
+Por tanto:
+
+```text
+cierre de ciclo
+≠
+referencia absoluta
+```
+
+---
+
+### 5.5.28. Prior y cierre de ciclo cumplen funciones diferentes
+
+#### Prior
+
+- fija el sistema de referencia;
+- elimina el gauge;
+- aporta información absoluta.
+
+#### Cierre de ciclo
+
+- conecta zonas visitadas en momentos diferentes;
+- corrige deriva;
+- aumenta la rigidez interna;
+- reduce inconsistencias relativas.
+
+Ambos factores son complementarios.
+
+---
+
+### 5.5.29. Efecto sobre la función de coste
+
+Sin prior:
+
+$$
+F_{\text{rel}}(X)
+=
+\sum_{(i,j)\in E}
+e_{ij}^T
+\Omega_{ij}
+e_{ij}
+$$
+
+Con prior:
+
+$$
+F_{\text{anclado}}(X)
+=
+e_0^T\Omega_0e_0
++
+F_{\text{rel}}(X)
+$$
+
+La primera función es invariante ante una transformación global común.
+
+La segunda deja de serlo porque el prior está expresado en un marco fijo.
+
+---
+
+### 5.5.30. Visualización de la invariancia
+
+Una demostración didáctica puede construir varias configuraciones:
+
+```text
+configuración A:
+grafo en el origen
+
+configuración B:
+mismo grafo trasladado
+
+configuración C:
+mismo grafo trasladado y girado
+```
+
+Sin prior:
+
+$$
+F_{\text{rel}}(A)
+=
+F_{\text{rel}}(B)
+=
+F_{\text{rel}}(C)
+$$
+
+Con prior:
+
+```text
+solo la configuración compatible
+con la referencia absoluta
+mantiene el coste mínimo
+```
+
+---
+
+### 5.5.31. Jacobiano y direcciones no observables
+
+Al linealizar los residuos:
+
+$$
+e(X+\Delta X)
+\approx
+e(X)+J\Delta X
+$$
+
+las transformaciones globales infinitesimales producen direcciones de \(\Delta X\) que no modifican los residuos relativos.
+
+Estas direcciones pertenecen al espacio nulo del jacobiano:
+
+$$
+Jv=0
+$$
+
+Representan los grados de libertad no observables.
+
+---
+
+### 5.5.32. Hessiana singular
+
+En mínimos cuadrados:
+
+$$
+H\approx J^T\Omega J
+$$
+
+Si existe un vector no nulo \(v\) tal que:
+
+$$
+Jv=0
+$$
+
+entonces:
+
+$$
+Hv=0
+$$
+
+Por tanto, \(H\) tiene un espacio nulo y no es invertible.
+
+Esto explica algebraicamente por qué el problema sin anclaje no tiene una solución única.
+
+---
+
+### 5.5.33. Sistema normal sin anclar
+
+La actualización suele obtenerse mediante:
+
+$$
+H\Delta X=-g
+$$
+
+Si \(H\) es singular:
+
+- puede no existir una solución única;
+- un solucionador directo puede fallar;
+- pueden aparecer advertencias numéricas;
+- la actualización puede depender de regularizaciones implícitas;
+- el resultado global puede variar arbitrariamente.
+
+El problema no se resuelve simplemente aumentando el número de iteraciones.
+
+---
+
+### 5.5.34. Efecto del prior sobre la Hessiana
+
+El prior añade información a las filas y columnas asociadas a la variable anclada.
+
+Conceptualmente:
+
+$$
+H_{\text{total}}
+=
+H_{\text{relativo}}
++
+H_{\text{prior}}
+$$
+
+Si el anclaje elimina todas las direcciones de gauge, la matriz puede adquirir rango completo.
+
+Entonces el sistema tiene una solución local única respecto al marco elegido.
+
+---
+
+### 5.5.35. Anclaje mediante eliminación de variables
+
+Si \(x_0\) se fija exactamente, sus componentes no necesitan aparecer como incógnitas.
+
+El vector de actualización puede ser:
+
+$$
+\Delta X=
+\begin{bmatrix}
+\Delta x_1\\
+\Delta x_2\\
+\vdots\\
+\Delta x_n
+\end{bmatrix}
+$$
+
+en lugar de incluir \(\Delta x_0\).
+
+Las restricciones conectadas a \(x_0\) siguen afectando al sistema, pero su valor se considera conocido.
+
+---
+
+### 5.5.36. Anclaje mediante un prior muy fuerte
+
+Otra estrategia es usar una covarianza muy pequeña:
+
+$$
+\Sigma_0=\varepsilon I
+$$
+
+con \(\varepsilon\) pequeño.
+
+Entonces:
+
+$$
+\Omega_0=
+\frac{1}{\varepsilon}I
+$$
+
+El resultado se aproxima a una variable fija.
+
+Sin embargo, pesos excesivamente grandes pueden producir problemas de escala y condicionamiento numérico.
+
+---
+
+### 5.5.37. No usar información infinita
+
+En una implementación numérica no debe utilizarse literalmente:
+
+$$
+\Omega=\infty
+$$
+
+Las alternativas razonables son:
+
+- fijar la variable;
+- eliminar sus grados de libertad;
+- usar una información finita coherente;
+- reformular el sistema.
+
+Un valor enorme elegido arbitrariamente puede dominar las demás restricciones y empeorar el condicionamiento.
+
+---
+
+### 5.5.38. Priors incoherentes
+
+Dos priors pueden contradecirse.
+
+Por ejemplo:
+
+```text
+prior A:
+x₀ ≈ (0,0,0)
+
+prior B:
+x₀ ≈ (5,0,0)
+```
+
+Si ambos tienen gran información, el problema intenta encontrar un compromiso con coste alto.
+
+Los priors no son órdenes mágicas independientes del modelo; también son mediciones y pueden contener errores.
+
+---
+
+### 5.5.39. Varios priors compatibles
+
+Varios priors pueden ser útiles cuando representan observaciones absolutas reales:
+
+- GPS en distintos instantes;
+- balizas conocidas;
+- landmarks cartografiados;
+- orientación magnética;
+- restricciones de altura.
+
+La función total incluye todos sus términos:
+
+$$
+F(X)
+=
+\sum_{k\in P}
+e_k^{\text{prior}\,T}
+\Omega_k^{\text{prior}}
+e_k^{\text{prior}}
++
+\sum_{(i,j)\in E}
+e_{ij}^T\Omega_{ij}e_{ij}
+$$
+
+---
+
+### 5.5.40. Prior mínimo para elegir coordenadas
+
+Cuando el objetivo es únicamente eliminar el gauge, basta elegir una referencia.
+
+En un grafo 2D conectado puede fijarse completamente una pose:
+
+```text
+x₀ = (0,0,0)
+```
+
+Este prior no afirma necesariamente que exista un sensor absoluto.
+
+Puede ser simplemente una convención de coordenadas.
+
+---
+
+### 5.5.41. Prior físico y prior de gauge
+
+Conviene distinguir dos usos.
+
+#### Prior de gauge
+
+```text
+elige una representación
+entre soluciones equivalentes
+```
+
+Ejemplo:
+
+```text
+fijar la primera pose en el origen
+```
+
+#### Prior físico
+
+```text
+incorpora una observación absoluta real
+con incertidumbre
+```
+
+Ejemplo:
+
+```text
+GPS, baliza o landmark conocido
+```
+
+El primer tipo define coordenadas.
+
+El segundo añade información sobre el mundo.
+
+---
+
+### 5.5.42. Anclaje y marginalización
+
+En sistemas incrementales pueden eliminarse variables antiguas mediante marginalización.
+
+La información eliminada se resume en un nuevo factor prior sobre las variables restantes.
+
+Por tanto, un prior también puede representar:
+
+```text
+información acumulada
+procedente de variables que ya no están explícitas
+```
+
+Este prior suele ser denso y puede introducir correlaciones.
+
+---
+
+### 5.5.43. Errores comunes
+
+#### Confundir prior con estimación inicial
+
+Empezar en el origen no fija la variable.
+
+#### Pensar que un cierre de ciclo elimina el gauge
+
+Solo mejora la estructura relativa.
+
+#### Fijar una pose y añadir además un prior contradictorio
+
+Puede duplicar o distorsionar la restricción.
+
+#### Usar un peso arbitrariamente enorme
+
+Puede empeorar el condicionamiento.
+
+#### Anclar una componente y olvidar otra desconectada
+
+La segunda seguirá siendo singular.
+
+#### Suponer que cualquier landmark fija una pose completa
+
+Depende del modelo de observación.
+
+#### Ignorar la incertidumbre de una referencia absoluta
+
+GPS y balizas también tienen ruido.
+
+#### Confundir mapa local con mapa global
+
+Un mapa anclado en \(x_0\) puede seguir sin estar georreferenciado.
+
+#### Eliminar demasiados grados de libertad
+
+Puede imponerse una geometría absoluta que los sensores no justifican.
+
+#### Interpretar el gauge como error físico
+
+Las soluciones relacionadas por una transformación global pueden describir exactamente la misma situación relativa.
+
+---
+
+### 5.5.44. Preguntas de comprobación
+
+1. ¿Por qué un grafo de restricciones relativas puede flotar?
+2. ¿Qué transformaciones globales permanecen sin observar en \(SE(2)\)?
+3. ¿Cuántos grados de libertad de gauge existen normalmente en \(SE(3)\)?
+4. ¿Qué significa que dos soluciones sean equivalentes?
+5. ¿Qué es un prior?
+6. ¿Por qué se representa como un factor unario?
+7. ¿Qué diferencia existe entre un prior y una restricción relativa?
+8. ¿Qué diferencia existe entre un prior y una inicialización?
+9. ¿Qué diferencia existe entre fijar una variable y añadir un prior blando?
+10. ¿Qué representa la covarianza del prior?
+11. ¿Qué ocurre al aumentar la información del prior?
+12. ¿Por qué un cierre de ciclo no fija el sistema global?
+13. ¿Cómo puede un landmark conocido anclar un grafo?
+14. ¿Una única distancia a un landmark determina una pose completa?
+15. ¿Qué componentes puede restringir un GPS?
+16. ¿Cómo puede restringirse la orientación absoluta?
+17. ¿Qué sucede en un grafo con componentes desconectadas?
+18. ¿Qué significa \(Jv=0\)?
+19. ¿Por qué la Hessiana puede ser singular?
+20. ¿Cómo cambia la Hessiana al añadir un prior?
+21. ¿Cómo puede eliminarse una pose fija del vector de incógnitas?
+22. ¿Por qué no conviene utilizar información infinita?
+23. ¿Qué ocurre cuando dos priors son incompatibles?
+24. ¿Qué diferencia existe entre un prior de gauge y un prior físico?
+25. ¿Por qué la marginalización puede producir un prior?
+26. ¿Qué significa elegir la primera pose como origen?
+27. ¿Un mapa local anclado está necesariamente georreferenciado?
+28. ¿Qué debe comprobarse antes de afirmar que el gauge se ha eliminado?
+29. ¿Cómo se reconoce numéricamente un sistema no anclado?
+30. ¿Cómo se conecta este apartado con Pose Graph SLAM?
+
+---
+
+### 5.5.45. Código del apartado
+
+`<25_prior_anclaje_grafo.py>: se hará más adelante cuando se cree el código del apartado.`
+
+El futuro script deberá construir un pequeño grafo de poses 2D con restricciones relativas.
+
+Una estructura posible será:
+
+```text
+x₀ ── z₀₁ ── x₁ ── z₁₂ ── x₂ ── z₂₃ ── x₃
+ \_____________________________________/
+                   z₃₀
+```
+
+El programa deberá crear y comparar:
+
+```text
+caso A:
+grafo sin prior
+
+caso B:
+mismo grafo con x₀ anclada
+```
+
+En el caso sin prior se generarán varias transformaciones globales equivalentes:
+
+```text
+configuración original
+configuración trasladada
+configuración girada y trasladada
+```
+
+Las tres deberán conservar:
+
+```text
+las mismas predicciones relativas
+los mismos residuos relativos
+el mismo coste relativo
+```
+
+En el caso anclado se añadirá:
+
+```text
+prior sobre x₀
+```
+
+y las configuraciones desplazadas deberán recibir un coste absoluto mayor.
+
+Las funciones previstas podrán ser:
+
+```python
+def normalizar_angulo():
+    ...
+
+def pose_a_matriz_se2():
+    ...
+
+def matriz_a_pose_se2():
+    ...
+
+def componer_poses_se2():
+    ...
+
+def invertir_pose_se2():
+    ...
+
+def calcular_prediccion_relativa():
+    ...
+
+def calcular_residuo_relativo():
+    ...
+
+def calcular_coste_relativo():
+    ...
+
+def aplicar_transformacion_global():
+    ...
+
+def crear_prior_pose():
+    ...
+
+def calcular_residuo_prior():
+    ...
+
+def calcular_coste_prior():
+    ...
+
+def calcular_coste_total():
+    ...
+
+def crear_grafo_sin_prior():
+    ...
+
+def agregar_prior_al_grafo():
+    ...
+
+def generar_configuraciones_equivalentes():
+    ...
+
+def construir_jacobiano_numerico():
+    ...
+
+def analizar_rango_y_nulidad():
+    ...
+
+def crear_estados_animacion():
+    ...
+
+def validar_invariancia_global():
+    ...
+
+def validar_anclaje():
+    ...
+
+def validar_resultados():
+    ...
+```
+
+El futuro ejemplo debería calcular:
+
+```text
+predicciones relativas
+residuos de cada arista
+coste relativo
+residuo del prior
+coste del prior
+coste total
+transformación global aplicada
+rango aproximado del sistema
+dimensión del espacio nulo
+```
+
+Las validaciones deberán comprobar:
+
+- que el grafo sea conectado;
+- que las mediciones relativas sean válidas;
+- que el coste relativo no cambie bajo una transformación global común;
+- que la forma interna del grafo se conserve;
+- que el prior esté conectado a una única variable;
+- que la configuración compatible con el prior tenga coste mínimo;
+- que una traslación global produzca coste de prior;
+- que una rotación global produzca coste de prior;
+- que el grafo sin prior tenga tres direcciones de gauge en \(SE(2)\);
+- que el anclaje elimine esas direcciones dentro de la tolerancia numérica;
+- que la primera pose permanezca fija en el caso de anclaje duro;
+- que existan suficientes estados para la demostración visual.
+
+Hasta que se cree el código, este subapartado permanecerá como marcador.
+
+---
+
+### 5.5.46. Resultado visual
+
+`<25_prior_anclaje_grafo.png>: se hará más adelante cuando se cree el código del apartado.`
+
+La futura imagen deberá utilizar dos paneles principales.
+
+#### Panel izquierdo: grafo sin prior
+
+Deberá mostrar:
+
+- una trayectoria de varias poses;
+- sus restricciones relativas;
+- varias copias transparentes del mismo grafo;
+- una copia trasladada;
+- una copia girada y trasladada;
+- el mismo coste relativo para todas ellas;
+- una indicación de “gauge libre” o “grafo flotante”.
+
+La idea visual será:
+
+```text
+la geometría interna coincide
+
+pero no existe un origen absoluto
+```
+
+#### Panel derecho: grafo con prior
+
+Deberá mostrar:
+
+- la misma trayectoria;
+- un factor prior conectado a `x0`;
+- `x0` fijada en el origen;
+- ejes del sistema mundial;
+- la configuración compatible resaltada;
+- las configuraciones desplazadas penalizadas;
+- el coste relativo;
+- el coste del prior;
+- el coste total.
+
+Una posible leyenda será:
+
+| Elemento | Significado |
+|---|---|
+| Poses azules | Variables del grafo |
+| Aristas verdes | Restricciones relativas |
+| Copias grises | Soluciones globalmente equivalentes |
+| Factor rojo | Prior |
+| Candado | Pose anclada |
+| Ejes negros | Sistema de referencia mundial |
+| Coste relativo | Consistencia interna |
+| Coste del prior | Compatibilidad absoluta |
+
+La imagen deberá reforzar:
+
+```text
+sin prior:
+muchas ubicaciones globales tienen el mismo coste
+
+con prior:
+se elige una ubicación y orientación concretas
+```
+
+También podrá incluir un pequeño panel algebraico:
+
+```text
+sin prior:
+nulidad ≈ 3
+
+con prior:
+nulidad ≈ 0
+```
+
+---
+
+### 5.5.47. Vídeo o demostración visual
+
+`<Vídeo de 25_prior_anclaje_grafo.py>: se hará más adelante cuando se cree el código y la animación del apartado.`
+
+La animación es recomendable porque el concepto de gauge se entiende mejor observando cómo el grafo completo se mueve sin modificar su geometría interna.
+
+Una secuencia posible será:
+
+1. mostrar una primera pose;
+2. añadir poses sucesivas;
+3. añadir restricciones relativas;
+4. construir la forma completa del grafo;
+5. calcular el coste relativo;
+6. trasladar todas las poses juntas;
+7. comprobar que las mediciones relativas no cambian;
+8. mostrar que el coste permanece igual;
+9. girar y trasladar el grafo;
+10. volver a comprobar el mismo coste;
+11. presentar las tres configuraciones equivalentes;
+12. introducir el concepto de libertad de gauge;
+13. mostrar las tres direcciones no observables de \(SE(2)\);
+14. presentar el factor prior;
+15. conectarlo a `x0`;
+16. fijar el origen y la orientación;
+17. comparar la configuración correcta con una trasladada;
+18. calcular el residuo del prior;
+19. mostrar el aumento del coste total;
+20. devolver el grafo a la referencia elegida;
+21. mostrar la Hessiana singular antes del anclaje;
+22. mostrar el rango recuperado después del anclaje;
+23. conectar el prior con landmarks conocidos y GPS;
+24. terminar con Pose Graph SLAM.
+
+```text
+INSERTAR VÍDEO DE PRIORS Y ANCLAJE DEL GRAFO AQUÍ
+```
+
+Durante la primera parte se deberá aplicar una transformación global:
+
+$$
+x_i'=g\oplus x_i
+$$
+
+a todas las poses.
+
+La animación comprobará:
+
+$$
+(x_i')^{-1}\oplus x_j'
+=
+x_i^{-1}\oplus x_j
+$$
+
+y, por tanto:
+
+$$
+F_{\text{rel}}(X')
+=
+F_{\text{rel}}(X)
+$$
+
+Después se añadirá un prior:
+
+$$
+F_0(x_0)
+=
+e_0^T
+\Omega_0
+e_0
+$$
+
+La misma transformación global producirá entonces:
+
+$$
+F_{\text{total}}(X')
+>
+F_{\text{total}}(X)
+$$
+
+cuando la configuración desplazada sea incompatible con el prior.
+
+El mensaje final deberá ser:
+
+```text
+las restricciones relativas fijan la forma
+
+el prior fija el sistema de referencia
+
+ambos elementos son necesarios
+para obtener un mapa expresado
+en coordenadas concretas
+```
+
+---
+
+### 5.5.48. Resumen rápido
+
+- Las restricciones relativas no determinan la posición global del grafo.
+- Un grafo conectado de poses 2D suele tener tres grados de libertad de gauge.
+- Estos grados corresponden a dos traslaciones y una rotación.
+- Todas las poses pueden transformarse juntas sin cambiar los residuos relativos.
+- Las soluciones relacionadas globalmente son equivalentes.
+- El grafo puede conservar su forma y seguir flotando.
+- Un prior aporta información absoluta.
+- Un prior sobre una pose es un factor unario.
+- Un prior completo puede fijar posición y orientación.
+- Un prior parcial solo restringe algunas componentes.
+- Un prior duro fija una variable exactamente.
+- Un prior blando utiliza una covarianza finita.
+- Una estimación inicial no sustituye a un prior.
+- El origen del mapa puede elegirse fijando la primera pose.
+- Un mapa local anclado no está necesariamente georreferenciado.
+- Un landmark conocido puede transmitir información absoluta.
+- El efecto del landmark depende del modelo de observación.
+- GPS suele restringir posición, pero no siempre orientación.
+- Una brújula puede aportar rumbo absoluto.
+- Cada componente desconectada posee su propio gauge.
+- Un cierre de ciclo mejora la consistencia, pero no fija el mundo.
+- El prior añade un término a la función de coste.
+- Sin prior, el coste es invariante ante una transformación global.
+- Las direcciones de gauge pertenecen al espacio nulo del jacobiano.
+- La Hessiana puede ser singular.
+- Fijar una variable elimina sus grados de libertad del sistema.
+- Un prior fuerte puede aproximar un anclaje duro.
+- No debe utilizarse información literalmente infinita.
+- Priors incompatibles producen compromisos y coste alto.
+- Varios priors físicos pueden fusionarse según sus incertidumbres.
+- Un prior de gauge puede ser solo una convención de coordenadas.
+- Un prior físico representa una observación absoluta.
+- La marginalización puede crear nuevos factores prior.
+- En Pose Graph SLAM suele fijarse la primera pose.
+- El anclaje convierte una familia de soluciones equivalentes en una representación concreta.
+
+---
+
+### 5.5.49. Conexiones con otras páginas
+
+| Página / apartado | Relación |
+|---|---|
+| [5.1. De grafos normales a grafos de restricciones](https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos-(3)#51-de-grafos-normales-a-grafos-de-restricciones) | Introduce restricciones relativas y factores |
+| [5.2. Variables, mediciones, predicciones y errores](https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos-(3)#52-variables-mediciones-predicciones-y-errores) | Permite construir el residuo del prior |
+| [5.3. Funciones de coste y mínimos cuadrados](https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos-(3)#53-funciones-de-coste-y-mínimos-cuadrados) | El prior añade un término absoluto al coste global |
+| [5.4. Incertidumbre, covarianza y matriz de información](https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos-(3)#54-incertidumbre-covarianza-y-matriz-de-información) | La información del prior determina su rigidez |
+| Pose Graph SLAM | Suele anclar la primera pose para eliminar el gauge |
+| Origen del mapa | El prior define las coordenadas en las que se expresa la trayectoria |
+| Landmarks conocidos | Pueden aportar referencias absolutas |
+| GPS | Añade factores de posición global |
+| Brújula e IMU | Pueden aportar orientación absoluta |
+| Cierres de ciclo | Corrigen la geometría relativa, pero no sustituyen al prior |
+| Espacio nulo | Describe las direcciones no observables |
+| Hessiana | Resulta singular cuando el gauge no está fijado |
+| Optimización no lineal | Necesita un sistema suficientemente restringido |
+| Marginalización | Puede producir factores prior sobre variables restantes |
+| [Graph SLAM](https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos-(3)#62-graph-slam) | Combina priors, odometría, observaciones y cierres de ciclo |
+
+---
+
+### 5.5.50. Siguiente lectura recomendada
+
+Después de comprender los priors, la continuidad natural es:
+
+```text
+restricciones relativas
+→ libertad global
+→ espacio nulo
+→ prior
+→ sistema de referencia
+→ Hessiana con rango suficiente
+→ optimización
+```
+
+Las siguientes lecturas recomendadas son:
+
+1. **Observabilidad y espacio nulo**  
+   Para estudiar qué combinaciones de variables pueden determinarse realmente.
+
+2. **Jacobianos y linealización**  
+   Para ver cómo aparecen las direcciones de gauge en el sistema lineal.
+
+3. **Gauss-Newton y Levenberg–Marquardt**  
+   Para resolver el sistema una vez anclado.
+
+4. **Landmarks conocidos y GPS**  
+   Para introducir priors físicos con incertidumbre.
+
+5. [Graph SLAM](https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos-(3)#62-graph-slam)  
+   Para combinar el prior con todas las restricciones de una trayectoria.
+
+> **Idea de continuidad:**  
+> Las aristas relativas determinan la forma del mapa, pero no el marco en el que se expresa. Un prior elimina esa ambigüedad y convierte una familia de soluciones equivalentes en una representación concreta.
 
 ---
 
