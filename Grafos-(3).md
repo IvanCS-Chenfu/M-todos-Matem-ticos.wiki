@@ -2491,11 +2491,66 @@ Después de estudiar cómo un robot representa objetos, lugares, personas y rela
 
 # 5. Matemáticas para optimización en grafos
 
-> **Estado:** apartado preparado para su desarrollo.
+Hasta ahora, los grafos se han utilizado principalmente para representar:
 
-Base matemática para formular y resolver grafos de restricciones y problemas de estimación.
+- conexiones entre elementos;
+- caminos posibles;
+- dependencias entre tareas;
+- configuraciones de un robot;
+- objetos, lugares y relaciones semánticas.
 
-[⬆️ Volver al índice de Grafos (3)](#indice-grafos-3)
+En los apartados anteriores, una arista podía significar:
+
+```text
+dos lugares están conectados
+una tarea depende de otra
+dos configuraciones pueden enlazarse
+un objeto está encima de una mesa
+```
+
+En los problemas de estimación y optimización aparece una interpretación nueva:
+
+> Una arista puede expresar una ecuación o una restricción que relaciona las variables almacenadas en sus vértices.
+
+Esta idea es fundamental en:
+
+- Graph SLAM;
+- Pose Graph SLAM;
+- fusión sensorial;
+- calibración;
+- estimación de trayectorias;
+- reconstrucción 3D;
+- ajuste de mapas;
+- optimización de poses;
+- sistemas multi-robot.
+
+Un robot recibe medidas ruidosas y, en general, incompatibles entre sí. La optimización busca los valores de las variables que hacen que el conjunto completo de restricciones sea lo más coherente posible.
+
+```text
+Variables desconocidas
+        +
+Mediciones entre variables
+        +
+Incertidumbre de cada medición
+        ↓
+Función de error global
+        ↓
+Optimización
+        ↓
+Estimación más coherente
+```
+
+La transición conceptual de este bloque es:
+
+```text
+Grafo como estructura de conexiones
+        ↓
+Grafo como sistema de restricciones
+        ↓
+Grafo como función matemática
+        ↓
+Grafo optimizado
+```
 
 ---
 
@@ -2503,11 +2558,1455 @@ Base matemática para formular y resolver grafos de restricciones y problemas de
 
 ## 5.1. De grafos normales a grafos de restricciones
 
-> **Estado:** apartado preparado para su desarrollo.
+En un grafo convencional, una arista indica que dos vértices están relacionados.
 
-Explicará cómo nodos y aristas pasan a representar variables y restricciones matemáticas.
+En un grafo de restricciones, una arista contiene además información matemática sobre **cómo deberían relacionarse** las variables asociadas a esos vértices.
 
-[⬆️ Volver al índice de Grafos (3)](#indice-grafos-3)
+Por ejemplo, dos poses de un robot pueden estar conectadas mediante una medición odométrica:
+
+```text
+x₀ ──z₀₁──> x₁
+```
+
+donde:
+
+- \(x_0\) es la primera pose;
+- \(x_1\) es la segunda pose;
+- \(z_{01}\) es la transformación relativa medida entre ambas.
+
+La arista no se limita a afirmar que las poses están conectadas. Expresa algo parecido a:
+
+```text
+Según el sensor, x₁ debería encontrarse a cierta distancia
+y orientación respecto a x₀.
+```
+
+Si la relación actual entre \(x_0\) y \(x_1\) no coincide con la medición, aparece un error o **residuo**.
+
+```mermaid
+flowchart LR
+    A["Grafo normal"]
+    B["Vértices conectados"]
+    C["Grafo de restricciones"]
+    D["Variables desconocidas"]
+    E["Mediciones"]
+    F["Error o residuo"]
+    G["Optimización"]
+    H["Graph SLAM"]
+
+    A --> B
+    B --> C
+    C --> D
+    C --> E
+    D --> F
+    E --> F
+    F --> G
+    G --> H
+
+    click A "https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos#1-introducción-a-los-grafos"
+    click C "https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos-(3)#51-de-grafos-normales-a-grafos-de-restricciones"
+    click H "https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos-(3)#62-graph-slam"
+```
+
+### 5.1.1. Idea central
+
+La idea principal puede resumirse así:
+
+```text
+En un grafo normal:
+arista = existe una relación
+
+En un grafo de restricciones:
+arista = existe una relación matemática que debería cumplirse
+```
+
+Supongamos dos poses unidimensionales:
+
+```text
+x₀ = 2 m
+x₁ = 6.4 m
+```
+
+La relación actual es:
+
+```text
+x₁ - x₀ = 4.4 m
+```
+
+Sin embargo, la odometría afirma que el robot se desplazó:
+
+```text
+z₀₁ = 4.0 m
+```
+
+La restricción no se cumple exactamente.
+
+El error es:
+
+\[
+e_{01}=(x_1-x_0)-z_{01}
+\]
+
+Por tanto:
+
+\[
+e_{01}=4.4-4.0=0.4\text{ m}
+\]
+
+La optimización deberá modificar las variables para reducir ese error, teniendo en cuenta el resto de las restricciones del grafo.
+
+### 5.1.2. Qué aprenderás en este apartado
+
+Al finalizar este apartado deberías poder:
+
+1. distinguir un grafo normal de un grafo de restricciones;
+2. interpretar los vértices como variables desconocidas;
+3. interpretar una arista como una medición o factor;
+4. diferenciar medición y predicción;
+5. calcular un residuo sencillo;
+6. comprender por qué las mediciones no suelen cumplirse exactamente;
+7. representar incertidumbre mediante covarianza o información;
+8. interpretar un error ponderado;
+9. comprender por qué es necesario fijar una referencia;
+10. distinguir restricciones de odometría, observación y prior;
+11. reconocer la relación con Pose Graph SLAM;
+12. entender cómo los errores locales forman un coste global.
+
+### 5.1.3. Qué cambia respecto a un grafo convencional
+
+En un grafo convencional puede bastar con almacenar:
+
+```python
+grafo.add_edge("A", "B")
+```
+
+La arista expresa conectividad.
+
+En un grafo de restricciones, la arista necesita información adicional:
+
+```text
+medición
+modelo
+incertidumbre
+función de error
+```
+
+Conceptualmente:
+
+```python
+grafo.add_edge(
+    "x0",
+    "x1",
+    medicion=...,
+    informacion=...,
+)
+```
+
+La arista permite evaluar si los valores actuales de `x0` y `x1` son coherentes con la medición.
+
+### 5.1.4. Variables en los vértices
+
+Cada vértice representa una variable que se desea estimar.
+
+En Pose Graph SLAM, una variable suele ser una pose:
+
+\[
+x_i =
+\begin{bmatrix}
+x_i\\
+y_i\\
+\theta_i
+\end{bmatrix}
+\]
+
+donde:
+
+- \(x_i\) es la coordenada horizontal;
+- \(y_i\) es la coordenada vertical;
+- \(\theta_i\) es la orientación.
+
+En otros problemas, los vértices pueden representar:
+
+- puntos 3D;
+- landmarks;
+- parámetros de calibración;
+- velocidades;
+- sesgos de sensores;
+- estados dinámicos;
+- transformaciones entre sensores;
+- posiciones de varios robots.
+
+El grafo no obliga a que todos los vértices tengan el mismo tipo de variable.
+
+### 5.1.5. Mediciones en las aristas
+
+Una arista representa información que relaciona dos o más variables.
+
+Para dos poses:
+
+```text
+xᵢ ──zᵢⱼ──> xⱼ
+```
+
+la medición \(z_{ij}\) describe cómo el sensor cree que se encuentra \(x_j\) respecto a \(x_i\).
+
+En dos dimensiones puede incluir:
+
+\[
+z_{ij} =
+\begin{bmatrix}
+\Delta x_{ij}\\
+\Delta y_{ij}\\
+\Delta \theta_{ij}
+\end{bmatrix}
+\]
+
+Esta medición puede proceder de:
+
+- odometría de ruedas;
+- lidar;
+- cámara;
+- IMU;
+- GPS;
+- escáner láser;
+- reconocimiento de lugares;
+- alineamiento de nubes de puntos;
+- otro robot.
+
+### 5.1.6. Conexión frente a restricción
+
+Consideremos la arista:
+
+```text
+x₀ ───── x₁
+```
+
+Como conexión, solo indica:
+
+> Las poses están relacionadas.
+
+Como restricción, indica:
+
+> La transformación de \(x_0\) a \(x_1\) debería ser aproximadamente igual a la medición \(z_{01}\).
+
+Esta segunda interpretación permite formular una pregunta matemática:
+
+```text
+¿En qué medida incumplen las poses actuales la medición?
+```
+
+La respuesta será el error de la arista.
+
+### 5.1.7. Estado actual y medición
+
+Deben distinguirse dos fuentes de información.
+
+#### Estado actual
+
+Son los valores que el optimizador asigna actualmente a las variables:
+
+```text
+x₀ actual
+x₁ actual
+```
+
+#### Medición
+
+Es la relación observada por un sensor:
+
+```text
+z₀₁ medida
+```
+
+A partir del estado actual se calcula una relación predicha:
+
+```text
+h(x₀, x₁)
+```
+
+Después se compara con la medición:
+
+```text
+medición: z₀₁
+predicción: h(x₀, x₁)
+```
+
+La diferencia produce el residuo.
+
+### 5.1.8. Función de predicción
+
+La función \(h\) expresa qué medición debería observarse si las variables actuales fueran correctas.
+
+\[
+\hat z_{ij}=h(x_i,x_j)
+\]
+
+El símbolo \(\hat z_{ij}\) representa la medición predicha.
+
+En el caso unidimensional:
+
+\[
+h(x_i,x_j)=x_j-x_i
+\]
+
+Por ejemplo:
+
+\[
+x_i=2,\qquad x_j=6.4
+\]
+
+entonces:
+
+\[
+\hat z_{ij}=6.4-2=4.4
+\]
+
+Si el sensor midió \(4.0\), existe una discrepancia de \(0.4\).
+
+### 5.1.9. Medición observada y medición predicha
+
+La comparación central es:
+
+| Elemento | Significado |
+|---|---|
+| \(z_{ij}\) | Medición proporcionada por el sensor |
+| \(\hat z_{ij}\) | Medición predicha a partir del estado actual |
+| \(e_{ij}\) | Diferencia entre ambas |
+
+En forma conceptual:
+
+\[
+e_{ij}=\hat z_{ij}-z_{ij}
+\]
+
+o:
+
+\[
+e_{ij}=h(x_i,x_j)-z_{ij}
+\]
+
+En poses 2D no siempre puede utilizarse una resta directa, porque las orientaciones y transformaciones requieren operaciones geométricas adecuadas.
+
+### 5.1.10. Error o residuo
+
+El residuo indica cuánto incumple una arista su restricción.
+
+```text
+residuo pequeño
+→ las variables son compatibles con la medición
+
+residuo grande
+→ las variables y la medición son poco compatibles
+```
+
+Para una medida escalar:
+
+\[
+e_{ij}=h(x_i,x_j)-z_{ij}
+\]
+
+Para una pose 2D, el residuo puede contener tres componentes:
+
+\[
+e_{ij}=
+\begin{bmatrix}
+e_x\\
+e_y\\
+e_\theta
+\end{bmatrix}
+\]
+
+Esto permite distinguir:
+
+- error horizontal;
+- error vertical;
+- error angular.
+
+### 5.1.11. Ejemplo unidimensional completo
+
+Supongamos:
+
+\[
+x_0=1.0\text{ m}
+\]
+
+\[
+x_1=4.7\text{ m}
+\]
+
+La medición relativa es:
+
+\[
+z_{01}=3.5\text{ m}
+\]
+
+La predicción es:
+
+\[
+\hat z_{01}=x_1-x_0=4.7-1.0=3.7\text{ m}
+\]
+
+El residuo es:
+
+\[
+e_{01}=3.7-3.5=0.2\text{ m}
+\]
+
+El error cuadrático es:
+
+\[
+e_{01}^2=0.04\text{ m}^2
+\]
+
+Si solo existiera esta restricción, muchas parejas de valores podrían satisfacerla:
+
+```text
+x₀ = 0.0, x₁ = 3.5
+x₀ = 1.0, x₁ = 4.5
+x₀ = 8.0, x₁ = 11.5
+```
+
+Por ello es necesario fijar una referencia.
+
+### 5.1.12. Dos poses en el plano
+
+En dos dimensiones, cada pose puede representarse como:
+
+\[
+x_i=(p_i,\theta_i)
+\]
+
+con:
+
+\[
+p_i=
+\begin{bmatrix}
+x_i\\
+y_i
+\end{bmatrix}
+\]
+
+Supongamos:
+
+```text
+Pose 0:
+x₀ = (1.0, 1.0, 0°)
+
+Pose 1 actual:
+x₁ = (4.2, 2.0, 18°)
+
+Medición:
+z₀₁ = (3.0, 0.5, 10°)
+```
+
+La transformación actual entre las poses no coincide exactamente con la medición.
+
+La figura futura deberá mostrar simultáneamente:
+
+- la pose inicial;
+- la pose final actual;
+- la relación relativa medida;
+- la relación relativa predicha;
+- el vector de error.
+
+### 5.1.13. Sistemas de referencia
+
+Una medición relativa suele expresarse en el sistema de referencia de la pose de origen.
+
+Por ejemplo:
+
+```text
+z₀₁ = avanzar 3 m
+       desplazarse 0.5 m a la izquierda
+       girar 10°
+```
+
+Esto no equivale necesariamente a sumar directamente esos valores en el sistema global.
+
+La orientación de \(x_0\) determina cómo deben rotarse los desplazamientos relativos antes de expresarlos en coordenadas globales.
+
+### 5.1.14. Composición de transformaciones
+
+La operación conceptual:
+
+\[
+x_j=x_i\oplus z_{ij}
+\]
+
+significa:
+
+> Componer la pose \(x_i\) con la transformación relativa \(z_{ij}\).
+
+El operador \(\oplus\) incluye:
+
+- rotación del desplazamiento;
+- suma de traslaciones;
+- suma normalizada de orientaciones.
+
+Para poses 2D:
+
+\[
+x_i=
+\begin{bmatrix}
+x_i\\
+y_i\\
+\theta_i
+\end{bmatrix},
+\qquad
+z_{ij}=
+\begin{bmatrix}
+\Delta x\\
+\Delta y\\
+\Delta \theta
+\end{bmatrix}
+\]
+
+la composición puede escribirse como:
+
+\[
+x_i\oplus z_{ij}=
+\begin{bmatrix}
+x_i+\cos\theta_i\Delta x-\sin\theta_i\Delta y\\
+y_i+\sin\theta_i\Delta x+\cos\theta_i\Delta y\\
+\theta_i+\Delta\theta
+\end{bmatrix}
+\]
+
+La orientación final debe normalizarse.
+
+### 5.1.15. Inversa de una pose
+
+La pose inversa permite cambiar el sentido de una transformación.
+
+Conceptualmente:
+
+\[
+x_i^{-1}
+\]
+
+representa la transformación que lleva desde el sistema global hasta el sistema asociado a \(x_i\).
+
+La relación predicha entre dos poses puede obtenerse mediante:
+
+\[
+\hat z_{ij}=x_i^{-1}\oplus x_j
+\]
+
+Esta operación responde:
+
+> Según las poses actuales, ¿dónde se encuentra \(x_j\) visto desde \(x_i\)?
+
+### 5.1.16. Restricción relativa en SE(2)
+
+Las poses planas pertenecen al grupo de transformaciones rígidas \(SE(2)\).
+
+Sin entrar todavía en toda su teoría, una pose combina:
+
+- una traslación 2D;
+- una rotación.
+
+La predicción relativa es:
+
+\[
+\hat z_{ij}=x_i^{-1}\oplus x_j
+\]
+
+y el error compara la predicción con la medición:
+
+\[
+e_{ij}=z_{ij}^{-1}\oplus\hat z_{ij}
+\]
+
+El resultado vuelve a expresarse como un vector de error:
+
+\[
+e_{ij}=
+\begin{bmatrix}
+e_x\\
+e_y\\
+e_\theta
+\end{bmatrix}
+\]
+
+### 5.1.17. Normalización del error angular
+
+Los ángulos son periódicos:
+
+```text
+180° y -180° representan la misma orientación
+359° y -1° están muy cerca
+```
+
+Una resta directa puede producir un error incorrecto.
+
+Ejemplo:
+
+```text
+ángulo predicho = 179°
+ángulo medido = -179°
+resta directa = 358°
+error real = -2°
+```
+
+Por ello el error angular debe normalizarse, por ejemplo, al intervalo:
+
+\[
+[-\pi,\pi)
+\]
+
+### 5.1.18. Por qué las restricciones no se cumplen exactamente
+
+Las mediciones contienen ruido debido a:
+
+- deslizamiento de ruedas;
+- resolución limitada;
+- vibraciones;
+- iluminación;
+- errores de calibración;
+- asociación incorrecta de datos;
+- aproximaciones del modelo;
+- integración acumulada;
+- objetos dinámicos;
+- latencia;
+- cuantización.
+
+Si todas las restricciones fueran exactas y compatibles, no sería necesaria una optimización estadística.
+
+En un sistema real es normal que varias aristas propongan relaciones ligeramente diferentes.
+
+### 5.1.19. De error vectorial a coste escalar
+
+Un optimizador necesita comparar soluciones mediante un valor escalar.
+
+Una opción sencilla es utilizar el error cuadrático:
+
+\[
+\|e_{ij}\|^2=e_{ij}^{T}e_{ij}
+\]
+
+Para:
+
+\[
+e_{ij}=
+\begin{bmatrix}
+0.2\\
+-0.1\\
+0.05
+\end{bmatrix}
+\]
+
+se obtiene:
+
+\[
+\|e_{ij}\|^2=0.2^2+(-0.1)^2+0.05^2
+\]
+
+Sin embargo, no todas las componentes tienen la misma unidad ni la misma fiabilidad. Por eso se introduce una ponderación.
+
+### 5.1.20. Incertidumbre de una medición
+
+Una medición no debería interpretarse sin conocer su incertidumbre.
+
+Por ejemplo:
+
+```text
+Sensor A:
+desplazamiento = 2.0 m
+incertidumbre = pequeña
+
+Sensor B:
+desplazamiento = 2.2 m
+incertidumbre = grande
+```
+
+Aunque las medidas difieran, la primera debería influir más en la solución.
+
+La incertidumbre puede representarse mediante una matriz de covarianza:
+
+\[
+\Sigma_{ij}
+\]
+
+En una pose 2D, esta matriz puede describir incertidumbre en:
+
+- \(\Delta x\);
+- \(\Delta y\);
+- \(\Delta\theta\);
+- correlaciones entre componentes.
+
+### 5.1.21. Matriz de covarianza
+
+Una matriz diagonal sencilla puede ser:
+
+\[
+\Sigma_{ij}=
+\begin{bmatrix}
+\sigma_x^2 & 0 & 0\\
+0 & \sigma_y^2 & 0\\
+0 & 0 & \sigma_\theta^2
+\end{bmatrix}
+\]
+
+Valores pequeños indican gran precisión.
+
+Valores grandes indican mayor incertidumbre.
+
+Las componentes fuera de la diagonal permiten expresar correlaciones, por ejemplo, que el error longitudinal y el angular no sean independientes.
+
+### 5.1.22. Matriz de información
+
+La matriz de información es la inversa de la covarianza:
+
+\[
+\Omega_{ij}=\Sigma_{ij}^{-1}
+\]
+
+La interpretación se invierte:
+
+```text
+covarianza pequeña
+→ información grande
+→ restricción fuerte
+
+covarianza grande
+→ información pequeña
+→ restricción débil
+```
+
+En bibliotecas de optimización es frecuente almacenar la matriz de información directamente en la arista.
+
+### 5.1.23. Error ponderado
+
+El coste de una restricción puede escribirse como:
+
+\[
+E_{ij}=e_{ij}^{T}\Omega_{ij}e_{ij}
+\]
+
+Esta expresión tiene tres elementos:
+
+1. \(e_{ij}\): incumplimiento de la restricción;
+2. \(\Omega_{ij}\): confianza asignada a cada dirección;
+3. \(E_{ij}\): coste escalar de la arista.
+
+Una misma discrepancia produce un coste mayor si la medición se considera muy precisa.
+
+### 5.1.24. Ejemplo de ponderación
+
+Supongamos un error escalar:
+
+\[
+e=0.2
+\]
+
+#### Medición precisa
+
+\[
+\sigma^2=0.01,
+\qquad
+\Omega=100
+\]
+
+\[
+E=e^2\Omega=0.2^2\cdot100=4
+\]
+
+#### Medición poco precisa
+
+\[
+\sigma^2=1,
+\qquad
+\Omega=1
+\]
+
+\[
+E=0.2^2\cdot1=0.04
+\]
+
+La discrepancia geométrica es la misma, pero el optimizador penaliza mucho más el incumplimiento de la medida precisa.
+
+### 5.1.25. Restricción de odometría
+
+Una restricción de odometría conecta poses consecutivas:
+
+```text
+x₀ → x₁ → x₂ → x₃
+```
+
+Cada arista almacena el movimiento estimado entre dos instantes.
+
+Estas restricciones suelen ser:
+
+- abundantes;
+- locales;
+- relativamente precisas a corto plazo;
+- propensas a acumular deriva.
+
+La odometría construye una trayectoria inicial, pero no suele ser suficiente para mantener consistencia global.
+
+### 5.1.26. Restricción de cierre de ciclo
+
+Un cierre de ciclo conecta poses alejadas temporalmente que corresponden a un mismo lugar:
+
+```text
+x₀ → x₁ → x₂ → x₃ → x₄
+ ↑                    │
+ └──── cierre ────────┘
+```
+
+La arista indica que el robot ha regresado a una zona conocida.
+
+Si la odometría ha acumulado deriva, la pose actual puede no coincidir con la anterior. El cierre de ciclo introduce una restricción que obliga a repartir la corrección por la trayectoria.
+
+### 5.1.27. Restricción de observación de landmark
+
+En un modelo con landmarks pueden aparecer dos tipos de vértices:
+
+```text
+xᵢ = pose del robot
+lⱼ = landmark
+```
+
+Una observación conecta ambos:
+
+```text
+xᵢ ──zᵢⱼ──> lⱼ
+```
+
+La restricción expresa la posición relativa del landmark vista desde la pose.
+
+Varias observaciones del mismo landmark relacionan diferentes poses y ayudan a corregir la trayectoria.
+
+### 5.1.28. Restricción prior
+
+Un prior fija o favorece un valor absoluto:
+
+```text
+prior ──> x₀
+```
+
+Puede escribirse como:
+
+\[
+e_0=x_0-\bar x_0
+\]
+
+donde \(\bar x_0\) es la pose de referencia.
+
+En Pose Graph SLAM suele fijarse la primera pose:
+
+```text
+x₀ = (0, 0, 0)
+```
+
+Esto elimina la libertad de trasladar o rotar todo el grafo sin cambiar las relaciones internas.
+
+### 5.1.29. Libertad gauge
+
+Si el grafo solo contiene relaciones relativas, todas las poses pueden trasladarse conjuntamente sin modificar los residuos.
+
+Por ejemplo:
+
+```text
+Solución A:
+x₀ = 0
+x₁ = 2
+x₂ = 5
+
+Solución B:
+x₀ = 100
+x₁ = 102
+x₂ = 105
+```
+
+Las diferencias relativas son idénticas.
+
+En 2D también puede rotarse todo el conjunto.
+
+Esta ambigüedad se denomina libertad de gauge. Para obtener una solución única debe fijarse una referencia o añadir un prior.
+
+### 5.1.30. Consistencia local y global
+
+Una arista evalúa consistencia local entre las variables que conecta.
+
+El conjunto de todas las aristas determina la consistencia global.
+
+Puede ocurrir que:
+
+- cada medición consecutiva parezca razonable;
+- la trayectoria completa no cierre correctamente;
+- un cierre de ciclo revele el error acumulado.
+
+La optimización no corrige una única arista aislada. Ajusta muchas variables para reducir el coste total.
+
+### 5.1.31. Del residuo local al coste global
+
+Si el grafo contiene varias restricciones, el coste total es:
+
+\[
+F(x)=\sum_{(i,j)\in E}
+e_{ij}(x_i,x_j)^T
+\Omega_{ij}
+e_{ij}(x_i,x_j)
+\]
+
+donde:
+
+- \(x\) representa todas las variables;
+- \(E\) es el conjunto de aristas;
+- cada arista aporta un término;
+- la optimización busca minimizar \(F(x)\).
+
+Conceptualmente:
+
+```text
+coste global
+=
+error de odometría 0→1
++
+error de odometría 1→2
++
+error de observación
++
+error de cierre de ciclo
++
+error del prior
+```
+
+### 5.1.32. Compromiso entre restricciones
+
+Dos restricciones pueden proponer valores incompatibles.
+
+Ejemplo:
+
+```text
+Odometría:
+x₂ debería estar en 4.2 m
+
+Cierre de ciclo:
+x₂ debería estar en 4.0 m
+```
+
+La solución depende de:
+
+- la incertidumbre de la odometría;
+- la incertidumbre del cierre;
+- las demás restricciones;
+- la estructura completa del grafo.
+
+El optimizador busca un compromiso ponderado, no decide simplemente que una medida es correcta y la otra incorrecta.
+
+### 5.1.33. Redistribución del error
+
+Supongamos una cadena de poses cuya odometría acumula un error de un metro.
+
+Sin cierre de ciclo:
+
+```text
+el error permanece acumulado al final
+```
+
+Con cierre de ciclo:
+
+```text
+el error se reparte entre varias poses
+```
+
+La trayectoria puede deformarse ligeramente en muchos puntos para cumplir mejor el conjunto completo de restricciones.
+
+Esta redistribución es una de las ideas visuales más importantes de Graph SLAM.
+
+### 5.1.34. Grafo de variables y factores
+
+En algunos textos se utiliza un **factor graph**.
+
+En él se distinguen:
+
+- nodos de variable;
+- nodos de factor.
+
+```text
+x₀ ── f₀₁ ── x₁
+```
+
+El factor \(f_{01}\) representa la restricción o función de coste.
+
+Un pose graph suele dibujar la medición directamente como una arista. Ambas representaciones expresan la misma idea fundamental:
+
+> El coste global se descompone en términos locales que dependen de grupos pequeños de variables.
+
+### 5.1.35. Aridad de una restricción
+
+Una restricción puede depender de distinto número de variables.
+
+#### Unaria
+
+Depende de una variable:
+
+```text
+prior sobre x₀
+```
+
+#### Binaria
+
+Depende de dos variables:
+
+```text
+odometría entre xᵢ y xⱼ
+```
+
+#### De mayor aridad
+
+Puede depender de tres o más variables:
+
+```text
+restricción de calibración
+modelo dinámico complejo
+factor inercial
+```
+
+En un grafo de factores, esta aridad se representa de forma explícita mediante las conexiones del factor.
+
+### 5.1.36. De medición a función
+
+Una medida por sí sola no basta. También se necesita un modelo que explique cómo se relaciona con las variables.
+
+La arista contiene conceptualmente:
+
+```text
+zᵢⱼ       medición
+h(xᵢ,xⱼ)  predicción
+eᵢⱼ       residuo
+Ωᵢⱼ       información
+```
+
+El término de coste es:
+
+\[
+E_{ij}(x_i,x_j)=e_{ij}^T\Omega_{ij}e_{ij}
+\]
+
+Por ello una arista de optimización puede interpretarse como una pequeña función matemática conectada a sus variables.
+
+### 5.1.37. Solución inicial
+
+Los métodos iterativos necesitan una estimación inicial.
+
+En Pose Graph SLAM suele obtenerse integrando la odometría:
+
+```text
+x₀ conocido
+x₁ = x₀ ⊕ z₀₁
+x₂ = x₁ ⊕ z₁₂
+x₃ = x₂ ⊕ z₂₃
+```
+
+Esta trayectoria inicial puede contener deriva, pero proporciona un punto desde el que comenzar la optimización.
+
+Una mala inicialización puede:
+
+- ralentizar la convergencia;
+- conducir a una solución local incorrecta;
+- hacer que el problema diverja;
+- dificultar la asociación de datos.
+
+### 5.1.38. Linealización
+
+Las restricciones de poses suelen ser no lineales debido a las rotaciones.
+
+Para optimizarlas se aproximan localmente mediante una expansión de primer orden:
+
+\[
+e(x+\Delta x)\approx e(x)+J\Delta x
+\]
+
+donde \(J\) es el jacobiano.
+
+La linealización permite convertir temporalmente el problema en un sistema lineal que calcula una corrección \(\Delta x\).
+
+Después:
+
+```text
+se actualizan las poses
+se vuelven a calcular los errores
+se repite el proceso
+```
+
+Este apartado solo introduce la idea. Los siguientes apartados desarrollarán la optimización con más detalle.
+
+### 5.1.39. Jacobianos como sensibilidad
+
+Un jacobiano indica cómo cambia el error cuando cambia una variable.
+
+Para una restricción entre \(x_i\) y \(x_j\):
+
+\[
+J_i=\frac{\partial e_{ij}}{\partial x_i}
+\]
+
+\[
+J_j=\frac{\partial e_{ij}}{\partial x_j}
+\]
+
+Interpretación:
+
+```text
+Si modifico ligeramente xᵢ,
+¿cuánto cambia el error?
+
+Si modifico ligeramente xⱼ,
+¿cuánto cambia el error?
+```
+
+La estructura dispersa de estos jacobianos está relacionada directamente con la estructura del grafo.
+
+### 5.1.40. Estructura dispersa
+
+Cada restricción solo depende de unas pocas variables.
+
+Por ejemplo, una arista binaria conecta únicamente:
+
+```text
+xᵢ y xⱼ
+```
+
+Por tanto, su jacobiano solo afecta a los bloques correspondientes a esas variables.
+
+En un grafo grande, la matriz global contiene muchos ceros.
+
+Esta dispersidad permite resolver problemas con miles o millones de variables de forma mucho más eficiente que si todas estuvieran relacionadas con todas.
+
+### 5.1.41. Restricciones incorrectas
+
+No todas las mediciones son válidas.
+
+Un falso cierre de ciclo puede afirmar que dos lugares diferentes son el mismo.
+
+Esto introduce una restricción incorrecta que puede deformar gravemente todo el mapa.
+
+Las causas incluyen:
+
+- percepción ambigua;
+- objetos repetidos;
+- asociaciones incorrectas;
+- fallos del sensor;
+- entornos simétricos;
+- datos dinámicos.
+
+Más adelante pueden utilizarse:
+
+- funciones de pérdida robustas;
+- comprobaciones geométricas;
+- selección de inliers;
+- conmutadores;
+- rechazo de outliers.
+
+### 5.1.42. Errores comunes
+
+#### Tratar la arista solo como una línea
+
+En optimización, la arista contiene una función, una medición y una incertidumbre.
+
+#### Confundir pose global y medición relativa
+
+La medición \(z_{ij}\) se expresa normalmente respecto a una pose, no directamente en el sistema global.
+
+#### Restar poses sin considerar rotaciones
+
+Las poses deben componerse e invertirse correctamente.
+
+#### Ignorar la normalización angular
+
+Una diferencia cercana a \(2\pi\) puede representar un error angular muy pequeño.
+
+#### Usar todas las medidas con el mismo peso
+
+Las incertidumbres pueden ser muy diferentes.
+
+#### No fijar una referencia
+
+El problema tendrá libertad gauge y la solución no será única.
+
+#### Creer que optimizar significa cumplir todas las aristas exactamente
+
+Con ruido e incompatibilidades, el objetivo es reducir el error total ponderado.
+
+#### Confundir residuo con error físico absoluto
+
+El residuo mide incompatibilidad con el modelo y la medición, no necesariamente la distancia real al valor verdadero.
+
+#### No revisar restricciones incorrectas
+
+Una arista errónea puede afectar a muchas variables.
+
+### 5.1.43. Criterios para construir un buen grafo de restricciones
+
+Un modelo correcto debería definir:
+
+1. **variables claras:** se conoce qué representa cada vértice;
+2. **mediciones explícitas:** cada arista almacena una observación concreta;
+3. **dirección coherente:** se sabe si la medida expresa \(i\rightarrow j\) o \(j\rightarrow i\);
+4. **sistemas de referencia documentados:** cada transformación tiene un frame;
+5. **función de predicción:** se conoce cómo obtener \(\hat z\);
+6. **residuo adecuado:** respeta la geometría de las variables;
+7. **ángulos normalizados:** se evita la discontinuidad;
+8. **incertidumbre válida:** cada medición tiene covarianza o información;
+9. **prior o referencia:** se elimina la libertad gauge;
+10. **inicialización razonable:** las variables comienzan cerca de una solución útil;
+11. **validación de mediciones:** se detectan restricciones incompatibles;
+12. **unidades coherentes:** traslación y rotación se ponderan correctamente;
+13. **trazabilidad:** puede identificarse el sensor que produjo cada arista;
+14. **comprobaciones numéricas:** las matrices son finitas y consistentes.
+
+### 5.1.44. Preguntas de comprobación
+
+1. ¿Qué representa un vértice en un pose graph?
+2. ¿Qué información añade una arista de restricción respecto a una arista normal?
+3. ¿Qué diferencia existe entre \(z_{ij}\) y \(\hat z_{ij}\)?
+4. ¿Qué representa el residuo \(e_{ij}\)?
+5. ¿Cómo se calcula una predicción relativa en una dimensión?
+6. ¿Por qué no siempre puede utilizarse una resta directa entre poses 2D?
+7. ¿Qué función tiene el operador \(\oplus\)?
+8. ¿Por qué debe normalizarse el error angular?
+9. ¿Qué representa una matriz de covarianza?
+10. ¿Qué representa una matriz de información?
+11. ¿Cómo influye una restricción muy precisa en el coste?
+12. ¿Qué diferencia existe entre una restricción de odometría y un cierre de ciclo?
+13. ¿Qué es un prior?
+14. ¿Qué significa libertad gauge?
+15. ¿Por qué el error de una trayectoria puede redistribuirse?
+16. ¿Cómo se obtiene el coste global?
+17. ¿Qué es un factor?
+18. ¿Por qué la matriz global suele ser dispersa?
+19. ¿Para qué sirve una estimación inicial?
+20. ¿Qué riesgo introduce un cierre de ciclo incorrecto?
+
+---
+
+### 5.1.45. Código del apartado
+
+`<21_grafo_restricciones_basico.py>: se hará más adelante cuando se cree el código del apartado.`
+
+El futuro script deberá construir una demostración determinista con dos poses planas conectadas por una medición relativa.
+
+Deberá incluir, como mínimo:
+
+```text
+pose inicial x₀
+pose actual x₁
+medición relativa z₀₁
+predicción relativa h(x₀, x₁)
+residuo e₀₁
+matriz de covarianza
+matriz de información
+error cuadrático ponderado
+```
+
+Las funciones previstas deberán encargarse de:
+
+1. crear las dos poses;
+2. crear el grafo de restricciones;
+3. componer poses 2D;
+4. invertir una pose;
+5. calcular la relación relativa predicha;
+6. normalizar ángulos;
+7. calcular el residuo;
+8. construir la covarianza;
+9. calcular la matriz de información;
+10. calcular el coste ponderado;
+11. añadir un prior sobre la primera pose;
+12. comprobar las unidades y dimensiones;
+13. validar los resultados numéricos;
+14. generar los estados necesarios para la animación.
+
+Una estructura posible será:
+
+```python
+def normalizar_angulo():
+    ...
+
+def componer_poses_se2():
+    ...
+
+def invertir_pose_se2():
+    ...
+
+def calcular_pose_relativa():
+    ...
+
+def calcular_residuo():
+    ...
+
+def crear_matriz_covarianza():
+    ...
+
+def calcular_matriz_informacion():
+    ...
+
+def calcular_error_ponderado():
+    ...
+
+def crear_grafo_restricciones():
+    ...
+
+def validar_resultados():
+    ...
+```
+
+Hasta que se cree el código, este subapartado permanecerá como marcador.
+
+---
+
+### 5.1.46. Resultado visual
+
+`<21_grafo_restricciones_basico.png>: se hará más adelante cuando se cree el código del apartado.`
+
+La futura imagen deberá mostrar dos vistas complementarias.
+
+#### Vista geométrica
+
+Deberá incluir:
+
+- la pose \(x_0\);
+- la pose \(x_1\) actual;
+- los ejes locales de cada pose;
+- la flecha de relación predicha;
+- la flecha de medición;
+- el error de traslación;
+- el error angular;
+- las unidades;
+- una leyenda clara.
+
+Una posible interpretación visual será:
+
+| Elemento | Significado |
+|---|---|
+| Azul | Pose inicial \(x_0\) |
+| Naranja | Pose actual \(x_1\) |
+| Verde | Relación medida \(z_{01}\) |
+| Morado | Relación predicha \(\hat z_{01}\) |
+| Rojo | Error o residuo |
+| Elipse tenue | Incertidumbre de la medición |
+
+#### Vista como grafo
+
+Deberá mostrar:
+
+```text
+prior → x₀ ── z₀₁, Ω₀₁ ──> x₁
+```
+
+Junto a la arista aparecerán:
+
+- medición;
+- predicción;
+- residuo;
+- coste ponderado;
+- información de la restricción.
+
+La imagen deberá dejar clara la equivalencia:
+
+```text
+flecha geométrica entre poses
+=
+arista matemática del grafo
+```
+
+---
+
+### 5.1.47. Vídeo o demostración visual
+
+`<Vídeo de 21_grafo_restricciones_basico.py>: se hará más adelante cuando se cree el código y la animación del apartado.`
+
+La futura animación deberá funcionar como transición visual hacia Graph SLAM.
+
+Una secuencia recomendable será:
+
+1. mostrar dos vértices conectados como un grafo normal;
+2. sustituir la arista por una medición relativa;
+3. mostrar las dos poses en el plano;
+4. dibujar la transformación medida;
+5. dibujar la transformación predicha por las poses actuales;
+6. comparar ambas;
+7. descomponer el residuo en \(e_x\), \(e_y\) y \(e_\theta\);
+8. mostrar la covarianza o elipse de incertidumbre;
+9. aplicar la matriz de información;
+10. calcular el coste de la restricción;
+11. mover ligeramente \(x_1\) hacia una posición más coherente;
+12. mostrar cómo disminuye el residuo;
+13. introducir un prior sobre \(x_0\);
+14. terminar mostrando la suma de errores de un grafo más grande.
+
+```text
+INSERTAR VÍDEO DE LA TRANSICIÓN DE ARISTA NORMAL A RESTRICCIÓN ENTRE POSES AQUÍ
+```
+
+La animación no deberá implementar todavía una optimización completa. Su objetivo será mostrar qué información contiene una arista y cómo se obtiene el error que posteriormente minimizará el optimizador.
+
+---
+
+### 5.1.48. Resumen rápido
+
+- En un grafo de restricciones, los vértices representan variables.
+- Las aristas representan mediciones o factores matemáticos.
+- Una medición relativa indica cómo debería relacionarse una variable con otra.
+- El estado actual permite calcular una medición predicha.
+- La diferencia entre predicción y medición produce un residuo.
+- En poses 2D deben utilizarse composición e inversión de transformaciones.
+- Los ángulos deben normalizarse.
+- La covarianza representa incertidumbre.
+- La matriz de información representa la fuerza de una restricción.
+- El coste ponderado puede escribirse como \(e^T\Omega e\).
+- La odometría crea restricciones entre poses consecutivas.
+- Un cierre de ciclo conecta poses alejadas y corrige deriva.
+- Un prior fija una referencia.
+- Sin prior existe libertad gauge.
+- El coste global es la suma de los costes locales.
+- La optimización busca un compromiso entre medidas ruidosas.
+- Cada restricción afecta únicamente a unas pocas variables.
+- Esa estructura produce matrices dispersas.
+- Los jacobianos indican cómo cambia el error al modificar las variables.
+- Una restricción incorrecta puede deformar todo el resultado.
+
+---
+
+### 5.1.49. Conexiones con otras páginas
+
+| Página / apartado | Relación |
+|---|---|
+| [1.2. Elementos básicos de un grafo](https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos#12-elementos-básicos-de-un-grafo) | Introduce vértices y aristas antes de añadirles variables, mediciones y funciones de error |
+| [1.5. Grafos ponderados](https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos#15-grafos-ponderados) | Ayuda a entender que una arista puede almacenar información adicional, aunque una matriz de información es más rica que un peso escalar |
+| [2.1. Cómo representar un grafo en un ordenador](https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos#21-cómo-representar-un-grafo-en-un-ordenador) | Explica cómo almacenar atributos en vértices y aristas |
+| [4.2. Grafos para navegación](https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos-(2)#42-grafos-para-navegación) | Allí una arista representa un movimiento posible; aquí representa una medición que restringe poses |
+| [4.3. Grafos para planificación de movimiento](https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos-(2)#43-grafos-para-planificación-de-movimiento) | Permite comparar grafos de configuraciones con grafos de variables estimadas |
+| [4.5. Grafos de conocimiento y grafos semánticos](https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos-(3)#45-grafos-de-conocimiento-y-grafos-semánticos) | Muestra que las aristas pueden tener significado; en este apartado ese significado se convierte además en una función matemática |
+| [5.2. Optimización en grafos](https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos-(3)#52-optimización-en-grafos) | Desarrolla cómo minimizar la suma de errores definida por las restricciones |
+| [6.1. Introducción a SLAM](https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos-(3)#61-introducción-a-slam) | Presenta el problema de estimar simultáneamente la trayectoria y el mapa |
+| [6.2. Graph SLAM](https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos-(3)#62-graph-slam) | Aplica directamente los vértices de pose, las restricciones, los residuos y la optimización |
+| [7.1. Librerías y herramientas de optimización de grafos](https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos-(3)#71-librerías-y-herramientas-de-optimización-de-grafos) | Relaciona estas ecuaciones con implementaciones en bibliotecas especializadas |
+
+---
+
+### 5.1.50. Siguiente lectura recomendada
+
+Después de comprender que las aristas pueden representar restricciones matemáticas, la lectura principal es:
+
+1. [5.2. Optimización en grafos](https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos-(3)#52-optimización-en-grafos)  
+   Para estudiar cómo se combinan todos los residuos y cómo se actualizan las variables para reducir el coste global.
+
+También resultan útiles:
+
+2. [6.1. Introducción a SLAM](https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos-(3)#61-introducción-a-slam)  
+   Para situar las restricciones dentro del problema completo de localización y mapeado.
+
+3. [6.2. Graph SLAM](https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos-(3)#62-graph-slam)  
+   Para aplicar la formulación a trayectorias, odometría, observaciones y cierres de ciclo.
+
+4. [7.1. Librerías y herramientas de optimización de grafos](https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos-(3)#71-librerías-y-herramientas-de-optimización-de-grafos)  
+   Para conocer cómo se representan estas variables y factores en software.
+
+> **Idea de continuidad:**  
+> Este apartado ha definido qué error aporta cada arista. El siguiente paso es reunir todos esos errores en una única función y calcular cómo deben modificarse los vértices para reducirla.
 
 ---
 
