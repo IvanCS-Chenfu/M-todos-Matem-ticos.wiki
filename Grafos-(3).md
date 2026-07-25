@@ -7236,11 +7236,1817 @@ Lecturas recomendadas:
 
 ## 5.3. Funciones de coste y mínimos cuadrados
 
-> **Estado:** apartado preparado para su desarrollo.
+En los apartados anteriores se distinguieron:
 
-Mostrará cómo combinar errores en una función objetivo y minimizarla mediante mínimos cuadrados.
+```text
+variables estimadas
+mediciones
+predicciones
+residuos
+```
 
-[⬆️ Volver al índice de Grafos (3)](#indice-grafos-3)
+El siguiente paso consiste en convertir todos esos residuos en un único valor que permita comparar diferentes estimaciones.
+
+Ese valor recibe el nombre de **función de coste**, **función objetivo** o **función de error**.
+
+```text
+variables actuales
+        ↓
+predicciones
+        ↓
+residuos
+        ↓
+coste de cada medición
+        ↓
+coste total
+```
+
+Optimizar significa buscar los valores de las variables que hacen que ese coste sea lo más pequeño posible.
+
+En mínimos cuadrados, cada residuo se eleva al cuadrado y se suman todas las contribuciones:
+
+$$
+F(x)=\sum_{k=1}^{m}e_k(x)^2
+$$
+
+En un problema ponderado:
+
+$$
+F(x)=\sum_{k=1}^{m}e_k(x)^T\Omega_k e_k(x)
+$$
+
+En Graph SLAM, cada arista aporta un término al coste total. El optimizador modifica las poses hasta encontrar una configuración que reduzca la incompatibilidad global entre todas las mediciones.
+
+```mermaid
+flowchart LR
+    A["Variables x"]
+    B["Predicciones hₖ(x)"]
+    C["Residuos eₖ(x)"]
+    D["Costes locales"]
+    E["Coste total F(x)"]
+    F["Mínimo"]
+    G["Estimación optimizada"]
+
+    A --> B
+    B --> C
+    C --> D
+    D --> E
+    E --> F
+    F --> G
+    G -. nueva estimación .-> A
+
+    click A "https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos-(3)#52-variables-mediciones-predicciones-y-errores"
+    click E "https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos-(3)#53-funciones-de-coste-y-mínimos-cuadrados"
+    click G "https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos-(3)#62-graph-slam"
+```
+
+---
+
+### 5.3.1. Idea central
+
+La idea principal puede resumirse así:
+
+```text
+Un residuo indica cuánto se incumple una medición.
+
+Una función de coste reúne uno o varios residuos
+en un valor escalar.
+
+Optimizar consiste en minimizar ese valor.
+```
+
+Para una sola variable \(x\) y una medición \(z\):
+
+$$
+e(x)=x-z
+$$
+
+Una función de coste sencilla es:
+
+$$
+F(x)=e(x)^2
+$$
+
+Por tanto:
+
+$$
+F(x)=(x-z)^2
+$$
+
+La gráfica es una parábola cuyo mínimo se encuentra en:
+
+$$
+x=z
+$$
+
+porque en ese punto:
+
+$$
+e(x)=0
+$$
+
+y:
+
+$$
+F(x)=0
+$$
+
+---
+
+### 5.3.2. Del residuo al coste
+
+Un residuo puede ser:
+
+- negativo;
+- positivo;
+- escalar;
+- vectorial;
+- expresado en distintas unidades.
+
+Por ejemplo:
+
+```text
+e₁ = -0.4
+e₂ =  0.3
+```
+
+Si se sumaran directamente:
+
+$$
+e_1+e_2=-0.1
+$$
+
+los errores podrían cancelarse aunque ambos fueran distintos de cero.
+
+Por ello se utiliza normalmente una transformación no negativa, como el cuadrado:
+
+$$
+e_1^2+e_2^2
+$$
+
+En el ejemplo:
+
+$$
+(-0.4)^2+(0.3)^2=0.25
+$$
+
+El coste ya no puede reducirse mediante una cancelación de signos.
+
+---
+
+### 5.3.3. Qué aprenderás en este apartado
+
+Al finalizar este apartado deberías poder:
+
+1. definir una función de coste;
+2. distinguir residuo y coste;
+3. explicar por qué se utilizan errores al cuadrado;
+4. construir el coste de una medición;
+5. sumar costes de varias mediciones;
+6. interpretar la gráfica de una función de coste;
+7. identificar un mínimo;
+8. distinguir mínimo local y mínimo global;
+9. reconocer una función convexa;
+10. calcular el mínimo de una parábola sencilla;
+11. comprender por qué la media minimiza la suma de cuadrados;
+12. interpretar los mínimos cuadrados ponderados;
+13. relacionar covarianza, información y peso;
+14. escribir el coste de Mahalanobis;
+15. expresar un problema lineal de mínimos cuadrados;
+16. reconocer un sistema sobredeterminado;
+17. interpretar las ecuaciones normales;
+18. distinguir mínimos cuadrados lineales y no lineales;
+19. comprender la importancia de la estimación inicial;
+20. interpretar gradiente y curvatura;
+21. reconocer la idea de Gauss-Newton;
+22. reconocer la idea de Levenberg–Marquardt;
+23. comprender el efecto de los outliers;
+24. relacionar la función de coste con Graph SLAM.
+
+---
+
+### 5.3.4. Función objetivo
+
+Una función objetivo asigna un valor escalar a cada posible solución:
+
+$$
+F:\mathbb{R}^{n}\rightarrow\mathbb{R}
+$$
+
+Esto significa que recibe un vector de variables:
+
+$$
+x=
+\begin{bmatrix}
+x_1\\
+x_2\\
+\vdots\\
+x_n
+\end{bmatrix}
+$$
+
+y devuelve un único valor:
+
+$$
+F(x)
+$$
+
+Ese valor permite comparar dos estimaciones:
+
+```text
+F(xᵃ) < F(xᵇ)
+```
+
+indica que, según el criterio definido, \(x^a\) es una solución mejor que \(x^b\).
+
+La función no tiene por qué representar una magnitud física directa. Es una medida matemática de incompatibilidad.
+
+---
+
+### 5.3.5. Residuo y coste no son lo mismo
+
+Conviene separar ambos conceptos.
+
+#### Residuo
+
+$$
+e_k(x)=h_k(x)-z_k
+$$
+
+Mide la diferencia entre:
+
+- la predicción del modelo;
+- la medición observada.
+
+#### Coste local
+
+$$
+F_k(x)=e_k(x)^2
+$$
+
+o, en forma ponderada:
+
+$$
+F_k(x)=e_k(x)^T\Omega_k e_k(x)
+$$
+
+#### Coste total
+
+$$
+F(x)=\sum_{k=1}^{m}F_k(x)
+$$
+
+Por tanto:
+
+```text
+residuo:
+puede ser un número o un vector
+
+coste:
+siempre se convierte en un escalar
+```
+
+---
+
+### 5.3.6. Por qué elevar al cuadrado
+
+El cuadrado tiene varias propiedades útiles:
+
+1. convierte residuos positivos y negativos en contribuciones no negativas;
+2. evita la cancelación entre errores de signos opuestos;
+3. penaliza más los errores grandes;
+4. es diferenciable;
+5. conduce a soluciones analíticas en muchos problemas lineales;
+6. tiene una interpretación probabilística bajo ruido gaussiano.
+
+Para dos residuos:
+
+```text
+e₁ = 0.2
+e₂ = 1.0
+```
+
+sus contribuciones son:
+
+```text
+e₁² = 0.04
+e₂² = 1.00
+```
+
+El segundo residuo es cinco veces mayor, pero su coste cuadrático es veinticinco veces mayor.
+
+---
+
+### 5.3.7. Una sola medición
+
+Supongamos que se desea estimar una posición escalar \(x\).
+
+El sensor mide:
+
+$$
+z=4
+$$
+
+El residuo es:
+
+$$
+e(x)=x-4
+$$
+
+El coste es:
+
+$$
+F(x)=(x-4)^2
+$$
+
+Algunos valores son:
+
+| \(x\) | Residuo \(e(x)\) | Coste \(F(x)\) |
+|---:|---:|---:|
+| 1 | -3 | 9 |
+| 3 | -1 | 1 |
+| 4 | 0 | 0 |
+| 5 | 1 | 1 |
+| 7 | 3 | 9 |
+
+La función es simétrica respecto a \(x=4\).
+
+---
+
+### 5.3.8. Forma de la parábola
+
+La función:
+
+$$
+F(x)=(x-z)^2
+$$
+
+es una parábola.
+
+Sus propiedades son:
+
+```text
+centro del mínimo: x = z
+coste mínimo:      0
+pendiente:         negativa a la izquierda
+pendiente:         positiva a la derecha
+curvatura:         constante
+```
+
+La estimación puede verse como un punto que se desplaza sobre la curva.
+
+```text
+lejos del mínimo
+→ coste alto
+
+cerca del mínimo
+→ coste bajo
+
+en el mínimo
+→ residuo cero
+```
+
+---
+
+### 5.3.9. Derivada de una función de coste sencilla
+
+Para localizar el mínimo se puede calcular la derivada:
+
+$$
+F(x)=(x-z)^2
+$$
+
+$$
+\frac{dF}{dx}=2(x-z)
+$$
+
+En un punto estacionario:
+
+$$
+\frac{dF}{dx}=0
+$$
+
+Por tanto:
+
+$$
+2(x-z)=0
+$$
+
+y:
+
+$$
+x=z
+$$
+
+La segunda derivada es:
+
+$$
+\frac{d^2F}{dx^2}=2
+$$
+
+Como es positiva, el punto estacionario es un mínimo.
+
+---
+
+### 5.3.10. Varias mediciones de una misma variable
+
+Supongamos varias mediciones:
+
+$$
+z_1,z_2,\ldots,z_m
+$$
+
+Cada medición produce un residuo:
+
+$$
+e_k(x)=x-z_k
+$$
+
+La función de coste es:
+
+$$
+F(x)=\sum_{k=1}^{m}(x-z_k)^2
+$$
+
+La solución ya no puede hacer que todos los residuos sean cero cuando las mediciones son diferentes.
+
+El optimizador busca un compromiso.
+
+---
+
+### 5.3.11. Ejemplo con tres mediciones
+
+Consideremos:
+
+$$
+z_1=2
+$$
+
+$$
+z_2=4
+$$
+
+$$
+z_3=6
+$$
+
+La función de coste es:
+
+$$
+F(x)=(x-2)^2+(x-4)^2+(x-6)^2
+$$
+
+Algunos valores:
+
+| \(x\) | \(F(x)\) |
+|---:|---:|
+| 2 | 20 |
+| 3 | 11 |
+| 4 | 8 |
+| 5 | 11 |
+| 6 | 20 |
+
+El mínimo se encuentra en:
+
+$$
+x=4
+$$
+
+Aunque ninguna regla obligaba a elegir literalmente una de las mediciones, en este ejemplo el promedio coincide con la medición central.
+
+---
+
+### 5.3.12. La media como solución de mínimos cuadrados
+
+Para:
+
+$$
+F(x)=\sum_{k=1}^{m}(x-z_k)^2
+$$
+
+la derivada es:
+
+$$
+\frac{dF}{dx}
+=
+2\sum_{k=1}^{m}(x-z_k)
+$$
+
+En el mínimo:
+
+$$
+\sum_{k=1}^{m}(x-z_k)=0
+$$
+
+Por tanto:
+
+$$
+mx-\sum_{k=1}^{m}z_k=0
+$$
+
+y:
+
+$$
+x^*=
+\frac{1}{m}
+\sum_{k=1}^{m}z_k
+$$
+
+La media aritmética es la estimación que minimiza la suma de errores cuadrados cuando todas las mediciones tienen el mismo peso.
+
+---
+
+### 5.3.13. Interpretación del compromiso
+
+Supongamos:
+
+```text
+z₁ = 3.0
+z₂ = 3.2
+z₃ = 4.0
+```
+
+No existe un valor de \(x\) que haga simultáneamente:
+
+```text
+x = 3.0
+x = 3.2
+x = 4.0
+```
+
+La solución de mínimos cuadrados es:
+
+$$
+x^*=
+\frac{3.0+3.2+4.0}{3}
+=
+3.4
+$$
+
+Los residuos son:
+
+```text
+0.4
+0.2
+-0.6
+```
+
+No son todos cero, pero la suma de sus cuadrados es mínima.
+
+---
+
+### 5.3.14. Costes locales y coste total
+
+Cada medición produce su propia parábola:
+
+$$
+F_k(x)=(x-z_k)^2
+$$
+
+El coste total es la suma vertical de todas ellas:
+
+$$
+F(x)=F_1(x)+F_2(x)+\cdots+F_m(x)
+$$
+
+En una gráfica pueden dibujarse:
+
+- curvas finas para los costes individuales;
+- una curva gruesa para el coste total;
+- una línea vertical en el mínimo;
+- puntos indicando las mediciones.
+
+Esta representación permite ver cómo cada observación influye en la solución.
+
+---
+
+### 5.3.15. Mínimo global
+
+Un mínimo global \(x^*\) cumple:
+
+$$
+F(x^*)\leq F(x)
+$$
+
+para cualquier valor permitido de \(x\).
+
+En una parábola cuadrática convexa solo existe un mínimo global.
+
+```text
+ningún otro punto de la curva
+tiene un coste inferior
+```
+
+En mínimos cuadrados lineales con matriz de rango adecuado, el problema suele tener una estructura bien comportada.
+
+---
+
+### 5.3.16. Mínimo local
+
+Un mínimo local es mejor que los puntos cercanos, pero no necesariamente mejor que todos los puntos de la función.
+
+Conceptualmente:
+
+```text
+mínimo local:
+fondo de un valle concreto
+
+mínimo global:
+punto más bajo de toda la superficie
+```
+
+En funciones no lineales pueden existir varios valles.
+
+Un algoritmo iterativo puede converger a uno diferente dependiendo de:
+
+- la estimación inicial;
+- el método empleado;
+- la geometría del problema;
+- el ruido;
+- la presencia de outliers.
+
+---
+
+### 5.3.17. Convexidad
+
+Una función convexa tiene una forma sin valles falsos.
+
+Para una variable, intuitivamente:
+
+```text
+el segmento que une dos puntos de la gráfica
+queda por encima de la función
+```
+
+Una función cuadrática:
+
+$$
+F(x)=ax^2+bx+c
+$$
+
+es estrictamente convexa cuando:
+
+$$
+a>0
+$$
+
+En ese caso existe un único mínimo global.
+
+La convexidad simplifica enormemente la optimización.
+
+---
+
+### 5.3.18. Funciones no convexas
+
+Una función no convexa puede contener:
+
+- varios mínimos locales;
+- zonas planas;
+- máximos;
+- puntos de silla;
+- regiones con curvaturas muy diferentes.
+
+En robótica, la no linealidad puede aparecer debido a:
+
+- orientaciones;
+- composición de transformaciones;
+- proyecciones de cámara;
+- correspondencias ambiguas;
+- modelos de sensores;
+- cierres de ciclo incorrectos.
+
+Por ello Graph SLAM suele resolverse mediante métodos iterativos locales.
+
+---
+
+### 5.3.19. Mínimos cuadrados ponderados
+
+No todas las mediciones tienen la misma precisión.
+
+Para residuos escalares se puede utilizar:
+
+$$
+F(x)=
+\sum_{k=1}^{m}
+w_k e_k(x)^2
+$$
+
+donde:
+
+$$
+w_k>0
+$$
+
+Una medición con peso grande influye más en la solución.
+
+Si el peso procede de una varianza:
+
+$$
+w_k=\frac{1}{\sigma_k^2}
+$$
+
+entonces una medición precisa tiene mayor peso.
+
+---
+
+### 5.3.20. Media ponderada
+
+Para:
+
+$$
+F(x)=
+\sum_{k=1}^{m}
+w_k(x-z_k)^2
+$$
+
+la solución es:
+
+$$
+x^*=
+\frac{\sum_{k=1}^{m}w_kz_k}
+{\sum_{k=1}^{m}w_k}
+$$
+
+Este valor es la media ponderada.
+
+Las mediciones con mayor información desplazan más el mínimo hacia su valor.
+
+---
+
+### 5.3.21. Ejemplo de media ponderada
+
+Supongamos:
+
+```text
+z₁ = 2.0
+w₁ = 9
+
+z₂ = 5.0
+w₂ = 1
+```
+
+La media no ponderada sería:
+
+$$
+\frac{2.0+5.0}{2}=3.5
+$$
+
+La media ponderada es:
+
+$$
+x^*=
+\frac{9\cdot2.0+1\cdot5.0}{9+1}
+=
+2.3
+$$
+
+La solución queda mucho más cerca de \(2.0\), porque la primera medición tiene nueve veces más peso.
+
+---
+
+### 5.3.22. Covarianza e información
+
+Para un residuo vectorial:
+
+$$
+e_k=
+\begin{bmatrix}
+e_{k,1}\\
+e_{k,2}\\
+\vdots
+\end{bmatrix}
+$$
+
+la incertidumbre se representa mediante una covarianza:
+
+$$
+\Sigma_k
+$$
+
+La matriz de información es:
+
+$$
+\Omega_k=\Sigma_k^{-1}
+$$
+
+El coste local ponderado es:
+
+$$
+F_k(x)=e_k(x)^T\Omega_ke_k(x)
+$$
+
+Esta expresión considera:
+
+- escalas diferentes;
+- unidades diferentes;
+- precisiones diferentes;
+- correlaciones entre componentes.
+
+---
+
+### 5.3.23. Distancia de Mahalanobis
+
+La expresión:
+
+$$
+e^T\Omega e
+$$
+
+se interpreta como una distancia de Mahalanobis al cuadrado.
+
+A diferencia de la norma euclídea:
+
+$$
+e^Te
+$$
+
+la distancia de Mahalanobis mide el residuo respecto a la incertidumbre.
+
+```text
+mismo residuo geométrico
++
+sensor preciso
+→ coste alto
+
+mismo residuo geométrico
++
+sensor incierto
+→ coste menor
+```
+
+Esto evita tratar todas las direcciones y todos los sensores como igualmente fiables.
+
+---
+
+### 5.3.24. Función de coste de un grafo
+
+En un grafo de restricciones, cada arista aporta un coste local.
+
+Para una arista entre \(x_i\) y \(x_j\):
+
+$$
+F_{ij}(x_i,x_j)
+=
+e_{ij}(x_i,x_j)^T
+\Omega_{ij}
+e_{ij}(x_i,x_j)
+$$
+
+El coste global es:
+
+$$
+F(x)=
+\sum_{(i,j)\in E}
+F_{ij}(x_i,x_j)
+$$
+
+donde \(x\) contiene todas las variables del grafo.
+
+---
+
+### 5.3.25. Interpretación por aristas
+
+Conceptualmente:
+
+```text
+arista 0→1:
+aporta F₀₁
+
+arista 1→2:
+aporta F₁₂
+
+arista 2→3:
+aporta F₂₃
+
+cierre 3→0:
+aporta F₃₀
+
+prior sobre x₀:
+aporta F₀
+```
+
+Por tanto:
+
+$$
+F(x)=
+F_0+
+F_{01}+
+F_{12}+
+F_{23}+
+F_{30}
+$$
+
+Una pose puede participar en varios términos porque está conectada a varias aristas.
+
+---
+
+### 5.3.26. Coste en Pose Graph SLAM
+
+Para una medición relativa:
+
+$$
+z_{ij}
+$$
+
+la predicción es:
+
+$$
+\hat z_{ij}=x_i^{-1}\oplus x_j
+$$
+
+El residuo puede escribirse como:
+
+$$
+e_{ij}
+=
+z_{ij}^{-1}
+\oplus
+\hat z_{ij}
+$$
+
+y su contribución:
+
+$$
+F_{ij}
+=
+e_{ij}^T
+\Omega_{ij}
+e_{ij}
+$$
+
+Pose Graph SLAM busca:
+
+$$
+x^*
+=
+\underset{x}{\operatorname{arg\,min}}
+\sum_{(i,j)\in E}
+e_{ij}(x)^T
+\Omega_{ij}
+e_{ij}(x)
+$$
+
+---
+
+### 5.3.27. El coste no indica directamente dónde mover la variable
+
+El valor de la función de coste permite saber si una estimación es mejor o peor.
+
+Sin embargo, por sí solo no indica la dirección exacta de actualización.
+
+Para decidir cómo cambiar las variables se utilizan:
+
+- derivadas;
+- gradientes;
+- jacobianos;
+- Hessianas;
+- aproximaciones locales.
+
+En una dimensión, la pendiente indica hacia qué lado disminuye la función.
+
+---
+
+### 5.3.28. Gradiente
+
+Para varias variables, la derivada se generaliza mediante el gradiente:
+
+$$
+\nabla F(x)=
+\begin{bmatrix}
+\frac{\partial F}{\partial x_1}\\
+\frac{\partial F}{\partial x_2}\\
+\vdots\\
+\frac{\partial F}{\partial x_n}
+\end{bmatrix}
+$$
+
+El gradiente apunta hacia la dirección de mayor crecimiento local.
+
+Por ello, una actualización de descenso puede utilizar:
+
+$$
+x_{\text{nuevo}}
+=
+x_{\text{actual}}
+-
+\alpha\nabla F(x_{\text{actual}})
+$$
+
+donde \(\alpha\) es el tamaño del paso.
+
+---
+
+### 5.3.29. Interpretación de la pendiente
+
+En una función unidimensional:
+
+```text
+derivada negativa:
+el coste disminuye al aumentar x
+
+derivada positiva:
+el coste disminuye al reducir x
+
+derivada cero:
+posible mínimo, máximo o punto plano
+```
+
+Para una parábola convexa:
+
+$$
+F(x)=(x-z)^2
+$$
+
+la derivada:
+
+$$
+2(x-z)
+$$
+
+apunta siempre hacia el mínimo.
+
+---
+
+### 5.3.30. Curvatura y segunda derivada
+
+La segunda derivada describe la curvatura:
+
+$$
+\frac{d^2F}{dx^2}
+$$
+
+En varias variables se utiliza la matriz Hessiana:
+
+$$
+H(x)=
+\nabla^2F(x)
+$$
+
+La curvatura indica cuánto cambia la pendiente.
+
+Una función muy curvada puede necesitar pasos pequeños.
+
+Una función casi plana puede producir movimientos lentos o poco determinados.
+
+---
+
+### 5.3.31. Mínimos cuadrados lineales
+
+Un modelo lineal puede escribirse como:
+
+$$
+Ax\approx b
+$$
+
+El residuo es:
+
+$$
+e(x)=Ax-b
+$$
+
+La función de coste es:
+
+$$
+F(x)=
+\lVert Ax-b\rVert^2
+$$
+
+El objetivo es encontrar:
+
+$$
+x^*
+=
+\underset{x}{\operatorname{arg\,min}}
+\lVert Ax-b\rVert^2
+$$
+
+---
+
+### 5.3.32. Sistema sobredeterminado
+
+Un sistema es sobredeterminado cuando contiene más ecuaciones que incógnitas.
+
+Por ejemplo:
+
+$$
+\begin{aligned}
+x &\approx 2.9\\
+x &\approx 3.1\\
+x &\approx 3.4
+\end{aligned}
+$$
+
+No suele existir una solución que satisfaga exactamente todas las ecuaciones.
+
+Los mínimos cuadrados encuentran la solución con menor residuo total.
+
+Este tipo de situación es habitual cuando existen muchas observaciones ruidosas de pocas variables.
+
+---
+
+### 5.3.33. Ecuaciones normales
+
+Para:
+
+$$
+F(x)=\lVert Ax-b\rVert^2
+$$
+
+el gradiente es:
+
+$$
+\nabla F(x)=2A^T(Ax-b)
+$$
+
+En el mínimo:
+
+$$
+A^T(Ax-b)=0
+$$
+
+Por tanto:
+
+$$
+A^TAx=A^Tb
+$$
+
+Estas son las ecuaciones normales.
+
+Cuando \(A^TA\) es invertible:
+
+$$
+x^*=
+(A^TA)^{-1}A^Tb
+$$
+
+En implementaciones numéricas grandes no siempre se calcula la inversa explícita.
+
+---
+
+### 5.3.34. Interpretación geométrica del problema lineal
+
+El vector:
+
+$$
+Ax
+$$
+
+pertenece al espacio generado por las columnas de \(A\).
+
+La solución de mínimos cuadrados hace que \(Ax\) sea la proyección de \(b\) sobre ese espacio.
+
+En el mínimo, el residuo:
+
+$$
+r=Ax-b
+$$
+
+es ortogonal a las columnas de \(A\):
+
+$$
+A^Tr=0
+$$
+
+Esta es otra interpretación de las ecuaciones normales.
+
+---
+
+### 5.3.35. Mínimos cuadrados ponderados en forma matricial
+
+Con una matriz de información global \(W\):
+
+$$
+F(x)=
+(Ax-b)^TW(Ax-b)
+$$
+
+La condición de primer orden es:
+
+$$
+A^TW(Ax-b)=0
+$$
+
+y las ecuaciones normales ponderadas son:
+
+$$
+A^TWAx=A^TWb
+$$
+
+La matriz \(W\) aumenta o reduce la influencia de cada ecuación.
+
+---
+
+### 5.3.36. Mínimos cuadrados no lineales
+
+En un problema no lineal:
+
+$$
+e(x)\neq Ax-b
+$$
+
+La función puede ser:
+
+$$
+F(x)=
+\sum_{k=1}^{m}
+e_k(x)^T\Omega_ke_k(x)
+$$
+
+pero los residuos dependen de forma no lineal de las variables.
+
+Ejemplos:
+
+- composición de poses;
+- rotaciones;
+- distancia a landmarks;
+- proyección de puntos en cámaras;
+- calibración de sensores.
+
+No suele existir una fórmula cerrada directa para el mínimo.
+
+---
+
+### 5.3.37. Linealización local
+
+Alrededor de una estimación actual \(x\), el residuo puede aproximarse como:
+
+$$
+e(x+\Delta x)
+\approx
+e(x)+J\Delta x
+$$
+
+donde:
+
+$$
+J=
+\frac{\partial e}{\partial x}
+$$
+
+es el jacobiano.
+
+La función no lineal se sustituye temporalmente por un problema lineal en la corrección \(\Delta x\).
+
+Después:
+
+```text
+se calcula Δx
+se actualiza x
+se vuelven a calcular los residuos
+se repite
+```
+
+---
+
+### 5.3.38. Idea de Gauss-Newton
+
+Gauss-Newton utiliza la aproximación:
+
+$$
+H\approx J^T\Omega J
+$$
+
+y el vector:
+
+$$
+g=J^T\Omega e
+$$
+
+La corrección se obtiene resolviendo:
+
+$$
+H\Delta x=-g
+$$
+
+Después:
+
+$$
+x\leftarrow x+\Delta x
+$$
+
+El proceso continúa hasta que el coste o la actualización dejan de cambiar significativamente.
+
+---
+
+### 5.3.39. Idea de Levenberg–Marquardt
+
+Levenberg–Marquardt añade amortiguamiento:
+
+$$
+(H+\lambda I)\Delta x=-g
+$$
+
+donde:
+
+$$
+\lambda\geq0
+$$
+
+Un valor grande de \(\lambda\) produce un comportamiento más prudente, similar al descenso por gradiente.
+
+Un valor pequeño se aproxima más a Gauss-Newton.
+
+Este método puede mejorar la estabilidad cuando:
+
+- la inicialización es imperfecta;
+- la Hessiana aproximada está mal condicionada;
+- el modelo es muy no lineal.
+
+---
+
+### 5.3.40. Importancia de la estimación inicial
+
+En una función cuadrática convexa, la inicialización no cambia el mínimo final.
+
+En un problema no lineal puede ser decisiva.
+
+Una estimación inicial mala puede:
+
+- converger a un mínimo local incorrecto;
+- necesitar muchas iteraciones;
+- producir pasos inestables;
+- hacer fallar la linealización;
+- dificultar el cierre de ciclos.
+
+En Graph SLAM, la odometría suele proporcionar una trayectoria inicial.
+
+---
+
+### 5.3.41. Criterios de parada
+
+Un optimizador iterativo necesita decidir cuándo detenerse.
+
+Puede utilizar:
+
+```text
+coste suficientemente pequeño
+cambio de coste muy pequeño
+norma del gradiente pequeña
+actualización Δx pequeña
+número máximo de iteraciones
+```
+
+Ejemplos:
+
+$$
+\lVert\Delta x\rVert<\varepsilon_x
+$$
+
+o:
+
+$$
+|F_{k+1}-F_k|<\varepsilon_F
+$$
+
+Detenerse no garantiza necesariamente haber encontrado el mínimo global.
+
+---
+
+### 5.3.42. Outliers y pérdidas robustas
+
+El coste cuadrático penaliza fuertemente los errores grandes.
+
+Esto es útil con ruido gaussiano, pero peligroso ante una medición incorrecta.
+
+Un falso cierre de ciclo puede producir un residuo enorme y dominar el coste total.
+
+En esos casos se utilizan pérdidas robustas:
+
+$$
+F(x)=
+\sum_k
+\rho\left(
+e_k^T\Omega_ke_k
+\right)
+$$
+
+donde \(\rho\) crece más lentamente que el cuadrado para errores muy grandes.
+
+Ejemplos habituales incluyen:
+
+- Huber;
+- Cauchy;
+- Tukey.
+
+---
+
+### 5.3.43. Errores comunes
+
+#### Confundir residuo y coste
+
+El residuo puede ser vectorial. El coste es un escalar.
+
+#### Sumar residuos con signo
+
+Los errores positivos y negativos pueden cancelarse.
+
+#### Ignorar la incertidumbre
+
+Mediciones con precisiones diferentes no deberían influir igual.
+
+#### Mezclar metros y radianes sin ponderación
+
+La escala elegida puede dominar artificialmente la solución.
+
+#### Creer que coste cero siempre es posible
+
+Las mediciones ruidosas pueden ser incompatibles.
+
+#### Creer que el menor residuo individual produce la mejor solución
+
+La optimización minimiza el coste total.
+
+#### Calcular explícitamente una inversa sin necesidad
+
+En problemas numéricos suele ser preferible resolver sistemas lineales.
+
+#### Suponer que todo mínimo es global
+
+En problemas no lineales pueden existir mínimos locales.
+
+#### Utilizar una inicialización arbitraria
+
+La linealización puede ser válida solo cerca de una buena solución.
+
+#### Ignorar outliers
+
+Una sola medición incorrecta puede deformar toda la estimación.
+
+---
+
+### 5.3.44. Preguntas de comprobación
+
+1. ¿Qué diferencia existe entre residuo y coste?
+2. ¿Por qué no se suman directamente residuos con signo?
+3. ¿Qué representa una función objetivo?
+4. ¿Qué significa minimizar una función?
+5. ¿Dónde se encuentra el mínimo de \(F(x)=(x-z)^2\)?
+6. ¿Cómo se comprueba el mínimo mediante la derivada?
+7. ¿Por qué la media minimiza la suma de cuadrados?
+8. ¿Qué ocurre cuando las mediciones son incompatibles?
+9. ¿Qué diferencia existe entre mínimo local y global?
+10. ¿Qué ventaja tiene una función convexa?
+11. ¿Qué representa un peso \(w_k\)?
+12. ¿Cómo se obtiene un peso a partir de una varianza?
+13. ¿Qué es una media ponderada?
+14. ¿Qué representa \(e^T\Omega e\)?
+15. ¿Cómo se construye el coste global de un grafo?
+16. ¿Qué aporta cada arista de un pose graph?
+17. ¿Qué indica el gradiente?
+18. ¿Qué representa la Hessiana?
+19. ¿Qué es un sistema sobredeterminado?
+20. ¿Qué son las ecuaciones normales?
+21. ¿Qué diferencia existe entre mínimos cuadrados lineales y no lineales?
+22. ¿Para qué se linealiza un residuo?
+23. ¿Qué papel desempeña el jacobiano?
+24. ¿Qué idea utiliza Gauss-Newton?
+25. ¿Qué añade Levenberg–Marquardt?
+26. ¿Por qué importa la inicialización?
+27. ¿Qué criterios pueden detener una optimización?
+28. ¿Por qué un outlier es peligroso con coste cuadrático?
+29. ¿Qué función cumplen las pérdidas robustas?
+30. ¿Cómo se conecta este apartado con Graph SLAM?
+
+---
+
+### 5.3.45. Código del apartado
+
+`<23_funcion_coste_minimos_cuadrados.py>: se hará más adelante cuando se cree el código del apartado.`
+
+El futuro script deberá construir un ejemplo determinista de mínimos cuadrados con una variable escalar.
+
+La demostración podrá utilizar varias mediciones:
+
+```text
+z₁, z₂, z₃, ...
+```
+
+y definir:
+
+$$
+e_k(x)=x-z_k
+$$
+
+$$
+F_k(x)=e_k(x)^2
+$$
+
+$$
+F(x)=\sum_kF_k(x)
+$$
+
+También deberá incluir una versión ponderada:
+
+$$
+F_w(x)=
+\sum_k
+w_k(x-z_k)^2
+$$
+
+El código deberá calcular, como mínimo:
+
+```text
+residuos individuales
+costes individuales
+coste total
+coste ponderado
+media aritmética
+media ponderada
+derivada
+gradiente en cada estimación
+mínimo analítico
+secuencia de aproximación al mínimo
+```
+
+Las funciones previstas podrán ser:
+
+```python
+def validar_mediciones():
+    ...
+
+def calcular_residuos():
+    ...
+
+def calcular_costes_individuales():
+    ...
+
+def calcular_coste_total():
+    ...
+
+def calcular_coste_ponderado():
+    ...
+
+def calcular_media():
+    ...
+
+def calcular_media_ponderada():
+    ...
+
+def calcular_derivada_coste():
+    ...
+
+def calcular_segunda_derivada():
+    ...
+
+def calcular_minimo_analitico():
+    ...
+
+def crear_dominio_coste():
+    ...
+
+def evaluar_curva_coste():
+    ...
+
+def crear_estimaciones_iniciales():
+    ...
+
+def realizar_descenso_controlado():
+    ...
+
+def crear_estados_animacion():
+    ...
+
+def validar_minimo():
+    ...
+
+def validar_resultados():
+    ...
+```
+
+El script deberá comprobar:
+
+- que exista al menos una medición;
+- que todos los valores sean finitos;
+- que los pesos sean positivos;
+- que la suma de pesos sea distinta de cero;
+- que el coste sea no negativo;
+- que el mínimo analítico coincida con la media;
+- que el mínimo ponderado coincida con la media ponderada;
+- que la derivada sea aproximadamente cero en el mínimo;
+- que la segunda derivada sea positiva;
+- que la secuencia de estimaciones reduzca el coste;
+- que el mínimo numérico coincida con el analítico dentro de una tolerancia.
+
+Hasta que se cree el código, este subapartado permanecerá como marcador.
+
+---
+
+### 5.3.46. Resultado visual
+
+`<23_funcion_coste_minimos_cuadrados.png>: se hará más adelante cuando se cree el código del apartado.`
+
+La futura imagen deberá mostrar una gráfica principal con:
+
+```text
+eje horizontal:
+valor de la variable x
+
+eje vertical:
+función de coste F(x)
+```
+
+La curva principal deberá representar:
+
+$$
+F(x)=\sum_k(x-z_k)^2
+$$
+
+La figura deberá marcar:
+
+- las mediciones individuales sobre el eje horizontal;
+- el valor de una estimación inicial;
+- el coste de esa estimación;
+- el mínimo de la curva;
+- el valor analítico de la solución;
+- la pendiente o derivada en la estimación inicial;
+- una flecha indicando la dirección de descenso.
+
+Una posible leyenda será:
+
+| Elemento | Significado |
+|---|---|
+| Curvas finas | Coste individual de cada medición |
+| Curva gruesa | Coste total |
+| Punto naranja | Estimación inicial |
+| Punto verde | Mínimo |
+| Línea vertical discontinua | Valor óptimo |
+| Flechas | Secuencia de aproximación |
+| Curva secundaria | Coste ponderado |
+
+La imagen podrá incluir paneles complementarios:
+
+#### Panel de mediciones
+
+```text
+z₁, z₂, z₃
+pesos w₁, w₂, w₃
+```
+
+#### Panel de cálculos
+
+```text
+media
+media ponderada
+derivada en el mínimo
+coste mínimo
+```
+
+#### Panel de conexión con grafos
+
+```text
+cada medición
+→ un residuo
+→ un coste local
+→ suma global
+```
+
+La figura deberá dejar clara la idea:
+
+```text
+optimizar no significa mover la curva
+
+optimizar significa mover la estimación
+hasta el punto de menor coste
+```
+
+---
+
+### 5.3.47. Vídeo o demostración visual
+
+`<Vídeo de 23_funcion_coste_minimos_cuadrados.py>: se hará más adelante cuando se cree el código y, en su caso, la animación del apartado.`
+
+El vídeo es opcional, pero puede ser útil para mostrar la evolución de una estimación sobre la curva de coste.
+
+Una secuencia recomendable sería:
+
+1. mostrar una sola medición;
+2. construir su residuo;
+3. elevar el residuo al cuadrado;
+4. dibujar la primera parábola;
+5. añadir varias mediciones;
+6. dibujar los costes individuales;
+7. sumar las curvas;
+8. mostrar el coste total;
+9. situar una estimación inicial;
+10. calcular su residuo y su coste;
+11. mostrar la pendiente;
+12. desplazar la estimación hacia el mínimo;
+13. actualizar el coste en cada paso;
+14. marcar la media como solución;
+15. cambiar los pesos;
+16. mostrar cómo se desplaza el mínimo ponderado;
+17. conectar cada medición con una arista de un grafo;
+18. terminar con la suma de costes de Pose Graph SLAM.
+
+```text
+INSERTAR VÍDEO DE LA FUNCIÓN DE COSTE Y LA APROXIMACIÓN AL MÍNIMO AQUÍ
+```
+
+La animación no deberá implementar todavía un optimizador no lineal completo.
+
+El desplazamiento podrá ser una secuencia controlada o un descenso por gradiente sencillo para visualizar:
+
+```text
+estimación actual
+→ pendiente
+→ actualización
+→ coste menor
+```
+
+El mensaje final deberá ser:
+
+```text
+cada restricción aporta un coste local
+
+la suma forma la función global
+
+el optimizador busca su mínimo
+```
+
+---
+
+### 5.3.48. Resumen rápido
+
+- Una función de coste asigna un valor escalar a una estimación.
+- Un residuo y un coste no son lo mismo.
+- El cuadrado evita la cancelación de signos.
+- Los errores grandes reciben una penalización mayor.
+- Una medición escalar produce \(F(x)=(x-z)^2\).
+- El mínimo de esa parábola está en \(x=z\).
+- Varias mediciones producen una suma de cuadrados.
+- La media minimiza la suma de cuadrados no ponderada.
+- La media ponderada minimiza la suma de cuadrados ponderada.
+- Los pesos pueden proceder de la inversa de la varianza.
+- En forma vectorial se utiliza \(e^T\Omega e\).
+- Cada arista de un grafo aporta un coste local.
+- El coste global es la suma de todos los costes locales.
+- Un mínimo global es el mejor punto de todo el dominio.
+- Un mínimo local solo es mejor que los puntos cercanos.
+- Las funciones convexas no contienen mínimos locales falsos.
+- Los problemas de poses suelen ser no lineales.
+- El gradiente indica la dirección de mayor crecimiento.
+- El descenso utiliza la dirección opuesta al gradiente.
+- La Hessiana describe la curvatura.
+- Los mínimos cuadrados lineales pueden escribirse como \(\lVert Ax-b\rVert^2\).
+- Las ecuaciones normales son \(A^TAx=A^Tb\).
+- En problemas no lineales se linealizan los residuos.
+- Gauss-Newton resuelve correcciones iterativas.
+- Levenberg–Marquardt añade amortiguamiento.
+- La estimación inicial puede determinar la convergencia.
+- Los outliers pueden dominar un coste cuadrático.
+- Las pérdidas robustas reducen su influencia.
+- Graph SLAM minimiza una suma de errores ponderados.
+
+---
+
+### 5.3.49. Conexiones con otras páginas
+
+| Página / apartado | Relación |
+|---|---|
+| [5.1. De grafos normales a grafos de restricciones](https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos-(3)#51-de-grafos-normales-a-grafos-de-restricciones) | Introduce las aristas como restricciones matemáticas |
+| [5.2. Variables, mediciones, predicciones y errores](https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos-(3)#52-variables-mediciones-predicciones-y-errores) | Define los residuos que se transforman en términos de coste |
+| Mínimos cuadrados ponderados | Introduce pesos, covarianzas y matrices de información |
+| Optimización no lineal | Resuelve funciones de coste cuyos residuos dependen de forma no lineal de las variables |
+| Gauss-Newton | Linealiza los residuos y calcula una corrección |
+| Levenberg–Marquardt | Amortigua la actualización para mejorar la estabilidad |
+| Pérdidas robustas | Reducen la influencia de mediciones atípicas |
+| [Graph SLAM](https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos-(3)#62-graph-slam) | Construye el coste global a partir de odometrías, observaciones y cierres de ciclo |
+| Pose Graph SLAM | Cada arista aporta \(e_{ij}^T\Omega_{ij}e_{ij}\) |
+| Fusión sensorial | Combina mediciones con distintas incertidumbres |
+| Calibración | Ajusta parámetros minimizando diferencias entre observaciones y predicciones |
+
+---
+
+### 5.3.50. Siguiente lectura recomendada
+
+Después de comprender cómo se construye una función de coste, la continuidad natural es:
+
+```text
+residuos
+→ costes locales
+→ coste global
+→ derivadas
+→ sistema lineal
+→ actualización de variables
+→ nueva evaluación
+```
+
+Las siguientes lecturas recomendadas son:
+
+1. **Mínimos cuadrados ponderados**  
+   Para estudiar cómo la incertidumbre modifica la influencia de cada medición.
+
+2. **Optimización no lineal**  
+   Para comprender por qué las poses requieren iteraciones y linealizaciones.
+
+3. **Gauss-Newton y Levenberg–Marquardt**  
+   Para calcular las actualizaciones que reducen el coste.
+
+4. [Graph SLAM](https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos-(3)#62-graph-slam)  
+   Para aplicar la función de coste a una trayectoria completa.
+
+> **Idea de continuidad:**  
+> En este apartado se ha definido qué significa que una solución tenga un coste menor. El siguiente paso es calcular de forma eficiente qué modificación de las variables reduce ese coste.
 
 ---
 
