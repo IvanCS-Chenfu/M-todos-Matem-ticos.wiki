@@ -16742,41 +16742,540 @@ Un grafo útil debería cumplir:
 
 ---
 
-### 4.3.45. Código del apartado
+#### 4.3.45. Código del apartado
 
-`<03_prm_robot_movil.py>: se hará más adelante cuando se cree el código del apartado.`
+`03_prm_robot_movil.py`: se hará más adelante, cuando se desarrollen las páginas de la wiki dedicadas a **Gazebo**, **ROS 2**, **controladores** y **descripción de robots mediante URDF/Xacro**.
 
-El script principal se destinará a construir un espacio bidimensional con obstáculos, muestrear configuraciones libres, crear las conexiones válidas del roadmap y calcular un camino entre una configuración inicial y una configuración objetivo.
+La implementación futura deberá mantener una separación clara entre la parte correspondiente a los **grafos y la planificación de movimiento** y la infraestructura encargada de mover físicamente el robot simulado.
 
-`<04_brazo_2d_configuraciones.py>: se hará más adelante cuando se cree el código opcional del brazo planar.`
+El script principal del apartado será:
 
-El segundo script será opcional y se utilizará para representar configuraciones de un brazo de dos articulaciones, comprobar colisiones y mostrar una transición entre configuraciones articulares.
+```text
+Grafos/04_robotica/03_prm_robot_movil.py
+```
+
+Este será el único script que se enlazará como **código principal del apartado 4.3**, porque será el responsable de construir y utilizar el grafo PRM.
+
+Su función no será controlar directamente los motores del robot ni resolver los detalles de bajo nivel de la simulación. Su responsabilidad será exclusivamente algorítmica:
+
+1. definir o recibir el entorno de planificación;
+2. representar las configuraciones válidas del robot;
+3. comprobar qué configuraciones están libres de colisión;
+4. muestrear configuraciones dentro del espacio libre;
+5. convertir las configuraciones válidas en vértices;
+6. conectar configuraciones cercanas mediante aristas;
+7. descartar las aristas cuyo movimiento local atraviese un obstáculo;
+8. asignar un coste a cada movimiento;
+9. añadir la configuración inicial y la configuración objetivo;
+10. calcular un camino sobre el roadmap;
+11. validar el camino obtenido;
+12. publicar el resultado mediante ROS 2 para que otro nodo lo ejecute.
+
+La idea general será:
+
+```text
+Entorno y obstáculos
+        ↓
+Muestreo de configuraciones
+        ↓
+Comprobación de colisiones
+        ↓
+Construcción del roadmap PRM
+        ↓
+Búsqueda del camino
+        ↓
+Publicación del camino en ROS 2
+        ↓
+Nodo controlador externo
+        ↓
+Robot simulado en Gazebo
+```
+
+##### Responsabilidad del script principal
+
+El archivo `03_prm_robot_movil.py` deberá contener funciones semejantes a las siguientes:
+
+```python
+def crear_entorno():
+    ...
+
+def obtener_configuracion_inicial():
+    ...
+
+def obtener_configuracion_objetivo():
+    ...
+
+def configuracion_libre_de_colision():
+    ...
+
+def movimiento_local_libre_de_colision():
+    ...
+
+def muestrear_configuraciones():
+    ...
+
+def buscar_vecinos_cercanos():
+    ...
+
+def construir_roadmap_prm():
+    ...
+
+def conectar_inicio_y_objetivo():
+    ...
+
+def calcular_camino_astar():
+    ...
+
+def reconstruir_camino():
+    ...
+
+def calcular_longitud_camino():
+    ...
+
+def convertir_camino_a_mensaje_ros2():
+    ...
+
+def publicar_camino():
+    ...
+
+def validar_resultados():
+    ...
+```
+
+El grafo deberá construirse de forma explícita:
+
+- **vértice:** una configuración válida del robot;
+- **arista:** un movimiento local posible entre dos configuraciones;
+- **peso:** distancia o coste del movimiento;
+- **camino:** secuencia de configuraciones desde el inicio hasta el objetivo.
+
+Para un robot móvil sencillo, la primera versión podrá utilizar:
+
+```text
+q = (x, y)
+```
+
+En ese caso, la orientación del robot no formará parte del roadmap. El controlador externo será el encargado de orientar el robot y generar las velocidades necesarias para recorrer cada segmento.
+
+Esta simplificación deberá explicarse de forma explícita:
+
+> El PRM planifica la trayectoria del centro del robot en el plano. La orientación y las velocidades necesarias para seguirla son calculadas posteriormente por el controlador local.
+
+Una versión más avanzada podrá utilizar:
+
+```text
+q = (x, y, θ)
+```
+
+pero no será necesaria para la primera demostración.
+
+##### Comprobación de colisiones
+
+La comprobación de colisiones no deberá ocultarse dentro del controlador.
+
+Debe permanecer en `03_prm_robot_movil.py`, porque determina qué vértices y qué aristas forman parte del grafo.
+
+El script deberá considerar:
+
+- dimensiones del entorno;
+- geometría de los obstáculos;
+- radio o huella del robot;
+- configuraciones que dejan al robot dentro de un obstáculo;
+- segmentos que atraviesan obstáculos;
+- separación mínima de seguridad;
+- límites del espacio de trabajo.
+
+Para un robot circular, los obstáculos podrán ampliarse artificialmente con el radio del robot. De esta manera, el robot podrá planificarse como si fuera un punto sin perder la consideración de su tamaño físico.
+
+##### Comunicación con ROS 2
+
+Una vez calculado el camino, el script deberá publicarlo mediante ROS 2.
+
+Una opción adecuada para la primera versión será:
+
+```text
+Tema: /prm_path
+Tipo: nav_msgs/msg/Path
+```
+
+El mensaje contendrá la secuencia ordenada de poses que el robot deberá recorrer.
+
+```text
+inicio → q1 → q2 → q3 → ... → objetivo
+```
+
+El script principal será un publicador o contendrá un nodo publicador sencillo. No deberá implementar el seguimiento del camino.
+
+En una versión posterior también podrá utilizarse una acción ROS 2 para permitir:
+
+- recibir información sobre el progreso;
+- cancelar la ejecución;
+- detectar que el robot no puede continuar;
+- informar de que el objetivo se ha alcanzado;
+- solicitar una nueva planificación.
+
+##### Nodos auxiliares tratados como caja negra
+
+La ejecución física del camino dependerá de otros nodos ROS 2 que no formarán parte del código principal de este apartado.
+
+Estos nodos se tratarán como una **caja negra** y se desarrollarán cuando se creen las páginas específicas de Gazebo y controladores.
+
+La arquitectura prevista será:
+
+```text
+03_prm_robot_movil.py
+        │
+        │ publica nav_msgs/Path
+        ▼
+Nodo seguidor de caminos
+        │
+        │ genera comandos de velocidad
+        ▼
+Controlador ROS 2
+        │
+        │ controla las ruedas
+        ▼
+Robot simulado en Gazebo
+```
+
+El nodo seguidor de caminos deberá:
+
+- recibir el camino;
+- consultar la posición actual del robot;
+- seleccionar el siguiente punto;
+- calcular el error de posición y orientación;
+- generar comandos de avance y giro;
+- comprobar cuándo se alcanza cada punto;
+- detener el robot al llegar al objetivo.
+
+El controlador de bajo nivel deberá:
+
+- recibir comandos de velocidad;
+- accionar las ruedas;
+- actualizar las articulaciones;
+- integrarse con la simulación;
+- publicar la odometría y el estado del robot.
+
+Estos nodos no deberán mezclarse con el algoritmo PRM.
+
+##### Robot y simulación
+
+La demostración futura utilizará un robot móvil descrito mediante URDF o Xacro.
+
+Una estructura posible será:
+
+```text
+Grafos/
+├── 04_robotica/
+│   └── 03_prm_robot_movil.py
+├── utils/
+│   └── graph_anim.py
+├── assets/
+│   └── 04_robotica/
+│       └── 03_prm_robot_movil.png
+└── ros2/
+    └── prm_robot_movil/
+        ├── description/
+        │   └── robot.urdf.xacro
+        ├── worlds/
+        │   └── entorno_prm.sdf
+        ├── config/
+        │   └── controllers.yaml
+        ├── launch/
+        │   └── prm_gazebo.launch.py
+        └── prm_robot_movil/
+            └── path_follower.py
+```
+
+En la wiki del apartado 4.3 solo deberá enlazarse el script:
+
+```text
+Grafos/04_robotica/03_prm_robot_movil.py
+```
+
+Los demás archivos se explicarán en las páginas dedicadas a ROS 2, URDF, Gazebo y controladores.
+
+##### Posible ampliación con un brazo robótico
+
+Más adelante podrá añadirse un segundo ejemplo:
+
+```text
+Grafos/04_robotica/04_brazo_2d_configuraciones.py
+```
+
+En ese caso, cada vértice representará una configuración articular:
+
+```text
+q = (θ1, θ2)
+```
+
+La cinemática inversa se tratará como un nodo auxiliar externo:
+
+```text
+Pose cartesiana objetivo
+        ↓
+Nodo de cinemática inversa
+        ↓
+Configuración articular objetivo
+        ↓
+PRM en el espacio (θ1, θ2)
+        ↓
+Trayectoria articular
+        ↓
+Controlador de articulaciones
+        ↓
+Brazo simulado en Gazebo
+```
+
+El algoritmo PRM no deberá recibir directamente una pose cartesiana si trabaja en el espacio articular. Deberá recibir una configuración inicial y una configuración objetivo.
+
+La cinemática inversa se utilizará únicamente para convertir la pose deseada en una o varias configuraciones articulares candidatas.
 
 ---
 
-### 4.3.46. Resultado visual
+#### 4.3.46. Resultado visual del apartado
 
-`<03_prm_robot_movil.png>: se hará más adelante cuando se cree el código del apartado.`
+`03_prm_robot_movil.png`: se hará más adelante, cuando se cree el código del apartado y se integre con ROS 2 y Gazebo.
 
-La futura imagen mostrará:
+El resultado visual deberá dividir claramente la explicación algorítmica y la ejecución física.
 
-- los obstáculos del entorno;
-- las muestras aceptadas en el espacio libre;
-- las conexiones del roadmap que superan la comprobación de colisiones;
-- la configuración inicial y la configuración objetivo;
-- el camino final resaltado.
+##### Visualización del grafo
 
-`<04_brazo_2d_configuraciones.png>: se hará más adelante si se desarrolla el ejemplo opcional del manipulador.`
+La imagen principal de la wiki deberá generarse mediante el script del apartado y mostrar, como mínimo:
+
+- límites del entorno;
+- obstáculos;
+- tamaño o huella del robot;
+- configuraciones muestreadas;
+- configuraciones rechazadas por colisión;
+- vértices válidos del roadmap;
+- aristas válidas;
+- configuración inicial;
+- configuración objetivo;
+- camino final resaltado;
+- longitud total del camino;
+- número de vértices;
+- número de aristas.
+
+Una distribución recomendable será una imagen con dos paneles.
+
+**Panel izquierdo: construcción del roadmap**
+
+Deberá mostrar:
+
+- obstáculos;
+- muestras válidas;
+- algunas muestras rechazadas;
+- conexiones aceptadas;
+- conexiones rechazadas por colisión;
+- origen y objetivo.
+
+**Panel derecho: resultado de la planificación**
+
+Deberá mostrar:
+
+- roadmap atenuado;
+- camino final resaltado;
+- configuración inicial;
+- configuración objetivo;
+- coste o longitud del camino;
+- información resumida del grafo.
+
+Una leyenda posible será:
+
+| Elemento | Significado |
+|---|---|
+| Gris oscuro | Obstáculo |
+| Blanco | Espacio libre |
+| Azul | Configuración válida |
+| Rojo tenue | Configuración rechazada |
+| Gris claro | Arista válida del roadmap |
+| Naranja | Configuración o arista examinada |
+| Verde | Configuración inicial |
+| Rojo | Configuración objetivo |
+| Morado | Camino final |
+
+La imagen deberá poder entenderse sin reproducir el vídeo.
+
+##### Visualización en RViz
+
+Cuando se realice la integración con ROS 2, también será recomendable mostrar el camino en RViz.
+
+RViz podrá representar:
+
+- mapa u obstáculos;
+- configuración inicial;
+- configuración objetivo;
+- roadmap mediante marcadores;
+- camino publicado;
+- pose actual del robot;
+- trayectoria recorrida.
+
+El roadmap podrá publicarse mediante marcadores, mientras que el camino se publicará mediante un mensaje de tipo `nav_msgs/msg/Path`.
+
+La visualización de RViz será complementaria. La imagen principal de la wiki seguirá siendo la representación creada por el script del apartado, porque permite explicar mejor la construcción del grafo.
+
+##### Visualización en Gazebo
+
+Gazebo se utilizará para mostrar que el camino calculado puede ejecutarse físicamente.
+
+La escena deberá contener:
+
+- el mismo entorno utilizado por el planificador;
+- obstáculos equivalentes a los del script;
+- el robot móvil;
+- la posición inicial;
+- la zona objetivo;
+- colisiones activas;
+- física y movimiento realista.
+
+Gazebo no deberá ser la única visualización del apartado. Su finalidad será comprobar y mostrar la ejecución del camino, no explicar por sí solo cómo se ha construido el roadmap.
+
+##### Coherencia entre planificador y simulación
+
+El entorno del script y el mundo de Gazebo deberán representar la misma geometría.
+
+Será necesario comprobar:
+
+- misma escala;
+- mismos obstáculos;
+- mismo origen de coordenadas;
+- mismas unidades;
+- misma posición inicial;
+- misma posición objetivo;
+- mismo radio o huella del robot.
+
+Si existe una transformación entre sistemas de referencia, deberá documentarse.
+
+Por ejemplo:
+
+```text
+Mapa del planificador: frame `map`
+Robot: frame `base_link`
+Odometría: frame `odom`
+```
+
+El camino publicado deberá expresarse en el sistema de referencia correcto para que el controlador pueda interpretarlo.
 
 ---
 
-### 4.3.47. Vídeo o demostración visual
+#### 4.3.47. Vídeo y animación del apartado
 
-`<Vídeo de construcción del roadmap y movimiento del robot>: se hará más adelante cuando se cree la animación del apartado.`
+`Vídeo de 03_prm_robot_movil.py y de la ejecución en Gazebo`: se hará más adelante, cuando estén desarrolladas las páginas de Gazebo, ROS 2, URDF y controladores.
 
-La animación podrá mostrar progresivamente el muestreo, el rechazo de configuraciones en colisión, la creación de aristas válidas, la búsqueda del camino y el desplazamiento final del robot.
+La demostración completa deberá combinar dos partes:
 
-`<Vídeo del brazo planar>: se hará más adelante si se desarrolla y anima el ejemplo opcional.`
+1. animación de la construcción y utilización del grafo;
+2. ejecución física del camino en Gazebo.
+
+La animación del grafo y el vídeo de Gazebo no deben competir entre sí. Cada uno deberá explicar una parte distinta del proceso.
+
+##### Primera parte: animación del roadmap PRM
+
+La animación creada mediante `graph_anim.py` deberá mostrar:
+
+1. aparición del entorno;
+2. presentación de los obstáculos;
+3. indicación del tamaño del robot;
+4. generación progresiva de muestras;
+5. rechazo de configuraciones en colisión;
+6. incorporación de configuraciones válidas;
+7. búsqueda de vecinos cercanos;
+8. comprobación de movimientos locales;
+9. aceptación de aristas libres;
+10. rechazo de aristas que atraviesan obstáculos;
+11. incorporación del inicio;
+12. incorporación del objetivo;
+13. ejecución resumida de A*;
+14. reconstrucción del camino;
+15. publicación del camino mediante ROS 2.
+
+No será necesario mostrar individualmente todas las muestras y todas las aristas si esto hace que el vídeo sea demasiado largo.
+
+Se podrán agrupar varias operaciones por fotograma, manteniendo algunos ejemplos individuales para explicar:
+
+- una muestra válida;
+- una muestra rechazada;
+- una arista válida;
+- una arista en colisión.
+
+El último estado deberá mostrar un resumen semejante a:
+
+```text
+Roadmap construido
+Vértices: ...
+Aristas: ...
+Componentes conectadas: ...
+Longitud del camino: ... m
+Camino publicado en /prm_path
+```
+
+##### Segunda parte: ejecución en Gazebo
+
+Después de mostrar la construcción del grafo, el vídeo deberá continuar con Gazebo.
+
+La secuencia recomendada será:
+
+1. se inicia el mundo de Gazebo;
+2. aparece el robot en la configuración inicial;
+3. se muestran los obstáculos;
+4. el planificador publica el camino;
+5. el nodo seguidor recibe el mensaje;
+6. el robot comienza a avanzar;
+7. el robot corrige su orientación;
+8. recorre los distintos segmentos;
+9. atraviesa una zona estrecha;
+10. evita los obstáculos;
+11. llega a la configuración objetivo;
+12. el controlador detiene el robot;
+13. se confirma que el objetivo ha sido alcanzado.
+
+Durante esta parte podrá mantenerse RViz visible en una segunda ventana para comparar:
+
+- camino planificado;
+- pose actual;
+- trayectoria realmente recorrida.
+
+##### Reparto de responsabilidades
+
+El vídeo deberá dejar claro qué componente realiza cada tarea:
+
+| Componente | Responsabilidad |
+|---|---|
+| `03_prm_robot_movil.py` | Construir el grafo y calcular el camino |
+| Publicador ROS 2 | Enviar el camino |
+| Nodo seguidor | Convertir el camino en referencias de movimiento |
+| Controlador | Generar y aplicar las órdenes a las ruedas |
+| Gazebo | Simular la física y mostrar el robot |
+| RViz | Mostrar el camino, los marcos y el estado del robot |
+
+El código del apartado se centrará en la primera fila de la tabla. Los demás componentes se tratarán como infraestructura auxiliar.
+
+##### Posible replanificación futura
+
+Como ampliación, se podrá introducir un obstáculo dinámico durante la ejecución.
+
+En ese caso:
+
+1. Gazebo mostrará un nuevo obstáculo;
+2. el sistema detectará que la ruta deja de ser válida;
+3. el controlador detendrá temporalmente el robot;
+4. el planificador actualizará el grafo;
+5. se calculará un camino alternativo;
+6. se publicará la nueva ruta;
+7. el robot continuará hacia el objetivo.
+
+Esta ampliación no será obligatoria en la primera versión, pero permitirá conectar el apartado 4.3 con la replanificación estudiada en el apartado 4.2.
+
+##### Marcador para la wiki
+
+Cuando se grabe la demostración completa, el vídeo se insertará manualmente en este apartado.
+
+```text
+INSERTAR VÍDEO DE LA CONSTRUCCIÓN DEL ROADMAP PRM Y DE SU EJECUCIÓN EN GAZEBO AQUÍ
+```
+
+Hasta que se creen las páginas de Gazebo y controladores, estos apartados permanecerán como especificación detallada del trabajo futuro.
 
 ---
 
