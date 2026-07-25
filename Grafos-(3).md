@@ -3785,163 +3785,805 @@ Un modelo correcto debería definir:
 
 ### 5.1.45. Código del apartado
 
-`<21_grafo_restricciones_basico.py>: se hará más adelante cuando se cree el código del apartado.`
+El código principal de este apartado se encuentra en:
 
-El futuro script deberá construir una demostración determinista con dos poses planas conectadas por una medición relativa.
+[Ver `01_grafo_restricciones_basico.py` en el repositorio](https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/blob/main/Grafos/05_optimizacion/01_grafo_restricciones_basico.py)
 
-Deberá incluir, como mínimo:
+El ejemplo transforma una arista convencional en una **restricción matemática entre dos poses**. Los vértices contienen las estimaciones de las poses y la arista contiene:
+
+- la medición relativa;
+- las desviaciones estándar;
+- la matriz de covarianza;
+- la matriz de información;
+- el sensor que produjo la medida;
+- el sistema de referencia en el que está expresada.
+
+El grafo utilizado es:
 
 ```text
-pose inicial x₀
-pose actual x₁
-medición relativa z₀₁
-predicción relativa h(x₀, x₁)
-residuo e₀₁
-matriz de covarianza
-matriz de información
-error cuadrático ponderado
+prior → x0 ── z01, Σ01, Ω01 ──> x1
 ```
 
-Las funciones previstas deberán encargarse de:
-
-1. crear las dos poses;
-2. crear el grafo de restricciones;
-3. componer poses 2D;
-4. invertir una pose;
-5. calcular la relación relativa predicha;
-6. normalizar ángulos;
-7. calcular el residuo;
-8. construir la covarianza;
-9. calcular la matriz de información;
-10. calcular el coste ponderado;
-11. añadir un prior sobre la primera pose;
-12. comprobar las unidades y dimensiones;
-13. validar los resultados numéricos;
-14. generar los estados necesarios para la animación.
-
-Una estructura posible será:
+Los valores deterministas del ejemplo son:
 
 ```python
-def normalizar_angulo():
-    ...
+MEDICION_Z01 = np.array([3.0, 0.5, radians(10.0)], dtype=float)
+SIGMAS_Z01 = np.array([0.20, 0.30, radians(5.0)], dtype=float)
 
-def componer_poses_se2():
-    ...
 
-def invertir_pose_se2():
-    ...
-
-def calcular_pose_relativa():
-    ...
-
-def calcular_residuo():
-    ...
-
-def crear_matriz_covarianza():
-    ...
-
-def calcular_matriz_informacion():
-    ...
-
-def calcular_error_ponderado():
-    ...
-
-def crear_grafo_restricciones():
-    ...
-
-def validar_resultados():
-    ...
 ```
 
-Hasta que se cree el código, este subapartado permanecerá como marcador.
+Por tanto:
+
+```text
+x0            = (1.0 m, 1.0 m, 0°)
+x1 inicial    = (4.2 m, 2.0 m, 18°)
+z01           = (3.0 m, 0.5 m, 10°)
+sigmas z01    = (0.20 m, 0.30 m, 5°)
+x1 esperada   = (4.0 m, 1.5 m, 10°)
+```
+
+#### Normalización angular
+
+Los ángulos se normalizan al intervalo:
+
+$$
+[-\pi,\pi)
+$$
+
+```python
+def normalizar_angulo(angulo):
+    """Normaliza un ángulo al intervalo [-pi, pi)."""
+
+    return (float(angulo) + pi) % (2.0 * pi) - pi
+```
+
+Esto evita interpretar como grande una diferencia angular que atraviesa el límite entre $-\pi$ y $\pi$.
+
+Por ejemplo, $358^\circ$ se normaliza como $-2^\circ$.
+
+#### Conversión entre poses y matrices homogéneas
+
+Una pose plana se representa como:
+
+$$
+x=
+\begin{bmatrix}
+x & y & \theta
+\end{bmatrix}^T
+$$
+
+La función siguiente la convierte en una matriz homogénea de $SE(2)$:
+
+```python
+def pose_a_matriz_se2(pose):
+    """Convierte una pose (x, y, theta) en una matriz homogénea 3x3."""
+
+    x, y, theta = np.asarray(pose, dtype=float)
+    c = cos(theta)
+    s = sin(theta)
+
+    return np.array(
+        [
+            [c, -s, x],
+            [s, c, y],
+            [0.0, 0.0, 1.0],
+        ],
+        dtype=float,
+    )
+```
+
+La operación inversa recupera la pose desde la matriz:
+
+```python
+def matriz_a_pose_se2(matriz):
+    """Convierte una matriz homogénea SE(2) en una pose (x, y, theta)."""
+
+    matriz = np.asarray(matriz, dtype=float)
+
+    if matriz.shape != (3, 3):
+        raise ValueError("La matriz SE(2) debe tener dimensiones 3x3.")
+
+    theta = atan2(matriz[1, 0], matriz[0, 0])
+
+    return np.array(
+        [
+            matriz[0, 2],
+            matriz[1, 2],
+            normalizar_angulo(theta),
+        ],
+        dtype=float,
+    )
+```
+
+Estas dos funciones permiten realizar las composiciones e inversiones mediante multiplicación matricial.
+
+#### Composición de poses
+
+La composición:
+
+$$
+x_j=x_i\oplus z_{ij}
+$$
+
+se implementa con:
+
+```python
+def componer_poses_se2(pose_a, pose_b):
+    """Calcula pose_a ⊕ pose_b mediante composición de transformaciones."""
+
+    matriz_compuesta = pose_a_matriz_se2(pose_a) @ pose_a_matriz_se2(pose_b)
+    return matriz_a_pose_se2(matriz_compuesta)
+```
+
+En este ejemplo se utiliza para calcular dónde debería encontrarse `x1` después de aplicar la medición `z01` sobre `x0`.
+
+#### Inversa de una pose
+
+La transformación inversa permite cambiar el sentido o el sistema de referencia de una pose:
+
+```python
+def invertir_pose_se2(pose):
+    """Calcula la transformación inversa de una pose SE(2)."""
+
+    matriz_inversa = np.linalg.inv(pose_a_matriz_se2(pose))
+    return matriz_a_pose_se2(matriz_inversa)
+```
+
+#### Relación relativa predicha
+
+La relación que predicen los valores actuales de las poses es:
+
+$$
+\hat z_{ij}=x_i^{-1}\oplus x_j
+$$
+
+```python
+def calcular_pose_relativa(pose_i, pose_j):
+    """Calcula la pose de j expresada en el sistema local de i."""
+
+    return componer_poses_se2(invertir_pose_se2(pose_i), pose_j)
+```
+
+Para el estado inicial del ejemplo se obtiene aproximadamente:
+
+```text
+ẑ01 = (3.2 m, 1.0 m, 18°)
+```
+
+Esta predicción no coincide con la medición de odometría.
+
+#### Pose esperada a partir de la medición
+
+```python
+def calcular_pose_esperada(pose_i, medicion_relativa):
+    """Propaga una medición relativa desde la pose de origen."""
+
+    return componer_poses_se2(pose_i, medicion_relativa)
+```
+
+La operación realizada es:
+
+$$
+x_1^*=x_0\oplus z_{01}
+$$
+
+y produce:
+
+```text
+x1* = (4.0 m, 1.5 m, 10°)
+```
+
+#### Residuo en SE(2)
+
+El residuo compara la medición con la relación predicha:
+
+$$
+e_{01}=z_{01}^{-1}\oplus\hat z_{01}
+$$
+
+```python
+def calcular_residuo_se2(medicion, prediccion):
+    """Calcula z^-1 ⊕ z_hat y devuelve un vector (ex, ey, e_theta)."""
+
+    residuo = componer_poses_se2(invertir_pose_se2(medicion), prediccion)
+    residuo[2] = normalizar_angulo(residuo[2])
+    return residuo
+```
+
+El residuo inicial calculado es aproximadamente:
+
+```text
+ex     = 0.283786 m
+ey     = 0.457674 m
+etheta = 0.139626 rad = 8°
+```
+
+Los componentes traslacionales no coinciden exactamente con la diferencia global entre las posiciones porque el residuo se expresa en el sistema de referencia de la medición.
+
+#### Error visual global
+
+Para acompañar la explicación geométrica se calcula también una diferencia intuitiva entre la pose esperada y la pose actual:
+
+```python
+def calcular_error_visual_global(pose_esperada, pose_actual):
+    """Error intuitivo dibujado entre la pose esperada y la actual."""
+
+    return np.array(
+        [
+            pose_actual[0] - pose_esperada[0],
+            pose_actual[1] - pose_esperada[1],
+            normalizar_angulo(pose_actual[2] - pose_esperada[2]),
+        ],
+        dtype=float,
+    )
+```
+
+En coordenadas globales:
+
+```text
+Δx = 0.20 m
+Δy = 0.50 m
+Δθ = 8°
+```
+
+Este vector es útil para dibujar la flecha roja de error, aunque el coste matemático se calcula con el residuo de $SE(2)$.
+
+#### Matriz de covarianza
+
+Las desviaciones estándar de la medición se convierten en una covarianza diagonal:
+
+$$
+\Sigma_{01}=
+\begin{bmatrix}
+\sigma_x^2 & 0 & 0\\
+0 & \sigma_y^2 & 0\\
+0 & 0 & \sigma_\theta^2
+\end{bmatrix}
+$$
+
+```python
+def crear_covarianza(sigmas):
+    """Crea una covarianza diagonal a partir de desviaciones estándar."""
+
+    sigmas = np.asarray(sigmas, dtype=float)
+
+    if sigmas.shape != (3,):
+        raise ValueError("Se esperaban tres desviaciones estándar.")
+
+    if np.any(sigmas <= 0.0):
+        raise ValueError("Todas las desviaciones estándar deben ser positivas.")
+
+    return np.diag(sigmas**2)
+```
+
+La función comprueba que:
+
+- existan exactamente tres desviaciones estándar;
+- todas sean positivas.
+
+#### Matriz de información
+
+La matriz de información es la inversa de la covarianza:
+
+$$
+\Omega_{01}=\Sigma_{01}^{-1}
+$$
+
+```python
+def calcular_matriz_informacion(covarianza):
+    """Calcula Ω = Σ^-1 comprobando que la matriz sea invertible."""
+
+    covarianza = np.asarray(covarianza, dtype=float)
+
+    if covarianza.shape != (3, 3):
+        raise ValueError("La covarianza debe tener dimensiones 3x3.")
+
+    if not np.allclose(covarianza, covarianza.T):
+        raise ValueError("La covarianza debe ser simétrica.")
+
+    autovalores = np.linalg.eigvalsh(covarianza)
+
+    if np.any(autovalores <= 0.0):
+        raise ValueError("La covarianza debe ser definida positiva.")
+
+    return np.linalg.inv(covarianza)
+```
+
+Antes de invertirla se comprueba que la covarianza:
+
+- tenga dimensiones $3\times3$;
+- sea simétrica;
+- sea definida positiva.
+
+Una varianza pequeña produce un valor de información grande y, por tanto, una penalización mayor para el error correspondiente.
+
+#### Error cuadrático sin ponderar
+
+```python
+def calcular_error_cuadratico(residuo):
+    """Calcula ||e||² sin ponderación."""
+
+    residuo = np.asarray(residuo, dtype=float)
+    return float(residuo.T @ residuo)
+```
+
+La expresión utilizada es:
+
+$$
+\lVert e_{01}\rVert^2=e_{01}^Te_{01}
+$$
+
+Este valor no considera que las distintas componentes tengan precisiones diferentes.
+
+#### Coste ponderado de la restricción
+
+```python
+def calcular_error_ponderado(residuo, informacion):
+    """Calcula el coste de Mahalanobis eᵀΩe."""
+
+    residuo = np.asarray(residuo, dtype=float)
+    informacion = np.asarray(informacion, dtype=float)
+    return float(residuo.T @ informacion @ residuo)
+```
+
+El coste de Mahalanobis es:
+
+$$
+E_{01}=e_{01}^T\Omega_{01}e_{01}
+$$
+
+En el estado inicial:
+
+```text
+E01 = 6.900754
+```
+
+Después de corregir `x1` para hacerla coincidir con la pose esperada:
+
+```text
+E01 ≈ 0
+```
+
+#### Interpolación de la corrección
+
+La corrección visual mueve progresivamente `x1` desde su estimación inicial hasta la pose que satisface la restricción:
+
+```python
+def interpolar_pose(pose_inicial, pose_final, alpha):
+    """Interpola traslación y el camino angular más corto entre dos poses."""
+
+    if not 0.0 <= alpha <= 1.0:
+        raise ValueError("alpha debe pertenecer al intervalo [0, 1].")
+
+    pose_inicial = np.asarray(pose_inicial, dtype=float)
+    pose_final = np.asarray(pose_final, dtype=float)
+
+    diferencia_angular = normalizar_angulo(
+        pose_final[2] - pose_inicial[2]
+    )
+
+    return np.array(
+        [
+            (1.0 - alpha) * pose_inicial[0] + alpha * pose_final[0],
+            (1.0 - alpha) * pose_inicial[1] + alpha * pose_final[1],
+            normalizar_angulo(
+                pose_inicial[2] + alpha * diferencia_angular
+            ),
+        ],
+        dtype=float,
+    )
+```
+
+La traslación se interpola linealmente. La orientación sigue el camino angular normalizado más corto.
+
+La parte del script que genera los pasos de corrección es:
+
+```python
+for index in range(1, correction_steps + 1):
+    alpha = index / correction_steps
+    current_pose = interpolar_pose(
+        POSE_X1_INICIAL,
+        expected_pose,
+        alpha,
+    )
+    evaluation = evaluar_restriccion(graph, current_pose)
+
+    add(
+        evaluation,
+        "correction",
+        (
+            f"Corrección de x1: paso {index}/{correction_steps}. "
+            "La predicción se acerca a la medición y el coste disminuye."
+        ),
+        correction_alpha=alpha,
+        focus="correction",
+        show_constraint_details=True,
+        show_geometry=True,
+        show_pose_x0=True,
+        show_pose_x1=True,
+        show_expected_pose=True,
+        show_measurement=True,
+        show_prediction=True,
+        show_translation_error=True,
+        show_angular_error=True,
+        show_uncertainty=True,
+        show_prior=True,
+        show_cost=True,
+    )
+```
+
+En cada paso se vuelven a calcular:
+
+```text
+predicción
+residuo
+error visual
+error cuadrático
+coste ponderado
+```
+
+Por ello, los valores mostrados durante la animación no están precalculados manualmente: proceden de evaluar nuevamente la restricción.
+
+#### Creación del grafo de restricciones
+
+```python
+def crear_grafo_restricciones():
+    """Crea dos poses, un prior y una restricción relativa de odometría."""
+
+    covarianza = crear_covarianza(SIGMAS_Z01)
+    informacion = calcular_matriz_informacion(covarianza)
+
+    graph = nx.DiGraph()
+    graph.graph["name"] = "Restricción básica entre dos poses"
+    graph.graph["prior"] = {
+        "node": "x0",
+        "mean": POSE_X0.copy(),
+        "fixed": True,
+        "description": "La primera pose fija el sistema de referencia.",
+    }
+
+    graph.add_node(
+        "x0",
+        pose=POSE_X0.copy(),
+        fixed=True,
+        label="x0",
+        description="Pose inicial fijada por un prior.",
+    )
+    graph.add_node(
+        "x1",
+        pose=POSE_X1_INICIAL.copy(),
+        fixed=False,
+        label="x1",
+        description="Pose actual con error respecto a la medición.",
+    )
+
+    graph.add_edge(
+        "x0",
+        "x1",
+        relation="restriccion_relativa",
+        sensor="odometria",
+        measurement=MEDICION_Z01.copy(),
+        sigmas=SIGMAS_Z01.copy(),
+        covariance=covarianza,
+        information=informacion,
+        frame="x0",
+    )
+
+    return graph
+```
+
+El grafo contiene exactamente dos vértices:
+
+```text
+x0: pose fijada por el prior
+x1: pose variable que debe corregirse
+```
+
+La arista dirigida `x0 → x1` almacena:
+
+```text
+relation    = restriccion_relativa
+sensor      = odometria
+measurement = z01
+sigmas      = desviaciones estándar
+covariance  = Σ01
+information = Ω01
+frame       = x0
+```
+
+La dirección indica que la medición describe la pose de `x1` respecto al sistema local de `x0`.
+
+#### Evaluación completa de la restricción
+
+```python
+def evaluar_restriccion(graph, pose_x1):
+    """Calcula predicción, residuo, error visual y costes de la arista."""
+
+    pose_x0 = np.asarray(graph.nodes["x0"]["pose"], dtype=float)
+    edge = graph.edges["x0", "x1"]
+    medicion = np.asarray(edge["measurement"], dtype=float)
+    informacion = np.asarray(edge["information"], dtype=float)
+
+    prediccion = calcular_pose_relativa(pose_x0, pose_x1)
+    pose_esperada = calcular_pose_esperada(pose_x0, medicion)
+    residuo = calcular_residuo_se2(medicion, prediccion)
+    error_visual = calcular_error_visual_global(pose_esperada, pose_x1)
+
+    return {
+        "pose_x0": pose_x0.copy(),
+        "pose_x1": np.asarray(pose_x1, dtype=float).copy(),
+        "pose_x1_esperada": pose_esperada,
+        "measurement": medicion.copy(),
+        "prediction": prediccion,
+        "residual": residuo,
+        "visual_error": error_visual,
+        "unweighted_error": calcular_error_cuadratico(residuo),
+        "weighted_error": calcular_error_ponderado(residuo, informacion),
+        "covariance": np.asarray(edge["covariance"], dtype=float).copy(),
+        "information": informacion.copy(),
+        "sigmas": np.asarray(edge["sigmas"], dtype=float).copy(),
+    }
+```
+
+Esta función reúne todos los cálculos necesarios:
+
+1. recupera `x0` y los atributos de la arista;
+2. calcula la relación relativa predicha;
+3. calcula la pose esperada;
+4. obtiene el residuo en $SE(2)$;
+5. obtiene el error visual global;
+6. calcula el error sin ponderar;
+7. calcula el coste ponderado;
+8. devuelve la covarianza, la información y las desviaciones estándar.
+
+De esta forma, una sola llamada produce toda la información utilizada para comparar el estado actual con la medición.
+
+#### Validación de las operaciones en SE(2)
+
+```python
+def validar_transformaciones():
+    """Comprueba identidad, inversión, composición y normalización angular."""
+
+    identity_pose = np.zeros(3, dtype=float)
+    test_pose = np.array([2.0, -1.0, radians(37.0)], dtype=float)
+
+    if not np.allclose(
+        componer_poses_se2(test_pose, identity_pose),
+        test_pose,
+        atol=1e-10,
+    ):
+        raise ValueError("La identidad por la derecha no se cumple.")
+
+    if not np.allclose(
+        componer_poses_se2(identity_pose, test_pose),
+        test_pose,
+        atol=1e-10,
+    ):
+        raise ValueError("La identidad por la izquierda no se cumple.")
+
+    composed_inverse = componer_poses_se2(test_pose, invertir_pose_se2(test_pose))
+
+    if not np.allclose(composed_inverse, identity_pose, atol=1e-10):
+        raise ValueError("La inversión SE(2) no produce la identidad.")
+
+    wrapped = normalizar_angulo(radians(358.0))
+
+    if not np.isclose(degrees(wrapped), -2.0, atol=1e-10):
+        raise ValueError("La normalización angular no trata correctamente 358°.")
+```
+
+Se comprueba que:
+
+- la pose identidad no modifica otra pose;
+- la identidad funciona por la izquierda y por la derecha;
+- una pose compuesta con su inversa produce la identidad;
+- $358^\circ$ se normaliza correctamente como $-2^\circ$.
+
+#### Validación del grafo
+
+```python
+def validar_grafo_restricciones(graph):
+    """Comprueba nodos, prior, medición e incertidumbre del ejemplo."""
+
+    if not isinstance(graph, nx.DiGraph):
+        raise TypeError("El grafo debe ser un nx.DiGraph.")
+
+    if set(graph.nodes()) != {"x0", "x1"}:
+        raise ValueError("El ejemplo debe contener exactamente x0 y x1.")
+
+    if not graph.has_edge("x0", "x1"):
+        raise ValueError("Debe existir la restricción dirigida x0→x1.")
+
+    if not graph.nodes["x0"].get("fixed", False):
+        raise ValueError("x0 debe estar fijada por un prior.")
+
+    edge = graph.edges["x0", "x1"]
+
+    for field in (
+        "measurement",
+        "covariance",
+        "information",
+        "sensor",
+    ):
+        if field not in edge:
+            raise ValueError(f"Falta el atributo de arista {field!r}.")
+
+    covariance = np.asarray(edge["covariance"], dtype=float)
+    information = np.asarray(edge["information"], dtype=float)
+
+    if not np.allclose(covariance @ information, np.eye(3), atol=1e-10):
+        raise ValueError("ΣΩ debe ser la matriz identidad.")
+```
+
+La validación exige:
+
+- un `nx.DiGraph`;
+- exactamente los nodos `x0` y `x1`;
+- la arista dirigida `x0 → x1`;
+- un prior que fije `x0`;
+- medición, covarianza, información y sensor en la arista;
+- que $\Sigma\Omega$ sea aproximadamente la identidad.
+
+#### Validación de los resultados
+
+```python
+def validar_resultados(graph, result):
+    """Comprueba los valores esenciales antes y después de la corrección."""
+
+    initial = result["initial"]
+    final = result["final"]
+    expected_pose = result["expected_pose"]
+
+    if initial["weighted_error"] <= 0.0:
+        raise ValueError("El coste inicial debe ser positivo.")
+
+    if not np.allclose(
+        expected_pose,
+        np.array([4.0, 1.5, radians(10.0)]),
+        atol=1e-10,
+    ):
+        raise ValueError("La pose esperada no coincide con x0 ⊕ z01.")
+
+    if not np.allclose(final["residual"], np.zeros(3), atol=1e-10):
+        raise ValueError("El residuo final debe ser aproximadamente cero.")
+
+    if final["weighted_error"] > 1e-16:
+        raise ValueError("El coste final debe ser aproximadamente cero.")
+
+    if initial["weighted_error"] <= final["weighted_error"]:
+        raise ValueError("La corrección debe reducir el coste.")
+
+    if len(result["states"]) < 45:
+        raise ValueError("La animación debe contener suficientes estados didácticos.")
+
+    graph.nodes["x1"]["pose"] = expected_pose.copy()
+    graph.edges["x0", "x1"]["initial_prediction"] = initial["prediction"].copy()
+    graph.edges["x0", "x1"]["initial_residual"] = initial["residual"].copy()
+    graph.edges["x0", "x1"]["initial_weighted_error"] = initial[
+        "weighted_error"
+    ]
+    graph.edges["x0", "x1"]["final_prediction"] = final["prediction"].copy()
+    graph.edges["x0", "x1"]["final_residual"] = final["residual"].copy()
+    graph.edges["x0", "x1"]["final_weighted_error"] = final[
+        "weighted_error"
+    ]
+```
+
+La comprobación final verifica que:
+
+- el coste inicial sea positivo;
+- la pose esperada sea `(4.0, 1.5, 10°)`;
+- el residuo final sea aproximadamente cero;
+- el coste final sea aproximadamente cero;
+- la corrección reduzca el coste;
+- exista una secuencia suficientemente extensa de estados didácticos.
+
+Los resultados principales son:
+
+| Magnitud | Valor |
+|---|---:|
+| Vértices | 2 |
+| Restricciones relativas | 1 |
+| Prior | 1 |
+| Estados de animación | 53 |
+| Coste ponderado inicial | `6.900754` |
+| Coste ponderado final | `≈ 0` |
+| Error global inicial en $x$ | `0.20 m` |
+| Error global inicial en $y$ | `0.50 m` |
+| Error angular inicial | `8°` |
+| Pose corregida | `(4.0 m, 1.5 m, 10°)` |
 
 ---
 
 ### 5.1.46. Resultado visual
 
-`<21_grafo_restricciones_basico.png>: se hará más adelante cuando se cree el código del apartado.`
+![Grafo básico de restricciones entre dos poses](https://raw.githubusercontent.com/IvanCS-Chenfu/M-todos-Matem-ticos/main/Grafos/assets/05_optimizacion/01_grafo_restricciones_basico.png)
 
-La futura imagen deberá mostrar dos vistas complementarias.
+La imagen resume la transición desde una conexión convencional hasta una restricción matemática entre poses.
 
-#### Vista geométrica
+En la vista geométrica se distinguen:
 
-Deberá incluir:
+- `x0`, fijada por un prior;
+- la posición inicial de `x1`;
+- la posición esperada según la medición;
+- la posición corregida;
+- la transformación relativa medida;
+- la transformación predicha;
+- la incertidumbre de la medición;
+- el error de traslación y orientación.
 
-- la pose \(x_0\);
-- la pose \(x_1\) actual;
-- los ejes locales de cada pose;
-- la flecha de relación predicha;
-- la flecha de medición;
-- el error de traslación;
-- el error angular;
-- las unidades;
-- una leyenda clara.
+El panel del grafo muestra que la arista `x0 → x1` no representa únicamente conectividad. Contiene la medición $z_{01}$, la covarianza $\Sigma_{01}$, la información $\Omega_{01}$, el residuo y el coste.
 
-Una posible interpretación visual será:
-
-| Elemento | Significado |
-|---|---|
-| Azul | Pose inicial \(x_0\) |
-| Naranja | Pose actual \(x_1\) |
-| Verde | Relación medida \(z_{01}\) |
-| Morado | Relación predicha \(\hat z_{01}\) |
-| Rojo | Error o residuo |
-| Elipse tenue | Incertidumbre de la medición |
-
-#### Vista como grafo
-
-Deberá mostrar:
+La comparación numérica permite observar el objetivo de la corrección:
 
 ```text
-prior → x₀ ── z₀₁, Ω₀₁ ──> x₁
+Antes:
+medición ≠ predicción
+residuo distinto de cero
+coste = 6.900754
+
+Después:
+medición ≈ predicción
+residuo ≈ 0
+coste ≈ 0
 ```
 
-Junto a la arista aparecerán:
-
-- medición;
-- predicción;
-- residuo;
-- coste ponderado;
-- información de la restricción.
-
-La imagen deberá dejar clara la equivalencia:
-
-```text
-flecha geométrica entre poses
-=
-arista matemática del grafo
-```
+El pequeño pose graph incluido al final anticipa el siguiente paso: cuando existen muchas poses, odometrías y cierres de ciclo, la optimización debe reducir simultáneamente la suma de los costes de todas las aristas.
 
 ---
 
 ### 5.1.47. Vídeo o demostración visual
 
-`<Vídeo de 21_grafo_restricciones_basico.py>: se hará más adelante cuando se cree el código y la animación del apartado.`
-
-La futura animación deberá funcionar como transición visual hacia Graph SLAM.
-
-Una secuencia recomendable será:
-
-1. mostrar dos vértices conectados como un grafo normal;
-2. sustituir la arista por una medición relativa;
-3. mostrar las dos poses en el plano;
-4. dibujar la transformación medida;
-5. dibujar la transformación predicha por las poses actuales;
-6. comparar ambas;
-7. descomponer el residuo en \(e_x\), \(e_y\) y \(e_\theta\);
-8. mostrar la covarianza o elipse de incertidumbre;
-9. aplicar la matriz de información;
-10. calcular el coste de la restricción;
-11. mover ligeramente \(x_1\) hacia una posición más coherente;
-12. mostrar cómo disminuye el residuo;
-13. introducir un prior sobre \(x_0\);
-14. terminar mostrando la suma de errores de un grafo más grande.
-
 ```text
-INSERTAR VÍDEO DE LA TRANSICIÓN DE ARISTA NORMAL A RESTRICCIÓN ENTRE POSES AQUÍ
+INSERTAR VÍDEO DE LA ANIMACIÓN COMPLETA DEL GRAFO BÁSICO DE RESTRICCIONES AQUÍ
 ```
 
-La animación no deberá implementar todavía una optimización completa. Su objetivo será mostrar qué información contiene una arista y cómo se obtiene el error que posteriormente minimizará el optimizador.
+El vídeo recoge la animación completa de principio a fin.
+
+La demostración comienza con dos vértices unidos por una arista convencional. A continuación, la arista incorpora una medición de odometría, una covarianza y una matriz de información, convirtiéndose en una restricción matemática.
+
+Durante la animación se muestran progresivamente:
+
+1. la conexión inicial entre `x0` y `x1`;
+2. la medición relativa `z01`;
+3. las poses y sus sistemas de referencia locales;
+4. la pose esperada `x1*`;
+5. la relación predicha por las estimaciones actuales;
+6. el error de traslación;
+7. el error angular;
+8. el residuo completo en $SE(2)$;
+9. la incertidumbre de la medición;
+10. la matriz de información;
+11. el coste ponderado de la arista;
+12. el prior que fija `x0`;
+13. la corrección progresiva de `x1`;
+14. la reducción del residuo y del coste;
+15. la transición final hacia un pose graph con varias restricciones.
+
+La parte central del vídeo muestra cómo `x1` se desplaza desde:
+
+```text
+(4.2 m, 2.0 m, 18°)
+```
+
+hasta:
+
+```text
+(4.0 m, 1.5 m, 10°)
+```
+
+A medida que la pose se corrige, la predicción se aproxima a la medición y el coste ponderado disminuye hasta un valor aproximadamente nulo.
+
+La animación no implementa todavía un algoritmo completo como Gauss-Newton o Levenberg–Marquardt. La interpolación sirve para visualizar el objetivo que tendrá posteriormente el optimizador:
+
+$$
+\underset{x}{\operatorname{minimizar}}
+\sum_{(i,j)\in E}
+e_{ij}^T\Omega_{ij}e_{ij}
+$$
+
+El vídeo funciona, por tanto, como transición entre un grafo convencional y la formulación matemática utilizada en Pose Graph SLAM.
 
 ---
 
