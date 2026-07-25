@@ -12476,11 +12476,91 @@ Después de estudiar centralidad, PageRank y comunidades, las siguientes lectura
 
 # 4. Grafos aplicados a robótica
 
-> **Estado:** apartado preparado para su desarrollo.
+Los grafos son una herramienta especialmente útil en robótica porque permiten representar sistemas formados por muchas entidades relacionadas.
 
-Aplicación de las estructuras y algoritmos de grafos a navegación, planificación, conocimiento y sistemas robóticos.
+Un robot no trabaja únicamente con valores aislados. Trabaja con relaciones como:
 
-[⬆️ Volver al índice de Grafos (2)](#indice-grafos-2)
+```text
+una pose está conectada con la siguiente
+un lugar conduce a otro
+una tarea depende de otra
+un sensor observa un objeto
+un robot se comunica con otro
+una configuración puede transformarse en otra
+```
+
+Estas relaciones pueden representarse mediante:
+
+```text
+vértices
++
+aristas
+```
+
+A partir de esta representación es posible aplicar algoritmos de búsqueda, planificación, optimización, asignación, conectividad, estimación, coordinación y toma de decisiones.
+
+En esta parte del temario se estudiará cómo aparecen los grafos en problemas robóticos reales. Los conceptos matemáticos vistos anteriormente se reutilizarán con nuevas interpretaciones.
+
+```text
+BFS y Dijkstra
+→ navegación y búsqueda de rutas
+
+A*
+→ planificación informada
+
+DAG
+→ dependencias entre tareas
+
+Flujo máximo
+→ asignación y distribución de recursos
+
+Centralidad
+→ lugares importantes y nodos de comunicación
+
+Optimización de grafos
+→ SLAM y estimación de poses
+```
+
+> **Idea principal de la sección 4:**  
+> En robótica, un grafo no es solo una estructura abstracta. Es una representación computacional de lugares, poses, configuraciones, tareas, objetos, observaciones y relaciones físicas o lógicas.
+
+---
+
+## 🧠 Mapa de la sección 4
+
+```mermaid
+%%{init: {"flowchart": {"useMaxWidth": true, "htmlLabels": true, "curve": "basis"}, "theme": "default"}}%%
+flowchart LR
+    SEC4["4. Grafos aplicados a robótica"]
+
+    SEC4 --> SEC41["4.1. Por qué los grafos son importantes"]
+    SEC4 --> SEC42["4.2. Grafos para navegación"]
+    SEC4 --> SEC43["4.3. Grafos para planificación de movimiento"]
+    SEC4 --> SEC44["4.4. Grafos en percepción y representación del entorno"]
+    SEC4 --> SEC45["4.5. Grafos en manipulación"]
+    SEC4 --> SEC46["4.6. Grafos en coordinación multi-robot"]
+
+    SEC41 --> REP["Entidades y relaciones"]
+    SEC42 --> NAV["Mapas topológicos y rutas"]
+    SEC43 --> PLAN["Estados y movimientos válidos"]
+    SEC44 --> PER["Objetos, escenas y semántica"]
+    SEC45 --> MAN["Configuraciones y acciones"]
+    SEC46 --> MULTI["Comunicación y asignación"]
+
+    classDef section fill:#eef6ff,stroke:#0969da,stroke-width:1.5px;
+    classDef item fill:#ffffff,stroke:#8c959f,stroke-width:1px;
+
+    class SEC4,SEC41,SEC42,SEC43,SEC44,SEC45,SEC46 section;
+    class REP,NAV,PLAN,PER,MAN,MULTI item;
+
+    click SEC4 "https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos-(2)#4-grafos-aplicados-a-robótica" "Ir a la sección 4"
+    click SEC41 "https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos-(2)#41-por-qué-los-grafos-son-importantes-en-robótica" "Ir a 4.1"
+    click SEC42 "https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos-(2)#42-grafos-para-navegación" "Ir a 4.2"
+    click SEC43 "https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos-(2)#43-grafos-para-planificación-de-movimiento" "Ir a 4.3"
+    click SEC44 "https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos-(2)#44-grafos-en-percepción-y-representación-del-entorno" "Ir a 4.4"
+    click SEC45 "https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos-(2)#45-grafos-en-manipulación" "Ir a 4.5"
+    click SEC46 "https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos-(2)#46-grafos-en-coordinación-multi-robot" "Ir a 4.6"
+```
 
 ---
 
@@ -12488,11 +12568,1346 @@ Aplicación de las estructuras y algoritmos de grafos a navegación, planificaci
 
 ## 4.1. Por qué los grafos son importantes en robótica
 
-> **Estado:** apartado preparado para su desarrollo.
+La robótica combina percepción, movimiento, planificación, control, comunicación, estimación y toma de decisiones.
 
-Explicará cómo los grafos representan lugares, estados, acciones, restricciones, observaciones y relaciones.
+En todos estos problemas aparecen dos elementos fundamentales:
 
-[⬆️ Volver al índice de Grafos (2)](#indice-grafos-2)
+```text
+entidades
++
+relaciones entre entidades
+```
+
+Un grafo proporciona una forma natural de representar ambos elementos.
+
+```text
+vértices
+→ entidades, estados, poses, lugares, tareas, objetos o robots
+
+aristas
+→ conexiones, movimientos, mediciones, dependencias, observaciones o comunicaciones
+```
+
+Esta representación permite transformar un problema robótico complejo en una estructura matemática sobre la que pueden aplicarse algoritmos conocidos.
+
+Ejemplos:
+
+```text
+Mapa de navegación
+→ lugares conectados por caminos
+
+Planificación de movimiento
+→ configuraciones conectadas por movimientos válidos
+
+SLAM
+→ poses conectadas por mediciones relativas
+
+Manipulación
+→ estados del robot conectados por acciones
+
+Percepción
+→ objetos conectados por relaciones espaciales
+
+Misión
+→ tareas conectadas por dependencias
+
+Multi-robot
+→ robots conectados por comunicación o cooperación
+```
+
+> **Idea principal:**  
+> Los grafos son importantes en robótica porque permiten representar no solo los elementos de un sistema, sino también las relaciones que hacen que esos elementos formen un problema completo.
+
+---
+
+### 4.1.1. Mapa del apartado
+
+```mermaid
+%%{init: {"flowchart": {"useMaxWidth": true, "htmlLabels": true, "curve": "basis"}, "theme": "default"}}%%
+flowchart LR
+    SEC4["4. Grafos aplicados a robótica"]
+    SEC41["4.1. Por qué los grafos son importantes en robótica"]
+
+    SEC4 --> SEC41
+
+    SEC41 --> MODEL["Modelado de entidades y relaciones"]
+    SEC41 --> NAV["Navegación"]
+    SEC41 --> PLAN["Planificación"]
+    SEC41 --> PER["Percepción"]
+    SEC41 --> MAN["Manipulación"]
+    SEC41 --> TASK["Tareas y comportamiento"]
+    SEC41 --> SLAM["SLAM y estimación"]
+    SEC41 --> MULTI["Sistemas multi-robot"]
+    SEC41 --> SEM["Conocimiento semántico"]
+    SEC41 --> ROS["ROS 2 y arquitectura"]
+    SEC41 --> CODE["Código, imagen y vídeo"]
+
+    MODEL --> NODE["Qué representa un vértice"]
+    MODEL --> EDGE["Qué representa una arista"]
+    NAV --> TOPO["Mapas topológicos"]
+    PLAN --> SEARCH["Búsqueda sobre estados"]
+    PER --> SCENE["Grafos de escena"]
+    MAN --> CONF["Espacio de configuraciones"]
+    SLAM --> FACTOR["Grafos de factores y poses"]
+    MULTI --> COMM["Comunicación y coordinación"]
+    SEM --> KNOW["Grafos de conocimiento"]
+
+    classDef section fill:#eef6ff,stroke:#0969da,stroke-width:1.5px;
+    classDef item fill:#ffffff,stroke:#8c959f,stroke-width:1px;
+
+    class SEC4,SEC41 section;
+    class MODEL,NAV,PLAN,PER,MAN,TASK,SLAM,MULTI,SEM,ROS,CODE,NODE,EDGE,TOPO,SEARCH,SCENE,CONF,FACTOR,COMM,KNOW item;
+
+    click SEC4 "https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos-(2)#4-grafos-aplicados-a-robótica" "Ir a 4. Grafos aplicados a robótica"
+    click SEC41 "https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos-(2)#41-por-qué-los-grafos-son-importantes-en-robótica" "Ir a 4.1"
+    click MODEL "https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos-(2)#414-la-robótica-como-un-problema-de-entidades-y-relaciones" "Ir al modelado"
+    click NODE "https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos-(2)#416-qué-puede-representar-un-vértice" "Ir a los vértices"
+    click EDGE "https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos-(2)#417-qué-puede-representar-una-arista" "Ir a las aristas"
+    click NAV "https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos-(2)#4113-navegación" "Ir a navegación"
+    click PLAN "https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos-(2)#4116-planificación-de-movimiento" "Ir a planificación"
+    click PER "https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos-(2)#4119-percepción-y-grafos-de-escena" "Ir a percepción"
+    click MAN "https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos-(2)#4122-manipulación-robótica" "Ir a manipulación"
+    click TASK "https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos-(2)#4125-tareas-misiones-y-comportamiento" "Ir a tareas"
+    click SLAM "https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos-(2)#4128-slam-y-estimación" "Ir a SLAM"
+    click MULTI "https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos-(2)#4133-sistemas-multi-robot" "Ir a multi-robot"
+    click SEM "https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos-(2)#4136-grafos-semánticos-y-conocimiento" "Ir a grafos semánticos"
+    click ROS "https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos-(2)#4139-relación-con-ros-2" "Ir a ROS 2"
+    click CODE "https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos-(2)#4148-código-del-apartado" "Ir al código"
+```
+
+---
+
+### 4.1.2. Objetivo del apartado
+
+El objetivo es comprender por qué los grafos aparecen de forma recurrente en robótica y cómo una misma estructura matemática puede representar problemas muy diferentes.
+
+Al finalizar deberías poder responder a preguntas como:
+
+- ¿Por qué un robot necesita representar relaciones?
+- ¿Qué puede representar un vértice?
+- ¿Qué puede representar una arista?
+- ¿Qué diferencia existe entre un mapa métrico y uno topológico?
+- ¿Cómo se convierte un entorno en un grafo de navegación?
+- ¿Cómo se representa la planificación de movimiento?
+- ¿Qué relación existe entre grafos y espacio de configuraciones?
+- ¿Cómo puede representarse una escena mediante objetos y relaciones?
+- ¿Cómo se modelan las dependencias entre tareas?
+- ¿Qué representa un vértice en un grafo de poses?
+- ¿Qué representa una arista en Graph SLAM?
+- ¿Por qué los ciclos son útiles en SLAM?
+- ¿Qué es un grafo de factores?
+- ¿Cómo aparecen grafos en la fusión sensorial?
+- ¿Cómo se representa una red de comunicación multi-robot?
+- ¿Cómo se asignan tareas mediante grafos?
+- ¿Qué es un grafo semántico?
+- ¿Qué relación existe entre ROS 2 y los grafos?
+- ¿Cómo elegir el tipo de grafo adecuado?
+- ¿Qué ventajas y limitaciones tiene esta abstracción?
+
+---
+
+### 4.1.3. Motivación: un robot trabaja con relaciones
+
+Un robot no percibe elementos completamente aislados.
+
+Percibe relaciones como:
+
+```text
+la puerta está junto a la pared
+el objeto está sobre la mesa
+la habitación está conectada con el pasillo
+la pose actual depende de la pose anterior
+la cámara observa un landmark
+una tarea requiere que otra haya terminado
+un robot puede comunicarse con otro
+```
+
+Estas relaciones son tan importantes como las entidades.
+
+Ejemplo:
+
+```text
+Mesa
+Objeto
+Robot
+Habitación
+```
+
+La lista anterior describe elementos, pero no explica cómo interactúan.
+
+Al añadir relaciones:
+
+```text
+Objeto ─ está sobre → Mesa
+Robot ─ está dentro → Habitación
+Robot ─ observa → Objeto
+Habitación ─ conectada con → Pasillo
+```
+
+aparece una estructura útil para razonar.
+
+El grafo convierte una colección de datos en una representación relacional.
+
+---
+
+### 4.1.4. La robótica como un problema de entidades y relaciones
+
+Muchos problemas robóticos pueden expresarse como:
+
+```text
+conjunto de entidades
++
+conjunto de relaciones
++
+objetivo
+```
+
+Ejemplo de navegación:
+
+```text
+entidades
+→ lugares
+
+relaciones
+→ caminos transitables
+
+objetivo
+→ llegar a un destino
+```
+
+Ejemplo de SLAM:
+
+```text
+entidades
+→ poses y landmarks
+
+relaciones
+→ mediciones
+
+objetivo
+→ estimar estados consistentes
+```
+
+Ejemplo de tareas:
+
+```text
+entidades
+→ acciones
+
+relaciones
+→ dependencias
+
+objetivo
+→ encontrar una secuencia válida
+```
+
+La estructura matemática puede ser similar, aunque la interpretación cambie.
+
+---
+
+### 4.1.5. El significado depende del modelo
+
+Un vértice no significa siempre lo mismo. Una arista tampoco.
+
+| Aplicación | Vértice | Arista |
+|---|---|---|
+| Navegación | Lugar | Camino transitable |
+| Planificación | Estado | Movimiento posible |
+| Manipulación | Configuración | Acción o transición |
+| SLAM | Pose o landmark | Medición |
+| Tareas | Acción | Dependencia |
+| Percepción | Objeto | Relación espacial |
+| Multi-robot | Robot | Comunicación |
+| Conocimiento | Concepto | Relación semántica |
+| ROS 2 | Nodo computacional | Comunicación lógica |
+
+Antes de aplicar un algoritmo debe definirse con precisión qué representa cada elemento.
+
+---
+
+### 4.1.6. Qué puede representar un vértice
+
+Un vértice puede representar:
+
+- una pose;
+- una posición;
+- una orientación;
+- una habitación;
+- una intersección;
+- una celda;
+- una configuración articular;
+- un estado dinámico;
+- una observación;
+- un landmark;
+- un objeto;
+- una tarea;
+- una acción;
+- un robot;
+- un sensor;
+- un concepto;
+- una región;
+- un submapa.
+
+Ejemplo:
+
+```text
+v_i = (x_i, y_i, θ_i)
+```
+
+puede representar una pose bidimensional.
+
+Otro ejemplo:
+
+```text
+q_i = (q₁, q₂, ..., q_n)
+```
+
+puede representar una configuración de un manipulador.
+
+El identificador del vértice y su estado asociado no deben confundirse.
+
+```text
+identificador
+→ permite referirse al nodo
+
+estado
+→ contiene la información robótica
+```
+
+---
+
+### 4.1.7. Qué puede representar una arista
+
+Una arista puede representar:
+
+- una conexión física;
+- un movimiento permitido;
+- una transición;
+- una medición relativa;
+- una observación;
+- una dependencia;
+- una comunicación;
+- una compatibilidad;
+- una restricción;
+- una relación semántica;
+- una transformación geométrica.
+
+Ejemplo de navegación:
+
+```text
+A — B
+```
+
+puede indicar que existe un camino entre dos lugares.
+
+Ejemplo de SLAM:
+
+```text
+x_i ─ z_ij → x_j
+```
+
+puede indicar una medición relativa entre poses.
+
+Ejemplo de tareas:
+
+```text
+A → B
+```
+
+puede significar que `A` debe terminar antes que `B`.
+
+---
+
+### 4.1.8. Atributos de vértices y aristas
+
+#### Atributos de vértices
+
+- coordenadas;
+- orientación;
+- velocidad;
+- clase semántica;
+- nivel de batería;
+- estado de una tarea;
+- robot responsable;
+- incertidumbre;
+- tiempo.
+
+#### Atributos de aristas
+
+- distancia;
+- tiempo;
+- energía;
+- riesgo;
+- capacidad;
+- confianza;
+- covarianza;
+- transformación;
+- probabilidad;
+- disponibilidad.
+
+Ejemplo:
+
+```text
+Pasillo A → Pasillo B
+distancia = 7,4 m
+tiempo estimado = 12 s
+riesgo = 0,15
+```
+
+El algoritmo debe interpretar correctamente cada atributo.
+
+---
+
+### 4.1.9. Grafos dirigidos y no dirigidos
+
+#### Grafo no dirigido
+
+Se utiliza cuando la relación es simétrica.
+
+```text
+A — B
+```
+
+Puede representar proximidad, conexión física bidireccional, comunicación simétrica o similitud.
+
+#### Grafo dirigido
+
+Se utiliza cuando la relación tiene sentido.
+
+```text
+A → B
+```
+
+Puede representar movimiento permitido solo en una dirección, dependencia, observación, flujo de información o transición.
+
+La dirección debe pertenecer al significado del problema, no a una decisión estética.
+
+---
+
+### 4.1.10. Grafos ponderados
+
+Una arista puede tener un peso:
+
+```text
+w(u, v)
+```
+
+En robótica puede representar:
+
+- distancia;
+- duración;
+- energía;
+- riesgo;
+- probabilidad;
+- error;
+- confianza;
+- capacidad;
+- coste de maniobra.
+
+Debe explicarse:
+
+```text
+qué significa el peso
+si se minimiza o maximiza
+si es aditivo
+si puede ser negativo
+si cambia con el tiempo
+```
+
+Una distancia y una confianza no se utilizan de la misma forma.
+
+---
+
+### 4.1.11. Grafos estáticos y dinámicos
+
+Un grafo estático conserva sus vértices y aristas durante el cálculo.
+
+Un grafo dinámico puede cambiar debido a:
+
+- obstáculos que bloquean caminos;
+- robots que entran o salen;
+- nuevos landmarks;
+- pérdida de comunicaciones;
+- tareas completadas;
+- puertas que se abren;
+- objetos que se mueven;
+- nuevas observaciones.
+
+Un algoritmo robótico puede necesitar actualizar el grafo y recalcular solo la parte afectada.
+
+---
+
+### 4.1.12. Abstracción: simplificar sin perder lo importante
+
+Un grafo no representa necesariamente todos los detalles físicos.
+
+```text
+Habitación A — Pasillo — Habitación B
+```
+
+puede ignorar geometría exacta, anchura, obstáculos móviles y dinámica.
+
+Esta simplificación es útil para preguntar:
+
+```text
+¿existe una ruta entre las habitaciones?
+```
+
+Puede ser insuficiente para preguntar:
+
+```text
+¿puede atravesar el pasillo un robot de 1,2 m de ancho?
+```
+
+La calidad del modelo depende de conservar la información necesaria para la tarea.
+
+---
+
+### 4.1.13. Navegación
+
+En navegación, los vértices pueden representar lugares:
+
+```text
+entrada
+pasillo
+habitación
+ascensor
+estación de carga
+```
+
+Las aristas representan conexiones transitables.
+
+Los pesos pueden representar distancia, tiempo, energía, riesgo o congestión.
+
+Después pueden aplicarse BFS, Dijkstra, A* y algoritmos de conectividad.
+
+---
+
+### 4.1.14. Mapas métricos y mapas topológicos
+
+#### Mapa métrico
+
+Representa geometría detallada mediante rejillas, nubes de puntos, mapas de características o mallas.
+
+#### Mapa topológico
+
+```text
+vértice
+→ región o lugar significativo
+
+arista
+→ posibilidad de desplazamiento
+```
+
+Los dos tipos pueden combinarse:
+
+```text
+grafo topológico
+→ selecciona habitaciones y pasillos
+
+mapa métrico local
+→ genera la trayectoria concreta
+```
+
+---
+
+### 4.1.15. De una rejilla a un grafo
+
+Una rejilla de ocupación puede interpretarse como un grafo.
+
+```text
+celda libre
+→ vértice
+
+movimiento permitido entre celdas
+→ arista
+```
+
+Los obstáculos no se convierten en vértices transitables.
+
+El coste puede depender de longitud, proximidad a obstáculos, pendiente, terreno o riesgo.
+
+---
+
+### 4.1.16. Planificación de movimiento
+
+En planificación de movimiento, un vértice representa un estado del robot y una arista una transición válida.
+
+```text
+q_i → q_j
+```
+
+puede indicar que el robot puede desplazarse entre ambas configuraciones sin colisionar.
+
+La planificación busca un camino desde el estado inicial hasta el estado objetivo.
+
+---
+
+### 4.1.17. Espacio de configuraciones
+
+Para un manipulador:
+
+```text
+q = (q₁, q₂, ..., q_n)
+```
+
+Cada punto representa una postura completa.
+
+Un grafo de planificación puede construirse mediante muestras:
+
+```text
+muestra válida
+→ vértice
+
+conexión local sin colisión
+→ arista
+```
+
+Este principio aparece en PRM, RRT, RRT*, grafos de visibilidad y lattice planners.
+
+---
+
+### 4.1.18. Búsqueda sobre estados
+
+Una vez construido el grafo, la planificación consiste en encontrar un camino válido y conveniente.
+
+```text
+BFS
+→ pocos movimientos
+
+Dijkstra
+→ mínimo coste acumulado
+
+A*
+→ mínimo coste con heurística
+
+D*
+→ replanificación ante cambios
+```
+
+Un buen algoritmo no corrige automáticamente un grafo mal modelado.
+
+---
+
+### 4.1.19. Percepción y grafos de escena
+
+Una escena puede representarse mediante:
+
+```text
+vértices
+→ objetos o regiones
+
+aristas
+→ relaciones espaciales o semánticas
+```
+
+Ejemplo:
+
+```text
+Taza ─ sobre → Mesa
+Mesa ─ dentro de → Cocina
+Robot ─ frente a → Mesa
+Puerta ─ conecta → Cocina
+```
+
+Esto permite consultar qué objetos hay sobre una mesa, qué habitaciones conecta una puerta o qué elementos están cerca del robot.
+
+---
+
+### 4.1.20. Asociación de datos
+
+En percepción y SLAM aparece la pregunta:
+
+```text
+¿esta observación corresponde a un elemento ya conocido?
+```
+
+Puede construirse un grafo bipartito:
+
+```text
+observaciones
+↔
+landmarks o detecciones previas
+```
+
+Una arista representa compatibilidad y puede ponderarse mediante similitud, distancia, probabilidad o coste.
+
+---
+
+### 4.1.21. Grafos de conocimiento y semántica
+
+Un robot puede necesitar conocimiento no puramente geométrico.
+
+```text
+una taza es un recipiente
+una cocina contiene electrodomésticos
+una puerta conecta habitaciones
+```
+
+En un grafo de conocimiento:
+
+```text
+vértices
+→ conceptos, objetos, lugares o acciones
+
+aristas
+→ relaciones semánticas
+```
+
+Esto permite integrar percepción, lenguaje, razonamiento, planificación y memoria.
+
+---
+
+### 4.1.22. Manipulación robótica
+
+En manipulación, los grafos pueden representar configuraciones articulares, agarres, contactos, objetos, acciones o secuencias de montaje.
+
+```text
+objeto sobre mesa
+      ↓
+objeto agarrado
+      ↓
+objeto transportado
+      ↓
+objeto depositado
+```
+
+Cada arista puede representar agarrar, soltar, mover, reorientar o insertar.
+
+---
+
+### 4.1.23. Grafos de agarre
+
+Cada vértice puede representar un agarre candidato.
+
+Las aristas pueden indicar:
+
+- posibilidad de cambiar de agarre;
+- compatibilidad con una postura;
+- transición mediante una superficie;
+- accesibilidad.
+
+El peso puede representar estabilidad, esfuerzo, riesgo de colisión o coste de transición.
+
+---
+
+### 4.1.24. Ensamblaje y precedencias
+
+En ensamblaje, algunas operaciones deben preceder a otras.
+
+```text
+colocar base
+      ↓
+insertar soporte
+      ↓
+atornillar pieza
+      ↓
+realizar inspección
+```
+
+Si no existen ciclos dirigidos, puede utilizarse un DAG y un orden topológico.
+
+---
+
+### 4.1.25. Tareas, misiones y comportamiento
+
+Una misión puede descomponerse en:
+
+```text
+explorar
+localizar objeto
+acercarse
+agarrar
+transportar
+depositar
+regresar
+```
+
+Las aristas pueden representar precedencia, condición, dependencia de datos, disponibilidad de recursos o sincronización.
+
+---
+
+### 4.1.26. Máquinas de estados
+
+Una máquina de estados puede representarse como un grafo dirigido.
+
+```text
+vértice
+→ estado
+
+arista
+→ transición
+```
+
+A diferencia de un DAG, puede contener ciclos porque el robot puede regresar a estados anteriores.
+
+---
+
+### 4.1.27. Árboles de comportamiento y grafos
+
+Los árboles de comportamiento organizan acciones mediante nodos de control y ejecución.
+
+Aunque su estructura principal es un árbol, un sistema completo puede compartir condiciones, recursos, datos y acciones.
+
+Los grafos ayudan a estudiar dependencias, reutilización, flujo de información y recursos compartidos.
+
+---
+
+### 4.1.28. SLAM y estimación
+
+En SLAM, el robot estima simultáneamente su trayectoria y un mapa.
+
+```text
+x₀ ─ z₀₁ → x₁ ─ z₁₂ → x₂
+│                       │
+└────── z₀₂ ────────────┘
+```
+
+Los vértices pueden representar poses y las aristas mediciones relativas.
+
+El objetivo no es encontrar un camino, sino ajustar los estados para que sean coherentes con las mediciones.
+
+---
+
+### 4.1.29. Grafo de poses
+
+En un grafo de poses:
+
+```text
+x_i
+→ pose del robot
+
+z_ij
+→ medición relativa entre x_i y x_j
+```
+
+Las aristas pueden proceder de odometría, LiDAR, visión, cierres de bucle o correspondencias entre robots.
+
+Cada medición puede incluir una covarianza o matriz de información.
+
+---
+
+### 4.1.30. Cierres de bucle
+
+Un cierre de bucle aparece cuando el robot reconoce un lugar visitado anteriormente.
+
+```text
+x₀ → x₁ → x₂ → x₃ → x₄
+↑                   │
+└──── observación ──┘
+```
+
+La nueva restricción permite detectar la deriva acumulada.
+
+En este contexto, los ciclos son útiles. Esto contrasta con un DAG de tareas, donde un ciclo puede representar una dependencia imposible.
+
+---
+
+### 4.1.31. Grafos de factores
+
+Un grafo de factores distingue variables y factores.
+
+Las variables pueden ser poses, landmarks, velocidades, sesgos o calibraciones.
+
+Los factores representan mediciones o restricciones.
+
+```text
+x₀ ─ factor de odometría ─ x₁
+x₁ ─ factor visual ─ landmark
+x₂ ─ factor GPS ─ referencia global
+```
+
+---
+
+### 4.1.32. Fusión sensorial
+
+Un sistema puede combinar odometría, IMU, cámara, LiDAR, GPS y landmarks.
+
+```text
+IMU
+→ relaciona estados consecutivos
+
+GPS
+→ conecta una pose con una referencia global
+
+Cámara
+→ conecta una pose con landmarks
+
+Cierre de bucle
+→ conecta poses alejadas
+```
+
+Un grafo de factores permite integrar estas relaciones dentro de una estimación común.
+
+---
+
+### 4.1.33. Sistemas multi-robot
+
+En un sistema multi-robot, los vértices pueden representar robots, poses, submapas, tareas o zonas.
+
+Las aristas pueden representar comunicación, observaciones inter-robot, colaboración, proximidad o transferencia de información.
+
+Los algoritmos de conectividad y centralidad permiten detectar fragmentación y nodos críticos.
+
+---
+
+### 4.1.34. Asignación de tareas
+
+Puede construirse un grafo bipartito:
+
+```text
+robots
+↔
+tareas
+```
+
+Una arista indica que un robot puede realizar una tarea.
+
+El peso puede representar tiempo, energía, distancia, prioridad o calidad esperada.
+
+Después pueden aplicarse emparejamiento, flujo máximo o asignación de coste mínimo.
+
+---
+
+### 4.1.35. Coordinación y comunicación
+
+La red de comunicación puede cambiar por distancia, obstáculos, interferencias, batería o ancho de banda.
+
+Un grafo dinámico permite estudiar conectividad, rutas de mensajes, redundancia, nodos críticos, comunidades y tolerancia a fallos.
+
+La conectividad de movimiento y la conectividad de comunicación pueden ser grafos diferentes.
+
+---
+
+### 4.1.36. Grafos semánticos y memoria robótica
+
+Un robot puede combinar geometría y significado.
+
+```text
+Cocina
+├── contiene → Mesa
+├── contiene → Frigorífico
+└── conectada con → Pasillo
+```
+
+También puede organizar experiencias como un grafo:
+
+```text
+vértices
+→ episodios, lugares, objetos o eventos
+
+aristas
+→ relaciones temporales, espaciales o semánticas
+```
+
+---
+
+### 4.1.37. Grafos en aprendizaje automático para robótica
+
+Algunos modelos trabajan directamente con grafos:
+
+- redes neuronales de grafos;
+- paso de mensajes;
+- clasificación de nodos;
+- predicción de relaciones;
+- representación de escenas;
+- planificación aprendida.
+
+El aprendizaje no elimina la necesidad de definir correctamente el grafo.
+
+---
+
+### 4.1.38. Relación con ROS 2
+
+ROS 2 utiliza un grafo de computación para describir relaciones entre nodos, topics, servicios y acciones.
+
+```text
+Nodo cámara
+     ↓ imagen
+Nodo detector
+     ↓ objetos
+Nodo planificador
+     ↓ objetivo
+Nodo controlador
+```
+
+No debe confundirse automáticamente un nodo de ROS 2 con un vértice de un grafo matemático, aunque pueda modelarse de esa forma.
+
+---
+
+### 4.1.39. Topics, servicios y acciones como relaciones
+
+#### Topic
+
+```text
+publicador → topic → suscriptor
+```
+
+#### Servicio
+
+```text
+cliente ↔ servidor
+```
+
+#### Acción
+
+Representa una tarea de larga duración con objetivo, realimentación, resultado y cancelación.
+
+Estas relaciones pueden analizarse como un grafo para estudiar dependencias y flujo de datos.
+
+---
+
+### 4.1.40. Un mismo robot utiliza varios grafos
+
+Un sistema real puede mantener simultáneamente:
+
+```text
+grafo de navegación
+grafo de tareas
+grafo de poses
+grafo de comunicación
+grafo semántico
+grafo de escenas
+grafo de dependencias computacionales
+```
+
+Estos grafos no tienen por qué compartir los mismos vértices ni aristas.
+
+---
+
+### 4.1.41. Diferentes escalas de representación
+
+Un entorno puede representarse a varias escalas.
+
+```text
+celda
+→ pasillo
+→ planta
+→ edificio
+→ objetivo de misión
+```
+
+Los grafos permiten construir jerarquías y cambiar de nivel según la decisión.
+
+---
+
+### 4.1.42. Ventajas de utilizar grafos
+
+- separan entidades y relaciones;
+- permiten reutilizar algoritmos;
+- facilitan la interpretación;
+- admiten actualizaciones;
+- permiten integrar geometría, semántica y lógica;
+- representan sistemas desde distintas escalas;
+- ayudan a explicar decisiones.
+
+---
+
+### 4.1.43. Limitaciones de utilizar grafos
+
+Un grafo puede perder información continua como geometría exacta, dinámica, aceleración, contacto o deformaciones.
+
+También puede crecer demasiado:
+
+```text
+muchos estados
+→ muchos vértices
+
+muchas relaciones
+→ muchas aristas
+```
+
+La abstracción debe equilibrar detalle y eficiencia.
+
+---
+
+### 4.1.44. Cómo elegir vértices y aristas
+
+Para los vértices conviene preguntar:
+
+```text
+¿Qué entidades necesitan conservar un estado propio?
+```
+
+Para las aristas:
+
+```text
+¿Qué relación permite, mide o restringe el problema?
+```
+
+También debe decidirse si la relación es dirigida, ponderada, dinámica, probabilística o incierta.
+
+---
+
+### 4.1.45. Cómo elegir el algoritmo
+
+| Pregunta | Algoritmo o familia |
+|---|---|
+| ¿Existe conexión? | BFS, DFS, componentes |
+| ¿Cuál es la ruta más barata? | Dijkstra, A* |
+| ¿Qué tareas pueden ejecutarse? | Orden topológico |
+| ¿Cómo conectar todos los puntos? | Prim, Kruskal |
+| ¿Cuánto puede transportarse? | Flujo máximo |
+| ¿Qué nodo es importante? | Centralidad, PageRank |
+| ¿Qué grupos aparecen? | Comunidades |
+| ¿Cómo ajustar poses y mediciones? | Optimización de grafos |
+| ¿Cómo asignar robots a tareas? | Emparejamiento, flujo, optimización |
+
+Primero se define el modelo. Después se selecciona el algoritmo.
+
+---
+
+### 4.1.46. Ejemplo integrador
+
+Supongamos un robot que debe recoger una pieza en una fábrica.
+
+Puede utilizar:
+
+```text
+grafo de navegación
+→ zonas y pasillos
+
+grafo de tareas
+→ localizar, navegar, agarrar y depositar
+
+grafo de poses
+→ odometría, visión y cierres de bucle
+
+grafo semántico
+→ pieza, estación y relaciones
+
+grafo de comunicación
+→ robot, estación base y servidor
+```
+
+La misión completa no utiliza un único grafo, sino varios modelos relacionados.
+
+---
+
+### 4.1.47. Errores comunes
+
+| Error | Consecuencia |
+|---|---|
+| No definir qué representa cada vértice | El modelo resulta ambiguo |
+| Añadir aristas sin significado | Se introducen relaciones falsas |
+| Ignorar la dirección | Se permiten transiciones imposibles |
+| Interpretar todo peso como distancia | Se optimiza la magnitud equivocada |
+| Confundir coste y confianza | Se interpreta mal la relación |
+| Usar un grafo no dirigido para dependencias | Se pierde la precedencia |
+| Eliminar ciclos de un grafo de poses | Se pierden cierres de bucle |
+| Confundir nodo de ROS 2 y pose | Se mezclan niveles diferentes |
+| Convertir cada dato en un vértice | El grafo crece innecesariamente |
+| No actualizar el grafo | El robot usa información obsoleta |
+| Confundir ruta topológica y trayectoria ejecutable | Puede faltar geometría y control |
+| Aplicar un algoritmo correcto a un modelo incorrecto | El resultado es inútil |
+
+---
+
+### 4.1.48. Código del apartado
+
+`01_grafos_en_robotica.py`: se hará más adelante cuando se cree el código del apartado.
+
+La idea prevista para el script será crear varios ejemplos pequeños dentro de una misma figura:
+
+- un grafo de navegación;
+- un grafo de tareas;
+- un grafo de poses;
+- un grafo semántico;
+- una red multi-robot;
+- un grafo de planificación.
+
+Cada ejemplo reutilizará la misma estructura matemática, pero cambiará el significado de:
+
+```text
+vértices
+aristas
+dirección
+peso
+```
+
+El script se guardará previsiblemente en:
+
+```text
+Grafos/04_robotica/01_grafos_en_robotica.py
+```
+
+---
+
+### 4.1.49. Resultado visual previsto
+
+`01_grafos_en_robotica.py`: se hará más adelante cuando se cree el código del apartado.
+
+La figura final debería comparar varios usos de los grafos.
+
+```text
+Panel 1
+→ navegación
+
+Panel 2
+→ planificación de tareas
+
+Panel 3
+→ grafo de poses
+
+Panel 4
+→ percepción semántica
+
+Panel 5
+→ comunicación multi-robot
+
+Panel 6
+→ espacio de configuraciones
+```
+
+En todos los paneles debería aparecer qué representan los vértices, qué representan las aristas y qué algoritmo está relacionado.
+
+---
+
+### 4.1.50. Vídeo o demostración visual
+
+`01_grafos_en_robotica.py`: se hará más adelante cuando se cree el código del apartado.
+
+La animación prevista podría mostrar:
+
+1. entidades inicialmente aisladas;
+2. incorporación de relaciones;
+3. transformación en un grafo de navegación;
+4. cambio a un grafo de tareas;
+5. aparición de aristas dirigidas;
+6. incorporación de pesos;
+7. transformación en un grafo de poses;
+8. incorporación de mediciones relativas;
+9. aparición de un cierre de bucle;
+10. transformación en un grafo semántico;
+11. representación de una red multi-robot;
+12. comparación final entre modelos.
+
+La animación debería destacar:
+
+```text
+la estructura puede ser similar
+pero el significado cambia
+```
+
+---
+
+### 4.1.51. Relación con optimización, incertidumbre y control
+
+En algunos problemas el grafo define un espacio de búsqueda discreto.
+
+```text
+ruta
+→ secuencia de vértices
+```
+
+En otros define un problema de optimización continua.
+
+```text
+grafo de poses
+→ variables continuas y errores de medición
+```
+
+Las mediciones pueden almacenar covarianza, matriz de información o confianza.
+
+Además, un plan sobre un grafo no ejecuta por sí solo el movimiento:
+
+```text
+grafo
+→ plan
+→ trayectoria
+→ referencia
+→ controlador
+→ actuadores
+```
+
+---
+
+### 4.1.52. Relación con tiempo, seguridad y explicabilidad
+
+El tiempo puede representarse como orden, atributo o dimensión del estado.
+
+Los grafos también pueden utilizarse para rutas de evacuación, zonas prohibidas, estados peligrosos, dependencias críticas y redundancia de comunicación.
+
+Además permiten explicar decisiones:
+
+```text
+El robot eligió A → C → F
+porque su coste era menor
+y B → D estaba bloqueada.
+```
+
+---
+
+### 4.1.53. Resumen del apartado
+
+Ideas principales:
+
+- La robótica trabaja con entidades y relaciones.
+- Los vértices representan entidades o estados.
+- Las aristas representan relaciones, mediciones o transiciones.
+- El significado depende del modelo.
+- Los atributos añaden distancia, riesgo, incertidumbre o capacidad.
+- Los grafos pueden ser dirigidos, no dirigidos, ponderados y dinámicos.
+- Un grafo es una abstracción y puede perder detalle físico.
+- La navegación utiliza lugares y conexiones.
+- Una rejilla puede convertirse en un grafo.
+- La planificación utiliza estados y movimientos válidos.
+- La percepción puede utilizar grafos de escena.
+- La manipulación utiliza configuraciones, agarres y acciones.
+- Las tareas pueden formar DAG o máquinas de estados con ciclos.
+- SLAM utiliza poses y mediciones.
+- Los cierres de bucle añaden restricciones útiles.
+- Los grafos de factores representan variables y factores.
+- Los sistemas multi-robot utilizan grafos de comunicación y asignación.
+- Los grafos semánticos añaden significado al entorno.
+- ROS 2 puede analizarse mediante un grafo de computación.
+- Un robot real utiliza varios grafos simultáneamente.
+- La elección del modelo precede a la elección del algoritmo.
+- Una ruta topológica no es todavía una trayectoria ejecutable.
+- Un algoritmo correcto no compensa un modelo incorrecto.
+
+---
+
+### 4.1.54. Conexiones con otras páginas
+
+| Página / apartado | Relación |
+|---|---|
+| [1.1. Qué es un grafo y por qué es útil](https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos#11-qué-es-un-grafo-y-por-qué-es-útil) | Introduce entidades y relaciones |
+| [1.2. Elementos básicos de un grafo](https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos#12-elementos-básicos-de-un-grafo) | Define vértices, aristas, pesos y grados |
+| [1.3. Tipos de grafos](https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos#13-tipos-de-grafos) | Permite elegir la estructura adecuada |
+| [1.4. Caminos, ciclos, conectividad y árboles](https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos#14-caminos-ciclos-conectividad-y-árboles) | Fundamenta rutas y conectividad |
+| [2.1. Cómo representar un grafo en un ordenador](https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos#21-cómo-representar-un-grafo-en-un-ordenador) | Permite implementar los modelos robóticos |
+| [3.3. Caminos mínimos con Dijkstra](https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos#33-caminos-mínimos-con-dijkstra) | Se aplica a rutas de coste mínimo |
+| [3.4. Caminos mínimos con A*](https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos#34-caminos-mínimos-con-a) | Se aplica a planificación informada |
+| [3.8. Grafos dirigidos acíclicos y ordenamiento topológico](https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos-(2)#38-grafos-dirigidos-acíclicos-y-ordenamiento-topológico) | Modela dependencias entre tareas |
+| [3.9. Flujo máximo y cortes mínimos](https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos-(2)#39-flujo-máximo-y-cortes-mínimos) | Ayuda en asignación y capacidad |
+| [3.10. Centralidad, PageRank y comunidades](https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos-(2)#310-centralidad-pagerank-y-comunidades) | Analiza lugares, enlaces y grupos |
+| [4.2. Grafos para navegación](https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos-(2)#42-grafos-para-navegación) | Desarrolla mapas topológicos y rutas |
+| [4.3. Grafos para planificación de movimiento](https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos-(2)#43-grafos-para-planificación-de-movimiento) | Desarrolla estados y transiciones |
+| [5.1. Máquinas de estados y grafos](https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos-(2)#51-máquinas-de-estados-y-grafos) | Profundiza en comportamiento robótico |
+| [6.2. Pose Graph SLAM](https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos-(2)#62-pose-graph-slam) | Desarrolla la optimización de poses |
+| [6.5. SLAM multi-robot](https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos-(2)#65-slam-multi-robot) | Combina submapas, robots y comunicación |
+
+---
+
+### 4.1.55. Siguiente lectura recomendada
+
+Después de comprender por qué los grafos son importantes en robótica, las siguientes lecturas recomendadas son:
+
+1. [4.2. Grafos para navegación](https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos-(2)#42-grafos-para-navegación)  
+   Para estudiar cómo representar lugares, conexiones y rutas.
+
+2. [4.3. Grafos para planificación de movimiento](https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos-(2)#43-grafos-para-planificación-de-movimiento)  
+   Para transformar configuraciones y movimientos en un problema de búsqueda.
+
+3. [5.1. Máquinas de estados y grafos](https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos-(2)#51-máquinas-de-estados-y-grafos)  
+   Para representar comportamiento, eventos y transiciones.
+
+4. [6.2. Pose Graph SLAM](https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos-(2)#62-pose-graph-slam)  
+   Para estudiar cómo las mediciones forman un problema de optimización.
+
+> **Idea de continuidad:**  
+> Este apartado ha mostrado que los grafos aparecen en muchas capas de un robot. El siguiente apartado se centrará en uno de sus usos más directos: representar lugares y calcular rutas de navegación.
 
 ---
 
