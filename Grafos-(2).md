@@ -19076,6 +19076,7 @@ Durante la reproducción se observa:
 15. el resumen temporal y el uso de recursos.
 
 La animación permite comprender que el grafo no es solamente una lista fija de acciones. Durante la ejecución, las tareas cambian de estado, compiten por recursos, desbloquean sucesoras y activan ramas distintas según su resultado.
+
 ---
 
 ### 4.4.48. Resumen rápido
