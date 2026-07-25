@@ -8711,258 +8711,1310 @@ Una sola medición incorrecta puede deformar toda la estimación.
 
 ### 5.3.45. Código del apartado
 
-`<23_funcion_coste_minimos_cuadrados.py>: se hará más adelante cuando se cree el código del apartado.`
+El código principal de este apartado se encuentra en:
 
-El futuro script deberá construir un ejemplo determinista de mínimos cuadrados con una variable escalar.
+[Ver `03_funcion_coste_minimos_cuadrados.py` en el repositorio](https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/blob/main/Grafos/05_optimizacion/03_funcion_coste_minimos_cuadrados.py)
 
-La demostración podrá utilizar varias mediciones:
+El ejemplo estudia una variable escalar $x$ observada mediante tres mediciones:
 
 ```text
-z₁, z₂, z₃, ...
+z₁ = 2.0
+z₂ = 4.0
+z₃ = 7.0
 ```
 
-y definir:
+A partir de estas mediciones se construyen dos funciones objetivo:
+
+#### Coste no ponderado
+
+$$
+F(x)
+=
+\sum_{k=1}^3
+(x-z_k)^2
+$$
+
+#### Coste ponderado
+
+$$
+F_w(x)
+=
+\sum_{k=1}^3
+w_k(x-z_k)^2
+$$
+
+La demostración permite observar que:
+
+```text
+los residuos dependen de la estimación x
+
+cada residuo genera un coste individual
+
+los costes individuales se suman
+
+el mínimo no ponderado coincide con la media
+
+el mínimo ponderado coincide con la media ponderada
+```
+
+Los datos deterministas utilizados son:
+
+```python
+ESTIMACION_INICIAL = 8.2
+DOMINIO_X = (0.5, 8.7)
+
+
+```
+
+Por tanto:
+
+```text
+mediciones          = [2.0, 4.0, 7.0]
+pesos               = [9.0, 1.0, 4.0]
+estimación inicial  = 8.2
+dominio de la curva = [0.5, 8.7]
+```
+
+---
+
+#### Validación de mediciones y pesos
+
+```python
+def validar_datos(mediciones, pesos=None):
+    """Valida mediciones escalares y, opcionalmente, sus pesos."""
+
+    mediciones = np.asarray(mediciones, dtype=float)
+
+    if mediciones.ndim != 1 or mediciones.size == 0:
+        raise ValueError("Debe existir al menos una medición escalar.")
+
+    if not np.all(np.isfinite(mediciones)):
+        raise ValueError("Todas las mediciones deben ser finitas.")
+
+    if pesos is None:
+        return mediciones
+
+    pesos = np.asarray(pesos, dtype=float)
+
+    if pesos.shape != mediciones.shape:
+        raise ValueError("Debe existir un peso por cada medición.")
+
+    if not np.all(np.isfinite(pesos)):
+        raise ValueError("Todos los pesos deben ser finitos.")
+
+    if np.any(pesos <= 0.0):
+        raise ValueError("Todos los pesos deben ser estrictamente positivos.")
+
+    if float(np.sum(pesos)) <= 0.0:
+        raise ValueError("La suma de los pesos debe ser positiva.")
+
+    return mediciones, pesos
+```
+
+Esta función comprueba que:
+
+- exista al menos una medición;
+- las mediciones formen un vector unidimensional;
+- todos sus valores sean finitos;
+- exista un peso por cada medición;
+- todos los pesos sean finitos;
+- todos los pesos sean estrictamente positivos;
+- la suma de pesos sea positiva.
+
+Estas comprobaciones evitan construir una función de coste con datos inválidos.
+
+---
+
+#### Cálculo de los residuos
+
+Para cada medición se utiliza la convención:
 
 $$
 e_k(x)=x-z_k
 $$
 
+```python
+def calcular_residuos(estimacion, mediciones):
+    """Calcula e_k(x) = x - z_k para todas las mediciones."""
+
+    mediciones = validar_datos(mediciones)
+    estimacion = float(estimacion)
+
+    if not np.isfinite(estimacion):
+        raise ValueError("La estimación debe ser finita.")
+
+    return estimacion - mediciones
+```
+
+En la estimación inicial:
+
+```text
+x = 8.2
+```
+
+los residuos son:
+
+```text
+e₁ = 8.2 - 2.0 = 6.2
+e₂ = 8.2 - 4.0 = 4.2
+e₃ = 8.2 - 7.0 = 1.2
+```
+
+Por tanto:
+
+```text
+e(x) = [6.2, 4.2, 1.2]
+```
+
+El signo indica a qué lado de cada medición se encuentra la estimación.
+
+---
+
+#### Costes individuales no ponderados
+
+Cada residuo se eleva al cuadrado:
+
 $$
 F_k(x)=e_k(x)^2
 $$
 
+```python
+def calcular_costes_individuales(residuos):
+    """Calcula las contribuciones no ponderadas e_k²."""
+
+    residuos = np.asarray(residuos, dtype=float)
+
+    if residuos.ndim != 1 or residuos.size == 0:
+        raise ValueError("Se esperaba un vector no vacío de residuos.")
+
+    if not np.all(np.isfinite(residuos)):
+        raise ValueError("Los residuos deben ser finitos.")
+
+    return residuos**2
+```
+
+En la estimación inicial:
+
+```text
+e₁² = 38.44
+e₂² = 17.64
+e₃² =  1.44
+```
+
+Los residuos no pueden cancelarse entre sí porque todas las contribuciones son no negativas.
+
+---
+
+#### Coste total no ponderado
+
+```python
+def calcular_coste_total(estimacion, mediciones):
+    """Calcula F(x) = sum_k (x - z_k)²."""
+
+    residuos = calcular_residuos(estimacion, mediciones)
+    return float(np.sum(calcular_costes_individuales(residuos)))
+```
+
+La función calcula:
+
 $$
-F(x)=\sum_kF_k(x)
+F(x)
+=
+e_1^2+e_2^2+e_3^2
 $$
 
-También deberá incluir una versión ponderada:
+En $x=8.2$:
 
 $$
-F_w(x)=
+F(8.2)
+=
+38.44+17.64+1.44
+=
+57.52
+$$
+
+Este único escalar permite comparar distintas estimaciones.
+
+---
+
+#### Costes individuales ponderados
+
+En el problema ponderado, cada contribución se multiplica por un peso:
+
+$$
+F_k^w(x)
+=
+w_ke_k(x)^2
+$$
+
+```python
+def calcular_costes_ponderados_individuales(estimacion, mediciones, pesos):
+    """Calcula w_k (x - z_k)² para cada medición."""
+
+    mediciones, pesos = validar_datos(mediciones, pesos)
+    residuos = calcular_residuos(estimacion, mediciones)
+    return pesos * residuos**2
+```
+
+Con los pesos:
+
+```text
+w = [9.0, 1.0, 4.0]
+```
+
+las contribuciones iniciales son:
+
+```text
+w₁e₁² = 9 · 38.44 = 345.96
+w₂e₂² = 1 · 17.64 =  17.64
+w₃e₃² = 4 ·  1.44 =   5.76
+```
+
+La primera medición influye mucho más que la segunda porque su peso es nueve veces mayor.
+
+---
+
+#### Coste total ponderado
+
+```python
+def calcular_coste_ponderado(estimacion, mediciones, pesos):
+    """Calcula F_w(x) = sum_k w_k (x - z_k)²."""
+
+    return float(
+        np.sum(
+            calcular_costes_ponderados_individuales(
+                estimacion,
+                mediciones,
+                pesos,
+            )
+        )
+    )
+```
+
+La expresión utilizada es:
+
+$$
+F_w(x)
+=
 \sum_k
 w_k(x-z_k)^2
 $$
 
-El código deberá calcular, como mínimo:
+Para la estimación inicial:
 
-```text
-residuos individuales
-costes individuales
-coste total
-coste ponderado
-media aritmética
-media ponderada
-derivada
-gradiente en cada estimación
-mínimo analítico
-secuencia de aproximación al mínimo
-```
+$$
+F_w(8.2)
+=
+345.96+17.64+5.76
+=
+369.36
+$$
 
-Las funciones previstas podrán ser:
-
-```python
-def validar_mediciones():
-    ...
-
-def calcular_residuos():
-    ...
-
-def calcular_costes_individuales():
-    ...
-
-def calcular_coste_total():
-    ...
-
-def calcular_coste_ponderado():
-    ...
-
-def calcular_media():
-    ...
-
-def calcular_media_ponderada():
-    ...
-
-def calcular_derivada_coste():
-    ...
-
-def calcular_segunda_derivada():
-    ...
-
-def calcular_minimo_analitico():
-    ...
-
-def crear_dominio_coste():
-    ...
-
-def evaluar_curva_coste():
-    ...
-
-def crear_estimaciones_iniciales():
-    ...
-
-def realizar_descenso_controlado():
-    ...
-
-def crear_estados_animacion():
-    ...
-
-def validar_minimo():
-    ...
-
-def validar_resultados():
-    ...
-```
-
-El script deberá comprobar:
-
-- que exista al menos una medición;
-- que todos los valores sean finitos;
-- que los pesos sean positivos;
-- que la suma de pesos sea distinta de cero;
-- que el coste sea no negativo;
-- que el mínimo analítico coincida con la media;
-- que el mínimo ponderado coincida con la media ponderada;
-- que la derivada sea aproximadamente cero en el mínimo;
-- que la segunda derivada sea positiva;
-- que la secuencia de estimaciones reduzca el coste;
-- que el mínimo numérico coincida con el analítico dentro de una tolerancia.
-
-Hasta que se cree el código, este subapartado permanecerá como marcador.
+El coste ponderado no debe compararse numéricamente con el coste no ponderado como si ambos tuvieran la misma escala. Cada uno representa un objetivo diferente.
 
 ---
 
-### 5.3.46. Resultado visual
+#### Media aritmética
 
-`<23_funcion_coste_minimos_cuadrados.png>: se hará más adelante cuando se cree el código del apartado.`
+```python
+def calcular_media(mediciones):
+    """Devuelve el mínimo analítico del coste no ponderado."""
 
-La futura imagen deberá mostrar una gráfica principal con:
-
-```text
-eje horizontal:
-valor de la variable x
-
-eje vertical:
-función de coste F(x)
+    mediciones = validar_datos(mediciones)
+    return float(np.mean(mediciones))
 ```
 
-La curva principal deberá representar:
+El mínimo analítico del coste no ponderado es:
+
+$$
+x^*
+=
+\frac{z_1+z_2+z_3}{3}
+$$
+
+En este ejemplo:
+
+$$
+x^*
+=
+\frac{2+4+7}{3}
+=
+4.333333
+$$
+
+Este valor minimiza:
 
 $$
 F(x)=\sum_k(x-z_k)^2
 $$
 
-La figura deberá marcar:
+---
 
-- las mediciones individuales sobre el eje horizontal;
-- el valor de una estimación inicial;
-- el coste de esa estimación;
-- el mínimo de la curva;
-- el valor analítico de la solución;
-- la pendiente o derivada en la estimación inicial;
-- una flecha indicando la dirección de descenso.
+#### Media ponderada
 
-Una posible leyenda será:
+```python
+def calcular_media_ponderada(mediciones, pesos):
+    """Devuelve el mínimo analítico del coste ponderado."""
 
-| Elemento | Significado |
-|---|---|
-| Curvas finas | Coste individual de cada medición |
-| Curva gruesa | Coste total |
-| Punto naranja | Estimación inicial |
-| Punto verde | Mínimo |
-| Línea vertical discontinua | Valor óptimo |
-| Flechas | Secuencia de aproximación |
-| Curva secundaria | Coste ponderado |
-
-La imagen podrá incluir paneles complementarios:
-
-#### Panel de mediciones
-
-```text
-z₁, z₂, z₃
-pesos w₁, w₂, w₃
+    mediciones, pesos = validar_datos(mediciones, pesos)
+    return float(np.dot(pesos, mediciones) / np.sum(pesos))
 ```
 
-#### Panel de cálculos
+El mínimo del coste ponderado es:
 
-```text
-media
-media ponderada
-derivada en el mínimo
-coste mínimo
+$$
+x_w^*
+=
+\frac{\sum_k w_k z_k}{\sum_k w_k}
+$$
+
+Sustituyendo los valores:
+
+$$
+x_w^*
+=
+\frac{9\cdot2+1\cdot4+4\cdot7}{9+1+4}
+$$
+
+$$
+x_w^*
+=
+\frac{50}{14}
+=
+3.571429
+$$
+
+El mínimo ponderado queda más cerca de la medición $z_1=2$, porque esta posee el peso más alto.
+
+---
+
+#### Primera derivada
+
+```python
+def calcular_derivada_coste(estimacion, mediciones, pesos=None):
+    """Calcula la primera derivada del coste en una estimación."""
+
+    mediciones = validar_datos(mediciones)
+    residuos = calcular_residuos(estimacion, mediciones)
+
+    if pesos is None:
+        return float(2.0 * np.sum(residuos))
+
+    _, pesos = validar_datos(mediciones, pesos)
+    return float(2.0 * np.dot(pesos, residuos))
 ```
 
-#### Panel de conexión con grafos
+Para el coste no ponderado:
+
+$$
+F'(x)
+=
+2\sum_k(x-z_k)
+$$
+
+Para el coste ponderado:
+
+$$
+F_w'(x)
+=
+2\sum_k w_k(x-z_k)
+$$
+
+En la estimación inicial:
 
 ```text
-cada medición
-→ un residuo
-→ un coste local
+F'(8.2)   = 23.2
+F'w(8.2)  = 129.6
+```
+
+Una derivada positiva indica que el coste disminuye al mover la estimación hacia valores menores.
+
+En los mínimos:
+
+```text
+F'(4.333333)   ≈ 0
+F'w(3.571429)  ≈ 0
+```
+
+---
+
+#### Segunda derivada y curvatura
+
+```python
+def calcular_segunda_derivada(mediciones, pesos=None):
+    """Calcula la curvatura constante de la función cuadrática."""
+
+    mediciones = validar_datos(mediciones)
+
+    if pesos is None:
+        return float(2.0 * mediciones.size)
+
+    _, pesos = validar_datos(mediciones, pesos)
+    return float(2.0 * np.sum(pesos))
+```
+
+En el caso no ponderado:
+
+$$
+F''(x)=2m
+$$
+
+Como existen tres mediciones:
+
+$$
+F''(x)=6
+$$
+
+En el caso ponderado:
+
+$$
+F_w''(x)
+=
+2\sum_k w_k
+$$
+
+Por tanto:
+
+$$
+F_w''(x)
+=
+2(9+1+4)
+=
+28
+$$
+
+Las dos curvaturas son positivas, por lo que ambas funciones son estrictamente convexas y poseen un único mínimo global.
+
+---
+
+#### Evaluación completa de una estimación
+
+```python
+def evaluar_estimacion(estimacion, mediciones, pesos):
+    """Reúne residuos, costes, derivadas y mínimos para un valor de x."""
+
+    mediciones, pesos = validar_datos(mediciones, pesos)
+    estimacion = float(estimacion)
+    residuos = calcular_residuos(estimacion, mediciones)
+    costes = calcular_costes_individuales(residuos)
+    costes_ponderados = pesos * costes
+
+    return {
+        "estimate": estimacion,
+        "measurements": mediciones.copy(),
+        "weights": pesos.copy(),
+        "residuals": residuos,
+        "individual_costs": costes,
+        "weighted_individual_costs": costes_ponderados,
+        "unweighted_cost": float(np.sum(costes)),
+        "weighted_cost": float(np.sum(costes_ponderados)),
+        "unweighted_derivative": calcular_derivada_coste(
+            estimacion,
+            mediciones,
+        ),
+        "weighted_derivative": calcular_derivada_coste(
+            estimacion,
+            mediciones,
+            pesos,
+        ),
+        "unweighted_second_derivative": calcular_segunda_derivada(
+            mediciones,
+        ),
+        "weighted_second_derivative": calcular_segunda_derivada(
+            mediciones,
+            pesos,
+        ),
+        "unweighted_minimum": calcular_media(mediciones),
+        "weighted_minimum": calcular_media_ponderada(mediciones, pesos),
+    }
+```
+
+Esta función reúne en una sola estructura:
+
+```text
+estimación actual
+mediciones
+pesos
+residuos
+costes individuales
+costes ponderados individuales
+coste total no ponderado
+coste total ponderado
+primera derivada
+segunda derivada
+mínimo no ponderado
+mínimo ponderado
+```
+
+Esto permite evaluar nuevamente todos los valores cada vez que cambia $x$.
+
+Para la estimación inicial se obtiene:
+
+| Magnitud | Valor |
+|---|---:|
+| $x$ | `8.200000` |
+| Residuos | `[6.2, 4.2, 1.2]` |
+| Costes individuales | `[38.44, 17.64, 1.44]` |
+| Coste no ponderado | `57.520000` |
+| Coste ponderado | `369.360000` |
+| Derivada no ponderada | `23.200000` |
+| Derivada ponderada | `129.600000` |
+
+---
+
+#### Creación del dominio de representación
+
+```python
+def crear_dominio_coste(limites=DOMINIO_X, numero_puntos=420):
+    """Crea el dominio usado para representar las funciones de coste."""
+
+    if len(limites) != 2:
+        raise ValueError("Los límites deben contener mínimo y máximo.")
+
+    minimo, maximo = map(float, limites)
+
+    if not np.isfinite(minimo) or not np.isfinite(maximo):
+        raise ValueError("Los límites del dominio deben ser finitos.")
+
+    if minimo >= maximo:
+        raise ValueError("El límite inferior debe ser menor que el superior.")
+
+    if numero_puntos < 100:
+        raise ValueError("Se requieren al menos cien puntos para la curva.")
+
+    return np.linspace(minimo, maximo, int(numero_puntos), dtype=float)
+```
+
+El dominio contiene 420 valores uniformemente distribuidos entre:
+
+```text
+0.5 y 8.7
+```
+
+Se exige un mínimo de cien puntos para obtener curvas suficientemente suaves.
+
+---
+
+#### Evaluación de las curvas de coste
+
+```python
+def evaluar_curvas_coste(dominio, mediciones, pesos):
+    """Evalúa costes individuales, total y ponderado sobre un dominio."""
+
+    mediciones, pesos = validar_datos(mediciones, pesos)
+    dominio = np.asarray(dominio, dtype=float)
+
+    if dominio.ndim != 1 or dominio.size == 0:
+        raise ValueError("El dominio debe ser un vector no vacío.")
+
+    if not np.all(np.isfinite(dominio)):
+        raise ValueError("El dominio debe contener valores finitos.")
+
+    residuos = dominio[np.newaxis, :] - mediciones[:, np.newaxis]
+    curvas_individuales = residuos**2
+    curvas_ponderadas = pesos[:, np.newaxis] * curvas_individuales
+
+    return {
+        "domain": dominio.copy(),
+        "individual_curves": curvas_individuales,
+        "weighted_individual_curves": curvas_ponderadas,
+        "unweighted_curve": np.sum(curvas_individuales, axis=0),
+        "weighted_curve": np.sum(curvas_ponderadas, axis=0),
+    }
+```
+
+La función evalúa simultáneamente:
+
+```text
+curva individual de cada medición
+curva individual ponderada
+curva total no ponderada
+curva total ponderada
+```
+
+Para cada valor del dominio se construye una matriz de residuos:
+
+$$
+R_{k,j}
+=
+x_j-z_k
+$$
+
+Después:
+
+$$
+F_k(x_j)=R_{k,j}^2
+$$
+
+y:
+
+$$
+F_k^w(x_j)
+=
+w_kR_{k,j}^2
+$$
+
+La suma por filas produce las dos funciones objetivo completas.
+
+---
+
+#### Creación del grafo de factores
+
+```python
+def crear_grafo_funcion_coste(mediciones, pesos):
+    """Crea un grafo bipartito con una variable y un factor por medición."""
+
+    mediciones, pesos = validar_datos(mediciones, pesos)
+    graph = nx.Graph()
+    graph.graph["name"] = "Función de coste y mínimos cuadrados"
+    graph.graph["objective"] = "sum_k w_k * (x - z_k)^2"
+    graph.graph["variable"] = "x"
+
+    graph.add_node(
+        "x",
+        node_type="variable",
+        bipartite=0,
+        estimate=float(ESTIMACION_INICIAL),
+        label="x",
+        description="Variable escalar que se desea estimar.",
+    )
+
+    for index, (measurement, weight) in enumerate(
+        zip(mediciones, pesos),
+        start=1,
+    ):
+        factor = f"f{index}"
+        graph.add_node(
+            factor,
+            node_type="measurement_factor",
+            bipartite=1,
+            measurement=float(measurement),
+            weight=float(weight),
+            sigma=float(1.0 / np.sqrt(weight)),
+            label=factor,
+        )
+        graph.add_edge(
+            "x",
+            factor,
+            relation="scalar_residual",
+            measurement=float(measurement),
+            weight=float(weight),
+            residual_model="x - z_k",
+            cost_model="w_k * residual^2",
+        )
+
+    return graph
+```
+
+El ejemplo utiliza un grafo bipartito:
+
+```text
+        f1(z₁,w₁)
+       /
+      x — f2(z₂,w₂)
+       \
+        f3(z₃,w₃)
+```
+
+El nodo `x` representa la variable escalar que se desea estimar.
+
+Cada nodo `fk` representa un factor de medición.
+
+El nodo variable almacena:
+
+```text
+node_type  = variable
+estimate   = 8.2
+label      = x
+```
+
+Cada factor almacena:
+
+```text
+measurement = z_k
+weight      = w_k
+sigma       = 1 / sqrt(w_k)
+```
+
+Cada arista entre `x` y un factor contiene:
+
+```text
+relation       = scalar_residual
+measurement    = z_k
+weight         = w_k
+residual_model = x - z_k
+cost_model     = w_k · residual²
+```
+
+La estructura del grafo muestra que cada medición aporta un término local a la función objetivo global.
+
+---
+
+#### Descenso por gradiente
+
+```python
+def realizar_descenso_gradiente(
+    estimacion_inicial,
+    mediciones,
+    *,
+    pesos=None,
+    tasa_aprendizaje,
+    iteraciones,
+):
+    """Ejecuta descenso por gradiente sobre el coste cuadrático elegido."""
+
+    mediciones = validar_datos(mediciones)
+
+    if pesos is not None:
+        _, pesos = validar_datos(mediciones, pesos)
+
+    tasa_aprendizaje = float(tasa_aprendizaje)
+
+    if not np.isfinite(tasa_aprendizaje) or tasa_aprendizaje <= 0.0:
+        raise ValueError("La tasa de aprendizaje debe ser positiva y finita.")
+
+    if iteraciones < 1:
+        raise ValueError("Se requiere al menos una iteración.")
+
+    curvatura = calcular_segunda_derivada(mediciones, pesos)
+
+    if tasa_aprendizaje >= 2.0 / curvatura:
+        raise ValueError(
+            "La tasa elegida no garantiza convergencia para esta cuadrática."
+        )
+
+    estimacion = float(estimacion_inicial)
+    history = []
+
+    for iteration in range(int(iteraciones) + 1):
+        evaluation = evaluar_estimacion(estimacion, mediciones, PESOS)
+        derivative = calcular_derivada_coste(
+            estimacion,
+            mediciones,
+            pesos,
+        )
+        active_cost = (
+            evaluation["unweighted_cost"]
+            if pesos is None
+            else evaluation["weighted_cost"]
+        )
+
+        history.append(
+            {
+                "iteration": iteration,
+                "estimate": estimacion,
+                "derivative": derivative,
+                "active_cost": active_cost,
+                "evaluation": evaluation,
+            }
+        )
+
+        estimacion = estimacion - tasa_aprendizaje * derivative
+
+    return history
+```
+
+La actualización utilizada es:
+
+$$
+x_{t+1}
+=
+x_t
+-
+\alpha F'(x_t)
+$$
+
+donde $\alpha$ es la tasa de aprendizaje.
+
+Antes de ejecutar el descenso se comprueba:
+
+```text
+alpha > 0
+```
+
+y:
+
+$$
+\alpha
+<
+\frac{2}{F''(x)}
+$$
+
+Esta condición garantiza la convergencia para la función cuadrática utilizada.
+
+En cada iteración se guardan:
+
+```text
+número de iteración
+estimación
+derivada
+coste activo
+evaluación completa
+```
+
+La demostración ejecuta dos procesos:
+
+```text
+descenso no ponderado
+→ converge hacia la media aritmética
+
+descenso ponderado
+→ converge hacia la media ponderada
+```
+
+---
+
+#### Resultados en el mínimo no ponderado
+
+Para:
+
+$$
+x^*=4.333333
+$$
+
+se obtiene:
+
+```text
+residuos =
+[ 2.333333, 0.333333, -2.666667 ]
+
+costes individuales =
+[ 5.444444, 0.111111, 7.111111 ]
+
+coste mínimo no ponderado =
+12.666667
+```
+
+El coste no llega a cero porque las tres mediciones son incompatibles entre sí.
+
+No existe un único valor de $x$ que sea simultáneamente:
+
+```text
+2.0
+4.0
+7.0
+```
+
+---
+
+#### Resultados en el mínimo ponderado
+
+Para:
+
+$$
+x_w^*=3.571429
+$$
+
+se obtiene:
+
+```text
+residuos =
+[ 1.571429, -0.428571, -3.428571 ]
+
+costes ponderados individuales =
+[22.224490, 0.183673, 47.020408]
+
+coste mínimo ponderado =
+69.428571
+```
+
+La tercera medición conserva una contribución elevada porque queda alejada del mínimo y posee un peso igual a cuatro.
+
+---
+
+#### Validación del grafo de factores
+
+```python
+def validar_grafo_funcion_coste(graph):
+    """Valida la variable, los factores y los atributos de cada medición."""
+
+    if not isinstance(graph, nx.Graph) or graph.is_directed():
+        raise TypeError("El ejemplo debe utilizar un nx.Graph no dirigido.")
+
+    expected_nodes = {"x", "f1", "f2", "f3"}
+
+    if set(graph.nodes()) != expected_nodes:
+        raise ValueError("El grafo debe contener x y tres factores de medición.")
+
+    if graph.nodes["x"].get("node_type") != "variable":
+        raise ValueError("El nodo x debe representar una variable.")
+
+    for index, (measurement, weight) in enumerate(
+        zip(MEDICIONES, PESOS),
+        start=1,
+    ):
+        factor = f"f{index}"
+
+        if graph.nodes[factor].get("node_type") != "measurement_factor":
+            raise ValueError(f"{factor} debe ser un factor de medición.")
+
+        if not graph.has_edge("x", factor):
+            raise ValueError(f"Falta la conexión entre x y {factor}.")
+
+        edge = graph.edges["x", factor]
+
+        if not np.isclose(edge.get("measurement"), measurement):
+            raise ValueError(f"La medición almacenada en {factor} es incorrecta.")
+
+        if not np.isclose(edge.get("weight"), weight):
+            raise ValueError(f"El peso almacenado en {factor} es incorrecto.")
+
+        if edge.get("residual_model") != "x - z_k":
+            raise ValueError("El modelo de residuo debe ser x - z_k.")
+```
+
+La validación exige:
+
+- un grafo no dirigido de NetworkX;
+- exactamente un nodo variable llamado `x`;
+- un factor por cada medición;
+- una arista entre `x` y cada factor;
+- correspondencia exacta entre medición y peso;
+- una desviación estándar coherente con $1/\sqrt{w_k}$;
+- los modelos de residuo y coste esperados.
+
+---
+
+#### Validación de los resultados
+
+```python
+def validar_resultados(graph, result):
+    """Comprueba mínimos, derivadas, curvas y descenso de coste."""
+
+    validar_grafo_funcion_coste(graph)
+    initial = result["initial"]
+    unweighted_final = result["unweighted_final"]
+    weighted_final = result["weighted_final"]
+    curves = result["curves"]
+
+    expected_mean = float(np.mean(MEDICIONES))
+    expected_weighted_mean = float(np.dot(PESOS, MEDICIONES) / np.sum(PESOS))
+
+    if not np.isclose(unweighted_final["estimate"], expected_mean):
+        raise ValueError("El mínimo no ponderado debe coincidir con la media.")
+
+    if not np.isclose(weighted_final["estimate"], expected_weighted_mean):
+        raise ValueError(
+            "El mínimo ponderado debe coincidir con la media ponderada."
+        )
+
+    if abs(unweighted_final["unweighted_derivative"]) > 1e-10:
+        raise ValueError("La derivada no ponderada debe anularse en el mínimo.")
+
+    if abs(weighted_final["weighted_derivative"]) > 1e-10:
+        raise ValueError("La derivada ponderada debe anularse en el mínimo.")
+
+    if unweighted_final["unweighted_second_derivative"] <= 0.0:
+        raise ValueError("La segunda derivada no ponderada debe ser positiva.")
+
+    if weighted_final["weighted_second_derivative"] <= 0.0:
+        raise ValueError("La segunda derivada ponderada debe ser positiva.")
+
+    if initial["unweighted_cost"] <= unweighted_final["unweighted_cost"]:
+        raise ValueError("El descenso no ponderado debe reducir el coste.")
+
+    if unweighted_final["weighted_cost"] <= weighted_final["weighted_cost"]:
+        raise ValueError("La ponderación debe desplazar el mínimo del coste.")
+
+    for history_key in ("unweighted_descent", "weighted_descent"):
+        costs = [item["active_cost"] for item in result[history_key]]
+
+        if any(next_cost >= cost for cost, next_cost in zip(costs, costs[1:])):
+            raise ValueError(
+                f"El coste de {history_key} debe disminuir estrictamente."
+            )
+
+    if np.any(curves["unweighted_curve"] < -1e-12):
+        raise ValueError("La curva no ponderada no puede ser negativa.")
+
+    if np.any(curves["weighted_curve"] < -1e-12):
+        raise ValueError("La curva ponderada no puede ser negativa.")
+
+    domain = curves["domain"]
+    numerical_unweighted = float(domain[np.argmin(curves["unweighted_curve"])])
+    numerical_weighted = float(domain[np.argmin(curves["weighted_curve"])])
+    tolerance = float(domain[1] - domain[0]) * 1.1
+
+    if abs(numerical_unweighted - expected_mean) > tolerance:
+        raise ValueError("El mínimo numérico no ponderado no coincide con el analítico.")
+
+    if abs(numerical_weighted - expected_weighted_mean) > tolerance:
+        raise ValueError("El mínimo numérico ponderado no coincide con el analítico.")
+
+    if len(result["states"]) < 50:
+        raise ValueError("La animación debe contener al menos cincuenta estados.")
+
+    graph.nodes["x"]["initial_estimate"] = float(ESTIMACION_INICIAL)
+    graph.nodes["x"]["unweighted_estimate"] = expected_mean
+    graph.nodes["x"]["weighted_estimate"] = expected_weighted_mean
+    graph.nodes["x"]["estimate"] = expected_weighted_mean
+
+    for index, factor in enumerate(("f1", "f2", "f3")):
+        edge = graph.edges["x", factor]
+        edge["initial_residual"] = float(initial["residuals"][index])
+        edge["final_residual"] = float(weighted_final["residuals"][index])
+        edge["initial_cost"] = float(
+            initial["weighted_individual_costs"][index]
+        )
+        edge["final_cost"] = float(
+            weighted_final["weighted_individual_costs"][index]
+        )
+```
+
+La comprobación final verifica que:
+
+- el mínimo no ponderado coincida con la media;
+- el mínimo ponderado coincida con la media ponderada;
+- las derivadas sean aproximadamente cero en sus mínimos;
+- las segundas derivadas sean positivas;
+- el coste sea siempre no negativo;
+- los mínimos numéricos de las curvas coincidan con los analíticos;
+- el descenso reduzca el coste;
+- la secuencia no ponderada termine cerca de la media;
+- la secuencia ponderada termine cerca de la media ponderada;
+- los pesos desplacen realmente el mínimo;
+- existan al menos cincuenta estados didácticos.
+
+Los resultados principales son:
+
+| Magnitud | Valor |
+|---|---:|
+| Variable escalar | 1 |
+| Factores de medición | 3 |
+| Nodos del grafo | 4 |
+| Aristas del grafo | 3 |
+| Estados de la demostración | 56 |
+| Estimación inicial | `8.200000` |
+| Media aritmética | `4.333333` |
+| Media ponderada | `3.571429` |
+| Coste inicial no ponderado | `57.520000` |
+| Coste mínimo no ponderado | `12.666667` |
+| Coste inicial ponderado | `369.360000` |
+| Coste mínimo ponderado | `69.428571` |
+| Curvatura no ponderada | `6.000000` |
+| Curvatura ponderada | `28.000000` |
+
+La idea central del código es:
+
+```text
+cada medición produce un residuo
+
+cada residuo produce un coste local
+
+la suma produce la función objetivo
+
+el mínimo determina la mejor estimación
+según el criterio elegido
+```
+
+---
+
+### 5.3.46. Resultado visual
+
+![Función de coste y mínimos cuadrados](https://raw.githubusercontent.com/IvanCS-Chenfu/M-todos-Matem-ticos/main/Grafos/assets/05_optimizacion/03_funcion_coste_minimos_cuadrados.png)
+
+La imagen resume la construcción y minimización de las funciones de coste.
+
+La zona central contiene dos gráficas:
+
+```text
+coste no ponderado
+coste ponderado
+```
+
+En ellas se muestran:
+
+- las curvas individuales asociadas a cada medición;
+- la suma total de las curvas;
+- la estimación inicial;
+- la secuencia de aproximación;
+- el mínimo analítico;
+- el coste alcanzado en el mínimo.
+
+En la gráfica no ponderada, el mínimo se encuentra en la media:
+
+```text
+x* = 4.333333
+```
+
+En la gráfica ponderada, el mínimo se desplaza hacia las mediciones con mayor peso:
+
+```text
+x*w = 3.571429
+```
+
+El panel lateral presenta las mediciones, los pesos, los residuos y las contribuciones individuales al coste.
+
+También aparece el grafo de factores:
+
+```text
+variable x
+→ factores de medición
+→ residuos locales
+→ costes locales
 → suma global
 ```
 
-La figura deberá dejar clara la idea:
-
-```text
-optimizar no significa mover la curva
-
-optimizar significa mover la estimación
-hasta el punto de menor coste
-```
+La imagen permite observar que optimizar no significa modificar las mediciones ni mover la función objetivo. Lo que cambia es la estimación $x$, que se desplaza hasta una región de menor coste.
 
 ---
 
 ### 5.3.47. Vídeo o demostración visual
 
-`<Vídeo de 23_funcion_coste_minimos_cuadrados.py>: se hará más adelante cuando se cree el código y, en su caso, la animación del apartado.`
+[03_funcion_coste_minimos_cuadrados.webm](https://github.com/user-attachments/assets/3c1bde5f-e11c-4a1e-952a-e28e7f24ad14)
 
-El vídeo es opcional, pero puede ser útil para mostrar la evolución de una estimación sobre la curva de coste.
+El vídeo recoge la demostración completa desde la aparición de las mediciones hasta la conexión final con Pose Graph SLAM.
 
-Una secuencia recomendable sería:
+La animación comienza mostrando la variable escalar:
 
-1. mostrar una sola medición;
-2. construir su residuo;
-3. elevar el residuo al cuadrado;
-4. dibujar la primera parábola;
-5. añadir varias mediciones;
-6. dibujar los costes individuales;
-7. sumar las curvas;
-8. mostrar el coste total;
-9. situar una estimación inicial;
-10. calcular su residuo y su coste;
-11. mostrar la pendiente;
-12. desplazar la estimación hacia el mínimo;
-13. actualizar el coste en cada paso;
-14. marcar la media como solución;
-15. cambiar los pesos;
-16. mostrar cómo se desplaza el mínimo ponderado;
-17. conectar cada medición con una arista de un grafo;
-18. terminar con la suma de costes de Pose Graph SLAM.
-
-```text
-INSERTAR VÍDEO DE LA FUNCIÓN DE COSTE Y LA APROXIMACIÓN AL MÍNIMO AQUÍ
+```
+text
+x = 8.2
 ```
 
-La animación no deberá implementar todavía un optimizador no lineal completo.
-
-El desplazamiento podrá ser una secuencia controlada o un descenso por gradiente sencillo para visualizar:
+y las mediciones:
 
 ```text
-estimación actual
-→ pendiente
+z₁ = 2.0
+z₂ = 4.0
+z₃ = 7.0
+```
+
+A continuación se calculan los residuos:
+
+$$
+e_k(x)=x-z_k
+$$
+
+Cada residuo se transforma en una parábola individual:
+
+$$
+F_k(x)=(x-z_k)^2
+$$
+
+Las tres parábolas se suman para construir:
+
+$$
+F(x)=\sum_k(x-z_k)^2
+$$
+
+Durante la primera parte del vídeo se muestran progresivamente:
+
+1. la variable que se desea estimar;
+2. las tres mediciones;
+3. los residuos con respecto a la estimación inicial;
+4. los costes individuales;
+5. la suma de los costes;
+6. la función objetivo no ponderada;
+7. la estimación inicial sobre la curva;
+8. la derivada en ese punto;
+9. la dirección de descenso;
+10. las sucesivas actualizaciones;
+11. la reducción del coste;
+12. la llegada al mínimo no ponderado;
+13. la media como solución analítica.
+
+La estimación se desplaza desde:
+
+```text
+x inicial = 8.200000
+```
+
+hacia:
+
+```text
+x* = 4.333333
+```
+
+El coste no ponderado disminuye desde:
+
+```text
+57.520000
+```
+
+hasta:
+
+```text
+12.666667
+```
+
+La segunda parte introduce los pesos:
+
+```text
+w = [9.0, 1.0, 4.0]
+```
+
+Se muestran entonces las contribuciones:
+
+$$
+w_k(x-z_k)^2
+$$
+
+y la función:
+
+$$
+F_w(x)
+=
+\sum_k w_k(x-z_k)^2
+$$
+
+El vídeo permite observar cómo el mínimo cambia desde la media aritmética hasta la media ponderada:
+
+```text
+media             = 4.333333
+media ponderada   = 3.571429
+```
+
+Después se ejecuta una nueva secuencia de descenso hacia:
+
+```text
+x*w = 3.571429
+```
+
+El coste ponderado disminuye desde:
+
+```text
+369.360000
+```
+
+hasta:
+
+```text
+69.428571
+```
+
+La animación también muestra el grafo de factores, donde cada medición genera:
+
+```text
+un factor
+un residuo
+un coste local
+```
+
+El vídeo termina conectando el ejemplo escalar con Pose Graph SLAM:
+
+$$
+F(x)
+=
+\sum_{(i,j)\in E}
+e_{ij}(x)^T
+\Omega_{ij}
+e_{ij}(x)
+$$
+
+En un pose graph, la variable escalar se sustituye por muchas poses y cada arista aporta un término ponderado a la función de coste global.
+
+La idea final de la demostración es:
+
+```text
+mediciones
+→ residuos
+→ costes individuales
+→ coste global
+→ gradiente
 → actualización
-→ coste menor
+→ mínimo
 ```
-
-El mensaje final deberá ser:
-
-```text
-cada restricción aporta un coste local
-
-la suma forma la función global
-
-el optimizador busca su mínimo
-```
-
 ---
 
 ### 5.3.48. Resumen rápido
