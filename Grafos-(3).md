@@ -7039,9 +7039,11 @@ Se destaca que esta medición está expresada en los ejes locales de `x0`, cuya 
 
 Después se calcula:
 
+
 $$
 x_1^*=x_0\oplus z_{01}
 $$
+
 
 y se muestra la diferencia entre:
 
@@ -7055,6 +7057,7 @@ valor calculado por h(x0, x1)
 
 La predicción se obtiene mediante:
 
+
 $$
 \hat z_{01}
 =
@@ -7062,6 +7065,7 @@ x_0^{-1}
 \oplus
 x_1
 $$
+
 
 La animación muestra progresivamente:
 
