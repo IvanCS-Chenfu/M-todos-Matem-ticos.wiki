@@ -17333,30 +17333,1354 @@ Después de estudiar cómo representar configuraciones, comprobar movimientos lo
 
 <a id="4-4-grafos-para-planificacion-de-tareas"></a>
 
-4.4. Grafos para planificación de tareas
-Descripción breve:
-Explicar cómo las acciones de un robot pueden representarse como un grafo dirigido de dependencias.
-Código:
-19_planificacion_tareas_robot.py
-Crear un grafo de acciones para una misión robótica.
+## 4.4. Grafos para planificación de tareas
 
-GUI / resultado visual:
-Grafo dirigido con acciones como:
+La **planificación de tareas** estudia cómo decidir qué acciones debe realizar un robot, en qué orden deben ejecutarse y qué condiciones deben cumplirse antes de comenzar cada una.
 
-detectar objeto,
-acercarse,
-agarrar,
-transportar,
-soltar.
+En este contexto, un grafo dirigido puede representar una misión robótica:
 
-También se muestra el orden de ejecución.
+- cada vértice representa una acción, tarea o estado relevante;
+- cada arista dirigida representa una dependencia;
+- el sentido de la arista indica qué tarea debe completarse antes;
+- un orden topológico proporciona una secuencia de ejecución válida;
+- las ramas del grafo permiten expresar tareas alternativas, paralelas o condicionadas.
 
-Vídeo:
-Opcional.
-Imágenes:
-Sí. Imagen del grafo de tareas.
-Conexiones recomendadas:
-ROS2 Actions, planificación simbólica, automatización, robots manipuladores.
+Por ejemplo, para que un robot transporte un objeto no basta con indicar la acción «transportar». Antes debe detectar el objeto, localizarlo, acercarse, comprobar que puede agarrarlo y cerrar la pinza.
+
+```mermaid
+flowchart LR
+    A["4.4. Grafos para planificación de tareas"]
+    B["Acciones y dependencias"]
+    C["DAG y orden topológico"]
+    D["Precondiciones y efectos"]
+    E["Ejecución, fallos y replanificación"]
+    F["ROS 2 Actions y automatización"]
+
+    A --> B
+    A --> C
+    A --> D
+    A --> E
+    A --> F
+
+    click A "https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos-(2)#44-grafos-para-planificación-de-tareas"
+    click B "https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos-(2)#445-grafo-dirigido-de-tareas"
+    click C "https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos-(2)#4410-el-grafo-de-tareas-como-dag"
+    click D "https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos-(2)#4415-precondiciones-y-efectos"
+    click E "https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos-(2)#4428-fallos-recuperación-y-replanificación"
+    click F "https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos-(2)#4436-relación-con-ros-2-actions"
+```
+
+### 4.4.1. Idea central
+
+Una misión robótica suele estar formada por acciones relacionadas entre sí.
+
+Por ejemplo:
+
+```text
+detectar objeto
+        ↓
+acercarse
+        ↓
+agarrar
+        ↓
+transportar
+        ↓
+soltar
+```
+
+Estas acciones no pueden ejecutarse en cualquier orden:
+
+- el robot no puede agarrar un objeto que todavía no ha detectado;
+- no puede transportarlo si el agarre ha fallado;
+- no debe soltarlo antes de alcanzar la zona de entrega;
+- no puede comenzar una acción si sus condiciones previas no se cumplen.
+
+La planificación de tareas convierte estas relaciones en un grafo explícito.
+
+### 4.4.2. Qué aprenderás en este apartado
+
+Al finalizar este apartado deberías poder:
+
+1. representar acciones robóticas mediante vértices;
+2. representar dependencias mediante aristas dirigidas;
+3. distinguir entre tarea, estado, precondición y efecto;
+4. interpretar un grafo de tareas como un DAG;
+5. detectar dependencias circulares;
+6. calcular un orden de ejecución válido;
+7. reconocer cuándo varias tareas pueden ejecutarse en paralelo;
+8. representar condiciones, alternativas y recuperaciones;
+9. diferenciar planificación de tareas, planificación de movimiento y control;
+10. relacionar el grafo con ROS 2 Actions, planificación simbólica y automatización.
+
+### 4.4.3. Planificación de tareas y planificación de movimiento
+
+La planificación de tareas y la planificación de movimiento trabajan en niveles diferentes.
+
+| Planificación de tareas | Planificación de movimiento |
+|---|---|
+| Decide **qué** debe hacer el robot | Decide **cómo moverse** para hacerlo |
+| Usa acciones como vértices | Usa configuraciones o poses como vértices |
+| Representa dependencias lógicas | Representa movimientos geométricos válidos |
+| Produce un orden de acciones | Produce un camino o una trayectoria |
+| Puede operar con conceptos simbólicos | Trabaja con geometría, colisiones y cinemática |
+
+Una misión completa puede combinar ambas capas:
+
+```text
+Tarea: acercarse al objeto
+        ↓
+Planificador de movimiento
+        ↓
+Camino libre de colisiones
+        ↓
+Controlador
+        ↓
+Movimiento físico del robot
+```
+
+El grafo de tareas no necesita almacenar todos los detalles geométricos. Puede tratar la navegación, el agarre o la percepción como acciones de alto nivel.
+
+### 4.4.4. Acción, tarea, estado y objetivo
+
+Estos términos deben distinguirse.
+
+#### Acción
+
+Operación concreta que el robot puede intentar ejecutar:
+
+```text
+detectar_objeto
+mover_base
+cerrar_pinza
+```
+
+#### Tarea
+
+Unidad de trabajo que puede contener una o varias acciones:
+
+```text
+recoger_objeto
+entregar_pedido
+inspeccionar_zona
+```
+
+#### Estado
+
+Descripción de hechos que son verdaderos en un instante:
+
+```text
+objeto_detectado = verdadero
+pinza_cerrada = falso
+robot_en_zona_entrega = falso
+```
+
+#### Objetivo
+
+Condición que se desea alcanzar:
+
+```text
+objeto_en_zona_entrega = verdadero
+```
+
+En un grafo sencillo, cada vértice puede representar directamente una acción. En modelos más avanzados también pueden aparecer estados, decisiones o submisiones.
+
+### 4.4.5. Grafo dirigido de tareas
+
+Un grafo de tareas puede escribirse como:
+
+\[
+G=(V,E)
+\]
+
+donde:
+
+- \(V\) es el conjunto de tareas;
+- \(E\) es el conjunto de dependencias dirigidas.
+
+Una arista:
+
+\[
+u\rightarrow v
+\]
+
+significa:
+
+> La tarea \(u\) debe completarse antes de que la tarea \(v\) pueda ejecutarse.
+
+Por ejemplo:
+
+\[
+\text{detectar}\rightarrow\text{acercarse}
+\]
+
+indica que la aproximación depende de haber detectado previamente el objeto.
+
+### 4.4.6. Qué representa un vértice
+
+Un vértice puede representar:
+
+- una acción atómica;
+- una tarea compuesta;
+- una comprobación;
+- una condición de espera;
+- una operación de percepción;
+- una operación de navegación;
+- una acción de manipulación;
+- una tarea de comunicación;
+- una recuperación ante un fallo;
+- el inicio o el final de una misión.
+
+El significado de los vértices debe definirse con precisión.
+
+Por ejemplo, el vértice «agarrar objeto» podría significar:
+
+- enviar una orden de cierre a la pinza;
+- esperar a que termine la acción;
+- verificar la fuerza o la posición;
+- devolver éxito o fallo.
+
+Si el significado no está bien definido, el grafo puede parecer correcto y aun así no ser ejecutable.
+
+### 4.4.7. Qué representa una arista
+
+Una arista dirigida puede representar distintos tipos de relación:
+
+- precedencia temporal;
+- dependencia de datos;
+- necesidad de un recurso;
+- condición de seguridad;
+- activación de una tarea;
+- transición tras un resultado;
+- propagación de un fallo;
+- relación entre una tarea principal y una recuperación.
+
+La interpretación más sencilla será:
+
+```text
+A → B
+```
+
+> B no puede comenzar hasta que A haya terminado correctamente.
+
+En ejemplos más avanzados, las aristas podrán etiquetarse:
+
+```text
+detectar ──éxito──> acercarse
+detectar ──fallo──> volver_a_buscar
+```
+
+### 4.4.8. Dependencia directa y dependencia indirecta
+
+Una dependencia es directa cuando existe una arista entre dos tareas.
+
+```text
+A → B
+```
+
+B depende directamente de A.
+
+Una dependencia es indirecta cuando existe un camino dirigido:
+
+```text
+A → B → C
+```
+
+C depende indirectamente de A.
+
+Aunque no exista la arista \(A\rightarrow C\), C no podrá ejecutarse antes de A porque B actúa como tarea intermedia.
+
+Esta idea permite evitar aristas redundantes y mantener el grafo legible.
+
+### 4.4.9. Relaciones de precedencia
+
+La precedencia define qué acciones deben ocurrir antes que otras.
+
+Si se escribe:
+
+\[
+u\prec v
+\]
+
+se indica que \(u\) precede a \(v\).
+
+En una misión bien formada, la precedencia debería ser:
+
+- coherente;
+- no contradictoria;
+- compatible con las precondiciones;
+- suficientemente completa;
+- libre de ciclos no deseados.
+
+La relación de precedencia no obliga necesariamente a ejecutar una única tarea cada vez. Dos tareas sin dependencias entre ellas podrían ejecutarse en paralelo.
+
+### 4.4.10. El grafo de tareas como DAG
+
+Cuando las dependencias no contienen ciclos, el grafo es un **grafo dirigido acíclico**, o DAG.
+
+Un DAG es adecuado para representar una misión con un inicio, varias dependencias y una finalización.
+
+Ejemplo:
+
+```text
+iniciar sensores ──┐
+                   ├──> detectar objeto ──> acercarse
+cargar mapa ───────┘
+```
+
+Las dos primeras tareas pueden realizarse antes de la detección. El grafo no contiene ninguna dependencia que obligue a volver a una tarea anterior.
+
+### 4.4.11. Por qué un ciclo puede ser un problema
+
+Supongamos que aparecen estas dependencias:
+
+```text
+detectar → acercarse
+acercarse → agarrar
+agarrar → detectar
+```
+
+Entonces:
+
+- detectar exige haber agarrado;
+- agarrar exige haberse acercado;
+- acercarse exige haber detectado.
+
+Ninguna tarea puede comenzar.
+
+El ciclo indica una dependencia circular y hace imposible obtener un orden topológico completo.
+
+No todos los comportamientos repetitivos son errores. Un robot puede patrullar en bucle, pero esa repetición debería representarse mediante:
+
+- una condición externa;
+- una estructura de control;
+- una máquina de estados;
+- un nodo de repetición;
+- una nueva instancia de la misión.
+
+No conviene introducirla como una dependencia circular accidental dentro de un DAG.
+
+### 4.4.12. Misión básica de recogida y entrega
+
+Una misión didáctica puede utilizar las siguientes acciones:
+
+1. activar sensores;
+2. detectar objeto;
+3. estimar pose del objeto;
+4. planificar acercamiento;
+5. acercarse;
+6. verificar alcance;
+7. abrir pinza;
+8. agarrar;
+9. verificar agarre;
+10. planificar transporte;
+11. transportar;
+12. posicionarse para entregar;
+13. soltar;
+14. verificar entrega;
+15. finalizar misión.
+
+Una posible secuencia de dependencias es:
+
+```mermaid
+flowchart LR
+    A["Activar sensores"]
+    B["Detectar objeto"]
+    C["Estimar pose"]
+    D["Planificar acercamiento"]
+    E["Acercarse"]
+    F["Verificar alcance"]
+    G["Abrir pinza"]
+    H["Agarrar"]
+    I["Verificar agarre"]
+    J["Planificar transporte"]
+    K["Transportar"]
+    L["Posicionarse para entregar"]
+    M["Soltar"]
+    N["Verificar entrega"]
+    O["Finalizar"]
+
+    A --> B
+    B --> C
+    C --> D
+    D --> E
+    E --> F
+    G --> H
+    F --> H
+    H --> I
+    I --> J
+    J --> K
+    K --> L
+    L --> M
+    M --> N
+    N --> O
+```
+
+La acción «abrir pinza» puede ejecutarse antes de finalizar la aproximación, siempre que el sistema lo permita.
+
+### 4.4.13. Vértices de inicio y final
+
+Resulta útil añadir dos vértices especiales:
+
+```text
+INICIO
+FIN
+```
+
+El vértice `INICIO` conecta con todas las tareas que no tienen predecesores.
+
+El vértice `FIN` recibe aristas desde las tareas terminales.
+
+Esto facilita:
+
+- visualizar la misión completa;
+- comprobar que todas las tareas pertenecen al mismo flujo;
+- medir la duración total;
+- detectar ramas que no llegan al final;
+- construir una única vista del plan.
+
+Estos vértices pueden ser conceptuales y no corresponder a acciones físicas.
+
+### 4.4.14. Tareas disponibles
+
+Una tarea está estructuralmente disponible cuando todos sus predecesores han terminado.
+
+Si \(\operatorname{Pred}(v)\) es el conjunto de predecesores de \(v\), entonces:
+
+\[
+v\text{ disponible}
+\iff
+\forall u\in\operatorname{Pred}(v),\;u\text{ completada}
+\]
+
+Sin embargo, esto no siempre es suficiente. También deben cumplirse las precondiciones de la acción.
+
+Por ello conviene distinguir:
+
+- **desbloqueada por el grafo:** sus dependencias han terminado;
+- **ejecutable en el mundo:** sus precondiciones son verdaderas.
+
+### 4.4.15. Precondiciones y efectos
+
+Una acción puede describirse mediante:
+
+- precondiciones;
+- efectos si termina con éxito;
+- efectos si falla;
+- recursos necesarios;
+- duración o coste.
+
+Ejemplo:
+
+```text
+Acción: agarrar_objeto
+
+Precondiciones:
+- objeto_detectado
+- robot_cerca_del_objeto
+- pinza_abierta
+
+Efectos de éxito:
+- objeto_agarrado
+- pinza_cerrada
+
+Efectos de fallo:
+- objeto_agarrado = falso
+- requiere_reintento = verdadero
+```
+
+Las aristas representan dependencias estructurales. Las precondiciones comprueban que el estado real coincide con lo esperado.
+
+### 4.4.16. Estado simbólico de la misión
+
+El estado puede representarse mediante un conjunto de hechos:
+
+\[
+S=\{
+\text{objeto\_detectado},
+\text{robot\_cerca},
+\text{pinza\_abierta}
+\}
+\]
+
+Cuando una acción termina, modifica el estado:
+
+\[
+S'=(S\setminus E^-)\cup E^+
+\]
+
+donde:
+
+- \(E^-\) contiene hechos eliminados;
+- \(E^+\) contiene hechos añadidos.
+
+Por ejemplo, al cerrar correctamente la pinza:
+
+```text
+se elimina: pinza_abierta
+se añade: objeto_agarrado
+```
+
+Esta representación conecta los grafos de tareas con la planificación simbólica.
+
+### 4.4.17. Ordenamiento topológico
+
+Un **orden topológico** es una secuencia de los vértices de un DAG en la que cada tarea aparece después de todos sus predecesores.
+
+Si existe una arista:
+
+\[
+u\rightarrow v
+\]
+
+entonces \(u\) debe aparecer antes que \(v\).
+
+Ejemplo:
+
+```text
+detectar → acercarse → agarrar → transportar → soltar
+```
+
+Un orden válido es:
+
+```text
+detectar, acercarse, agarrar, transportar, soltar
+```
+
+El orden topológico no indica por sí solo cuánto dura cada tarea ni cómo se ejecuta. Solo respeta las dependencias.
+
+### 4.4.18. Algoritmo de Kahn
+
+El algoritmo de Kahn calcula un orden topológico utilizando los grados de entrada.
+
+Procedimiento:
+
+1. calcular el grado de entrada de cada vértice;
+2. insertar en una cola las tareas con grado de entrada cero;
+3. extraer una tarea disponible;
+4. añadirla al orden;
+5. eliminar conceptualmente sus aristas salientes;
+6. reducir el grado de entrada de sus sucesores;
+7. añadir a la cola los sucesores que quedan con grado cero;
+8. repetir hasta procesar todas las tareas.
+
+Si al terminar quedan vértices sin procesar, existe al menos un ciclo.
+
+Este algoritmo también permite mostrar de forma natural qué tareas están disponibles en cada instante.
+
+### 4.4.19. Grado de entrada como número de dependencias pendientes
+
+En un grafo de tareas, el grado de entrada puede interpretarse como el número de dependencias que todavía deben satisfacerse.
+
+Ejemplo:
+
+```text
+estimar pose ───────┐
+                    ├──> agarrar
+abrir pinza ────────┘
+```
+
+La tarea `agarrar` tiene inicialmente grado de entrada 2.
+
+Después de terminar `estimar pose`:
+
+```text
+dependencias pendientes = 1
+```
+
+Después de terminar `abrir pinza`:
+
+```text
+dependencias pendientes = 0
+```
+
+En ese momento queda estructuralmente disponible.
+
+### 4.4.20. Puede existir más de un orden válido
+
+Un DAG no siempre determina una única secuencia.
+
+Supongamos:
+
+```text
+activar cámara ────┐
+                   ├──> detectar objeto
+abrir pinza ───────┘
+```
+
+Dos órdenes parciales válidos son:
+
+```text
+activar cámara, abrir pinza, detectar objeto
+```
+
+y:
+
+```text
+abrir pinza, activar cámara, detectar objeto
+```
+
+Ambos respetan las dependencias.
+
+Cuando varias tareas tienen grado de entrada cero, el planificador puede decidir según:
+
+- prioridad;
+- duración;
+- disponibilidad de recursos;
+- consumo energético;
+- seguridad;
+- proximidad física;
+- política del sistema.
+
+### 4.4.21. Tareas paralelas
+
+Dos tareas pueden ejecutarse en paralelo cuando:
+
+- ninguna depende de la otra;
+- sus precondiciones son compatibles;
+- no compiten por un recurso exclusivo;
+- la ejecución simultánea es segura.
+
+Ejemplo:
+
+```text
+cargar mapa
+activar cámara
+comprobar batería
+```
+
+Estas tareas podrían comenzar simultáneamente.
+
+El grafo expresa el paralelismo potencial, pero el ejecutor debe comprobar si existen suficientes recursos para aprovecharlo.
+
+### 4.4.22. Barreras de sincronización
+
+Una tarea puede necesitar que terminen varias ramas.
+
+```text
+localizar robot ──────┐
+                      ├──> planificar acercamiento
+estimar pose objeto ──┘
+```
+
+`planificar acercamiento` actúa como una barrera de sincronización:
+
+- no puede comenzar tras completar solo una rama;
+- debe esperar a ambas;
+- su grado de entrada refleja el número de dependencias pendientes.
+
+Este patrón es frecuente cuando una acción necesita información procedente de varios sensores o subsistemas.
+
+### 4.4.23. Duraciones y camino crítico
+
+Si cada tarea tiene una duración estimada \(d(v)\), puede calcularse el instante más temprano de finalización:
+
+\[
+T(v)=d(v)+
+\max_{u\in\operatorname{Pred}(v)}T(u)
+\]
+
+Para una tarea sin predecesores:
+
+\[
+T(v)=d(v)
+\]
+
+La cadena de dependencias que determina la duración mínima total se denomina **camino crítico**.
+
+Las tareas del camino crítico requieren atención especial porque retrasarlas retrasa toda la misión.
+
+### 4.4.24. Pesos y costes de las tareas
+
+Los vértices o las aristas pueden almacenar costes como:
+
+- duración estimada;
+- energía;
+- distancia;
+- riesgo;
+- prioridad;
+- consumo de recursos;
+- probabilidad de fallo;
+- coste económico;
+- penalización por retraso.
+
+Una función de coste combinada podría ser:
+
+\[
+J=
+\alpha T+
+\beta E+
+\gamma R
+\]
+
+donde:
+
+- \(T\) es el tiempo;
+- \(E\) es el consumo energético;
+- \(R\) es el riesgo;
+- \(\alpha,\beta,\gamma\) son pesos elegidos según la misión.
+
+El orden más corto no siempre es el más seguro ni el más eficiente.
+
+### 4.4.25. Recursos compartidos
+
+Dos tareas independientes en el grafo pueden competir por el mismo recurso.
+
+Ejemplos:
+
+- una única cámara;
+- un brazo compartido;
+- una estación de carga;
+- una zona estrecha;
+- una herramienta;
+- un canal de comunicación;
+- un operador humano.
+
+Puede añadirse una restricción de exclusión:
+
+```text
+solo una tarea puede usar el brazo cada vez
+```
+
+Estas restricciones no siempre se representan bien mediante simples aristas de precedencia. Pueden requerir:
+
+- recursos etiquetados;
+- semáforos;
+- planificadores temporales;
+- nodos de reserva y liberación;
+- grafos de conflicto.
+
+### 4.4.26. Alternativas y ramas condicionales
+
+Una misión puede contener decisiones.
+
+Ejemplo:
+
+```text
+¿objeto detectado?
+   ├── sí  → acercarse
+   └── no  → cambiar punto de vista
+```
+
+Una arista puede etiquetarse con la condición que la activa.
+
+```text
+detectar ──éxito──> acercarse
+detectar ──fallo──> buscar_desde_otra_posición
+```
+
+Esto amplía el DAG básico hacia un grafo de ejecución condicionado.
+
+Para evitar ambigüedades, debe indicarse si:
+
+- se ejecuta una sola rama;
+- se ejecutan todas las ramas;
+- una rama es de recuperación;
+- varias ramas pueden activarse simultáneamente.
+
+### 4.4.27. Dependencias AND y OR
+
+En una dependencia **AND**, deben completarse todos los predecesores:
+
+```text
+A ──┐
+    ├──> C
+B ──┘
+```
+
+C requiere A **y** B.
+
+En una dependencia **OR**, basta con una alternativa:
+
+```text
+detectar con cámara ──────┐
+                          ├──> objeto localizado
+detectar con lidar ───────┘
+```
+
+El grafo dirigido simple representa naturalmente el caso AND, porque todos los predecesores cuentan en el grado de entrada.
+
+El caso OR necesita información adicional:
+
+- tipos de arista;
+- grupos de alternativas;
+- nodos de decisión;
+- condiciones de activación.
+
+### 4.4.28. Fallos, recuperación y replanificación
+
+Una acción robótica puede fallar por:
+
+- pérdida de percepción;
+- trayectoria bloqueada;
+- objeto desplazado;
+- agarre incorrecto;
+- batería insuficiente;
+- timeout;
+- controlador no disponible;
+- obstáculo inesperado.
+
+El plan debe definir qué ocurre después.
+
+Ejemplo:
+
+```text
+agarrar
+  ├── éxito → transportar
+  └── fallo → abrir pinza → reposicionar → reintentar
+```
+
+La recuperación puede:
+
+- repetir la acción;
+- ejecutar una tarea alternativa;
+- volver a una fase anterior;
+- solicitar ayuda;
+- cancelar la misión;
+- reconstruir el grafo con el nuevo estado.
+
+### 4.4.29. Reintentos y límites
+
+Un reintento no debe crear un bucle infinito sin control.
+
+Conviene definir:
+
+```text
+número máximo de intentos
+tiempo máximo
+condición de cancelación
+acción segura de salida
+```
+
+Por ejemplo:
+
+```text
+intentar agarrar como máximo 3 veces
+```
+
+Después del tercer fallo:
+
+```text
+dejar el brazo en posición segura
+informar del error
+finalizar la misión como fallida
+```
+
+La repetición pertenece al ejecutor o a una estructura de control supervisada, aunque el grafo pueda representar la rama de recuperación.
+
+### 4.4.30. Planificación jerárquica de tareas
+
+Una tarea de alto nivel puede descomponerse en subtareas.
+
+Ejemplo:
+
+```text
+ENTREGAR OBJETO
+├── localizar objeto
+├── recoger objeto
+│   ├── acercarse
+│   ├── abrir pinza
+│   ├── cerrar pinza
+│   └── verificar agarre
+└── depositar objeto
+    ├── navegar a destino
+    ├── posicionar brazo
+    ├── abrir pinza
+    └── verificar entrega
+```
+
+La planificación jerárquica evita construir un único grafo enorme.
+
+Cada tarea compuesta puede tener:
+
+- su propio subgrafo;
+- condiciones de entrada;
+- condiciones de salida;
+- estrategias alternativas;
+- políticas de recuperación.
+
+### 4.4.31. Tareas atómicas y tareas compuestas
+
+Una tarea atómica es ejecutada directamente por un componente:
+
+```text
+cerrar_pinza
+```
+
+Una tarea compuesta se descompone:
+
+```text
+recoger_objeto
+```
+
+La distinción depende del nivel de abstracción.
+
+Para el planificador de tareas, «navegar hasta la mesa» puede ser atómica. Internamente, Nav2 puede ejecutar planificación global, control local y recuperación.
+
+Esto permite tratar subsistemas complejos como cajas negras con una interfaz bien definida.
+
+### 4.4.32. Relación con máquinas de estados
+
+Una máquina de estados representa:
+
+- estados del sistema;
+- transiciones provocadas por eventos;
+- comportamientos asociados a cada estado.
+
+Un grafo de tareas representa principalmente:
+
+- acciones pendientes;
+- dependencias;
+- orden de ejecución;
+- paralelismo potencial.
+
+Ambos modelos pueden combinarse:
+
+- el grafo determina qué tarea debe ejecutarse;
+- una máquina de estados controla el ciclo interno de una tarea;
+- los resultados de la máquina activan nuevas ramas del grafo.
+
+### 4.4.33. Relación con árboles de comportamiento
+
+Un árbol de comportamiento organiza nodos mediante estructuras como:
+
+- secuencia;
+- selector;
+- paralelo;
+- condición;
+- acción.
+
+Resulta adecuado para ejecución reactiva.
+
+El grafo de tareas es especialmente claro para:
+
+- visualizar dependencias;
+- analizar precedencias;
+- calcular órdenes topológicos;
+- estudiar el paralelismo;
+- detectar ciclos;
+- estimar el camino crítico.
+
+Un plan puede convertirse en una estructura ejecutable mediante un árbol de comportamiento, pero ambos modelos no son idénticos.
+
+### 4.4.34. Relación con redes de Petri
+
+Las redes de Petri son útiles cuando se desea representar:
+
+- concurrencia;
+- sincronización;
+- recursos;
+- eventos;
+- bloqueos;
+- consumo y producción de condiciones.
+
+En una red de Petri:
+
+- los lugares representan condiciones o recursos;
+- las transiciones representan acciones;
+- las marcas representan el estado actual.
+
+Un DAG de tareas es más sencillo y adecuado para una primera introducción. Las redes de Petri permiten modelar comportamientos concurrentes más complejos.
+
+### 4.4.35. Relación con planificación simbólica
+
+La planificación simbólica describe acciones mediante:
+
+- precondiciones;
+- efectos;
+- estado inicial;
+- objetivo.
+
+El planificador busca una secuencia que transforme el estado inicial en un estado que satisfaga el objetivo.
+
+El resultado puede convertirse en un grafo de tareas:
+
+```text
+estado inicial
+      ↓
+acciones seleccionadas
+      ↓
+dependencias y orden
+      ↓
+ejecución de la misión
+```
+
+El grafo permite inspeccionar y ejecutar el plan, mientras que el planificador simbólico decide qué acciones son necesarias.
+
+### 4.4.36. Relación con ROS 2 Actions
+
+Una acción de ROS 2 resulta apropiada para tareas que:
+
+- tardan un tiempo en completarse;
+- proporcionan información de progreso;
+- pueden cancelarse;
+- producen un resultado final.
+
+Ejemplos:
+
+```text
+navegar hasta una pose
+seguir una trayectoria
+mover un brazo
+agarrar un objeto
+inspeccionar una zona
+```
+
+Un vértice del grafo puede activar una acción de ROS 2 y esperar:
+
+```text
+objetivo enviado
+      ↓
+feedback
+      ↓
+resultado: éxito, fallo o cancelación
+```
+
+El resultado determina qué vértices quedan disponibles después.
+
+### 4.4.37. Objetivo, feedback y resultado
+
+Una tarea ejecutada mediante una acción puede tener tres flujos principales.
+
+#### Objetivo
+
+Describe qué debe realizarse:
+
+```text
+navegar a la zona de carga
+```
+
+#### Feedback
+
+Informa del progreso:
+
+```text
+distancia restante
+porcentaje completado
+fase actual
+```
+
+#### Resultado
+
+Indica cómo terminó:
+
+```text
+éxito
+fallo
+cancelado
+timeout
+```
+
+El grafo no necesita implementar el controlador interno. Puede tratar la acción como una caja negra y utilizar su resultado para avanzar por la misión.
+
+### 4.4.38. Ejecutor del grafo de tareas
+
+El ejecutor es el componente que transforma el grafo estático en una misión activa.
+
+Debe mantener, como mínimo, los conjuntos:
+
+```text
+pendientes
+disponibles
+en ejecución
+completadas
+fallidas
+canceladas
+```
+
+En cada ciclo:
+
+1. actualiza el resultado de las tareas activas;
+2. marca las tareas terminadas;
+3. comprueba las dependencias;
+4. evalúa precondiciones;
+5. selecciona nuevas tareas;
+6. reserva recursos;
+7. inicia su ejecución;
+8. activa recuperaciones cuando sea necesario.
+
+El grafo describe las relaciones. El ejecutor administra el estado dinámico.
+
+### 4.4.39. Robots manipuladores
+
+En una misión de manipulación pueden aparecer tareas como:
+
+```text
+detectar objeto
+estimar pose
+seleccionar agarre
+planificar movimiento
+abrir pinza
+aproximar
+cerrar pinza
+verificar agarre
+transportar
+colocar
+retirar brazo
+```
+
+Cada acción puede delegarse en subsistemas diferentes:
+
+- percepción;
+- cinemática inversa;
+- planificación de movimiento;
+- controlador articular;
+- sensor de fuerza;
+- pinza.
+
+El grafo coordina estos subsistemas sin sustituirlos.
+
+### 4.4.40. Planificación de tareas multi-robot
+
+En una misión con varios robots también debe decidirse quién ejecuta cada tarea.
+
+Puede representarse mediante atributos:
+
+```text
+inspeccionar_A → robot_1
+transportar_caja → robot_2
+abrir_puerta → robot_3
+```
+
+El problema combina:
+
+- dependencias entre tareas;
+- asignación de robots;
+- capacidades;
+- tiempos;
+- distancias;
+- recursos compartidos;
+- comunicación;
+- sincronización.
+
+Una tarea puede requerir dos robots simultáneamente:
+
+```text
+levantar carga pesada
+```
+
+En ese caso es necesaria una barrera de sincronización antes de comenzar.
+
+### 4.4.41. Validación de un plan
+
+Antes de ejecutar el grafo conviene comprobar:
+
+1. que todos los vértices tienen un identificador único;
+2. que todas las aristas conectan tareas existentes;
+3. que no hay ciclos no permitidos;
+4. que existe al menos una tarea inicial;
+5. que las tareas terminales llegan al final;
+6. que toda tarea es alcanzable desde el inicio;
+7. que las precondiciones pueden llegar a satisfacerse;
+8. que los recursos solicitados existen;
+9. que las ramas de fallo tienen una salida segura;
+10. que el plan puede completarse bajo las hipótesis consideradas.
+
+Una validación estructural correcta no garantiza que el mundo real evolucione como se esperaba, pero evita muchos errores antes de comenzar.
+
+### 4.4.42. Errores comunes
+
+#### Dibujar flechas sin definir su significado
+
+Debe quedar claro si indican precedencia, éxito, fallo o transferencia de datos.
+
+#### Confundir una acción con un estado
+
+«Objeto agarrado» es un estado. «Agarrar objeto» es una acción.
+
+#### Construir un ciclo accidental
+
+Una dependencia circular puede impedir que la misión comience.
+
+#### Suponer que existe un único orden
+
+Un DAG puede permitir varias secuencias y tareas paralelas.
+
+#### Ignorar precondiciones
+
+Una tarea desbloqueada por el grafo puede no ser ejecutable en el estado actual.
+
+#### No comprobar los resultados
+
+Enviar una orden no significa que la acción haya terminado con éxito.
+
+#### Mezclar planificación y control
+
+El grafo debe coordinar acciones, no implementar todos los controladores.
+
+#### No diseñar recuperaciones
+
+Las acciones físicas pueden fallar y el plan debe contemplarlo.
+
+#### Permitir reintentos infinitos
+
+Toda repetición debe tener límites y una salida segura.
+
+#### Ignorar recursos compartidos
+
+Dos tareas paralelas pueden competir por el mismo sensor, herramienta o zona.
+
+### 4.4.43. Criterios para construir un buen grafo de tareas
+
+Un grafo de tareas útil debería cumplir:
+
+1. **dirección clara:** cada flecha tiene un significado definido;
+2. **ausencia de ciclos accidentales:** el plan principal puede ordenarse;
+3. **acciones bien delimitadas:** cada vértice tiene entrada, ejecución y resultado;
+4. **precondiciones explícitas:** se conoce cuándo una tarea es ejecutable;
+5. **efectos definidos:** se conoce cómo cambia el estado;
+6. **fallos contemplados:** existen recuperaciones o salidas seguras;
+7. **paralelismo controlado:** las tareas simultáneas no compiten de forma insegura;
+8. **recursos identificados:** cada tarea declara lo que necesita;
+9. **niveles de abstracción coherentes:** no se mezclan detalles incompatibles;
+10. **observabilidad:** el ejecutor puede conocer el estado de cada tarea;
+11. **cancelación segura:** una misión puede detenerse de manera controlada;
+12. **trazabilidad:** puede explicarse por qué se ejecutó cada acción.
+
+### 4.4.44. Preguntas de comprobación
+
+1. ¿Qué representa un vértice en un grafo de tareas?
+2. ¿Qué significa una arista dirigida \(A\rightarrow B\)?
+3. ¿Por qué suele utilizarse un DAG?
+4. ¿Qué indica el grado de entrada de una tarea?
+5. ¿Cuándo queda disponible una tarea?
+6. ¿Qué diferencia existe entre dependencia y precondición?
+7. ¿Puede haber más de un orden topológico válido?
+8. ¿Cuándo pueden ejecutarse dos tareas en paralelo?
+9. ¿Qué ocurre si el grafo contiene un ciclo?
+10. ¿Qué diferencia existe entre una tarea atómica y una compuesta?
+11. ¿Cómo se representa una rama de recuperación?
+12. ¿Qué aporta una acción de ROS 2 al ejecutar un vértice?
+13. ¿Por qué el grafo no debe implementar directamente el controlador?
+14. ¿Qué información adicional necesita una dependencia OR?
+15. ¿Qué comprobaciones deben realizarse antes de ejecutar una misión?
+
+---
+
+### 4.4.45. Código del apartado
+
+`<05_planificacion_tareas_robot.py>: se hará más adelante cuando se cree el código del apartado.`
+
+El futuro script deberá crear un grafo dirigido para una misión robótica de recogida y entrega.
+
+La demostración prevista incluirá acciones como:
+
+```text
+activar sensores
+detectar objeto
+estimar pose
+planificar acercamiento
+acercarse
+abrir pinza
+agarrar
+verificar agarre
+transportar
+posicionarse
+soltar
+verificar entrega
+```
+
+El programa deberá comprobar que el grafo es acíclico, calcular uno o varios órdenes topológicos válidos, identificar las tareas disponibles en cada paso y distinguir las tareas secuenciales de las que podrían ejecutarse en paralelo.
+
+Hasta que se cree el código, este subapartado permanecerá como marcador.
+
+---
+
+### 4.4.46. Resultado visual
+
+`<05_planificacion_tareas_robot.png>: se hará más adelante cuando se cree el código del apartado.`
+
+La futura imagen deberá mostrar:
+
+- las acciones como vértices;
+- las dependencias mediante flechas;
+- las tareas iniciales;
+- las tareas terminales;
+- las ramas que pueden ejecutarse en paralelo;
+- el grado de entrada o nivel de cada tarea;
+- un orden topológico válido;
+- una leyenda que diferencie tareas pendientes, disponibles y completadas.
+
+La imagen deberá poder entenderse sin reproducir el vídeo.
+
+---
+
+### 4.4.47. Vídeo o demostración visual
+
+`<Vídeo de ejecución del grafo de tareas>: se hará más adelante si se crea la animación opcional del apartado.`
+
+La futura animación podrá mostrar:
+
+1. el grafo completo;
+2. las tareas con grado de entrada cero;
+3. la selección de una tarea disponible;
+4. su paso al estado «en ejecución»;
+5. su finalización;
+6. la reducción de los grados de entrada de sus sucesores;
+7. la aparición de nuevas tareas disponibles;
+8. la construcción progresiva del orden topológico;
+9. la ejecución de ramas paralelas;
+10. la finalización de la misión.
+
+También podrá incluir una ejecución alternativa en la que una acción falle y se active una rama de recuperación.
+
+```text
+INSERTAR VÍDEO DE LA EJECUCIÓN DEL GRAFO DE TAREAS AQUÍ
+```
+
+---
+
+### 4.4.48. Resumen rápido
+
+- Las acciones de una misión pueden representarse como vértices de un grafo dirigido.
+- Las aristas expresan dependencias y precedencias.
+- Un DAG permite calcular un orden topológico.
+- El grado de entrada indica cuántas dependencias estructurales permanecen pendientes.
+- Varias tareas pueden quedar disponibles simultáneamente.
+- La ausencia de una dependencia no garantiza que dos tareas puedan ejecutarse en paralelo: también deben comprobarse recursos y seguridad.
+- Las precondiciones describen cuándo una acción puede ejecutarse.
+- Los efectos describen cómo cambia el estado tras la acción.
+- Las ramas condicionadas permiten diferenciar éxito, fallo y recuperación.
+- Las tareas compuestas pueden descomponerse en subgrafos.
+- ROS 2 Actions permite ejecutar acciones largas con objetivo, feedback, cancelación y resultado.
+- El grafo coordina los subsistemas; los controladores y planificadores especializados pueden tratarse como cajas negras.
+
+---
+
+### 4.4.49. Conexiones con otras páginas
+
+| Página / apartado | Relación |
+|---|---|
+| [1.2. Elementos básicos de un grafo](https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos#12-elementos-básicos-de-un-grafo) | Permite interpretar las acciones como vértices y las dependencias como aristas dirigidas |
+| [1.3. Tipos de grafos](https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos#13-tipos-de-grafos) | Introduce los grafos dirigidos y los DAG utilizados para representar precedencias |
+| [1.4. Caminos, ciclos, conectividad y árboles](https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos#14-caminos-ciclos-conectividad-y-árboles) | Ayuda a interpretar cadenas de dependencias y a detectar ciclos que bloquean la misión |
+| [2.1. Cómo representar un grafo en un ordenador](https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos#21-cómo-representar-un-grafo-en-un-ordenador) | Explica cómo almacenar tareas, sucesores, predecesores, atributos y estados |
+| [3.10. Grafos dirigidos acíclicos y ordenamiento topológico](https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos-(2)#310-grafos-dirigidos-acíclicos-y-ordenamiento-topológico) | Proporciona el algoritmo principal para obtener un orden de ejecución válido |
+| [4.1. Por qué los grafos son importantes en robótica](https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos-(2)#41-por-qué-los-grafos-son-importantes-en-robótica) | Presenta los grafos de tareas como una de las representaciones fundamentales en robótica |
+| [4.2. Grafos para navegación](https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos-(2)#42-grafos-para-navegación) | Una tarea de navegación puede convertirse en un vértice ejecutado por un planificador y un controlador externos |
+| [4.3. Grafos para planificación de movimiento](https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos-(2)#43-grafos-para-planificación-de-movimiento) | Las tareas de acercamiento, agarre o colocación pueden delegar en planificadores geométricos |
+| [4.5. Grafos de conocimiento y grafos semánticos](https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos-(2)#45-grafos-de-conocimiento-y-grafos-semánticos) | Aporta objetos, lugares, propiedades y relaciones que pueden utilizarse para seleccionar y parametrizar tareas |
+| [6.1. Introducción a SLAM](https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos-(2)#61-introducción-a-slam) | Las tareas de navegación dependen de la pose y del mapa estimados por el sistema |
+
+---
+
+### 4.4.50. Siguiente lectura recomendada
+
+Después de estudiar cómo representar acciones, dependencias, precondiciones y órdenes de ejecución, las siguientes lecturas recomendadas son:
+
+1. [4.5. Grafos de conocimiento y grafos semánticos](https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos-(2)#45-grafos-de-conocimiento-y-grafos-semánticos)  
+   Para representar los objetos, lugares, propiedades y relaciones que permiten al robot decidir qué tareas tienen sentido.
+
+2. [5.1. De grafos normales a grafos de restricciones](https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos-(2)#51-de-grafos-normales-a-grafos-de-restricciones)  
+   Para comprender cómo las relaciones entre variables pueden utilizarse no solo para ordenar acciones, sino también para formular problemas de estimación y optimización.
+
+3. [6.1. Introducción a SLAM](https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos-(2)#61-introducción-a-slam)  
+   Para estudiar cómo el robot obtiene el mapa y la pose que necesitan muchas tareas de navegación y manipulación.
+
+4. [7.1. Librerías y herramientas de optimización de grafos](https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos-(2)#71-librerías-y-herramientas-de-optimización-de-grafos)  
+   Para conocer herramientas que permiten implementar, visualizar y analizar estructuras de grafos dentro de sistemas robóticos.
+
+> **Idea de continuidad:**  
+> El grafo de tareas indica qué acciones deben ejecutarse y en qué orden. El siguiente apartado añade conocimiento semántico para que el robot pueda razonar sobre qué objetos existen, dónde están y qué relaciones mantienen.
 
 ---
 
