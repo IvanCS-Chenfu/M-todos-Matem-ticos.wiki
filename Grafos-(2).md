@@ -13705,93 +13705,331 @@ La misión completa no utiliza un único grafo, sino varios modelos relacionados
 
 ### 4.1.48. Código del apartado
 
-`01_grafos_en_robotica.py`: se hará más adelante cuando se cree el código del apartado.
+El ejemplo completo se encuentra en el siguiente script del repositorio:
 
-La idea prevista para el script será crear varios ejemplos pequeños dentro de una misma figura:
+[Ver `01_grafos_en_robotica.py` en el repositorio](https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/blob/main/Grafos/04_robotica/01_grafos_en_robotica.py)
 
-- un grafo de navegación;
-- un grafo de tareas;
-- un grafo de poses;
-- un grafo semántico;
-- una red multi-robot;
-- un grafo de planificación.
+Este script construye seis grafos pequeños para mostrar que la misma estructura matemática —vértices y aristas— puede representar problemas robóticos muy diferentes:
 
-Cada ejemplo reutilizará la misma estructura matemática, pero cambiará el significado de:
+- un mapa topológico para navegación;
+- un grafo dirigido de dependencias entre tareas;
+- un grafo de poses con odometría y cierre de bucle;
+- un grafo semántico de objetos, robot y lugares;
+- una red de comunicación multi-robot;
+- un grafo de configuraciones para planificación de movimiento.
 
-```text
-vértices
-aristas
-dirección
-peso
+Las funciones que crean los grafos y calculan sus propiedades estructurales son las siguientes:
+
+```python
+def crear_grafo_navegacion():
+    """
+    Crea un mapa topológico.
+
+    Vértices:
+        lugares significativos.
+
+    Aristas:
+        caminos transitables.
+
+    Pesos:
+        distancia aproximada.
+    """
+
+    graph = nx.Graph()
+
+    graph.add_nodes_from([
+        "Entrada",
+        "Pasillo",
+        "Taller",
+        "Almacén",
+        "Carga",
+    ])
+
+    graph.add_edges_from([
+        ("Entrada", "Pasillo", {"distance": 4, "label": "camino · 4 m"}),
+        ("Pasillo", "Taller", {"distance": 6, "label": "camino · 6 m"}),
+        ("Pasillo", "Almacén", {"distance": 5, "label": "camino · 5 m"}),
+        ("Almacén", "Carga", {"distance": 3, "label": "camino · 3 m"}),
+        ("Taller", "Carga", {"distance": 7, "label": "camino · 7 m"}),
+    ])
+
+    positions = {
+        "Entrada": (-2.5, 0.0),
+        "Pasillo": (-0.8, 0.0),
+        "Taller": (1.1, 1.25),
+        "Almacén": (1.1, -1.25),
+        "Carga": (2.8, 0.0),
+    }
+
+    return graph, positions
+
+
+def crear_grafo_tareas():
+    """
+    Crea un DAG de tareas robóticas.
+
+    Vértices:
+        tareas.
+
+    Aristas:
+        relaciones de precedencia.
+    """
+
+    graph = nx.DiGraph()
+
+    graph.add_nodes_from([
+        "Encender",
+        "Sensores",
+        "Localizar",
+        "Planificar",
+        "Navegar",
+        "Recoger",
+    ])
+
+    graph.add_edges_from([
+        ("Encender", "Sensores", {"label": "antes de"}),
+        ("Sensores", "Localizar", {"label": "habilita"}),
+        ("Localizar", "Planificar", {"label": "antes de"}),
+        ("Planificar", "Navegar", {"label": "genera ruta"}),
+        ("Navegar", "Recoger", {"label": "permite"}),
+    ])
+
+    positions = {
+        "Encender": (-3.0, 0.0),
+        "Sensores": (-1.8, 1.15),
+        "Localizar": (-0.6, 0.0),
+        "Planificar": (0.7, 1.15),
+        "Navegar": (1.9, 0.0),
+        "Recoger": (3.1, 1.15),
+    }
+
+    return graph, positions
+
+
+def crear_grafo_poses():
+    """
+    Crea un pequeño grafo de poses.
+
+    Vértices:
+        poses del robot.
+
+    Aristas:
+        mediciones relativas.
+
+    La arista x4→x0 representa un cierre de bucle.
+    """
+
+    graph = nx.DiGraph()
+
+    graph.add_nodes_from([
+        "x0",
+        "x1",
+        "x2",
+        "x3",
+        "x4",
+    ])
+
+    graph.add_edges_from([
+        ("x0", "x1", {"label": "odometría"}),
+        ("x1", "x2", {"label": "odometría"}),
+        ("x2", "x3", {"label": "odometría"}),
+        ("x3", "x4", {"label": "odometría"}),
+        ("x4", "x0", {"label": "cierre de bucle"}),
+    ])
+
+    positions = {
+        "x0": (-2.1, -1.1),
+        "x1": (-2.0, 1.1),
+        "x2": (0.0, 1.65),
+        "x3": (2.0, 1.1),
+        "x4": (2.1, -1.1),
+    }
+
+    return graph, positions
+
+
+def crear_grafo_semantico():
+    """
+    Crea un grafo de escena semántico.
+
+    Vértices:
+        objetos, robot y lugares.
+
+    Aristas:
+        relaciones espaciales o semánticas.
+    """
+
+    graph = nx.DiGraph()
+
+    graph.add_nodes_from([
+        "Robot",
+        "Taza",
+        "Mesa",
+        "Cocina",
+        "Puerta",
+    ])
+
+    graph.add_edges_from([
+        ("Robot", "Taza", {"label": "observa"}),
+        ("Taza", "Mesa", {"label": "sobre"}),
+        ("Mesa", "Cocina", {"label": "dentro de"}),
+        ("Robot", "Cocina", {"label": "está en"}),
+        ("Puerta", "Cocina", {"label": "da acceso"}),
+    ])
+
+    positions = {
+        "Robot": (-2.2, 0.0),
+        "Taza": (-0.4, 1.35),
+        "Mesa": (1.3, 1.15),
+        "Cocina": (1.3, -1.2),
+        "Puerta": (-0.5, -1.35),
+    }
+
+    return graph, positions
+
+
+def crear_grafo_multi_robot():
+    """
+    Crea una red de comunicación multi-robot.
+
+    Vértices:
+        robots y estación base.
+
+    Aristas:
+        enlaces de comunicación.
+
+    El atributo quality representa la calidad estimada del enlace.
+    """
+
+    graph = nx.Graph()
+
+    graph.add_nodes_from([
+        "R1",
+        "R2",
+        "R3",
+        "R4",
+        "Base",
+    ])
+
+    graph.add_edges_from([
+        ("R1", "R2", {"quality": 0.9, "label": "radio · 0,9"}),
+        ("R2", "R3", {"quality": 0.7, "label": "radio · 0,7"}),
+        ("R2", "R4", {"quality": 0.8, "label": "relé · 0,8"}),
+        ("R4", "Base", {"quality": 0.95, "label": "Wi-Fi · 0,95"}),
+        ("R3", "Base", {"quality": 0.6, "label": "radio · 0,6"}),
+    ])
+
+    positions = {
+        "R1": (-2.6, 0.9),
+        "R2": (-0.9, 0.9),
+        "R3": (0.8, 1.4),
+        "R4": (0.5, -0.9),
+        "Base": (2.6, -0.1),
+    }
+
+    return graph, positions
+
+
+def crear_grafo_planificacion():
+    """
+    Crea un grafo de configuraciones.
+
+    Vértices:
+        configuraciones válidas del robot.
+
+    Aristas:
+        movimientos locales sin colisión.
+
+    El camino destacado conecta la configuración inicial con el objetivo.
+    """
+
+    graph = nx.Graph()
+
+    graph.add_nodes_from([
+        "q0",
+        "q1",
+        "q2",
+        "q3",
+        "q4",
+        "q5",
+    ])
+
+    graph.add_edges_from([
+        ("q0", "q1", {"cost": 1.0, "label": "giro"}),
+        ("q1", "q2", {"cost": 1.2, "label": "extender"}),
+        ("q2", "q5", {"cost": 1.0, "label": "aproximar"}),
+        ("q0", "q3", {"cost": 1.4, "label": "alternativa"}),
+        ("q3", "q4", {"cost": 1.1, "label": "reorientar"}),
+        ("q4", "q5", {"cost": 1.3, "label": "aproximar"}),
+        ("q2", "q4", {"cost": 0.9, "label": "transición"}),
+    ])
+
+    positions = {
+        "q0": (-2.7, 0.0),
+        "q1": (-1.2, 1.25),
+        "q2": (0.5, 1.25),
+        "q3": (-1.2, -1.25),
+        "q4": (0.5, -1.25),
+        "q5": (2.5, 0.0),
+    }
+
+    return graph, positions
+
+
+def analizar_grafo(graph):
+    """
+    Calcula propiedades estructurales sencillas del ejemplo.
+    """
+
+    if graph.is_directed():
+        connected = nx.is_weakly_connected(graph)
+        acyclic = nx.is_directed_acyclic_graph(graph)
+        cycles = 0 if acyclic else len(list(nx.simple_cycles(graph)))
+    else:
+        connected = nx.is_connected(graph)
+        cycles = len(nx.cycle_basis(graph))
+        acyclic = cycles == 0
+
+    return {
+        "nodes": graph.number_of_nodes(),
+        "edges": graph.number_of_edges(),
+        "directed": graph.is_directed(),
+        "connected": connected,
+        "acyclic": acyclic,
+        "cycles": cycles,
+    }
 ```
 
-El script se guardará previsiblemente en:
+La función `analizar_grafo()` aplica comprobaciones diferentes según el tipo de grafo. En grafos dirigidos utiliza conectividad débil, comprueba si el grafo es un DAG y cuenta los ciclos dirigidos. En grafos no dirigidos comprueba la conectividad y obtiene los ciclos mediante una base de ciclos.
 
-```text
-Grafos/04_robotica/01_grafos_en_robotica.py
-```
+Los resultados estructurales de los seis ejemplos son:
+
+| Ejemplo | Tipo | Vértices | Aristas | Conexo | Estructura |
+|---|---:|---:|---:|---:|---|
+| Navegación | No dirigido | 5 | 5 | Sí | 1 ciclo |
+| Planificación de tareas | Dirigido | 6 | 5 | Sí | Acíclico, es un DAG |
+| Grafo de poses | Dirigido | 5 | 5 | Sí | 1 ciclo dirigido, producido por el cierre de bucle |
+| Percepción semántica | Dirigido | 5 | 5 | Sí | Acíclico |
+| Coordinación multi-robot | No dirigido | 5 | 5 | Sí | 1 ciclo |
+| Planificación de movimiento | No dirigido | 6 | 7 | Sí | 2 ciclos independientes |
+
+Aunque todos los ejemplos se almacenan mediante objetos de NetworkX, el significado de los vértices, las aristas y sus atributos cambia en cada caso. Por ejemplo, el atributo de una arista puede representar una distancia, una precedencia, una medición relativa, una relación semántica, la calidad de una comunicación o el coste de un movimiento.
 
 ---
 
-### 4.1.49. Resultado visual previsto
+### 4.1.49. Resultado visual
 
-`01_grafos_en_robotica.py`: se hará más adelante cuando se cree el código del apartado.
+[![Comparación de grafos aplicados a robótica](https://raw.githubusercontent.com/IvanCS-Chenfu/M-todos-Matem-ticos/main/Grafos/assets/04_robotica/01_grafos_en_robotica.png)](https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/blob/main/Grafos/assets/04_robotica/01_grafos_en_robotica.png)
 
-La figura final debería comparar varios usos de los grafos.
+La imagen compara seis aplicaciones robóticas de los grafos en una única figura. En cada panel se indica qué representan los vértices, qué representan las aristas y qué tipo de problema puede resolverse sobre ese modelo.
 
-```text
-Panel 1
-→ navegación
+En **navegación**, los vértices son lugares y las aristas son caminos ponderados por distancia. En **planificación de tareas**, las aristas dirigidas expresan precedencias entre acciones. El **grafo de poses** representa mediciones de odometría y destaca el cierre de bucle que conecta la pose final con la inicial. El **grafo semántico** relaciona el robot, los objetos y los lugares de una escena. La red **multi-robot** representa enlaces de comunicación con distinta calidad. Finalmente, el grafo de **planificación de movimiento** conecta configuraciones válidas mediante movimientos locales.
 
-Panel 2
-→ planificación de tareas
-
-Panel 3
-→ grafo de poses
-
-Panel 4
-→ percepción semántica
-
-Panel 5
-→ comunicación multi-robot
-
-Panel 6
-→ espacio de configuraciones
-```
-
-En todos los paneles debería aparecer qué representan los vértices, qué representan las aristas y qué algoritmo está relacionado.
+La codificación visual es común a los seis paneles: los vértices azules son vértices ordinarios; los vértices naranjas destacan estados iniciales, objetivos o elementos especialmente relevantes; las aristas grises representan relaciones normales; y las aristas rojas señalan una ruta, una transición o una restricción especialmente importante, como el cierre de bucle del grafo de poses.
 
 ---
 
-### 4.1.50. Vídeo o demostración visual
-
-`01_grafos_en_robotica.py`: se hará más adelante cuando se cree el código del apartado.
-
-La animación prevista podría mostrar:
-
-1. entidades inicialmente aisladas;
-2. incorporación de relaciones;
-3. transformación en un grafo de navegación;
-4. cambio a un grafo de tareas;
-5. aparición de aristas dirigidas;
-6. incorporación de pesos;
-7. transformación en un grafo de poses;
-8. incorporación de mediciones relativas;
-9. aparición de un cierre de bucle;
-10. transformación en un grafo semántico;
-11. representación de una red multi-robot;
-12. comparación final entre modelos.
-
-La animación debería destacar:
-
-```text
-la estructura puede ser similar
-pero el significado cambia
-```
-
----
-
-### 4.1.51. Relación con optimización, incertidumbre y control
+### 4.1.50. Relación con optimización, incertidumbre y control
 
 En algunos problemas el grafo define un espacio de búsqueda discreto.
 
@@ -13822,7 +14060,7 @@ grafo
 
 ---
 
-### 4.1.52. Relación con tiempo, seguridad y explicabilidad
+### 4.1.51. Relación con tiempo, seguridad y explicabilidad
 
 El tiempo puede representarse como orden, atributo o dimensión del estado.
 
@@ -13838,7 +14076,7 @@ y B → D estaba bloqueada.
 
 ---
 
-### 4.1.53. Resumen del apartado
+### 4.1.52. Resumen del apartado
 
 Ideas principales:
 
@@ -13868,7 +14106,7 @@ Ideas principales:
 
 ---
 
-### 4.1.54. Conexiones con otras páginas
+### 4.1.53. Conexiones con otras páginas
 
 | Página / apartado | Relación |
 |---|---|
@@ -13890,7 +14128,7 @@ Ideas principales:
 
 ---
 
-### 4.1.55. Siguiente lectura recomendada
+### 4.1.54. Siguiente lectura recomendada
 
 Después de comprender por qué los grafos son importantes en robótica, las siguientes lecturas recomendadas son:
 
