@@ -3966,11 +3966,2463 @@ Las siguientes lecturas recomendadas son:
 
 ## 6.6. Asociación de datos
 
-> **Estado:** apartado preparado para su desarrollo.
+La asociación de datos es el proceso de decidir qué elemento del mapa ha producido cada observación actual.
 
-Estudiará cómo decidir qué observaciones corresponden al mismo elemento del entorno.
+El robot puede detectar:
 
-[⬆️ Volver al índice de Grafos (5)](#indice-grafos-5)
+- una esquina;
+- un punto visual;
+- una etiqueta;
+- una baliza;
+- un plano;
+- una línea;
+- un reflector;
+- un objeto semántico;
+- una región de una nube de puntos;
+- un lugar completo.
+
+La pregunta fundamental es:
+
+```text
+¿esta observación corresponde
+a un landmark ya conocido,
+
+a un lugar visto anteriormente,
+
+a un elemento nuevo,
+
+o a una detección falsa?
+```
+
+Si una observación actual es:
+
+$$
+z_k
+$$
+
+y los landmarks almacenados son:
+
+$$
+L=
+\left\{
+l_0,l_1,\ldots,l_M
+\right\}
+$$
+
+la asociación busca una correspondencia:
+
+$$
+c_k
+\in
+\left\{
+0,1,\ldots,M,\varnothing
+\right\}
+$$
+
+donde:
+
+$$
+c_k=j
+$$
+
+significa que la observación procede del landmark:
+
+$$
+l_j
+$$
+
+y:
+
+$$
+c_k=\varnothing
+$$
+
+significa que no se ha asociado con ningún landmark existente.
+
+La decisión no debe basarse únicamente en el parecido visual.
+
+También debe comprobar:
+
+- compatibilidad geométrica;
+- incertidumbre;
+- visibilidad;
+- consistencia temporal;
+- restricciones uno-a-uno;
+- coherencia con otras asociaciones;
+- presencia de outliers.
+
+```mermaid
+flowchart LR
+    Z["Observaciones actuales"]
+    D["Descriptores y atributos"]
+    C["Candidatos del mapa"]
+    G["Gating geométrico"]
+    M["Matching"]
+    V["Verificación conjunta"]
+    A["Asociaciones aceptadas"]
+    R["Rechazos y elementos nuevos"]
+    F["Factores del grafo"]
+    O["Optimización"]
+
+    Z --> D
+    D --> C
+    C --> G
+    G --> M
+    M --> V
+    V --> A
+    V --> R
+    A --> F
+    F --> O
+
+    click F "https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos-(3)#51-de-grafos-normales-a-grafos-de-restricciones"
+    click O "https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos-(3)#56-optimizaci%C3%B3n-no-lineal"
+```
+
+La idea central es:
+
+```text
+detectar
+no significa
+identificar
+
+parecerse
+no significa
+ser el mismo landmark
+
+una asociación aceptada
+crea una restricción
+
+una asociación falsa
+puede deformar todo el mapa
+```
+
+---
+
+### 6.6.1. Idea central
+
+Una observación solo se convierte en una restricción útil cuando se conoce qué variable del mapa representa.
+
+La asociación de datos conecta:
+
+```text
+front-end:
+detección, descripción y matching
+
+con
+
+back-end:
+factores, residuos y optimización
+```
+
+El front-end propone correspondencias.
+
+El back-end asume que esas correspondencias representan relaciones físicas reales.
+
+Por ello, una asociación falsa puede ser más peligrosa que una medición ligeramente ruidosa.
+
+---
+
+### 6.6.2. Qué aprenderás en este apartado
+
+Al finalizar este apartado deberías poder:
+
+1. definir asociación de datos;
+2. distinguir detección e identificación;
+3. distinguir observación y landmark;
+4. representar una hipótesis de asociación;
+5. reconocer una observación no asociada;
+6. decidir cuándo crear un landmark nuevo;
+7. distinguir asociación local y global;
+8. explicar el papel de los descriptores;
+9. comparar distancia euclídea y Mahalanobis;
+10. construir una innovación geométrica;
+11. calcular la covarianza de innovación;
+12. aplicar gating;
+13. interpretar un umbral estadístico;
+14. generar candidatos;
+15. ordenar candidatos por coste;
+16. aplicar vecino más cercano;
+17. aplicar vecino más cercano mutuo;
+18. interpretar el ratio entre candidatos;
+19. construir una matriz de costes;
+20. formular un matching bipartito;
+21. imponer restricciones uno-a-uno;
+22. comprender el algoritmo húngaro;
+23. representar asignaciones nulas;
+24. distinguir asociación correcta;
+25. distinguir asociación dudosa;
+26. distinguir asociación falsa;
+27. comprender aliasing perceptual;
+28. comprender la consistencia temporal;
+29. comprender la consistencia conjunta;
+30. explicar RANSAC;
+31. relacionar matching visual y geometría epipolar;
+32. relacionar asociación y PnP;
+33. relacionar asociación y error de reproyección;
+34. explicar correspondencias en ICP;
+35. explicar correspondencias en scan matching;
+36. relacionar asociación y loop closure;
+37. comprender asociaciones probabilísticas;
+38. comprender PDA y JPDA;
+39. comprender múltiples hipótesis;
+40. interpretar JCBB;
+41. reconocer objetos dinámicos;
+42. utilizar información semántica;
+43. comprender el papel de kernels robustos;
+44. reconocer errores comunes;
+45. preparar el código del apartado;
+46. interpretar una figura de asociaciones;
+47. planificar una animación;
+48. evaluar asociaciones mediante métricas;
+49. conectar el tema con ORB-SLAM3 y OpenCV;
+50. preparar la optimización posterior.
+
+---
+
+### 6.6.3. Qué es una asociación
+
+Una asociación es una hipótesis que relaciona una observación actual con una entidad almacenada.
+
+$$
+z_k
+\longleftrightarrow
+l_j
+$$
+
+Puede representarse mediante:
+
+$$
+c_k=j
+$$
+
+También puede asociar dos observaciones de instantes distintos:
+
+$$
+z_k^{(t)}
+\longleftrightarrow
+z_m^{(t-1)}
+$$
+
+o dos lugares:
+
+$$
+\mathcal{I}_t
+\longleftrightarrow
+\mathcal{I}_r
+$$
+
+La escala de la asociación depende del sistema.
+
+---
+
+### 6.6.4. Detección no es asociación
+
+La detección responde:
+
+```text
+¿hay una característica observable?
+```
+
+La asociación responde:
+
+```text
+¿qué característica del mapa es?
+```
+
+Ejemplo:
+
+```text
+detección:
+se ha encontrado una esquina
+
+asociación:
+esa esquina corresponde a l17
+```
+
+Un detector puede funcionar correctamente aunque la asociación posterior sea errónea.
+
+---
+
+### 6.6.5. Observación y entidad del mapa
+
+La observación actual puede almacenar:
+
+```text
+posición en imagen
+
+posición local
+
+rango
+
+rumbo
+
+descriptor
+
+escala
+
+orientación visual
+
+clase semántica
+
+marca temporal
+
+incertidumbre
+```
+
+El landmark puede almacenar:
+
+```text
+posición estimada
+
+descriptor de referencia
+
+historial de observaciones
+
+clase
+
+calidad
+
+incertidumbre
+
+estado activo o inactivo
+```
+
+La asociación compara atributos compatibles de ambos elementos.
+
+---
+
+### 6.6.6. Resultados posibles
+
+Una observación puede producir cuatro resultados principales.
+
+#### Asociación correcta
+
+$$
+z_k
+\rightarrow
+l_j
+$$
+
+y ambos representan el mismo elemento físico.
+
+#### Asociación dudosa
+
+Existen varios candidatos plausibles y la evidencia no permite decidir con seguridad.
+
+#### Asociación falsa
+
+La observación se conecta a un landmark diferente del que la produjo.
+
+#### Observación nueva o no asociada
+
+$$
+z_k
+\rightarrow
+\varnothing
+$$
+
+Puede crear un nuevo landmark, permanecer pendiente o descartarse.
+
+---
+
+### 6.6.7. Hipótesis de asociación
+
+Para una observación:
+
+$$
+z_k
+$$
+
+puede construirse un conjunto de hipótesis:
+
+$$
+\mathcal{H}_k
+=
+\left\{
+h_{k0},
+h_{k1},
+\ldots,
+h_{kM},
+h_{k\varnothing}
+\right\}
+$$
+
+Cada hipótesis puede tener:
+
+- coste;
+- probabilidad;
+- distancia descriptiva;
+- error geométrico;
+- número de inliers;
+- compatibilidad temporal.
+
+La decisión selecciona una hipótesis o conserva varias.
+
+---
+
+### 6.6.8. Asociación local y global
+
+#### Asociación local
+
+Compara observaciones entre instantes cercanos.
+
+Ejemplos:
+
+- seguimiento de puntos entre dos imágenes;
+- correspondencias entre escaneos consecutivos;
+- seguimiento de objetos;
+- optical flow.
+
+#### Asociación global
+
+Compara la observación actual con una base amplia de landmarks o lugares.
+
+Ejemplos:
+
+- relocalización;
+- loop closure;
+- búsqueda en un mapa previo;
+- reconocimiento de lugar.
+
+La asociación global es más sensible al aliasing perceptual.
+
+---
+
+### 6.6.9. Identidad explícita
+
+Algunos landmarks contienen una identidad directamente observable.
+
+Ejemplos:
+
+- AprilTags;
+- códigos QR;
+- balizas numeradas;
+- transmisores con identificador;
+- señales artificiales codificadas.
+
+En estos casos, la asociación puede comenzar con:
+
+$$
+\operatorname{id}(z_k)
+=
+\operatorname{id}(l_j)
+$$
+
+Aun así, conviene verificar la geometría y la consistencia temporal.
+
+---
+
+### 6.6.10. Landmarks anónimos
+
+Muchos landmarks no tienen identidad explícita.
+
+Ejemplos:
+
+- esquinas visuales;
+- puntos ORB;
+- planos;
+- reflectores;
+- segmentos;
+- puntos de una nube.
+
+La identidad debe inferirse mediante:
+
+```text
+apariencia
+
+proximidad
+
+geometría
+
+historial
+
+contexto
+```
+
+---
+
+### 6.6.11. Asociación mediante descriptores
+
+Una observación visual puede tener descriptor:
+
+$$
+d_k
+$$
+
+El landmark almacenado puede tener:
+
+$$
+d_j
+$$
+
+Se calcula una distancia:
+
+$$
+D_{kj}
+=
+D(d_k,d_j)
+$$
+
+Cuanto menor sea la distancia, mayor es el parecido.
+
+Para descriptores reales puede utilizarse distancia euclídea.
+
+Para descriptores binarios puede utilizarse distancia de Hamming.
+
+---
+
+### 6.6.12. Parecido visual y geometría
+
+Una distancia descriptiva pequeña no garantiza identidad física.
+
+Dos lugares diferentes pueden tener:
+
+- texturas parecidas;
+- patrones repetidos;
+- ventanas iguales;
+- pasillos simétricos;
+- objetos de la misma clase;
+- iluminación similar.
+
+Por ello se recomienda:
+
+```text
+apariencia
+→ propone candidatos
+
+geometría
+→ verifica candidatos
+```
+
+---
+
+### 6.6.13. Predicción de observación
+
+Para una pose estimada:
+
+$$
+x_i
+$$
+
+y un landmark:
+
+$$
+l_j
+$$
+
+la observación predicha es:
+
+$$
+\hat z_{ij}
+=
+h(x_i,l_j)
+$$
+
+La medición actual es:
+
+$$
+z_k
+$$
+
+La innovación o residuo candidato puede escribirse como:
+
+$$
+\nu_{kj}
+=
+z_k-\hat z_{ij}
+$$
+
+La convención de signo puede invertirse si se utiliza coherentemente.
+
+---
+
+### 6.6.14. Compatibilidad geométrica
+
+Una asociación es geométricamente plausible si la medición es compatible con la predicción.
+
+En rango-rumbo:
+
+$$
+\nu_{kj}
+=
+\begin{bmatrix}
+r_k-\hat r_{ij}\\
+\operatorname{wrap}
+\left(
+\beta_k-\hat\beta_{ij}
+\right)
+\end{bmatrix}
+$$
+
+Una diferencia pequeña en distancia y ángulo favorece la asociación.
+
+---
+
+### 6.6.15. Incertidumbre de innovación
+
+La innovación no debe evaluarse sin considerar incertidumbre.
+
+Una aproximación lineal es:
+
+$$
+S_{kj}
+=
+H_x\Sigma_xH_x^T
++
+H_l\Sigma_lH_l^T
++
+R_k
+$$
+
+donde:
+
+- $\Sigma_x$ es la incertidumbre de la pose;
+- $\Sigma_l$ es la incertidumbre del landmark;
+- $R_k$ es la covarianza de la medición;
+- $H_x$ y $H_l$ son jacobianos.
+
+Una predicción incierta admite una región de compatibilidad mayor.
+
+---
+
+### 6.6.16. Distancia de Mahalanobis
+
+La compatibilidad normalizada se calcula mediante:
+
+$$
+d_{kj}^2
+=
+\nu_{kj}^T
+S_{kj}^{-1}
+\nu_{kj}
+$$
+
+Esta distancia:
+
+- combina componentes con unidades distintas;
+- tiene en cuenta correlaciones;
+- adapta el criterio a la incertidumbre;
+- permite utilizar umbrales estadísticos.
+
+---
+
+### 6.6.17. Gating
+
+El *gating* elimina candidatos claramente incompatibles.
+
+Una asociación pasa el gate si:
+
+$$
+d_{kj}^2
+\le
+\gamma
+$$
+
+El umbral:
+
+$$
+\gamma
+$$
+
+depende de:
+
+- la dimensión de la medición;
+- el nivel de confianza;
+- el modelo estadístico;
+- el coste de aceptar falsos candidatos.
+
+Los candidatos fuera del gate no continúan a fases más costosas.
+
+---
+
+### 6.6.18. Región de gating
+
+Para una observación 2D con incertidumbre gaussiana, el gate puede representarse como una elipse.
+
+$$
+\nu^T
+S^{-1}
+\nu
+=
+\gamma
+$$
+
+Landmarks dentro de la elipse son candidatos geométricos.
+
+Landmarks fuera de ella se rechazan.
+
+```text
+gate pequeño:
+menos falsos candidatos
+más asociaciones perdidas
+
+gate grande:
+más candidatos
+más riesgo de confusión
+```
+
+---
+
+### 6.6.19. Vecino más cercano euclídeo
+
+El criterio más sencillo selecciona:
+
+$$
+j^*
+=
+\arg\min_j
+\left\|
+z_k-\hat z_{ij}
+\right\|_2
+$$
+
+Es fácil de implementar.
+
+Sin embargo, puede fallar cuando:
+
+- las componentes tienen unidades diferentes;
+- la incertidumbre es anisótropa;
+- existen correlaciones;
+- hay varios candidatos cercanos;
+- la pose es incierta.
+
+---
+
+### 6.6.20. Vecino más cercano de Mahalanobis
+
+Un criterio más adecuado selecciona:
+
+$$
+j^*
+=
+\arg\min_j
+d_{kj}^2
+$$
+
+sujeto a:
+
+$$
+d_{kj^*}^2
+\le
+\gamma
+$$
+
+La asociación se acepta únicamente si el mejor candidato también es compatible.
+
+---
+
+### 6.6.21. Coste combinado
+
+Puede combinarse información descriptiva y geométrica:
+
+$$
+C_{kj}
+=
+\lambda_d
+\tilde D_{kj}
++
+\lambda_g
+\tilde d_{kj}^2
++
+\lambda_s
+C_{kj}^{\mathrm{sem}}
++
+\lambda_t
+C_{kj}^{\mathrm{temp}}
+$$
+
+donde las cantidades con tilde están normalizadas.
+
+El coste total puede incluir:
+
+```text
+descriptor
+
+geometría
+
+clase semántica
+
+consistencia temporal
+
+calidad del landmark
+```
+
+Los pesos deben elegirse con cuidado.
+
+---
+
+### 6.6.22. Matriz de costes
+
+Con varias observaciones y landmarks se construye:
+
+$$
+C=
+\begin{bmatrix}
+C_{00}&C_{01}&\cdots&C_{0M}\\
+C_{10}&C_{11}&\cdots&C_{1M}\\
+\vdots&\vdots&\ddots&\vdots\\
+C_{K0}&C_{K1}&\cdots&C_{KM}
+\end{bmatrix}
+$$
+
+Cada fila representa una observación.
+
+Cada columna representa un landmark.
+
+Los candidatos fuera del gate pueden asignarse a:
+
+$$
++\infty
+$$
+
+o a un coste muy grande.
+
+---
+
+### 6.6.23. Matching bipartito
+
+Las observaciones y los landmarks forman dos conjuntos.
+
+```text
+observaciones:
+z0, z1, z2, ...
+
+landmarks:
+l0, l1, l2, ...
+```
+
+Una arista candidata representa una asociación posible.
+
+El objetivo es seleccionar un conjunto de aristas compatible.
+
+Esto puede formularse como un problema de matching bipartito.
+
+---
+
+### 6.6.24. Restricción uno-a-uno
+
+En muchos sensores, una observación no debe asociarse simultáneamente a dos landmarks.
+
+También puede exigirse que un landmark genere como máximo una observación en el mismo instante.
+
+Con variables binarias:
+
+$$
+a_{kj}\in\{0,1\}
+$$
+
+se imponen:
+
+$$
+\sum_j a_{kj}\le1
+$$
+
+$$
+\sum_k a_{kj}\le1
+$$
+
+Estas restricciones evitan duplicidades locales.
+
+---
+
+### 6.6.25. Problema de asignación
+
+El matching global puede formularse como:
+
+$$
+\min_A
+\sum_k\sum_j
+a_{kj}C_{kj}
+$$
+
+sujeto a las restricciones uno-a-uno.
+
+Esto evita que varias observaciones seleccionen de forma independiente el mismo landmark solo porque tiene el menor coste individual.
+
+---
+
+### 6.6.26. Algoritmo húngaro
+
+El algoritmo húngaro resuelve el problema de asignación lineal.
+
+Resulta útil cuando:
+
+- existe una matriz de costes;
+- las asociaciones son uno-a-uno;
+- se desea minimizar el coste global;
+- el número de observaciones es manejable.
+
+El resultado global puede diferir del vecino más cercano aplicado fila a fila.
+
+---
+
+### 6.6.27. Asignaciones nulas
+
+No todas las observaciones deben asociarse.
+
+Se pueden añadir columnas ficticias:
+
+```text
+nuevo landmark
+
+observación no válida
+
+asociación pendiente
+```
+
+También pueden añadirse filas ficticias para landmarks no observados.
+
+El coste de la asignación nula controla cuándo es preferible no asociar.
+
+---
+
+### 6.6.28. Ratio entre primer y segundo candidato
+
+Supongamos que las dos mejores distancias descriptivas son:
+
+$$
+D_1
+$$
+
+y:
+
+$$
+D_2
+$$
+
+con:
+
+$$
+D_1\le D_2
+$$
+
+Puede exigirse:
+
+$$
+\frac{D_1}{D_2}
+<
+\tau
+$$
+
+Si ambos candidatos son casi igual de buenos, la asociación se considera ambigua.
+
+Este criterio mide distintividad, no geometría.
+
+---
+
+### 6.6.29. Vecino más cercano mutuo
+
+Una correspondencia puede aceptarse si:
+
+```text
+z_k elige a l_j
+
+y
+
+l_j elige a z_k
+```
+
+Formalmente:
+
+$$
+j
+=
+\arg\min_m C_{km}
+$$
+
+y:
+
+$$
+k
+=
+\arg\min_n C_{nj}
+$$
+
+La comprobación mutua reduce correspondencias unidireccionales débiles.
+
+---
+
+### 6.6.30. Consistencia temporal
+
+Una asociación es más creíble si continúa una correspondencia reciente.
+
+Pueden utilizarse:
+
+- velocidad esperada;
+- optical flow;
+- historial del landmark;
+- posición predicha;
+- persistencia de descriptor;
+- número de observaciones anteriores.
+
+La consistencia temporal no debe impedir relocalizaciones o reapariciones tras oclusiones.
+
+---
+
+### 6.6.31. Asociación conjunta
+
+Las asociaciones no siempre deben evaluarse de forma independiente.
+
+Un conjunto puede ser conjuntamente incompatible aunque cada correspondencia aislada parezca plausible.
+
+Ejemplo:
+
+```text
+z0 → l2
+
+z1 → l5
+
+z2 → l7
+```
+
+Cada asociación individual supera el gate.
+
+Sin embargo, las tres pueden requerir poses mutuamente incompatibles.
+
+La consistencia conjunta evalúa el conjunto completo.
+
+---
+
+### 6.6.32. RANSAC
+
+RANSAC permite verificar una colección de correspondencias.
+
+La secuencia es:
+
+```text
+seleccionar una muestra mínima
+
+estimar un modelo geométrico
+
+calcular errores
+
+contar inliers
+
+repetir
+
+refinar con los inliers
+```
+
+El modelo puede ser:
+
+- homografía;
+- matriz fundamental;
+- matriz esencial;
+- pose PnP;
+- transformación rígida 2D;
+- transformación rígida 3D.
+
+---
+
+### 6.6.33. Inliers y outliers
+
+Una correspondencia es inlier si su error respecto al modelo está por debajo de un umbral.
+
+$$
+e_k
+\le
+\tau_{\mathrm{geom}}
+$$
+
+Las correspondencias incompatibles se consideran outliers.
+
+Una buena hipótesis suele requerir:
+
+- número mínimo de inliers;
+- proporción mínima;
+- error medio bajo;
+- distribución espacial suficiente;
+- modelo no degenerado.
+
+---
+
+### 6.6.34. Geometría epipolar
+
+Entre dos cámaras, una correspondencia correcta debe satisfacer aproximadamente:
+
+$$
+p_2^T F p_1
+=
+0
+$$
+
+o, con cámaras calibradas:
+
+$$
+\tilde p_2^T E\tilde p_1
+=
+0
+$$
+
+La distancia a la línea epipolar permite rechazar matches visuales incompatibles.
+
+La geometría epipolar verifica correspondencias 2D-2D.
+
+---
+
+### 6.6.35. PnP y error de reproyección
+
+Si se conocen landmarks 3D y observaciones 2D, una hipótesis de pose puede estimarse mediante PnP.
+
+La asociación se verifica proyectando:
+
+$$
+\hat z_{ij}
+=
+\pi
+\left(
+T_{CW_i}l_j
+\right)
+$$
+
+y calculando:
+
+$$
+e_{ij}^{\mathrm{repr}}
+=
+z_{ij}-\hat z_{ij}
+$$
+
+RANSAC-PnP permite separar inliers y outliers.
+
+---
+
+### 6.6.36. Correspondencias en ICP
+
+ICP alterna dos pasos.
+
+#### Asociación
+
+Para cada punto transformado se busca un punto compatible en la nube de referencia.
+
+#### Estimación
+
+Se calcula la transformación que minimiza el error.
+
+En el caso punto a punto:
+
+$$
+F(T)
+=
+\sum_k
+\left\|
+q_{c(k)}-Tp_k
+\right\|_2^2
+$$
+
+La asociación:
+
+$$
+c(k)
+$$
+
+se actualiza iterativamente.
+
+---
+
+### 6.6.37. ICP punto a plano
+
+En punto a plano se minimiza:
+
+$$
+F(T)
+=
+\sum_k
+\left[
+n_{c(k)}^T
+\left(
+Tp_k-q_{c(k)}
+\right)
+\right]^2
+$$
+
+La normal del punto de referencia aporta información sobre la superficie.
+
+El método suele requerir:
+
+- inicialización razonable;
+- rechazo por distancia;
+- rechazo por normales;
+- solapamiento suficiente;
+- control de correspondencias repetidas.
+
+---
+
+### 6.6.38. Scan matching
+
+El scan matching alinea observaciones completas de LiDAR, radar u otros sensores.
+
+La asociación puede producirse entre:
+
+- puntos;
+- líneas;
+- planos;
+- celdas;
+- distribuciones;
+- características geométricas.
+
+Una mala asociación puede llevar a un mínimo local incorrecto.
+
+Por ello son importantes la inicialización y los gates.
+
+---
+
+### 6.6.39. Asociación de lugares
+
+En loop closure no siempre se asocian landmarks individuales.
+
+Puede asociarse una observación global:
+
+$$
+\mathcal{O}_t
+$$
+
+con un lugar anterior:
+
+$$
+\mathcal{L}_r
+$$
+
+La secuencia habitual es:
+
+```text
+descriptor global
+
+recuperación de candidatos
+
+verificación local
+
+estimación geométrica
+
+aceptación del cierre
+```
+
+La asociación de lugares es una forma global de asociación de datos.
+
+---
+
+### 6.6.40. Aliasing perceptual
+
+El aliasing perceptual aparece cuando lugares diferentes generan observaciones parecidas.
+
+Ejemplos:
+
+- pasillos repetidos;
+- puertas idénticas;
+- fachadas similares;
+- estanterías paralelas;
+- vegetación repetitiva;
+- estructuras simétricas.
+
+El parecido produce candidatos falsos.
+
+La geometría, la temporalidad y el contexto deben rechazarlos.
+
+---
+
+### 6.6.41. Efecto de una asociación falsa
+
+Una asociación falsa añade una restricción inexistente:
+
+$$
+x_i
+\longleftrightarrow
+l_j^{\mathrm{incorrecto}}
+$$
+
+o:
+
+$$
+x_i
+\longleftrightarrow
+x_r^{\mathrm{incorrecto}}
+$$
+
+El optimizador intenta satisfacerla.
+
+Las consecuencias pueden ser:
+
+- desplazamiento de poses;
+- deformación del mapa;
+- cierre de ciclo falso;
+- colapso de regiones;
+- incremento de residuos;
+- pérdida de consistencia.
+
+---
+
+### 6.6.42. Asociación perdida
+
+Una asociación correcta también puede rechazarse.
+
+Esto produce un falso negativo.
+
+Consecuencias:
+
+- menos restricciones;
+- landmarks duplicados;
+- menor reducción de incertidumbre;
+- pérdida de loop closures;
+- mapa fragmentado.
+
+La asociación debe equilibrar:
+
+```text
+precisión:
+no aceptar falsos matches
+
+recall:
+no perder matches verdaderos
+```
+
+---
+
+### 6.6.43. Asociación probabilística
+
+En lugar de elegir inmediatamente un único landmark, puede estimarse:
+
+$$
+P(c_k=j\mid z_k)
+$$
+
+La probabilidad puede depender de:
+
+- innovación;
+- descriptor;
+- visibilidad;
+- probabilidad de detección;
+- densidad de falsas alarmas;
+- historial.
+
+La incertidumbre de identidad se conserva explícitamente.
+
+---
+
+### 6.6.44. Errores comunes
+
+#### Elegir siempre el candidato más cercano
+
+El mejor candidato puede seguir siendo incompatible.
+
+#### No utilizar gate
+
+Se comparan observaciones con landmarks imposibles.
+
+#### Utilizar distancia euclídea con unidades distintas
+
+Metros, radianes y píxeles requieren escalado o covarianza.
+
+#### Ignorar la incertidumbre de la pose
+
+Una pose incierta amplía la región de predicción.
+
+#### Ignorar la incertidumbre del landmark
+
+Los landmarks recién creados suelen tener mayor incertidumbre.
+
+#### Aceptar por descriptor sin geometría
+
+El aliasing perceptual puede producir matches convincentes.
+
+#### Aceptar por geometría sin apariencia
+
+En entornos densos pueden existir varios elementos geométricamente cercanos.
+
+#### No aplicar restricciones uno-a-uno
+
+Varias observaciones pueden terminar asociadas al mismo landmark.
+
+#### Crear un landmark por cada detección
+
+Se duplica el mapa.
+
+#### Forzar todas las observaciones a asociarse
+
+Algunas detecciones deben rechazarse o crear landmarks nuevos.
+
+#### No representar la asociación nula
+
+El algoritmo no puede expresar incertidumbre o novedad.
+
+#### Utilizar umbrales fijos sin unidades
+
+El umbral debe corresponder a la métrica empleada.
+
+#### Mezclar distancia y similitud
+
+Una distancia menor es mejor; una similitud mayor es mejor.
+
+#### No normalizar costes antes de combinarlos
+
+Una fuente puede dominar únicamente por su escala numérica.
+
+#### No comprobar consistencia temporal
+
+Los cambios bruscos de identidad pasan desapercibidos.
+
+#### No comprobar consistencia conjunta
+
+Varias asociaciones individualmente válidas pueden ser incompatibles.
+
+#### No verificar la distribución de inliers
+
+Muchos inliers concentrados en una región pueden producir geometría débil.
+
+#### Utilizar RANSAC con muestra degenerada
+
+El modelo estimado puede ser inválido.
+
+#### No limitar correspondencias en ICP
+
+Puntos lejanos o superficies incompatibles se emparejan.
+
+#### No comprobar normales en punto a plano
+
+Se asocian superficies con orientaciones diferentes.
+
+#### Confiar en un kernel robusto como única protección
+
+La robustez no sustituye una asociación correcta.
+
+#### Añadir factores antes de verificar
+
+Una hipótesis provisional se convierte prematuramente en restricción.
+
+#### No conservar candidatos rechazados para diagnóstico
+
+Se pierde información útil para depurar el front-end.
+
+#### No controlar objetos dinámicos
+
+Un objeto móvil se trata como landmark estático.
+
+#### No usar clase semántica
+
+Se asocian elementos de tipos incompatibles.
+
+#### Utilizar la misma identidad para instancias distintas
+
+Dos coches de la misma clase no son el mismo objeto.
+
+#### No revisar calibración
+
+Errores sistemáticos pueden parecer asociaciones incorrectas.
+
+#### No revisar sincronización temporal
+
+Sensores desincronizados generan geometría incompatible.
+
+#### Evaluar solo el número de matches
+
+También importan precisión, distribución y coherencia.
+
+#### No registrar por qué se rechazó un candidato
+
+La depuración se vuelve opaca.
+
+#### No separar propuesta y verificación
+
+Se confunden similitud inicial y aceptación final.
+
+---
+
+### 6.6.45. Código del apartado
+
+`<33_asociacion_datos.py>: se hará más adelante cuando se cree el código del apartado.`
+
+El futuro script deberá simular:
+
+```text
+una pose del robot
+
+landmarks conocidos
+
+observaciones actuales con ruido
+
+descriptores
+
+predicciones geométricas
+
+candidatos
+
+gating
+
+matriz de costes
+
+matching
+
+verificación
+
+asociaciones correctas
+
+asociaciones dudosas
+
+asociaciones falsas
+
+observaciones nuevas
+```
+
+Una configuración didáctica adecuada será:
+
+```text
+landmarks reales:
+l0, l1, l2, l3, l4, l5
+
+observaciones:
+z0, z1, z2, z3, z4, z5, z6
+
+casos:
+4 asociaciones correctas
+1 asociación dudosa
+1 candidato falso
+1 observación nueva
+```
+
+El escenario deberá ser determinista.
+
+Las mismas observaciones y decisiones deben reproducirse en cada ejecución.
+
+Las funciones previstas podrán ser:
+
+```python
+def normalizar_angulo():
+    ...
+
+def validar_pose():
+    ...
+
+def validar_landmark():
+    ...
+
+def validar_observacion():
+    ...
+
+def validar_descriptor():
+    ...
+
+def crear_covarianza_diagonal():
+    ...
+
+def calcular_matriz_informacion():
+    ...
+
+def crear_pose_robot():
+    ...
+
+def crear_landmarks_reales():
+    ...
+
+def crear_descriptores_landmarks():
+    ...
+
+def crear_observaciones_reales():
+    ...
+
+def añadir_ruido_observaciones():
+    ...
+
+def crear_descriptor_observacion():
+    ...
+
+def crear_alias_perceptual():
+    ...
+
+def predecir_observacion():
+    ...
+
+def calcular_innovacion():
+    ...
+
+def calcular_jacobiano_pose():
+    ...
+
+def calcular_jacobiano_landmark():
+    ...
+
+def calcular_covarianza_innovacion():
+    ...
+
+def calcular_distancia_euclidea():
+    ...
+
+def calcular_distancia_mahalanobis():
+    ...
+
+def calcular_distancia_descriptor():
+    ...
+
+def calcular_coste_semantico():
+    ...
+
+def calcular_coste_temporal():
+    ...
+
+def normalizar_costes():
+    ...
+
+def calcular_coste_combinado():
+    ...
+
+def aplicar_gate_geometrico():
+    ...
+
+def aplicar_gate_descriptor():
+    ...
+
+def generar_candidatos():
+    ...
+
+def ordenar_candidatos():
+    ...
+
+def seleccionar_vecino_mas_cercano():
+    ...
+
+def comprobar_ratio_candidatos():
+    ...
+
+def comprobar_match_mutuo():
+    ...
+
+def crear_matriz_costes():
+    ...
+
+def añadir_asignaciones_nulas():
+    ...
+
+def resolver_asignacion_hungara():
+    ...
+
+def validar_restriccion_uno_a_uno():
+    ...
+
+def estimar_transformacion_rigida_2d():
+    ...
+
+def calcular_errores_geometricos():
+    ...
+
+def verificar_correspondencias_ransac():
+    ...
+
+def clasificar_inliers_outliers():
+    ...
+
+def comprobar_consistencia_conjunta():
+    ...
+
+def clasificar_asociacion():
+    ...
+
+def crear_landmark_nuevo():
+    ...
+
+def actualizar_historial_landmark():
+    ...
+
+def crear_grafo_asociaciones():
+    ...
+
+def crear_factor_desde_asociacion():
+    ...
+
+def calcular_metricas_asociacion():
+    ...
+
+def calcular_matriz_confusion():
+    ...
+
+def calcular_precision():
+    ...
+
+def calcular_recall():
+    ...
+
+def calcular_f1():
+    ...
+
+def crear_resultado_asociacion_datos():
+    ...
+
+def crear_estado_animacion():
+    ...
+
+def crear_estados_animacion():
+    ...
+
+def validar_gating():
+    ...
+
+def validar_matriz_costes():
+    ...
+
+def validar_matching():
+    ...
+
+def validar_ransac():
+    ...
+
+def validar_clasificacion():
+    ...
+
+def validar_metricas():
+    ...
+
+def validar_resultados():
+    ...
+```
+
+#### Modelo de observación
+
+El programa podrá utilizar rango-rumbo:
+
+$$
+z_k=
+\begin{bmatrix}
+r_k\\
+\beta_k
+\end{bmatrix}
+$$
+
+Para cada landmark candidato:
+
+$$
+\hat z_j
+=
+h(x,l_j)
+$$
+
+La innovación será:
+
+$$
+\nu_{kj}
+=
+z_k-\hat z_j
+$$
+
+El error angular deberá normalizarse.
+
+#### Covarianza de innovación
+
+El código deberá calcular:
+
+$$
+S_{kj}
+=
+H_x\Sigma_xH_x^T
++
+H_l\Sigma_{l_j}H_l^T
++
+R_k
+$$
+
+Después:
+
+$$
+d_{kj}^2
+=
+\nu_{kj}^T
+S_{kj}^{-1}
+\nu_{kj}
+$$
+
+#### Gating
+
+Una asociación seguirá siendo candidata si:
+
+$$
+d_{kj}^2
+\le
+\gamma
+$$
+
+El resultado deberá guardar:
+
+```text
+dentro del gate
+
+fuera del gate
+
+motivo del rechazo
+
+distancia de Mahalanobis
+
+umbral
+```
+
+#### Descriptores
+
+Cada landmark y observación deberá tener un descriptor determinista.
+
+El ejemplo incluirá:
+
+```text
+descriptores claramente diferentes
+
+dos descriptores parecidos
+
+un alias perceptual
+```
+
+Se calcularán:
+
+```text
+mejor distancia
+
+segunda mejor distancia
+
+ratio
+
+match mutuo
+```
+
+#### Matriz de costes
+
+El script deberá construir una tabla similar a:
+
+| Observación | \(l_0\) | \(l_1\) | \(l_2\) | \(l_3\) | Nuevo |
+|---|---:|---:|---:|---:|---:|
+| \(z_0\) | coste | \(\infty\) | coste | \(\infty\) | coste nulo |
+| \(z_1\) | \(\infty\) | coste | coste | \(\infty\) | coste nulo |
+| \(z_2\) | coste | coste | \(\infty\) | coste | coste nulo |
+
+Los valores reales se calcularán al crear el código.
+
+#### Asignación global
+
+El programa comparará:
+
+```text
+vecino más cercano independiente
+
+matching global uno-a-uno
+```
+
+Se mostrará un caso donde el matching independiente asigna dos observaciones al mismo landmark.
+
+La asignación global deberá corregir esa duplicidad.
+
+#### Asociación dudosa
+
+Una observación será dudosa cuando:
+
+- dos candidatos tengan costes próximos;
+- el ratio sea insuficiente;
+- la geometría no sea concluyente;
+- la decisión global dependa de otras observaciones.
+
+El programa deberá conservar:
+
+```text
+mejor candidato
+
+segundo candidato
+
+diferencia de coste
+
+nivel de confianza
+```
+
+#### Asociación falsa
+
+El ejemplo deberá contener una asociación visualmente atractiva pero geométricamente incorrecta.
+
+La secuencia será:
+
+```text
+descriptor parecido
+
+candidato generado
+
+gate o RANSAC
+
+rechazo geométrico
+```
+
+También podrá mostrarse qué ocurriría si se aceptara incorrectamente.
+
+#### RANSAC
+
+El código deberá crear correspondencias sintéticas y estimar una transformación rígida 2D.
+
+Se calcularán:
+
+```text
+hipótesis probadas
+
+inliers
+
+outliers
+
+fracción de inliers
+
+RMSE geométrico
+
+transformación estimada
+```
+
+#### Grafo de asociaciones
+
+El resultado podrá representarse como grafo bipartito:
+
+```text
+observaciones
+↔
+landmarks
+```
+
+Las aristas deberán guardar:
+
+```text
+coste descriptivo
+
+coste geométrico
+
+Mahalanobis
+
+ratio
+
+estado
+
+motivo
+
+confianza
+```
+
+#### Métricas mínimas
+
+El programa deberá calcular:
+
+```text
+número de landmarks
+
+número de observaciones
+
+candidatos totales
+
+candidatos tras gating
+
+asociaciones aceptadas
+
+asociaciones dudosas
+
+asociaciones rechazadas
+
+observaciones nuevas
+
+verdaderos positivos
+
+falsos positivos
+
+falsos negativos
+
+verdaderos negativos
+
+precision
+
+recall
+
+F1
+
+exactitud de asignación
+
+inliers de RANSAC
+
+outliers de RANSAC
+
+RMSE geométrico
+
+coste total del matching
+
+duplicidades del vecino más cercano
+
+duplicidades del matching global
+```
+
+#### Comparaciones didácticas
+
+El script deberá comparar:
+
+```text
+solo descriptor
+
+solo geometría euclídea
+
+Mahalanobis
+
+descriptor + Mahalanobis
+
+matching independiente
+
+matching global
+
+sin RANSAC
+
+con RANSAC
+```
+
+Esto permitirá observar que ninguna comprobación aislada resuelve todos los casos.
+
+#### Validaciones
+
+Se deberá comprobar:
+
+- poses de dimensión tres;
+- landmarks de dimensión dos;
+- observaciones con dimensión correcta;
+- valores finitos;
+- ángulos normalizados;
+- covarianzas simétricas;
+- covarianzas definidas positivas;
+- información igual a la inversa;
+- descriptores con dimensión constante;
+- distancias no negativas;
+- matriz de costes con forma correcta;
+- gates coherentes;
+- candidatos fuera del gate rechazados;
+- restricciones uno-a-uno;
+- asignaciones nulas disponibles;
+- ninguna observación asignada dos veces;
+- ningún landmark asignado dos veces cuando aplique;
+- matching global con coste válido;
+- ratio calculado con candidatos ordenados;
+- match mutuo coherente;
+- RANSAC con muestra mínima válida;
+- inliers y outliers disjuntos;
+- suma de inliers y outliers correcta;
+- transformación estimada finita;
+- asociación falsa rechazada;
+- asociaciones correctas aceptadas;
+- asociación dudosa conservada como ambigua;
+- observación nueva no forzada a un landmark;
+- matriz de confusión coherente;
+- métricas dentro de sus intervalos;
+- resultados reproducibles;
+- imagen con los cinco tipos visuales;
+- estados suficientes para la animación.
+
+Hasta que se cree el código, este subapartado permanecerá como marcador.
+
+---
+
+### 6.6.46. Resultado visual
+
+`<33_asociacion_datos.png>: se hará más adelante cuando se cree el código del apartado.`
+
+La futura figura deberá mostrar:
+
+- pose del robot;
+- landmarks reales;
+- observaciones actuales;
+- candidatos;
+- gates geométricos;
+- asociaciones correctas;
+- asociaciones dudosas;
+- asociaciones falsas;
+- asociaciones rechazadas;
+- observaciones nuevas;
+- leyenda clara.
+
+Una composición adecuada tendrá cuatro paneles.
+
+#### Panel izquierdo: escena real
+
+Mostrará:
+
+```text
+pose del robot
+
+landmarks del mapa
+
+campo de visión
+
+observaciones generadas
+```
+
+#### Panel central izquierdo: candidatos
+
+Mostrará:
+
+```text
+todas las conexiones candidatas
+
+distancias descriptivas
+
+gates geométricos
+
+candidatos descartados
+```
+
+Las líneas podrán ser semitransparentes para evitar saturación.
+
+#### Panel central derecho: matching
+
+Mostrará:
+
+```text
+asociaciones correctas
+
+asociación dudosa
+
+asociación visual falsa
+
+observación nueva
+```
+
+#### Panel derecho: verificación final
+
+Mostrará:
+
+```text
+asociaciones aceptadas
+
+asociaciones rechazadas
+
+inliers de RANSAC
+
+outliers
+
+costes finales
+
+precision y recall
+```
+
+Una leyenda posible será:
+
+| Elemento | Significado |
+|---|---|
+| Círculo negro | Landmark real |
+| Triángulo azul | Observación |
+| Línea verde | Asociación correcta aceptada |
+| Línea amarilla discontinua | Asociación dudosa |
+| Línea roja | Asociación falsa propuesta |
+| Línea roja tachada | Asociación falsa rechazada |
+| Línea gris | Candidato descartado |
+| Elipse | Gate de Mahalanobis |
+| Estrella morada | Observación nueva |
+| Punto verde | Inlier de RANSAC |
+| Cruz roja | Outlier de RANSAC |
+
+La figura deberá permitir reconocer inmediatamente:
+
+```text
+verdadero match
+
+match ambiguo
+
+falso match
+
+observación sin correspondencia
+```
+
+El mensaje visual será:
+
+```text
+el descriptor genera candidatos
+
+el gate elimina incompatibles
+
+el matching resuelve conflictos
+
+la geometría verifica
+
+solo las asociaciones aceptadas
+se convierten en factores
+```
+
+---
+
+### 6.6.47. Vídeo o demostración visual
+
+`<Vídeo de 33_asociacion_datos.py>: se hará más adelante cuando se cree el código y la animación del apartado.`
+
+En este apartado el vídeo es recomendable.
+
+La asociación de datos contiene varias decisiones consecutivas que se entienden mejor de forma temporal.
+
+La secuencia propuesta será:
+
+1. mostrar la pose del robot;
+2. colocar los landmarks reales;
+3. mostrar el campo de visión;
+4. generar las observaciones;
+5. añadir ruido;
+6. crear descriptores;
+7. comparar cada observación con todos los landmarks;
+8. dibujar conexiones candidatas;
+9. calcular distancias descriptivas;
+10. ordenar candidatos;
+11. mostrar el primer y segundo vecino;
+12. calcular el ratio;
+13. aplicar match mutuo;
+14. predecir observaciones;
+15. dibujar gates de Mahalanobis;
+16. rechazar candidatos fuera del gate;
+17. construir la matriz de costes;
+18. ejecutar vecino más cercano;
+19. mostrar una duplicidad;
+20. ejecutar matching global;
+21. resolver el conflicto uno-a-uno;
+22. destacar asociaciones correctas;
+23. mostrar la asociación dudosa;
+24. presentar el alias perceptual;
+25. enseñar por qué parece correcto;
+26. ejecutar verificación geométrica;
+27. mostrar RANSAC;
+28. contar inliers;
+29. marcar outliers;
+30. rechazar la asociación falsa;
+31. identificar la observación nueva;
+32. crear un nuevo landmark o dejarla pendiente;
+33. construir factores solo con asociaciones aceptadas;
+34. mostrar el peligro de aceptar el falso match;
+35. comparar el grafo correcto y el deformado;
+36. calcular precision, recall y F1;
+37. relacionar el proceso con loop closure;
+38. relacionarlo con OpenCV;
+39. relacionarlo con ORB-SLAM3;
+40. relacionarlo con ICP y scan matching.
+
+```text
+INSERTAR VÍDEO DE LA ANIMACIÓN COMPLETA DE ASOCIACIÓN DE DATOS AQUÍ
+```
+
+Durante la fase de candidatos podrán aparecer:
+
+```text
+observación actual
+
+landmark candidato
+
+distancia descriptiva
+
+distancia geométrica
+
+Mahalanobis
+
+dentro o fuera del gate
+```
+
+Durante el matching podrán aparecer:
+
+```text
+matriz de costes
+
+mejor candidato
+
+segundo candidato
+
+ratio
+
+match mutuo
+
+asignación nula
+
+coste global
+```
+
+Durante RANSAC podrán aparecer:
+
+```text
+hipótesis actual
+
+transformación estimada
+
+inliers
+
+outliers
+
+fracción de inliers
+
+RMSE
+```
+
+La animación deberá mostrar con claridad una asociación falsa.
+
+Primero parecerá válida por apariencia.
+
+Después fallará la comprobación geométrica.
+
+También podrá mostrarse una simulación alternativa:
+
+```text
+si se acepta:
+se añade un factor falso
+
+consecuencia:
+el grafo intenta deformarse
+```
+
+El mensaje final será:
+
+```text
+detectar no es asociar
+
+el parecido propone
+
+la incertidumbre filtra
+
+el matching resuelve conflictos
+
+la geometría verifica
+
+una asociación falsa
+puede dañar todo el SLAM
+```
+
+---
+
+### 6.6.48. Resumen rápido
+
+- La asociación decide qué entidad produjo una observación.
+- Detectar no significa identificar.
+- Una observación puede asociarse a un landmark.
+- También puede quedar sin asociación.
+- Puede crear un landmark nuevo.
+- Una asociación correcta añade información.
+- Una asociación falsa añade una restricción inexistente.
+- Una asociación dudosa debe conservar su ambigüedad.
+- Los descriptores miden parecido.
+- El parecido no garantiza identidad.
+- La geometría predice la observación.
+- La innovación compara medición y predicción.
+- La covarianza de innovación incluye pose, landmark y sensor.
+- Mahalanobis normaliza la discrepancia.
+- El gating elimina candidatos imposibles.
+- Un gate pequeño pierde matches.
+- Un gate grande admite más falsos candidatos.
+- El vecino más cercano es una aproximación local.
+- El vecino Mahalanobis considera incertidumbre.
+- El coste puede combinar apariencia y geometría.
+- Una matriz de costes representa todas las opciones.
+- El matching bipartito resuelve asociaciones globales.
+- Las restricciones uno-a-uno evitan duplicidades.
+- El algoritmo húngaro minimiza el coste global.
+- Las asignaciones nulas representan rechazo o novedad.
+- El ratio detecta candidatos poco distintivos.
+- El match mutuo refuerza correspondencias.
+- La consistencia temporal utiliza historial.
+- La consistencia conjunta evalúa grupos.
+- RANSAC verifica un modelo geométrico.
+- Los inliers apoyan la hipótesis.
+- Los outliers se rechazan.
+- La geometría epipolar verifica matches 2D-2D.
+- PnP verifica observaciones 2D-3D.
+- El error de reproyección mide compatibilidad visual.
+- ICP alterna asociación y estimación.
+- Scan matching depende de correspondencias geométricas.
+- Loop closure es asociación de lugares.
+- El aliasing perceptual produce falsos candidatos.
+- Una asociación falsa puede deformar el mapa.
+- Una asociación perdida reduce información.
+- Precision mide la calidad de las aceptadas.
+- Recall mide cuántas correctas se recuperan.
+- F1 equilibra precision y recall.
+- Las asociaciones pueden tratarse probabilísticamente.
+- JPDA distribuye probabilidad entre candidatos.
+- MHT conserva varias historias.
+- Los kernels robustos limitan outliers.
+- La robustez no sustituye la verificación.
+- Solo las asociaciones verificadas deben crear factores.
+
+---
+
+### 6.6.49. Conexiones con otras páginas
+
+| Página o concepto | Relación |
+|---|---|
+| [6.1. Introducción a SLAM](https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos-(4)#61-introducci%C3%B3n-a-slam) | Sitúa la asociación dentro del front-end |
+| [6.2. Pose Graph SLAM](https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos-(4)#62-pose-graph-slam) | Las asociaciones verificadas originan restricciones |
+| [6.3. Loop closure](https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos-(4)#63-loop-closure-o-cierre-de-bucle) | Un cierre de ciclo es una asociación global de lugares |
+| [6.4. Landmarks en SLAM](https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos-(4)#64-landmarks-en-slam) | Define las entidades que deben asociarse |
+| [6.5. Error pose-landmark](https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos-(4)#65-error-de-observaci%C3%B3n-pose-landmark) | Proporciona la innovación geométrica |
+| [5.1. Grafos de restricciones](https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos-(3)#51-de-grafos-normales-a-grafos-de-restricciones) | Una asociación aceptada crea un factor |
+| [5.2. Mediciones, predicciones y errores](https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos-(3)#52-variables-mediciones-predicciones-y-errores) | Define la compatibilidad medida-predicción |
+| [5.3. Funciones de coste](https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos-(3)#53-funciones-de-coste-y-m%C3%ADnimos-cuadrados) | Convierte residuos en costes |
+| [5.4. Incertidumbre](https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos-(3)#54-incertidumbre-covarianza-y-matriz-de-informaci%C3%B3n) | Permite calcular Mahalanobis y gates |
+| [5.6. Optimización no lineal](https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos-(3)#56-optimizaci%C3%B3n-no-lineal) | Utiliza los factores derivados de asociaciones |
+| [5.7. Jacobianos](https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos-(3)#57-jacobianos-y-estructura-dispersa) | Propaga incertidumbre a la observación |
+| ORB-SLAM3 | Asocia características, keyframes y puntos del mapa |
+| OpenCV | Ofrece detectores, descriptores, matchers, PnP y RANSAC |
+| Matching de descriptores | Genera candidatos visuales |
+| Distancia de Hamming | Compara descriptores binarios |
+| Ratio test | Rechaza matches ambiguos |
+| Cross-check | Exige correspondencia mutua |
+| Geometría epipolar | Verifica correspondencias entre imágenes |
+| PnP | Estima pose a partir de matches 2D-3D |
+| RANSAC | Rechaza correspondencias geométricamente incompatibles |
+| ICP | Alterna asociación de puntos y estimación de transformación |
+| Scan matching | Asocia estructuras entre escaneos |
+| LiDAR SLAM | Utiliza puntos, líneas, planos y reflectores |
+| Radar SLAM | Trabaja con detecciones ruidosas y ambiguas |
+| AprilTags | Simplifican la identidad mediante códigos |
+| Optical flow | Mantiene asociaciones temporales |
+| Mapas semánticos | Añaden clase y contexto |
+| Seguimiento multiobjeto | Utiliza asignación, JPDA y MHT |
+| Algoritmo húngaro | Resuelve matching uno-a-uno |
+| Mahalanobis | Mide compatibilidad normalizada |
+| JCBB | Evalúa compatibilidad conjunta |
+| Kernels robustos | Limitan el efecto de asociaciones incorrectas |
+| Matriz de confusión | Evalúa verdaderos y falsos matches |
+| Precision, recall y F1 | Resumen la calidad de la asociación |
+
+---
+
+### 6.6.50. Siguiente lectura recomendada
+
+Después de comprender la asociación de datos, la continuidad natural es:
+
+```text
+observación
+→ candidatos
+
+candidatos
+→ gating
+
+gating
+→ matching
+
+matching
+→ verificación geométrica
+
+verificación
+→ asociación aceptada
+
+asociación
+→ factor del grafo
+
+factores
+→ optimización
+```
+
+Las siguientes lecturas recomendadas son:
+
+1. **RANSAC y estimación robusta**  
+   Para verificar correspondencias con modelos geométricos.
+
+2. **Geometría epipolar**  
+   Para comprobar matches entre dos imágenes.
+
+3. **PnP**  
+   Para estimar una pose a partir de asociaciones 2D-3D.
+
+4. **ICP y scan matching**  
+   Para estudiar asociaciones entre nubes de puntos.
+
+5. **Asociación probabilística**  
+   Para conservar incertidumbre de identidad.
+
+6. **JPDA y MHT**  
+   Para seguimiento con múltiples candidatos.
+
+7. **JCBB**  
+   Para comprobar compatibilidad conjunta en SLAM.
+
+8. **Loop closure robusto**  
+   Para aplicar asociación global de lugares sin deformar el mapa.
+
+> **Idea de continuidad:**  
+> La asociación de datos decide qué observaciones representan la misma entidad física. Los descriptores y la proximidad generan candidatos, la incertidumbre elimina opciones incompatibles, el matching resuelve conflictos y la geometría verifica el resultado. Solo después de estas comprobaciones una correspondencia debe convertirse en una arista del grafo. Esta separación entre propuesta y verificación es fundamental para evitar que una asociación falsa deforme toda la solución de SLAM.
 
 ---
 
