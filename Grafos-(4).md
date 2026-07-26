@@ -17240,11 +17240,2284 @@ Las siguientes lecturas recomendadas son:
 
 ## 6.4. Landmarks en SLAM
 
-> **Estado:** apartado preparado para su desarrollo.
+Un *landmark* es una referencia del entorno que puede observarse desde una o varias poses del robot.
 
-Añadirá puntos de referencia del entorno y sus observaciones al grafo de estimación.
+Puede representar:
 
-[⬆️ Volver al índice de Grafos (4)](#indice-grafos-4)
+- una esquina visual;
+- un punto característico;
+- una baliza;
+- una señal;
+- una etiqueta AprilTag;
+- un reflector LiDAR;
+- un árbol;
+- una puerta;
+- una farola;
+- un objeto semántico;
+- cualquier elemento suficientemente estable y reconocible.
+
+En un grafo de SLAM, los landmarks pueden aparecer de dos formas principales:
+
+```text
+landmark conocido:
+su posición ya está fijada
+
+landmark desconocido:
+su posición es una variable que debe estimarse
+```
+
+Cuando el landmark es conocido, actúa como una referencia absoluta o semiglobal.
+
+Cuando es desconocido, el robot y el landmark se estiman conjuntamente.
+
+```text
+pose del robot
+      │
+      │ observación
+      ▼
+   landmark
+```
+
+Una observación crea una arista entre la pose desde la que se detectó el landmark y la posición del landmark.
+
+$$
+x_i
+\longleftrightarrow
+l_j
+$$
+
+El objetivo del SLAM con landmarks es encontrar las poses y, cuando sea necesario, las posiciones de los landmarks que mejor explican todas las observaciones:
+
+$$
+X^*,L^*
+=
+\arg\min_{X,L}
+\left[
+F_{\mathrm{prior}}
++
+F_{\mathrm{odom}}
++
+F_{\mathrm{landmarks}}
+\right]
+$$
+
+donde:
+
+$$
+X=
+\left\{
+x_0,x_1,\ldots,x_N
+\right\}
+$$
+
+y:
+
+$$
+L=
+\left\{
+l_0,l_1,\ldots,l_M
+\right\}
+$$
+
+```mermaid
+flowchart LR
+    O["Odometría"]
+    P["Poses del robot"]
+    S["Sensor"]
+    D["Detección"]
+    A["Asociación de datos"]
+    L["Landmarks"]
+    F["Factores pose-landmark"]
+    G["Grafo de SLAM"]
+    R["Trayectoria y mapa"]
+
+    O --> P
+    P --> S
+    S --> D
+    D --> A
+    A --> L
+    P --> F
+    L --> F
+    F --> G
+    G --> R
+
+    click P "https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos-(4)#62-pose-graph-slam"
+    click A "https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos-(4)#63-loop-closure-o-cierre-de-bucle"
+    click G "https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos-(3)#51-de-grafos-normales-a-grafos-de-restricciones"
+```
+
+La idea central es:
+
+```text
+las poses explican dónde estaba el robot
+
+los landmarks explican qué referencias había en el entorno
+
+las observaciones relacionan ambas cosas
+
+la optimización ajusta trayectoria y mapa conjuntamente
+```
+
+---
+
+### 6.4.1. Idea central
+
+Un landmark es un elemento del entorno que puede volver a observarse.
+
+Su utilidad no depende solo de que sea visible.
+
+También debe ser:
+
+- suficientemente estable;
+- distinguible;
+- localizable;
+- asociable entre observaciones;
+- útil para restringir la pose.
+
+Un landmark puede ayudar a corregir la trayectoria porque una misma referencia observada desde varias poses introduce redundancia.
+
+---
+
+### 6.4.2. Qué aprenderás en este apartado
+
+Al finalizar este apartado deberías poder:
+
+1. definir qué es un landmark;
+2. distinguir landmark físico y representación matemática;
+3. distinguir landmark conocido y desconocido;
+4. interpretar un landmark como referencia absoluta;
+5. interpretar un landmark como variable;
+6. reconocer una arista pose-landmark;
+7. construir un grafo bipartito de poses y landmarks;
+8. representar landmarks en 2D;
+9. representar landmarks en 3D;
+10. explicar una observación cartesiana relativa;
+11. explicar una observación de rango;
+12. explicar una observación de rumbo;
+13. explicar una observación rango-rumbo;
+14. explicar una observación de píxel;
+15. interpretar una función de medición;
+16. construir una predicción de observación;
+17. definir un residuo pose-landmark;
+18. interpretar la covarianza de observación;
+19. interpretar la matriz de información;
+20. comprender la triangulación;
+21. comprender la inicialización de landmarks;
+22. comprender la asociación de datos;
+23. distinguir correspondencia correcta e incorrecta;
+24. reconocer un landmark observado varias veces;
+25. comprender la reducción de incertidumbre;
+26. interpretar un landmark conocido como prior;
+27. interpretar un landmark desconocido como variable;
+28. explicar el anclaje mediante referencias conocidas;
+29. comprender la libertad de gauge;
+30. entender la estructura del jacobiano;
+31. reconocer bloques pose-landmark;
+32. comprender la estructura dispersa;
+33. interpretar la eliminación de landmarks;
+34. relacionar el problema con Schur complement;
+35. reconocer landmarks visuales;
+36. reconocer AprilTags;
+37. relacionar OpenCV con detección y pose;
+38. reconocer landmarks LiDAR;
+39. reconocer landmarks semánticos;
+40. comprender mapas semánticos;
+41. reconocer landmarks dinámicos;
+42. comprender kernels robustos;
+43. distinguir front-end y back-end;
+44. reconocer errores comunes;
+45. preparar la implementación del ejemplo;
+46. interpretar una figura pose-landmark;
+47. planificar una animación didáctica;
+48. conectar landmarks con Graph SLAM;
+49. conectar landmarks con asociación de datos;
+50. conectar landmarks con aplicaciones reales.
+
+---
+
+### 6.4.3. Qué es un landmark
+
+Un landmark es una entidad del entorno que puede utilizarse como referencia geométrica.
+
+Matemáticamente puede representarse como:
+
+$$
+l_j
+$$
+
+En 2D, un landmark puntual puede ser:
+
+$$
+l_j=
+\begin{bmatrix}
+l_{x_j}\\
+l_{y_j}
+\end{bmatrix}
+$$
+
+En 3D:
+
+$$
+l_j=
+\begin{bmatrix}
+l_{x_j}\\
+l_{y_j}\\
+l_{z_j}
+\end{bmatrix}
+$$
+
+El landmark no tiene por qué coincidir con un objeto completo.
+
+Puede ser simplemente un punto estable de una superficie.
+
+---
+
+### 6.4.4. Landmark físico y landmark matemático
+
+Un mismo objeto físico puede originar varios landmarks matemáticos.
+
+Ejemplo:
+
+```text
+objeto físico:
+una ventana
+
+landmarks posibles:
+cuatro esquinas
+centro
+bordes
+descriptor semántico
+```
+
+También puede ocurrir lo contrario.
+
+Un landmark matemático puede representar una entidad abstracta:
+
+```text
+centro de una puerta
+
+eje de una señal
+
+centro de una etiqueta
+
+posición de un árbol
+```
+
+---
+
+### 6.4.5. Landmark conocido
+
+Un landmark conocido tiene una posición previamente disponible:
+
+$$
+l_j=l_j^{\mathrm{conocido}}
+$$
+
+Puede proceder de:
+
+- un mapa previo;
+- una calibración;
+- topografía;
+- GNSS;
+- balizas;
+- infraestructura instrumentada;
+- etiquetas instaladas;
+- planos del edificio.
+
+En ese caso, el landmark no necesita optimizarse.
+
+La observación restringe directamente la pose del robot.
+
+---
+
+### 6.4.6. Landmark desconocido
+
+Un landmark desconocido no tiene una posición global inicial fiable.
+
+Se añade como variable:
+
+$$
+l_j\in\mathbb{R}^d
+$$
+
+La optimización estima simultáneamente:
+
+$$
+X
+$$
+
+y:
+
+$$
+L
+$$
+
+Por tanto, el estado completo puede ser:
+
+$$
+Y=
+\begin{bmatrix}
+x_0\\
+x_1\\
+\vdots\\
+x_N\\
+l_0\\
+l_1\\
+\vdots\\
+l_M
+\end{bmatrix}
+$$
+
+---
+
+### 6.4.7. Landmark parcialmente conocido
+
+Algunas referencias no son completamente conocidas.
+
+Ejemplos:
+
+- se conoce una línea, pero no el punto exacto;
+- se conoce la altura, pero no la posición horizontal;
+- se conoce la identidad, pero no la pose;
+- se conoce una región aproximada;
+- existe un prior con incertidumbre.
+
+En ese caso se añade un prior débil:
+
+$$
+l_j
+\approx
+\bar l_j
+$$
+
+con covarianza:
+
+$$
+\Sigma_{l_j}
+$$
+
+---
+
+### 6.4.8. Poses y landmarks como nodos
+
+En un grafo de factores aparecen dos tipos de variables:
+
+```text
+poses:
+x0, x1, ..., xN
+
+landmarks:
+l0, l1, ..., lM
+```
+
+Una estructura sencilla es:
+
+```text
+x0 ─ x1 ─ x2 ─ x3
+│    │ ╲  │    │
+l0   l1   l2   l3
+```
+
+Las aristas horizontales pueden representar odometría.
+
+Las aristas pose-landmark representan observaciones.
+
+---
+
+### 6.4.9. Grafo bipartito de observaciones
+
+Si se ignoran temporalmente las aristas pose-pose, la parte de observaciones forma un grafo bipartito.
+
+Un conjunto contiene poses.
+
+El otro contiene landmarks.
+
+Las aristas solo conectan elementos de conjuntos diferentes:
+
+$$
+x_i
+\longleftrightarrow
+l_j
+$$
+
+Esta estructura permite identificar qué poses observan cada landmark.
+
+---
+
+### 6.4.10. Observación de un landmark
+
+Una observación se representa mediante:
+
+$$
+z_{ij}
+$$
+
+donde:
+
+- $i$ identifica la pose;
+- $j$ identifica el landmark.
+
+La medición depende del sensor.
+
+Puede contener:
+
+- posición relativa;
+- distancia;
+- ángulo;
+- rango y rumbo;
+- coordenadas de píxel;
+- descriptor;
+- profundidad;
+- orientación relativa;
+- clase semántica.
+
+---
+
+### 6.4.11. Función de medición
+
+La predicción de una observación se escribe como:
+
+$$
+\hat z_{ij}
+=
+h(x_i,l_j)
+$$
+
+La función:
+
+$$
+h
+$$
+
+modela cómo debería observarse el landmark desde la pose actual.
+
+El residuo es:
+
+$$
+e_{ij}
+=
+z_{ij}
+-
+h(x_i,l_j)
+$$
+
+Cuando la medición pertenece a una geometría no euclídea, el residuo debe construirse con la operación adecuada.
+
+---
+
+### 6.4.12. Observación cartesiana relativa
+
+En 2D, la posición del landmark en el sistema del robot puede expresarse como:
+
+$$
+z_{ij}^{\mathrm{cart}}
+=
+\begin{bmatrix}
+z_x\\
+z_y
+\end{bmatrix}
+$$
+
+La predicción es:
+
+$$
+\hat z_{ij}^{\mathrm{cart}}
+=
+R(\theta_i)^T
+\left(
+l_j-p_i
+\right)
+$$
+
+donde:
+
+$$
+p_i=
+\begin{bmatrix}
+p_{x_i}\\
+p_{y_i}
+\end{bmatrix}
+$$
+
+---
+
+### 6.4.13. Derivación de la predicción cartesiana
+
+La diferencia global es:
+
+$$
+d_{ij}
+=
+l_j-p_i
+$$
+
+Para expresarla en el marco local del robot:
+
+$$
+\hat z_{ij}
+=
+R_i^T d_{ij}
+$$
+
+con:
+
+$$
+R_i=
+\begin{bmatrix}
+\cos\theta_i&-\sin\theta_i\\
+\sin\theta_i&\cos\theta_i
+\end{bmatrix}
+$$
+
+La traspuesta transforma del marco global al marco local.
+
+---
+
+### 6.4.14. Observación de rango
+
+Un sensor puede medir únicamente la distancia:
+
+$$
+z_{ij}^{r}
+=
+r_{ij}
+$$
+
+La predicción es:
+
+$$
+\hat r_{ij}
+=
+\left\|
+l_j-p_i
+\right\|_2
+$$
+
+El residuo es:
+
+$$
+e_{ij}^{r}
+=
+z_{ij}^{r}
+-
+\hat r_{ij}
+$$
+
+Una sola observación de rango restringe al landmark a una circunferencia en 2D.
+
+---
+
+### 6.4.15. Observación de rumbo
+
+Una observación angular mide la dirección del landmark respecto al robot:
+
+$$
+z_{ij}^{\beta}
+=
+\beta_{ij}
+$$
+
+La predicción es:
+
+$$
+\hat\beta_{ij}
+=
+\operatorname{wrap}
+\left[
+\operatorname{atan2}
+\left(
+l_{y_j}-p_{y_i},
+l_{x_j}-p_{x_i}
+\right)
+-
+\theta_i
+\right]
+$$
+
+El error angular debe normalizarse.
+
+---
+
+### 6.4.16. Observación rango-rumbo
+
+En 2D es habitual utilizar:
+
+$$
+z_{ij}
+=
+\begin{bmatrix}
+r_{ij}\\
+\beta_{ij}
+\end{bmatrix}
+$$
+
+La predicción es:
+
+$$
+h(x_i,l_j)
+=
+\begin{bmatrix}
+\sqrt{\Delta x^2+\Delta y^2}\\
+\operatorname{wrap}
+\left[
+\operatorname{atan2}(\Delta y,\Delta x)-\theta_i
+\right]
+\end{bmatrix}
+$$
+
+con:
+
+$$
+\Delta x=l_{x_j}-p_{x_i}
+$$
+
+$$
+\Delta y=l_{y_j}-p_{y_i}
+$$
+
+---
+
+### 6.4.17. Observación mediante cámara
+
+Una cámara no suele medir directamente la posición 3D completa.
+
+Puede observar coordenadas de píxel:
+
+$$
+z_{ij}^{\mathrm{img}}
+=
+\begin{bmatrix}
+u_{ij}\\
+v_{ij}
+\end{bmatrix}
+$$
+
+La predicción se obtiene proyectando el landmark:
+
+$$
+\hat z_{ij}^{\mathrm{img}}
+=
+\pi
+\left(
+T_{CW_i}l_j
+\right)
+$$
+
+donde:
+
+$$
+\pi
+$$
+
+es el modelo de proyección de la cámara.
+
+---
+
+### 6.4.18. Modelo de cámara pinhole
+
+Para un punto en coordenadas de cámara:
+
+$$
+P_C=
+\begin{bmatrix}
+X_C\\
+Y_C\\
+Z_C
+\end{bmatrix}
+$$
+
+la proyección ideal es:
+
+$$
+u
+=
+f_x\frac{X_C}{Z_C}+c_x
+$$
+
+$$
+v
+=
+f_y\frac{Y_C}{Z_C}+c_y
+$$
+
+El residuo visual es la diferencia de reproyección.
+
+---
+
+### 6.4.19. Error de reproyección
+
+Para una observación de píxel:
+
+$$
+z_{ij}
+$$
+
+y su predicción:
+
+$$
+\hat z_{ij}
+$$
+
+el residuo es:
+
+$$
+e_{ij}^{\mathrm{repr}}
+=
+z_{ij}-\hat z_{ij}
+$$
+
+El coste puede ser:
+
+$$
+F_{ij}
+=
+e_{ij}^{T}
+\Omega_{ij}
+e_{ij}
+$$
+
+Este error es central en *bundle adjustment*.
+
+---
+
+### 6.4.20. Landmark con orientación
+
+Algunos landmarks tienen orientación propia.
+
+Una etiqueta AprilTag puede representarse mediante una pose:
+
+$$
+l_j\in SE(3)
+$$
+
+En 2D, una baliza orientada podría ser:
+
+$$
+l_j=
+\begin{bmatrix}
+l_x\\
+l_y\\
+l_\theta
+\end{bmatrix}
+$$
+
+La observación sería entonces una transformación relativa entre dos poses.
+
+---
+
+### 6.4.21. AprilTags como landmarks
+
+Una etiqueta AprilTag contiene una identidad codificada.
+
+Esto facilita:
+
+- detección;
+- identificación;
+- asociación de datos;
+- estimación de pose;
+- reutilización de observaciones.
+
+Si la pose global de la etiqueta es conocida, actúa como referencia.
+
+Si no se conoce, puede añadirse como variable del mapa.
+
+---
+
+### 6.4.22. Landmark visual puntual
+
+Un landmark visual puntual suele estar asociado a:
+
+```text
+posición 3D
+
+descriptor
+
+keyframes que lo observan
+
+nivel de escala
+
+ángulo de visión
+
+calidad
+
+estado válido o inválido
+```
+
+La posición se estima a partir de varias observaciones.
+
+El descriptor ayuda a reconocer el mismo punto en nuevas imágenes.
+
+---
+
+### 6.4.23. Detección de características
+
+Un detector localiza regiones distintivas de una imagen.
+
+Ejemplos conceptuales:
+
+- esquinas;
+- blobs;
+- contornos;
+- puntos de alta variación;
+- regiones repetibles.
+
+El detector decide dónde observar.
+
+El descriptor intenta identificar qué se ha observado.
+
+---
+
+### 6.4.24. Descriptores de características
+
+Cada landmark visual puede asociarse a un descriptor:
+
+$$
+d_j
+$$
+
+Una observación actual tiene descriptor:
+
+$$
+d_{ij}
+$$
+
+La asociación puede basarse en una distancia:
+
+$$
+D(d_{ij},d_j)
+$$
+
+Para descriptores binarios se utiliza habitualmente distancia de Hamming.
+
+---
+
+### 6.4.25. Asociación de datos
+
+La asociación de datos responde:
+
+```text
+¿esta observación corresponde
+a qué landmark del mapa?
+```
+
+Formalmente:
+
+$$
+z_{i,k}
+\longrightarrow
+l_j
+$$
+
+Una asociación correcta añade una restricción útil.
+
+Una asociación incorrecta introduce un outlier.
+
+---
+
+### 6.4.26. Landmark nuevo o ya existente
+
+Ante una observación, el sistema debe decidir:
+
+```text
+caso A:
+corresponde a un landmark conocido
+
+caso B:
+crea un landmark nuevo
+
+caso C:
+la observación es ambigua
+
+caso D:
+la observación se rechaza
+```
+
+Esta decisión pertenece principalmente al front-end.
+
+---
+
+### 6.4.27. Triangulación
+
+Un landmark visual 3D puede estimarse a partir de varias observaciones.
+
+Dos rayos ideales deberían intersectar en el punto:
+
+$$
+l_j
+$$
+
+Con ruido, no se cruzan exactamente.
+
+La triangulación busca una posición compatible con ambas observaciones.
+
+Una línea base pequeña produce alta incertidumbre en profundidad.
+
+---
+
+### 6.4.28. Inicialización de un landmark
+
+La inicialización depende del sensor.
+
+#### Rango-rumbo
+
+Una medición puede transformarse directamente al marco global:
+
+$$
+l_j^{(0)}
+=
+p_i
++
+R_i
+\begin{bmatrix}
+r\cos\beta\\
+r\sin\beta
+\end{bmatrix}
+$$
+
+#### Cámara monocular
+
+Una sola observación no determina la profundidad.
+
+Se necesita:
+
+- otra vista;
+- un prior;
+- un sensor de profundidad;
+- una parametrización inversa.
+
+---
+
+### 6.4.29. Profundidad inversa
+
+Para landmarks visuales lejanos puede utilizarse profundidad inversa:
+
+$$
+\rho
+=
+\frac{1}{d}
+$$
+
+Esta parametrización puede ser más estable cuando la profundidad es grande o inicialmente incierta.
+
+El landmark puede describirse mediante:
+
+```text
+pose de anclaje
+
+dirección del rayo
+
+profundidad inversa
+```
+
+---
+
+### 6.4.30. Landmark observado una vez
+
+Un landmark observado una sola vez aporta poca información.
+
+Puede quedar:
+
+- mal localizado;
+- ambiguo;
+- condicionado por la pose;
+- sensible al ruido;
+- no observable en profundidad.
+
+Muchos sistemas exigen varias observaciones antes de considerarlo estable.
+
+---
+
+### 6.4.31. Landmark observado varias veces
+
+Cuando varias poses observan el mismo landmark:
+
+```text
+x1 ─ l0
+
+x2 ─ l0
+
+x3 ─ l0
+```
+
+se crea redundancia.
+
+El landmark relaciona poses temporalmente diferentes.
+
+Esta estructura puede ayudar a corregir deriva incluso sin una arista pose-pose directa.
+
+---
+
+### 6.4.32. Landmark como cierre indirecto
+
+Supongamos que:
+
+$$
+x_i
+$$
+
+y:
+
+$$
+x_j
+$$
+
+observan el mismo landmark:
+
+$$
+l_k
+$$
+
+Entonces existe el camino:
+
+```text
+xi → lk → xj
+```
+
+La asociación compartida introduce una relación indirecta entre ambas poses.
+
+Por ello, reconocer landmarks antiguos puede tener un efecto parecido a un cierre de ciclo.
+
+---
+
+### 6.4.33. Landmark conocido como referencia absoluta
+
+Si:
+
+$$
+l_j
+$$
+
+es conocido globalmente, una observación aporta información absoluta sobre la pose.
+
+Ejemplo:
+
+```text
+AprilTag calibrado en una pared
+
+baliza de posición conocida
+
+hito topográfico
+
+señal cartografiada
+```
+
+La pose debe situarse de modo que la predicción coincida con la observación.
+
+---
+
+### 6.4.34. Landmark conocido y prior de pose
+
+Un landmark conocido no es exactamente lo mismo que un prior directo sobre la pose.
+
+El prior impone:
+
+$$
+x_i\approx\bar x_i
+$$
+
+La observación de landmark impone:
+
+$$
+h(x_i,l_j^{\mathrm{conocido}})
+\approx
+z_{ij}
+$$
+
+La restricción depende de la geometría y de lo que mida el sensor.
+
+---
+
+### 6.4.35. Landmark desconocido y gauge
+
+Si todas las poses y landmarks son desconocidos y solo existen mediciones relativas, el sistema conserva libertad global.
+
+En 2D puede trasladarse y rotarse todo el conjunto sin cambiar las observaciones.
+
+Por ello se necesita:
+
+- un prior de pose;
+- un landmark conocido;
+- una referencia externa;
+- una convención de anclaje.
+
+---
+
+### 6.4.36. Residuo pose-landmark
+
+Para una observación cartesiana relativa:
+
+$$
+e_{ij}
+=
+z_{ij}
+-
+R_i^T
+\left(
+l_j-p_i
+\right)
+$$
+
+El factor depende de:
+
+```text
+pose xi
+
+landmark lj
+```
+
+Por tanto, produce dos bloques de jacobiano.
+
+---
+
+### 6.4.37. Jacobiano respecto a la pose
+
+Para:
+
+$$
+\hat z_{ij}
+=
+R_i^T(l_j-p_i)
+$$
+
+el jacobiano respecto a la posición de la pose contiene:
+
+$$
+-R_i^T
+$$
+
+La derivada respecto al ángulo depende de la posición relativa del landmark.
+
+Cuanto más lejos esté el landmark, mayor puede ser el efecto de un pequeño error angular.
+
+---
+
+### 6.4.38. Jacobiano respecto al landmark
+
+Para la misma observación:
+
+$$
+\frac{\partial\hat z_{ij}}
+{\partial l_j}
+=
+R_i^T
+$$
+
+El factor añade un bloque en las columnas de la pose y otro en las del landmark.
+
+La fila global tiene el patrón:
+
+$$
+J_{ij}
+=
+\begin{bmatrix}
+0&\cdots&A_{ij}&\cdots&B_{ij}&\cdots&0
+\end{bmatrix}
+$$
+
+---
+
+### 6.4.39. Estructura dispersa
+
+Cada observación depende de pocas variables.
+
+Un factor pose-landmark solo afecta a:
+
+```text
+una pose
+
+un landmark
+```
+
+Por ello, el jacobiano global contiene muchos bloques nulos.
+
+La Hessiana refleja:
+
+- conexiones pose-pose;
+- conexiones pose-landmark;
+- landmarks compartidos;
+- priors.
+
+---
+
+### 6.4.40. Eliminación de landmarks
+
+En problemas visuales puede haber muchas más variables de landmarks que poses.
+
+Una estrategia habitual consiste en eliminar temporalmente los incrementos de landmarks del sistema lineal.
+
+Si el sistema se divide como:
+
+$$
+\begin{bmatrix}
+H_{pp}&H_{pl}\\
+H_{lp}&H_{ll}
+\end{bmatrix}
+\begin{bmatrix}
+\Delta p\\
+\Delta l
+\end{bmatrix}
+=
+-
+\begin{bmatrix}
+g_p\\
+g_l
+\end{bmatrix}
+$$
+
+se puede formar un sistema reducido sobre poses.
+
+---
+
+### 6.4.41. Complemento de Schur
+
+El sistema reducido es:
+
+$$
+\left(
+H_{pp}
+-
+H_{pl}H_{ll}^{-1}H_{lp}
+\right)
+\Delta p
+=
+-
+g_p
++
+H_{pl}H_{ll}^{-1}g_l
+$$
+
+Después se recuperan los incrementos de landmarks.
+
+Esta técnica es fundamental en muchos problemas de *bundle adjustment*.
+
+---
+
+### 6.4.42. Landmarks semánticos
+
+Un landmark semántico representa una entidad con significado:
+
+- puerta;
+- silla;
+- coche;
+- poste;
+- árbol;
+- señal;
+- edificio;
+- habitación.
+
+Puede incluir:
+
+```text
+clase
+
+posición
+
+orientación
+
+tamaño
+
+identidad
+
+confianza
+
+estado dinámico
+```
+
+Esto permite construir mapas más interpretables.
+
+---
+
+### 6.4.43. Mapas semánticos
+
+Un mapa semántico combina geometría y significado.
+
+Puede responder:
+
+```text
+dónde está una puerta
+
+qué objetos hay en una habitación
+
+qué elementos son transitables
+
+qué referencias son permanentes
+
+qué objetos pueden moverse
+```
+
+Los factores pueden relacionar poses con objetos completos, planos o regiones.
+
+---
+
+### 6.4.44. Errores comunes
+
+#### Confundir detección con asociación
+
+Detectar una esquina no indica automáticamente qué landmark es.
+
+#### Crear un landmark por cada observación
+
+Se duplican referencias que deberían representar el mismo elemento.
+
+#### Asociar observaciones diferentes al mismo landmark
+
+Se introduce una restricción falsa.
+
+#### No comprobar visibilidad
+
+Un landmark detrás del sensor no debería producir una observación válida.
+
+#### Ignorar el campo de visión
+
+La geometría debe respetar el sensor.
+
+#### No modelar el alcance máximo
+
+Los landmarks demasiado lejanos pueden no ser observables.
+
+#### Tratar una medición angular como euclídea
+
+Los ángulos deben normalizarse.
+
+#### Utilizar una covarianza arbitraria
+
+La confianza debe reflejar el sensor y la geometría.
+
+#### Inicializar mal la profundidad
+
+Una cámara monocular no determina profundidad con una sola vista.
+
+#### Triangular con línea base pequeña
+
+La estimación puede ser muy incierta.
+
+#### No distinguir landmark conocido y variable
+
+La estructura del estado cambia.
+
+#### Optimizar una referencia que debería estar fija
+
+Se pierde el marco global esperado.
+
+#### Fijar como exacto un landmark incierto
+
+Puede deformarse la trayectoria.
+
+#### No anclar el sistema
+
+Aparece libertad de gauge.
+
+#### No eliminar landmarks inestables
+
+Las referencias dinámicas o poco observadas degradan el mapa.
+
+#### Utilizar objetos móviles como referencias estáticas
+
+El modelo deja de ser válido.
+
+#### No aplicar funciones robustas
+
+Una asociación incorrecta puede influir demasiado.
+
+#### No comprobar jacobianos
+
+Un error de signo puede impedir la convergencia.
+
+#### Mezclar marcos de referencia
+
+La medición y la predicción deben expresarse en el mismo marco.
+
+#### No conservar identificadores
+
+La asociación temporal requiere identidades consistentes.
+
+---
+
+### 6.4.45. Código del apartado
+
+`<31_landmarks_slam.py>: se hará más adelante cuando se cree el código del apartado.`
+
+El futuro script deberá construir un ejemplo 2D con:
+
+```text
+trayectoria del robot
+
+varias poses
+
+varios landmarks
+
+observaciones pose-landmark
+
+odometría
+
+prior
+
+landmarks conocidos
+
+landmarks desconocidos
+```
+
+Una configuración adecuada será:
+
+```text
+poses:
+x0, x1, ..., x11
+
+landmarks conocidos:
+l0, l1
+
+landmarks a estimar:
+l2, l3, l4
+```
+
+El grafo podrá tener una estructura similar a:
+
+```text
+       l0        l1
+      ╱  ╲      ╱  ╲
+x0 ─ x1 ─ x2 ─ x3 ─ x4
+      ╲   │ ╲   │   ╱
+       l2 │  l3 │ l4
+          ╲_____╱
+```
+
+La trayectoria deberá incluir:
+
+```text
+poses verdaderas
+
+poses iniciales
+
+poses optimizadas
+```
+
+Los landmarks deberán incluir:
+
+```text
+posición real
+
+posición inicial
+
+posición optimizada
+
+tipo conocido o desconocido
+
+identificador
+
+número de observaciones
+```
+
+Las funciones previstas podrán ser:
+
+```python
+def normalizar_angulo():
+    ...
+
+def validar_pose():
+    ...
+
+def validar_landmark():
+    ...
+
+def validar_trayectoria():
+    ...
+
+def pose_a_matriz_se2():
+    ...
+
+def matriz_a_pose_se2():
+    ...
+
+def componer_poses_se2():
+    ...
+
+def invertir_pose_se2():
+    ...
+
+def aplicar_incremento_pose():
+    ...
+
+def aplicar_incremento_landmark():
+    ...
+
+def crear_covarianza_diagonal():
+    ...
+
+def calcular_matriz_informacion():
+    ...
+
+def crear_trayectoria_real():
+    ...
+
+def crear_odometria_ruidosa():
+    ...
+
+def integrar_odometria():
+    ...
+
+def crear_landmarks_reales():
+    ...
+
+def clasificar_landmarks():
+    ...
+
+def calcular_visibilidad():
+    ...
+
+def comprobar_campo_vision():
+    ...
+
+def comprobar_alcance():
+    ...
+
+def predecir_observacion_cartesiana():
+    ...
+
+def predecir_observacion_rango_rumbo():
+    ...
+
+def crear_observaciones_landmarks():
+    ...
+
+def añadir_ruido_observacion():
+    ...
+
+def inicializar_landmark_desde_observacion():
+    ...
+
+def inicializar_landmark_desde_varias_observaciones():
+    ...
+
+def crear_pose_landmark_graph():
+    ...
+
+def crear_prior_pose():
+    ...
+
+def crear_prior_landmark():
+    ...
+
+def crear_factor_odometria():
+    ...
+
+def crear_factor_observacion():
+    ...
+
+def obtener_vector_estado():
+    ...
+
+def actualizar_estado_desde_vector():
+    ...
+
+def obtener_factor():
+    ...
+
+def calcular_residuo_prior_pose():
+    ...
+
+def calcular_residuo_prior_landmark():
+    ...
+
+def calcular_residuo_odometria():
+    ...
+
+def calcular_residuo_observacion():
+    ...
+
+def calcular_jacobiano_pose():
+    ...
+
+def calcular_jacobiano_landmark():
+    ...
+
+def calcular_jacobianos_numericos():
+    ...
+
+def validar_jacobianos():
+    ...
+
+def ensamblar_residuos():
+    ...
+
+def ensamblar_jacobiano_global():
+    ...
+
+def ensamblar_informacion():
+    ...
+
+def construir_hessiana_gradiente():
+    ...
+
+def separar_bloques_pose_landmark():
+    ...
+
+def calcular_complemento_schur():
+    ...
+
+def resolver_incremento():
+    ...
+
+def aplicar_incremento_estado():
+    ...
+
+def calcular_coste_total():
+    ...
+
+def calcular_coste_por_tipo():
+    ...
+
+def optimizar_grafo_landmarks():
+    ...
+
+def calcular_metricas_poses():
+    ...
+
+def calcular_metricas_landmarks():
+    ...
+
+def calcular_error_reproyeccion():
+    ...
+
+def calcular_incertidumbre_landmarks():
+    ...
+
+def crear_estado_animacion():
+    ...
+
+def crear_estados_animacion():
+    ...
+
+def validar_visibilidad():
+    ...
+
+def validar_grafo():
+    ...
+
+def validar_sistema():
+    ...
+
+def validar_schur():
+    ...
+
+def validar_optimizacion():
+    ...
+
+def validar_resultados():
+    ...
+```
+
+#### Trayectoria
+
+Se recomienda una trayectoria suave con entre 10 y 16 poses.
+
+El robot deberá observar landmarks desde varias posiciones.
+
+Cada landmark desconocido deberá tener al menos dos observaciones.
+
+#### Campo de visión
+
+Las observaciones deberán respetar:
+
+$$
+|\beta_{ij}|
+\le
+\frac{\alpha_{\mathrm{FOV}}}{2}
+$$
+
+También deberán cumplir:
+
+$$
+r_{\min}
+\le
+r_{ij}
+\le
+r_{\max}
+$$
+
+#### Landmarks conocidos
+
+Los landmarks conocidos podrán almacenarse como:
+
+```text
+fixed = True
+
+estimate = true_position
+```
+
+Sus observaciones restringirán directamente las poses.
+
+#### Landmarks desconocidos
+
+Los landmarks variables deberán almacenarse como:
+
+```text
+fixed = False
+
+initial_estimate
+
+estimate
+
+true_position
+```
+
+La inicialización podrá obtenerse desde una observación rango-rumbo:
+
+$$
+l_j^{(0)}
+=
+p_i
++
+R_i
+\begin{bmatrix}
+r\cos\beta\\
+r\sin\beta
+\end{bmatrix}
+$$
+
+#### Factores de observación
+
+Cada factor deberá contener:
+
+```text
+factor_name
+
+factor_type
+
+pose
+
+landmark
+
+measurement
+
+true_measurement
+
+covariance
+
+information
+
+sensor_model
+
+robust_kernel
+```
+
+#### Estado global
+
+Si existen:
+
+```text
+NP poses
+
+NL landmarks desconocidos
+```
+
+la dimensión será:
+
+$$
+3N_P+2N_L
+$$
+
+Los landmarks conocidos no tendrán columnas en el estado si se mantienen fijos.
+
+#### Métricas mínimas
+
+El programa deberá calcular:
+
+```text
+número de poses
+
+número de landmarks
+
+landmarks conocidos
+
+landmarks desconocidos
+
+observaciones totales
+
+observaciones por landmark
+
+coste inicial
+
+coste final
+
+coste de odometría
+
+coste de observaciones
+
+RMSE inicial de poses
+
+RMSE final de poses
+
+RMSE inicial de landmarks
+
+RMSE final de landmarks
+
+error angular inicial
+
+error angular final
+
+error de observación inicial
+
+error de observación final
+
+iteraciones
+
+norma del incremento
+
+rango del sistema
+
+nulidad sin referencias
+
+bloques no nulos de J
+
+bloques no nulos de H
+```
+
+#### Comparación de casos
+
+El código podrá comparar:
+
+```text
+solo odometría
+
+odometría + landmarks desconocidos
+
+odometría + landmarks conocidos
+```
+
+Esto permitirá observar que:
+
+- los landmarks desconocidos mejoran la coherencia relativa;
+- los landmarks conocidos aportan referencia global;
+- una asociación compartida conecta varias poses;
+- la redundancia reduce deriva.
+
+#### Validaciones
+
+Se deberá comprobar:
+
+- poses de dimensión tres;
+- landmarks de dimensión dos;
+- valores finitos;
+- ángulos normalizados;
+- trayectorias de igual longitud;
+- visibilidad correcta;
+- campo de visión;
+- alcance válido;
+- al menos dos observaciones por landmark desconocido;
+- identificación consistente;
+- grafo conectado;
+- prior de pose presente;
+- landmarks conocidos realmente fijos;
+- landmarks desconocidos incluidos en el estado;
+- factores con variables existentes;
+- covarianzas simétricas definidas positivas;
+- matrices de información coherentes;
+- residuos con dimensión correcta;
+- jacobianos pose correctos;
+- jacobianos landmark correctos;
+- concordancia analítica-numérica;
+- Hessiana simétrica;
+- igualdad \(H=J^T\Omega J\);
+- igualdad \(g=J^T\Omega e\);
+- rango completo con anclaje;
+- libertad de gauge sin referencias;
+- coste final inferior;
+- RMSE de poses menor;
+- RMSE de landmarks menor;
+- error de observación menor;
+- landmarks fijos sin movimiento;
+- landmarks variables corregidos;
+- observaciones reproducibles;
+- suficientes estados didácticos;
+- imagen final con poses, landmarks y líneas.
+
+Hasta que se cree el código, este subapartado permanecerá como marcador.
+
+---
+
+### 6.4.46. Resultado visual
+
+`<31_landmarks_slam.png>: se hará más adelante cuando se cree el código del apartado.`
+
+La futura figura deberá mostrar:
+
+- trayectoria real del robot;
+- trayectoria inicial;
+- trayectoria optimizada;
+- poses numeradas;
+- orientaciones;
+- landmarks conocidos;
+- landmarks desconocidos;
+- estimaciones iniciales de landmarks;
+- estimaciones finales;
+- líneas de observación pose-landmark;
+- prior;
+- leyenda de tipos de variable.
+
+Una composición adecuada tendrá tres paneles.
+
+#### Panel izquierdo: geometría real
+
+Mostrará:
+
+```text
+trayectoria real
+
+landmarks reales
+
+campo de visión
+
+observaciones verdaderas
+```
+
+Servirá como referencia didáctica.
+
+#### Panel central: estimación inicial
+
+Mostrará:
+
+```text
+trayectoria con deriva
+
+landmarks inicializados
+
+líneas de observación
+
+referencias conocidas
+
+errores de posición
+```
+
+Los landmarks desconocidos podrán aparecer desplazados.
+
+#### Panel derecho: resultado optimizado
+
+Mostrará:
+
+```text
+trayectoria corregida
+
+landmarks estimados
+
+landmarks conocidos fijos
+
+observaciones satisfechas
+
+errores reducidos
+```
+
+Una posible leyenda será:
+
+| Elemento | Significado |
+|---|---|
+| Línea gris | Trayectoria real |
+| Línea naranja | Trayectoria inicial |
+| Línea azul | Trayectoria optimizada |
+| Círculo rojo | Landmark conocido |
+| Rombo morado | Landmark desconocido real |
+| Rombo naranja | Estimación inicial de landmark |
+| Rombo azul | Landmark optimizado |
+| Segmento verde | Observación pose-landmark |
+| Flecha pequeña | Orientación de la pose |
+| Marcador negro | Prior |
+
+La figura podrá distinguir las observaciones mediante transparencia.
+
+Las líneas más intensas podrán representar observaciones activas o seleccionadas.
+
+También podrá incluir un panel inferior con:
+
+```text
+coste por iteración
+
+RMSE de poses
+
+RMSE de landmarks
+
+error medio de observación
+```
+
+El mensaje visual deberá ser:
+
+```text
+una pose observa referencias del entorno
+
+varias poses comparten landmarks
+
+las observaciones conectan trayectoria y mapa
+
+los landmarks conocidos anclan
+
+los landmarks desconocidos se estiman
+```
+
+---
+
+### 6.4.47. Vídeo o demostración visual
+
+`<Vídeo de 31_landmarks_slam.py>: se hará más adelante cuando se cree el código y, opcionalmente, la animación del apartado.`
+
+El vídeo es opcional, aunque recomendable.
+
+La imagen final puede explicar la estructura básica.
+
+La animación aportaría valor al mostrar cómo se incorporan observaciones y cómo se corrigen poses y landmarks.
+
+Una secuencia adecuada será:
+
+1. mostrar el entorno vacío;
+2. crear la pose inicial;
+3. añadir el prior;
+4. colocar landmarks reales;
+5. distinguir landmarks conocidos;
+6. distinguir landmarks desconocidos;
+7. mover el robot a la siguiente pose;
+8. mostrar el campo de visión;
+9. detectar landmarks visibles;
+10. crear líneas de observación;
+11. añadir los factores al grafo;
+12. inicializar nuevos landmarks;
+13. repetir el proceso pose a pose;
+14. mostrar landmarks compartidos;
+15. destacar una asociación correcta;
+16. mostrar una asociación ambigua rechazada;
+17. presentar la trayectoria inicial;
+18. presentar las estimaciones iniciales de landmarks;
+19. calcular residuos;
+20. mostrar bloques pose-landmark del jacobiano;
+21. ensamblar el sistema;
+22. ejecutar una iteración;
+23. mover poses y landmarks;
+24. mantener fijos los landmarks conocidos;
+25. repetir hasta convergencia;
+26. comparar antes y después;
+27. conectar el ejemplo con OpenCV;
+28. conectar el ejemplo con AprilTags;
+29. conectar el ejemplo con mapas semánticos.
+
+```text
+INSERTAR VÍDEO DE LANDMARKS EN SLAM AQUÍ
+```
+
+Durante la construcción podrán aparecer:
+
+```text
+pose actual
+
+landmarks visibles
+
+distancia
+
+rumbo
+
+campo de visión
+
+alcance
+
+identificador del landmark
+
+número de observaciones
+```
+
+Durante la optimización podrán aparecer:
+
+```text
+iteración
+
+coste total
+
+coste de odometría
+
+coste de landmarks
+
+RMSE de poses
+
+RMSE de landmarks
+
+error de observación
+
+norma del incremento
+```
+
+La animación deberá distinguir:
+
+```text
+landmark conocido:
+no se mueve
+
+landmark desconocido:
+se optimiza
+```
+
+También deberá mostrar que un mismo landmark observado desde varias poses conecta partes diferentes de la trayectoria.
+
+Ejemplo:
+
+```text
+x2 ─ l1
+
+x5 ─ l1
+
+x8 ─ l1
+```
+
+El mensaje final será:
+
+```text
+los landmarks convierten
+observaciones del entorno
+
+en restricciones
+entre trayectoria y mapa
+
+las referencias conocidas
+aportan anclaje
+
+las desconocidas
+se estiman junto al robot
+```
+
+---
+
+### 6.4.48. Resumen rápido
+
+- Un landmark es una referencia estable del entorno.
+- Puede ser puntual, geométrico, visual o semántico.
+- Un landmark puede ser conocido.
+- También puede ser una variable desconocida.
+- Las poses y landmarks forman tipos distintos de nodos.
+- Las observaciones crean aristas pose-landmark.
+- El grafo de observaciones es bipartito.
+- La medición depende del sensor.
+- Puede medirse posición relativa.
+- Puede medirse rango.
+- Puede medirse rumbo.
+- Puede medirse rango y rumbo.
+- Una cámara mide normalmente píxeles.
+- La función de medición predice la observación.
+- El residuo compara medida y predicción.
+- La covarianza representa incertidumbre.
+- La información pondera el factor.
+- Un landmark conocido restringe la pose.
+- Un landmark desconocido amplía el estado.
+- Un landmark parcialmente conocido admite un prior.
+- Una observación monocular no determina profundidad.
+- La triangulación utiliza varias vistas.
+- La línea base condiciona la profundidad.
+- La profundidad inversa ayuda con puntos lejanos.
+- Un landmark observado una vez es débil.
+- Varias observaciones crean redundancia.
+- Un landmark compartido conecta poses.
+- Puede actuar como cierre indirecto.
+- La asociación de datos es esencial.
+- Una asociación incorrecta produce un outlier.
+- El detector localiza características.
+- El descriptor ayuda a identificarlas.
+- OpenCV puede participar en detección y geometría.
+- AprilTags aportan identidad explícita.
+- Un AprilTag conocido puede anclar el sistema.
+- Un AprilTag desconocido puede mapearse.
+- Los landmarks visuales pueden ser puntos 3D.
+- Los landmarks semánticos representan objetos.
+- Los mapas semánticos combinan significado y geometría.
+- Los objetos dinámicos no son buenas referencias estáticas.
+- Cada factor depende de una pose y un landmark.
+- El jacobiano contiene dos bloques por observación.
+- La Hessiana conserva estructura dispersa.
+- Puede eliminarse temporalmente el bloque de landmarks.
+- El complemento de Schur reduce el sistema.
+- Sin referencia global existe gauge.
+- Un prior o landmark conocido elimina el gauge.
+- Los kernels robustos limitan asociaciones incorrectas.
+- El front-end detecta y asocia.
+- El back-end optimiza poses y mapa.
+
+---
+
+### 6.4.49. Conexiones con otras páginas
+
+| Página o concepto | Relación |
+|---|---|
+| [6.1. Introducción a SLAM](https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos-(4)#61-introducci%C3%B3n-a-slam) | Introduce trayectoria, sensores y deriva |
+| [6.2. Pose Graph SLAM](https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos-(4)#62-pose-graph-slam) | Compara grafos solo de poses con grafos pose-landmark |
+| [6.3. Loop closure](https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos-(4)#63-loop-closure-o-cierre-de-bucle) | Un landmark compartido puede generar una relación de largo alcance |
+| [5.1. Grafos de restricciones](https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos-(3)#51-de-grafos-normales-a-grafos-de-restricciones) | Interpreta poses, landmarks y factores |
+| [5.2. Mediciones, predicciones y errores](https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos-(3)#52-variables-mediciones-predicciones-y-errores) | Define la función de observación |
+| [5.3. Funciones de coste](https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos-(3)#53-funciones-de-coste-y-mínimos-cuadrados) | Integra observaciones en el objetivo |
+| [5.4. Incertidumbre](https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos-(3)#54-incertidumbre-covarianza-y-matriz-de-información) | Pondera las mediciones |
+| [5.5. Priors](https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos-(3)#55-priors-y-anclaje-del-grafo) | Ancla poses o landmarks conocidos |
+| [5.6. Optimización no lineal](https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos-(3)#56-optimizaci%C3%B3n-no-lineal) | Ajusta trayectoria y mapa |
+| [5.7. Jacobianos y estructura dispersa](https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos-(3)#57-jacobianos-y-estructura-dispersa) | Explica los bloques pose-landmark |
+| OpenCV | Detección, descripción, asociación y geometría visual |
+| AprilTags | Landmarks identificables con pose relativa |
+| Detección de características | Genera observaciones visuales |
+| Descriptores | Permiten reconocer landmarks |
+| Asociación de datos | Relaciona observaciones y variables |
+| Triangulación | Inicializa puntos 3D |
+| Bundle adjustment | Optimiza poses y landmarks visuales |
+| Complemento de Schur | Elimina landmarks del sistema reducido |
+| LiDAR | Detecta puntos, líneas, planos y reflectores |
+| Mapas semánticos | Añaden clases y objetos al mapa |
+| RANSAC | Rechaza correspondencias incorrectas |
+| Kernels robustos | Reducen la influencia de outliers |
+| Sensor de profundidad | Inicializa landmarks 3D directamente |
+| Balizas | Proporcionan referencias identificables |
+| GNSS | Puede complementar referencias globales |
+
+---
+
+### 6.4.50. Siguiente lectura recomendada
+
+Después de comprender los landmarks, la continuidad natural es:
+
+```text
+sensor
+→ detección
+
+detección
+→ descriptor
+
+descriptor
+→ asociación de datos
+
+asociación
+→ factor pose-landmark
+
+factores
+→ optimización conjunta
+
+optimización
+→ trayectoria y mapa
+```
+
+Las siguientes lecturas recomendadas son:
+
+1. **Asociación de datos**  
+   Para estudiar cómo se decide qué observación corresponde a cada landmark.
+
+2. **Triangulación y geometría multivista**  
+   Para inicializar landmarks visuales 3D.
+
+3. **Bundle adjustment**  
+   Para optimizar conjuntamente poses de cámara y puntos 3D.
+
+4. **Complemento de Schur**  
+   Para resolver eficientemente sistemas con muchos landmarks.
+
+5. **AprilTags y marcadores fiduciales**  
+   Para utilizar referencias con identidad explícita.
+
+6. **OpenCV y detección de características**  
+   Para conectar el modelo matemático con imágenes reales.
+
+7. **Mapas semánticos**  
+   Para representar objetos y regiones con significado.
+
+8. **Landmarks dinámicos**  
+   Para distinguir referencias estáticas de objetos móviles.
+
+> **Idea de continuidad:**  
+> Los landmarks permiten que el robot relacione su trayectoria con elementos persistentes del entorno. Cuando la referencia es conocida, aporta anclaje global. Cuando es desconocida, se convierte en una variable del mapa. Las observaciones repetidas conectan poses y landmarks, reducen incertidumbre y permiten estimar conjuntamente dónde está el robot y cómo está organizado el entorno.
 
 ---
 
