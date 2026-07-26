@@ -8,9 +8,11 @@
 
 [Volver a la página 1 de Grafos](https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos)
 
-## ➡️ Página siguiente
+## ➡️ Páginas siguientes
 
 [Ir a la página 3 de Grafos](https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos-(3))
+
+[Ir a la página 4 de Grafos](https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos-(4))
 
 ---
 
@@ -2488,9 +2490,9 @@ Ideas principales:
 | [3.8. Grafos dirigidos acíclicos y ordenamiento topológico](https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos-(2)#38-grafos-dirigidos-acíclicos-y-ordenamiento-topológico) | Permite contrastar conectividad no dirigida con estructura dirigida |
 | [4.2. Grafos para navegación](https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos-(2)#42-grafos-para-navegación) | Las componentes indican regiones alcanzables |
 | [4.3. Grafos para planificación de movimiento](https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos-(2)#43-grafos-para-planificación-de-movimiento) | Evita planificar entre estados desconectados |
-| [6.1. Introducción a SLAM](https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos-(3)#61-introducción-a-slam) | Un mapa puede contener regiones todavía no relacionadas |
-| [6.2. Pose Graph SLAM](https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos-(3)#62-pose-graph-slam) | Union-Find puede mantener conectividad entre subgrafos |
-| [6.8. SLAM multi-robot](https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos-(3)#68-slam-multi-robot) | Las correspondencias pueden fusionar componentes de mapas |
+| [6.1. Introducción a SLAM](https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos-(4)#61-introducción-a-slam) | Un mapa puede contener regiones todavía no relacionadas |
+| [6.2. Pose Graph SLAM](https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos-(4)#62-pose-graph-slam) | Union-Find puede mantener conectividad entre subgrafos |
+| [6.8. SLAM multi-robot](https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos-(4)#68-slam-multi-robot) | Las correspondencias pueden fusionar componentes de mapas |
 
 ---
 
@@ -2507,7 +2509,7 @@ Después de estudiar Union-Find y componentes conectadas, las siguientes lectura
 3. [4.2. Grafos para navegación](https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos-(2)#42-grafos-para-navegación)  
    Para aplicar componentes a regiones alcanzables.
 
-4. [6.8. SLAM multi-robot](https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos-(3)#68-slam-multi-robot)  
+4. [6.8. SLAM multi-robot](https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos-(4)#68-slam-multi-robot)  
    Para analizar la fusión de submapas y grafos de distintos robots.
 
 > **Idea de continuidad:**  
@@ -5545,7 +5547,7 @@ Ideas principales:
 | [3.9. Flujo máximo y cortes mínimos](https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos-(2)#39-flujo-máximo-y-cortes-mínimos) | Continúa con algoritmos sobre grafos dirigidos |
 | [4.3. Grafos para planificación de movimiento](https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos-(2)#43-grafos-para-planificación-de-movimiento) | Permite modelar dependencias entre acciones |
 | [5.1. Máquinas de estados y grafos](https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos-(3)#51-máquinas-de-estados-y-grafos) | Contrasta flujos acíclicos con transiciones recurrentes |
-| [6.2. Pose Graph SLAM](https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos-(3)#62-pose-graph-slam) | Distingue un DAG de tareas de un grafo de restricciones |
+| [6.2. Pose Graph SLAM](https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos-(4)#62-pose-graph-slam) | Distingue un DAG de tareas de un grafo de restricciones |
 
 ---
 
@@ -5562,7 +5564,7 @@ Después de estudiar DAG y ordenamiento topológico, las siguientes lecturas rec
 3. [5.1. Máquinas de estados y grafos](https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos-(3)#51-máquinas-de-estados-y-grafos)  
    Para comparar un flujo acíclico con un sistema que puede regresar a estados anteriores.
 
-4. [6.2. Pose Graph SLAM](https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos-(3)#62-pose-graph-slam)  
+4. [6.2. Pose Graph SLAM](https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos-(4)#62-pose-graph-slam)  
    Para analizar por qué los ciclos son indeseables en dependencias, pero valiosos en estimación de poses.
 
 > **Idea de continuidad:**  
@@ -9048,7 +9050,7 @@ Ideas principales:
 | [3.10. Centralidad, PageRank y comunidades](https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos-(2)#310-centralidad-pagerank-y-comunidades) | Cambia de optimización de transporte a análisis estructural |
 | [4.2. Grafos para navegación](https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos-(2)#42-grafos-para-navegación) | Las capacidades pueden representar congestión o límites |
 | [4.3. Grafos para planificación de movimiento](https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos-(2)#43-grafos-para-planificación-de-movimiento) | El flujo puede actuar como capa de asignación |
-| [6.5. SLAM multi-robot](https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos-(3)#65-slam-multi-robot) | Puede modelar comunicación y distribución de tareas |
+| [6.5. SLAM multi-robot](https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos-(4)#65-slam-multi-robot) | Puede modelar comunicación y distribución de tareas |
 
 ---
 
@@ -9065,7 +9067,7 @@ Después de estudiar flujo máximo y cortes mínimos, las siguientes lecturas re
 3. [4.3. Grafos para planificación de movimiento](https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos-(2)#43-grafos-para-planificación-de-movimiento)  
    Para distinguir flujo agregado y trayectorias individuales.
 
-4. [6.5. SLAM multi-robot](https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos-(3)#65-slam-multi-robot)  
+4. [6.5. SLAM multi-robot](https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos-(4)#65-slam-multi-robot)  
    Para analizar asignación, comunicación y coordinación entre robots.
 
 > **Idea de continuidad:**  
@@ -12408,8 +12410,8 @@ Ideas principales:
 | [4.2. Grafos para navegación](https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos-(2)#42-grafos-para-navegación) | Permite estudiar lugares importantes |
 | [4.3. Grafos para planificación de movimiento](https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos-(2)#43-grafos-para-planificación-de-movimiento) | La centralidad puede orientar prioridades |
 | [5.1. Máquinas de estados y grafos](https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos-(3)#51-máquinas-de-estados-y-grafos) | PageRank puede analizar transiciones dirigidas |
-| [6.2. Pose Graph SLAM](https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos-(3)#62-pose-graph-slam) | Las métricas pueden analizar la estructura del grafo de poses |
-| [6.5. SLAM multi-robot](https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos-(3)#65-slam-multi-robot) | Permite estudiar submapas, enlaces y comunicación |
+| [6.2. Pose Graph SLAM](https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos-(4)#62-pose-graph-slam) | Las métricas pueden analizar la estructura del grafo de poses |
+| [6.5. SLAM multi-robot](https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos-(4)#65-slam-multi-robot) | Permite estudiar submapas, enlaces y comunicación |
 
 ---
 
@@ -12426,10 +12428,10 @@ Después de estudiar centralidad, PageRank y comunidades, las siguientes lectura
 3. [5.1. Máquinas de estados y grafos](https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos-(3)#51-máquinas-de-estados-y-grafos)  
    Para relacionar grafos dirigidos con comportamiento robótico.
 
-4. [6.2. Pose Graph SLAM](https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos-(3)#62-pose-graph-slam)  
+4. [6.2. Pose Graph SLAM](https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos-(4)#62-pose-graph-slam)  
    Para distinguir análisis estructural y optimización geométrica.
 
-5. [6.5. SLAM multi-robot](https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos-(3)#65-slam-multi-robot)  
+5. [6.5. SLAM multi-robot](https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos-(4)#65-slam-multi-robot)  
    Para estudiar comunidades, enlaces entre submapas y redes de comunicación.
 
 > **Idea de continuidad:**  
@@ -14088,8 +14090,8 @@ Ideas principales:
 | [4.2. Grafos para navegación](https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos-(2)#42-grafos-para-navegación) | Desarrolla mapas topológicos y rutas |
 | [4.3. Grafos para planificación de movimiento](https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos-(2)#43-grafos-para-planificación-de-movimiento) | Desarrolla estados y transiciones |
 | [5.1. Máquinas de estados y grafos](https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos-(3)#51-máquinas-de-estados-y-grafos) | Profundiza en comportamiento robótico |
-| [6.2. Pose Graph SLAM](https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos-(3)#62-pose-graph-slam) | Desarrolla la optimización de poses |
-| [6.5. SLAM multi-robot](https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos-(3)#65-slam-multi-robot) | Combina submapas, robots y comunicación |
+| [6.2. Pose Graph SLAM](https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos-(4)#62-pose-graph-slam) | Desarrolla la optimización de poses |
+| [6.5. SLAM multi-robot](https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos-(4)#65-slam-multi-robot) | Combina submapas, robots y comunicación |
 
 ---
 
@@ -14106,7 +14108,7 @@ Después de comprender por qué los grafos son importantes en robótica, las sig
 3. [5.1. Máquinas de estados y grafos](https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos-(3)#51-máquinas-de-estados-y-grafos)  
    Para representar comportamiento, eventos y transiciones.
 
-4. [6.2. Pose Graph SLAM](https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos-(3)#62-pose-graph-slam)  
+4. [6.2. Pose Graph SLAM](https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos-(4)#62-pose-graph-slam)  
    Para estudiar cómo las mediciones forman un problema de optimización.
 
 > **Idea de continuidad:**  
@@ -15910,8 +15912,8 @@ El vídeo permite apreciar con claridad que el mapa de ocupación se trata inter
 | [4.1. Por qué los grafos son importantes en robótica](https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos-(2)#41-por-qué-los-grafos-son-importantes-en-robótica) | Introduce la navegación como uno de los principales usos de los grafos en un robot |
 | [4.3. Grafos para planificación de movimiento](https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos-(2)#43-grafos-para-planificación-de-movimiento) | Continúa desde la ruta discreta hasta configuraciones, transiciones válidas y trayectorias sin colisiones |
 | [4.4. Grafos en percepción y representación del entorno](https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos-(2)#44-grafos-en-percepción-y-representación-del-entorno) | Explica cómo los sensores permiten identificar obstáculos y actualizar la representación utilizada para navegar |
-| [6.1. Introducción a SLAM](https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos-(3)#61-introducción-a-slam) | Relaciona la navegación con la necesidad de localizar al robot y construir o actualizar el mapa |
-| [6.2. Pose Graph SLAM](https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos-(3)#62-pose-graph-slam) | Permite distinguir el grafo utilizado para estimar poses del grafo utilizado para buscar una ruta |
+| [6.1. Introducción a SLAM](https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos-(4)#61-introducción-a-slam) | Relaciona la navegación con la necesidad de localizar al robot y construir o actualizar el mapa |
+| [6.2. Pose Graph SLAM](https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos-(4)#62-pose-graph-slam) | Permite distinguir el grafo utilizado para estimar poses del grafo utilizado para buscar una ruta |
 
 ---
 
@@ -15925,10 +15927,10 @@ Después de estudiar cómo convertir un mapa de ocupación en un grafo, calcular
 2. [4.4. Grafos en percepción y representación del entorno](https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos-(2)#44-grafos-en-percepción-y-representación-del-entorno)  
    Para estudiar cómo el robot obtiene información del entorno y detecta los obstáculos que modifican el mapa de navegación.
 
-3. [6.1. Introducción a SLAM](https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos-(3)#61-introducción-a-slam)  
+3. [6.1. Introducción a SLAM](https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos-(4)#61-introducción-a-slam)  
    Para comprender cómo un robot puede localizarse y construir un mapa cuando no dispone de una representación completa del entorno.
 
-4. [6.2. Pose Graph SLAM](https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos-(3)#62-pose-graph-slam)  
+4. [6.2. Pose Graph SLAM](https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos-(4)#62-pose-graph-slam)  
    Para estudiar cómo las poses y las mediciones forman un grafo de optimización diferente del grafo discreto utilizado por el planificador.
 
 > **Idea de continuidad:**  
@@ -17279,7 +17281,7 @@ Hasta que se creen las páginas de Gazebo y controladores, estos apartados perma
 | [4.2. Grafos para navegación](https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos-(2)#42-grafos-para-navegación) | Presenta rutas sobre mapas discretos antes de generalizar el problema al espacio de configuraciones |
 | [4.4. Grafos para planificación de tareas](https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos-(2)#44-grafos-para-planificación-de-tareas) | Permite combinar el movimiento físico con decisiones de más alto nivel y dependencias entre acciones |
 | [5.2. Variables, mediciones y predicciones](https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos-(3)#52-variables-mediciones-y-predicciones) | Ayuda a distinguir las configuraciones utilizadas para planificar de las variables estimadas en un grafo de optimización |
-| [6.1. Introducción a SLAM](https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos-(3)#61-introducción-a-slam) | Relaciona la planificación con la necesidad de disponer de una estimación de la pose y del mapa |
+| [6.1. Introducción a SLAM](https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos-(4)#61-introducción-a-slam) | Relaciona la planificación con la necesidad de disponer de una estimación de la pose y del mapa |
 
 ---
 
@@ -17296,7 +17298,7 @@ Después de estudiar cómo representar configuraciones, comprobar movimientos lo
 3. [5.1. Restricciones como aristas](https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos-(3)#51-restricciones-como-aristas)  
    Para comprender cómo las relaciones entre variables también pueden expresarse mediante grafos de optimización.
 
-4. [6.1. Introducción a SLAM](https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos-(3)#61-introducción-a-slam)  
+4. [6.1. Introducción a SLAM](https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos-(4)#61-introducción-a-slam)  
    Para estudiar cómo el robot estima su pose y construye el mapa que posteriormente utiliza para navegar y planificar.
 
 > **Idea de continuidad:**  
@@ -19082,7 +19084,7 @@ La animación permite comprender que el grafo no es solamente una lista fija de 
 | [4.2. Grafos para navegación](https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos-(2)#42-grafos-para-navegación) | Una tarea de navegación puede convertirse en un vértice ejecutado por un planificador y un controlador externos |
 | [4.3. Grafos para planificación de movimiento](https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos-(2)#43-grafos-para-planificación-de-movimiento) | Las tareas de acercamiento, agarre o colocación pueden delegar en planificadores geométricos |
 | [4.5. Grafos de conocimiento y grafos semánticos](https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos-(3)#45-grafos-de-conocimiento-y-grafos-semánticos) | Aporta objetos, lugares, propiedades y relaciones que pueden utilizarse para seleccionar y parametrizar tareas |
-| [6.1. Introducción a SLAM](https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos-(3)#61-introducción-a-slam) | Las tareas de navegación dependen de la pose y del mapa estimados por el sistema |
+| [6.1. Introducción a SLAM](https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos-(4)#61-introducción-a-slam) | Las tareas de navegación dependen de la pose y del mapa estimados por el sistema |
 
 ---
 
@@ -19096,10 +19098,10 @@ Después de estudiar cómo representar acciones, dependencias, precondiciones y 
 2. [5.1. De grafos normales a grafos de restricciones](https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos-(3)#51-de-grafos-normales-a-grafos-de-restricciones)  
    Para comprender cómo las relaciones entre variables pueden utilizarse no solo para ordenar acciones, sino también para formular problemas de estimación y optimización.
 
-3. [6.1. Introducción a SLAM](https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos-(3)#61-introducción-a-slam)  
+3. [6.1. Introducción a SLAM](https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos-(4)#61-introducción-a-slam)  
    Para estudiar cómo el robot obtiene el mapa y la pose que necesitan muchas tareas de navegación y manipulación.
 
-4. [7.1. Librerías y herramientas de optimización de grafos](https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos-(3)#71-librerías-y-herramientas-de-optimización-de-grafos)  
+4. [7.1. Librerías y herramientas de optimización de grafos](https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos-(4)#71-librerías-y-herramientas-de-optimización-de-grafos)  
    Para conocer herramientas que permiten implementar, visualizar y analizar estructuras de grafos dentro de sistemas robóticos.
 
 > **Idea de continuidad:**  
@@ -19109,21 +19111,25 @@ Después de estudiar cómo representar acciones, dependencias, precondiciones y 
 
 <a id="continuacion-en-grafos-3"></a>
 
-## ➡️ Continuación de la hoja en Grafos (3)
+## ➡️ Continuación de la hoja en Grafos (3) y Grafos (4)
 
 La segunda página termina aquí para mantener el documento dentro del tamaño admitido por la wiki.
 
-La continuación se encuentra en:
-
 ### [Abrir Grafos (3) →](https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos-(3))
 
-En la tercera página se desarrollan los apartados restantes:
+En la tercera página se desarrollan:
 
 - **4.5. Grafos de conocimiento y grafos semánticos.**
-- **5. Matemáticas para optimización en grafos:** restricciones, errores, mínimos cuadrados, incertidumbre, priors, optimización no lineal y jacobianos.
-- **6. Graph SLAM:** poses, cierres de bucle, landmarks, asociación de datos, funciones robustas y SLAM multi-robot.
-- **7. Herramientas, ejercicios y proyecto final:** librerías, demostraciones y un proyecto guiado de Graph SLAM 2D.
-- **8. Resumen, códigos y conexiones:** síntesis de contenidos, demos y relaciones con otras disciplinas.
+- **5.1–5.6. Matemáticas para optimización en grafos.**
+
+### [Abrir Grafos (4) →](https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos-(4))
+
+En la cuarta página se desarrollan:
+
+- **5.7. Jacobianos y estructura dispersa.**
+- **6. Graph SLAM y SLAM basado en grafos.**
+- **7. Herramientas, ejercicios y proyecto final.**
+- **8. Resumen, códigos y conexiones.**
 
 > **Siguiente lectura recomendada:**  
 > [4.5. Grafos de conocimiento y grafos semánticos](https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos-(3)#4-5-grafos-de-conocimiento-y-grafos-semanticos)
