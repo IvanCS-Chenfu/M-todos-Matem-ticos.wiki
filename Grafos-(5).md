@@ -13272,834 +13272,2208 @@ El ejemplo didáctico debe producir siempre la misma fusión.
 
 ### 6.8.45. Código del apartado
 
-`<35_multi_robot_slam.py>: se hará más adelante cuando se cree el código del apartado.`
+El código principal de este apartado se encuentra en:
 
-El futuro script deberá simular dos robots:
+[Ver `08_multi_robot_slam.py` en el repositorio](https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/blob/main/Grafos/06_graph_slam/08_multi_robot_slam.py)
 
-```text
-robot A
+El script construye un ejemplo determinista con dos robots.
 
-robot B
-```
-
-Cada robot tendrá:
+Cada robot genera primero un pose graph local en su propio sistema de coordenadas:
 
 ```text
-trayectoria real
+robot A:
+A_x0 ─ A_x1 ─ ... ─ A_x9
 
-trayectoria local estimada
-
-odometría con deriva
-
-prior local o convención de marco
-
-grafo pose-pose propio
+robot B:
+B_x0 ─ B_x1 ─ ... ─ B_x9
 ```
 
-La demostración deberá incluir tres fases:
+Antes de encontrar lugares comunes, los dos grafos forman dos componentes conexas independientes.
+
+Después se crean cuatro candidatos inter-robot:
 
 ```text
-fase 1:
-mapas separados
+c0:
+A_x2 ↔ B_x2
+correcto
 
-fase 2:
-detección de lugares comunes
+c1:
+A_x5 ↔ B_x5
+correcto
 
-fase 3:
-alineación y optimización conjunta
+c2:
+A_x8 ↔ B_x8
+correcto
+
+c3:
+A_x1 ↔ B_x7
+alias perceptual falso
 ```
 
-Una estructura didáctica posible será:
+RANSAC utiliza los lugares compartidos para estimar la transformación:
+
+$$
+T_{W_AW_B}
+$$
+
+La transformación inicial alinea el mapa del robot B con el marco del robot A.
+
+Después se crean tres factores inter-robot y se optimiza el grafo conjunto mediante Levenberg-Marquardt.
+
+El experimento contiene:
 
 ```text
-Robot A:
-A_x0 ─ A_x1 ─ A_x2 ─ ... ─ A_x9
+2 robots
 
-Robot B:
-B_x0 ─ B_x1 ─ B_x2 ─ ... ─ B_x9
+10 poses por robot
+
+18 restricciones de odometría
+
+1 prior global sobre A_x0
+
+4 candidatos de lugares comunes
+
+3 restricciones inter-robot aceptadas
+
+1 candidato falso rechazado
+
+20 poses
+
+60 variables escalares
+
+22 factores totales
 ```
 
-Después se añadirán restricciones como:
-
-```text
-A_x3 ───── B_x1
-
-A_x7 ───── B_x5
-
-A_x9 ───── B_x7
-```
-
-Al menos dos restricciones serán correctas.
-
-Puede añadirse una tercera restricción dudosa o falsa para estudiar verificación y robustez.
-
-El escenario será completamente determinista.
-
-Las funciones previstas podrán ser:
+Los parámetros deterministas son:
 
 ```python
-def normalizar_angulo():
-    ...
+SIGMAS_PRIOR = np.array([0.025, 0.025, np.deg2rad(0.8)], dtype=float)
+SIGMAS_ODOMETRIA = np.array([0.065, 0.065, np.deg2rad(1.6)], dtype=float)
+SIGMAS_INTER_ROBOT = np.array([0.11, 0.11, np.deg2rad(2.5)], dtype=float)
+SIGMAS_INTER_ROBOT_FALSA = np.array([0.10, 0.10, np.deg2rad(2.0)], dtype=float)
+DELTA_HUBER = 2.5
+UMBRAL_RANSAC = 0.55
+MIN_INLIERS_RANSAC = 3
+MAX_ITERACIONES_LM = 18
+DAMPING_INICIAL = 1e-3
+EPSILON_JACOBIANO = 1e-6
+TOLERANCIA_PASO = 1e-8
 
-def validar_pose():
-    ...
 
-def validar_trayectoria():
-    ...
-
-def pose_a_matriz_se2():
-    ...
-
-def matriz_a_pose_se2():
-    ...
-
-def componer_poses_se2():
-    ...
-
-def invertir_pose_se2():
-    ...
-
-def calcular_movimiento_relativo():
-    ...
-
-def aplicar_incremento_local():
-    ...
-
-def transformar_pose_entre_marcos():
-    ...
-
-def transformar_trayectoria():
-    ...
-
-def crear_covarianza_diagonal():
-    ...
-
-def calcular_matriz_informacion():
-    ...
-
-def crear_trayectoria_global_robot_a():
-    ...
-
-def crear_trayectoria_global_robot_b():
-    ...
-
-def crear_marco_local_robot_a():
-    ...
-
-def crear_marco_local_robot_b():
-    ...
-
-def expresar_trayectoria_en_marco_local():
-    ...
-
-def crear_odometria_robot():
-    ...
-
-def integrar_odometria():
-    ...
-
-def crear_grafo_robot():
-    ...
-
-def crear_grafos_separados():
-    ...
-
-def crear_lugares_compartidos():
-    ...
-
-def crear_descriptores_lugares():
-    ...
-
-def generar_candidatos_inter_robot():
-    ...
-
-def calcular_distancia_descriptor():
-    ...
-
-def crear_correspondencias_geometricas():
-    ...
-
-def estimar_transformacion_rigida_2d():
-    ...
-
-def aplicar_transformacion_rigida_2d():
-    ...
-
-def calcular_error_alineacion():
-    ...
-
-def verificar_transformacion_ransac():
-    ...
-
-def calcular_inliers_inter_robot():
-    ...
-
-def crear_restriccion_inter_robot():
-    ...
-
-def crear_restricciones_inter_robot():
-    ...
-
-def calcular_residuo_prior():
-    ...
-
-def calcular_residuo_relativo():
-    ...
-
-def calcular_residuo_inter_robot():
-    ...
-
-def calcular_jacobianos_numericos():
-    ...
-
-def calcular_norma_mahalanobis():
-    ...
-
-def calcular_peso_huber():
-    ...
-
-def calcular_coste_factor():
-    ...
-
-def fusionar_grafos():
-    ...
-
-def comprobar_conectividad():
-    ...
-
-def obtener_componentes_conexas():
-    ...
-
-def ensamblar_sistema_global():
-    ...
-
-def resolver_incremento_lm():
-    ...
-
-def aplicar_incremento_global():
-    ...
-
-def optimizar_grafo_multi_robot():
-    ...
-
-def calcular_transformacion_estimada_entre_mapas():
-    ...
-
-def calcular_metricas_alineacion():
-    ...
-
-def calcular_metricas_trayectorias():
-    ...
-
-def calcular_metricas_inter_robot():
-    ...
-
-def analizar_restricciones_inter_robot():
-    ...
-
-def crear_resultado_multi_robot_slam():
-    ...
-
-def crear_estado_animacion():
-    ...
-
-def crear_estados_animacion():
-    ...
-
-def validar_marcos():
-    ...
-
-def validar_transformaciones():
-    ...
-
-def validar_grafos_locales():
-    ...
-
-def validar_restricciones_inter_robot():
-    ...
-
-def validar_ransac():
-    ...
-
-def validar_grafo_global():
-    ...
-
-def validar_sistema_global():
-    ...
-
-def validar_optimizacion():
-    ...
-
-def validar_metricas():
-    ...
-
-def validar_resultados():
-    ...
 ```
 
-#### Escenario real
+No se utilizan números aleatorios.
 
-El script deberá definir una trayectoria común en un marco global oculto:
+---
+
+#### Transformación entre mapas
+
+El mapa B se expresa inicialmente en su marco local:
 
 $$
-W
+W_B
 $$
 
-El robot A observará una región.
+El mapa común utiliza el marco del robot A:
 
-El robot B observará otra región parcialmente solapada.
+$$
+W=W_A
+$$
 
-El solapamiento permitirá detectar lugares comunes.
+Una pose de B se transforma mediante:
 
-#### Marcos locales
+$$
+T_{W_AB_j}
+=
+T_{W_AW_B}
+T_{W_BB_j}
+$$
 
-Cada robot tendrá un marco local distinto.
+La predicción de una medición inter-robot es:
+
+$$
+\hat T_{A_iB_j}
+=
+T_{W_AA_i}^{-1}
+T_{W_AB_j}
+$$
+
+El residuo compara la predicción con la medición:
+
+$$
+E_{ij}
+=
+\left(
+Z_{ij}^{AB}
+\right)^{-1}
+\hat T_{A_iB_j}
+$$
+
+La discrepancia normalizada es:
+
+$$
+r_i
+=
+\sqrt{
+e_i^T\Omega_i e_i
+}
+$$
+
+Los factores inter-robot utilizan Huber:
+
+$$
+w_i
+=
+\begin{cases}
+1,
+&
+r_i\le\delta
+\\
+\frac{\delta}{r_i},
+&
+r_i>\delta
+\end{cases}
+$$
+
+con:
+
+$$
+\delta=2.5
+$$
+
+---
+
+### Funciones utilizadas
+
+Las siguientes funciones pertenecen al script principal y realizan la creación de los grafos, la estimación geométrica, el cálculo de residuos, la optimización y las validaciones.
+
+No se incluyen las funciones destinadas exclusivamente a preparar los fotogramas de la demostración ni el punto de entrada que abre la representación.
+
+
+### 6.8.45.1. Geometría y transformaciones en $SE(2)$
+
+
+Este bloque define las operaciones necesarias para componer, invertir y transformar poses entre los marcos de ambos robots.
+
+#### Normalización angular
+
+Normaliza un ángulo o array de ángulos al intervalo [-pi, pi).
+
+```python
+def normalizar_angulo(angulo):
+    """Normaliza un ángulo o array de ángulos al intervalo [-pi, pi)."""
+
+    return (np.asarray(angulo) + pi) % (2.0 * pi) - pi
+```
+
+#### Validar pose
+
+Valida una pose SE(2) almacenada como [x, y, theta].
+
+```python
+def validar_pose(pose, nombre="pose"):
+    """Valida una pose SE(2) almacenada como [x, y, theta]."""
+
+    pose = np.asarray(pose, dtype=float)
+    if pose.shape != (3,):
+        raise ValueError(f"{nombre} debe tener forma (3,), no {pose.shape}.")
+    if not np.all(np.isfinite(pose)):
+        raise ValueError(f"{nombre} contiene valores no finitos.")
+    pose = pose.copy()
+    pose[2] = float(normalizar_angulo(pose[2]))
+    return pose
+```
+
+#### Validar trayectoria
+
+Valida una trayectoria de poses SE(2).
+
+```python
+def validar_trayectoria(trayectoria, numero_poses=None, nombre="trayectoria"):
+    """Valida una trayectoria de poses SE(2)."""
+
+    trayectoria = np.asarray(trayectoria, dtype=float)
+    if trayectoria.ndim != 2 or trayectoria.shape[1] != 3:
+        raise ValueError(f"{nombre} debe tener forma (N, 3).")
+    if numero_poses is not None and len(trayectoria) != numero_poses:
+        raise ValueError(
+            f"{nombre} debe tener {numero_poses} poses, no {len(trayectoria)}."
+        )
+    if not np.all(np.isfinite(trayectoria)):
+        raise ValueError(f"{nombre} contiene valores no finitos.")
+    trayectoria = trayectoria.copy()
+    trayectoria[:, 2] = normalizar_angulo(trayectoria[:, 2])
+    return trayectoria
+```
+
+#### Matriz de rotación 2D
+
+Devuelve la matriz de rotación plana asociada a un ángulo.
+
+```python
+def rotacion_2d(angulo):
+    """Devuelve la matriz de rotación plana asociada a un ángulo."""
+
+    return np.array(
+        [[cos(float(angulo)), -sin(float(angulo))],
+         [sin(float(angulo)), cos(float(angulo))]],
+        dtype=float,
+    )
+```
+
+#### Conversión de pose a matriz de $SE(2)$
+
+Convierte [x, y, theta] en una matriz homogénea de SE(2).
+
+```python
+def pose_a_matriz_se2(pose):
+    """Convierte [x, y, theta] en una matriz homogénea de SE(2)."""
+
+    x, y, theta = validar_pose(pose)
+    matriz = np.eye(3, dtype=float)
+    matriz[:2, :2] = rotacion_2d(theta)
+    matriz[:2, 2] = [x, y]
+    return matriz
+```
+
+#### Conversión de matriz de $SE(2)$ a pose
+
+Convierte una matriz homogénea de SE(2) en [x, y, theta].
+
+```python
+def matriz_a_pose_se2(matriz):
+    """Convierte una matriz homogénea de SE(2) en [x, y, theta]."""
+
+    matriz = np.asarray(matriz, dtype=float)
+    if matriz.shape != (3, 3):
+        raise ValueError("La matriz SE(2) debe tener forma (3, 3).")
+    if not np.all(np.isfinite(matriz)):
+        raise ValueError("La matriz SE(2) contiene valores no finitos.")
+    theta = atan2(matriz[1, 0], matriz[0, 0])
+    return validar_pose([matriz[0, 2], matriz[1, 2], theta])
+```
+
+#### Composición de poses
+
+Compone dos poses SE(2): T_ac = T_ab T_bc.
+
+```python
+def componer_poses_se2(pose_a, pose_b):
+    """Compone dos poses SE(2): T_ac = T_ab T_bc."""
+
+    return matriz_a_pose_se2(pose_a_matriz_se2(pose_a) @ pose_a_matriz_se2(pose_b))
+```
+
+#### Inversión de una pose
+
+Calcula la pose inversa en SE(2).
+
+```python
+def invertir_pose_se2(pose):
+    """Calcula la pose inversa en SE(2)."""
+
+    return matriz_a_pose_se2(np.linalg.inv(pose_a_matriz_se2(pose)))
+```
+
+#### Movimiento relativo entre dos poses
+
+Calcula la transformación relativa desde origen hasta destino.
+
+```python
+def calcular_movimiento_relativo(pose_origen, pose_destino):
+    """Calcula la transformación relativa desde origen hasta destino."""
+
+    return componer_poses_se2(invertir_pose_se2(pose_origen), pose_destino)
+```
+
+#### Aplicación de un incremento local
+
+Aplica un incremento local a una pose SE(2).
+
+```python
+def aplicar_incremento_local(pose, incremento):
+    """Aplica un incremento local a una pose SE(2)."""
+
+    return componer_poses_se2(pose, validar_pose(incremento, "incremento"))
+```
+
+#### Transformación de una trayectoria completa
+
+Expresa todas las poses de una trayectoria en otro marco.
+
+```python
+def transformar_trayectoria(trayectoria, transformacion):
+    """Expresa todas las poses de una trayectoria en otro marco."""
+
+    trayectoria = validar_trayectoria(trayectoria)
+    transformacion = validar_pose(transformacion, "transformacion")
+    return np.vstack(
+        [componer_poses_se2(transformacion, pose) for pose in trayectoria]
+    )
+```
+
+### 6.8.45.2. Incertidumbre y construcción de trayectorias locales
+
+
+Estas funciones crean las trayectorias reales, las expresan en marcos locales diferentes y generan odometrías con deriva determinista.
+
+#### Creación de una covarianza diagonal
+
+Crea una matriz de covarianza diagonal a partir de desviaciones típicas.
+
+```python
+def crear_covarianza_diagonal(sigmas):
+    """Crea una matriz de covarianza diagonal a partir de desviaciones típicas."""
+
+    sigmas = np.asarray(sigmas, dtype=float)
+    if sigmas.shape != (3,) or np.any(sigmas <= 0.0):
+        raise ValueError("Las sigmas deben ser tres valores positivos.")
+    return np.diag(sigmas**2)
+```
+
+#### Cálculo de la matriz de información
+
+Calcula la matriz de información como inversa de la covarianza.
+
+```python
+def calcular_matriz_informacion(covarianza):
+    """Calcula la matriz de información como inversa de la covarianza."""
+
+    covarianza = np.asarray(covarianza, dtype=float)
+    if covarianza.shape != (3, 3):
+        raise ValueError("La covarianza debe tener forma (3, 3).")
+    if not np.allclose(covarianza, covarianza.T, atol=1e-12):
+        raise ValueError("La covarianza debe ser simétrica.")
+    if np.min(np.linalg.eigvalsh(covarianza)) <= 0.0:
+        raise ValueError("La covarianza debe ser definida positiva.")
+    return np.linalg.inv(covarianza)
+```
+
+#### Trayectorias globales reales
+
+Crea dos trayectorias globales con tres lugares visitados por ambos robots.
+
+```python
+def crear_trayectorias_globales_reales():
+    """Crea dos trayectorias globales con tres lugares visitados por ambos robots."""
+
+    trayectoria_a = np.array(
+        [
+            [0.0, 0.0, np.deg2rad(0.0)],
+            [1.45, 0.18, np.deg2rad(8.0)],
+            [3.00, 0.80, np.deg2rad(22.0)],
+            [4.25, 1.85, np.deg2rad(42.0)],
+            [4.82, 3.18, np.deg2rad(72.0)],
+            [4.40, 4.60, np.deg2rad(108.0)],
+            [3.18, 5.38, np.deg2rad(150.0)],
+            [1.82, 5.20, np.deg2rad(-166.0)],
+            [0.60, 4.20, np.deg2rad(-126.0)],
+            [0.08, 2.52, np.deg2rad(-96.0)],
+        ],
+        dtype=float,
+    )
+
+    trayectoria_b = np.array(
+        [
+            [7.00, -1.00, np.deg2rad(168.0)],
+            [5.25, -0.18, np.deg2rad(158.0)],
+            [3.00, 0.80, np.deg2rad(142.0)],
+            [3.72, 1.92, np.deg2rad(112.0)],
+            [4.48, 3.05, np.deg2rad(86.0)],
+            [4.40, 4.60, np.deg2rad(76.0)],
+            [3.52, 5.18, np.deg2rad(161.0)],
+            [1.92, 5.37, np.deg2rad(-171.0)],
+            [0.60, 4.20, np.deg2rad(-108.0)],
+            [-0.28, 2.82, np.deg2rad(-96.0)],
+        ],
+        dtype=float,
+    )
+
+    return (
+        validar_trayectoria(trayectoria_a, NUM_POSES_A, "trayectoria A real"),
+        validar_trayectoria(trayectoria_b, NUM_POSES_B, "trayectoria B real"),
+    )
+```
+
+#### Expresión en los marcos locales
+
+Expresa cada trayectoria en el marco de su primera pose.
+
+```python
+def expresar_trayectorias_en_marcos_locales(trayectoria_a_global, trayectoria_b_global):
+    """Expresa cada trayectoria en el marco de su primera pose."""
+
+    trayectoria_a_global = validar_trayectoria(trayectoria_a_global, NUM_POSES_A)
+    trayectoria_b_global = validar_trayectoria(trayectoria_b_global, NUM_POSES_B)
+
+    transformacion_global_a = trayectoria_a_global[0]
+    transformacion_global_b = trayectoria_b_global[0]
+
+    trayectoria_a_local = transformar_trayectoria(
+        trayectoria_a_global,
+        invertir_pose_se2(transformacion_global_a),
+    )
+    trayectoria_b_local = transformar_trayectoria(
+        trayectoria_b_global,
+        invertir_pose_se2(transformacion_global_b),
+    )
+
+    transformacion_a_b = calcular_movimiento_relativo(
+        transformacion_global_a,
+        transformacion_global_b,
+    )
+
+    return {
+        "trajectory_a_local": trayectoria_a_local,
+        "trajectory_b_local": trayectoria_b_local,
+        "transform_a_b_true": transformacion_a_b,
+        "transform_global_a": transformacion_global_a,
+        "transform_global_b": transformacion_global_b,
+    }
+```
+
+#### Mediciones de odometría con deriva
+
+Crea odometrías con sesgo determinista para un robot.
+
+```python
+def crear_mediciones_odometria(trayectoria_local, robot):
+    """Crea odometrías con sesgo determinista para un robot."""
+
+    trayectoria_local = validar_trayectoria(trayectoria_local)
+    robot = str(robot).upper()
+    if robot not in {"A", "B"}:
+        raise ValueError("El robot debe ser A o B.")
+
+    mediciones = []
+    for indice in range(len(trayectoria_local) - 1):
+        verdadera = calcular_movimiento_relativo(
+            trayectoria_local[indice], trayectoria_local[indice + 1]
+        )
+        signo = 1.0 if robot == "A" else -1.0
+        ruido = np.array(
+            [
+                signo * (0.012 + 0.004 * (indice % 3)),
+                0.010 * np.sin(0.9 * indice + (0.2 if robot == "B" else 0.0)),
+                np.deg2rad(signo * (0.22 + 0.05 * (indice % 4))),
+            ],
+            dtype=float,
+        )
+        medicion = verdadera + ruido
+        medicion[2] = float(normalizar_angulo(medicion[2]))
+        mediciones.append(medicion)
+
+    return np.asarray(mediciones, dtype=float)
+```
+
+#### Integración de la odometría
+
+Integra una secuencia de odometrías para obtener una trayectoria inicial.
+
+```python
+def integrar_odometria(mediciones, pose_inicial=None):
+    """Integra una secuencia de odometrías para obtener una trayectoria inicial."""
+
+    mediciones = np.asarray(mediciones, dtype=float)
+    if mediciones.ndim != 2 or mediciones.shape[1] != 3:
+        raise ValueError("Las odometrías deben tener forma (N-1, 3).")
+    pose = np.zeros(3, dtype=float) if pose_inicial is None else validar_pose(pose_inicial)
+    trayectoria = [pose.copy()]
+    for medicion in mediciones:
+        pose = componer_poses_se2(pose, medicion)
+        trayectoria.append(pose.copy())
+    return validar_trayectoria(np.asarray(trayectoria, dtype=float))
+```
+
+### 6.8.45.3. Lugares comunes, alineación y RANSAC
+
+
+La apariencia genera cuatro candidatos. La geometría rígida y RANSAC conservan los tres encuentros correctos y rechazan el alias perceptual.
+
+#### Creación de lugares compartidos
+
+Crea tres correspondencias correctas y un alias perceptual falso.
+
+```python
+def crear_lugares_compartidos(trayectoria_a_local, trayectoria_b_local):
+    """Crea tres correspondencias correctas y un alias perceptual falso."""
+
+    trayectoria_a_local = validar_trayectoria(trayectoria_a_local)
+    trayectoria_b_local = validar_trayectoria(trayectoria_b_local)
+
+    especificaciones = [
+        ("c0", 2, 2, True, 0.13),
+        ("c1", 5, 5, True, 0.16),
+        ("c2", 8, 8, True, 0.18),
+        ("c3", 1, 7, False, 0.11),
+    ]
+
+    lugares = []
+    for nombre, indice_a, indice_b, correcto, distancia_descriptor in especificaciones:
+        ruido_a = np.array(
+            [0.025 * np.sin(indice_a + 0.4), 0.020 * np.cos(indice_a + 0.2)]
+        )
+        ruido_b = np.array(
+            [0.022 * np.cos(indice_b + 0.3), -0.018 * np.sin(indice_b + 0.5)]
+        )
+        lugares.append(
+            {
+                "name": nombre,
+                "pose_a": f"A_x{indice_a}",
+                "pose_b": f"B_x{indice_b}",
+                "index_a": indice_a,
+                "index_b": indice_b,
+                "point_a": trayectoria_a_local[indice_a, :2] + ruido_a,
+                "point_b": trayectoria_b_local[indice_b, :2] + ruido_b,
+                "descriptor_distance": float(distancia_descriptor),
+                "is_true": bool(correcto),
+            }
+        )
+    return lugares
+```
+
+#### Estimación rígida 2D mediante SVD
+
+Estima la transformación que alinea puntos de B con puntos de A mediante SVD.
+
+```python
+def estimar_transformacion_rigida_2d(puntos_b, puntos_a):
+    """Estima la transformación que alinea puntos de B con puntos de A mediante SVD."""
+
+    puntos_b = np.asarray(puntos_b, dtype=float)
+    puntos_a = np.asarray(puntos_a, dtype=float)
+    if puntos_b.shape != puntos_a.shape or puntos_b.ndim != 2 or puntos_b.shape[1] != 2:
+        raise ValueError("Los conjuntos de puntos deben tener la misma forma (N, 2).")
+    if len(puntos_a) < 2:
+        raise ValueError("Se necesitan al menos dos correspondencias.")
+
+    centro_b = np.mean(puntos_b, axis=0)
+    centro_a = np.mean(puntos_a, axis=0)
+    qb = puntos_b - centro_b
+    qa = puntos_a - centro_a
+    h = qb.T @ qa
+    u, _, vt = np.linalg.svd(h)
+    rotacion = vt.T @ u.T
+    if np.linalg.det(rotacion) < 0.0:
+        vt[-1, :] *= -1.0
+        rotacion = vt.T @ u.T
+    traslacion = centro_a - rotacion @ centro_b
+    angulo = atan2(rotacion[1, 0], rotacion[0, 0])
+    return validar_pose([traslacion[0], traslacion[1], angulo])
+```
+
+#### Aplicación de la transformación a puntos
+
+Aplica una transformación SE(2) a un conjunto de puntos 2D.
+
+```python
+def aplicar_transformacion_puntos(puntos, transformacion):
+    """Aplica una transformación SE(2) a un conjunto de puntos 2D."""
+
+    puntos = np.asarray(puntos, dtype=float)
+    if puntos.ndim != 2 or puntos.shape[1] != 2:
+        raise ValueError("Los puntos deben tener forma (N, 2).")
+    transformacion = validar_pose(transformacion)
+    return (rotacion_2d(transformacion[2]) @ puntos.T).T + transformacion[:2]
+```
+
+#### Verificación inter-robot mediante RANSAC
+
+Verifica correspondencias inter-robot probando todas las muestras mínimas.
+
+```python
+def verificar_transformacion_ransac(lugares, umbral=UMBRAL_RANSAC):
+    """Verifica correspondencias inter-robot probando todas las muestras mínimas."""
+
+    if len(lugares) < 2:
+        raise ValueError("RANSAC necesita al menos dos correspondencias.")
+
+    puntos_a = np.vstack([lugar["point_a"] for lugar in lugares])
+    puntos_b = np.vstack([lugar["point_b"] for lugar in lugares])
+    historial = []
+    mejor = None
+
+    for indice_hipotesis, muestra in enumerate(combinations(range(len(lugares)), 2)):
+        transformacion = estimar_transformacion_rigida_2d(
+            puntos_b[list(muestra)], puntos_a[list(muestra)]
+        )
+        transformados = aplicar_transformacion_puntos(puntos_b, transformacion)
+        errores = np.linalg.norm(transformados - puntos_a, axis=1)
+        inliers = errores <= float(umbral)
+        numero_inliers = int(np.sum(inliers))
+        rmse = (
+            float(np.sqrt(np.mean(errores[inliers] ** 2)))
+            if numero_inliers > 0
+            else float("inf")
+        )
+        entrada = {
+            "hypothesis": indice_hipotesis,
+            "sample": tuple(int(v) for v in muestra),
+            "transform": transformacion,
+            "errors": errores,
+            "inliers": inliers,
+            "inlier_count": numero_inliers,
+            "rmse": rmse,
+        }
+        historial.append(entrada)
+        criterio = (-numero_inliers, rmse, muestra)
+        if mejor is None or criterio < mejor[0]:
+            mejor = (criterio, entrada)
+
+    mejor_entrada = mejor[1]
+    inliers_iniciales = mejor_entrada["inliers"]
+    if int(np.sum(inliers_iniciales)) >= 2:
+        refinada = estimar_transformacion_rigida_2d(
+            puntos_b[inliers_iniciales], puntos_a[inliers_iniciales]
+        )
+    else:
+        refinada = mejor_entrada["transform"]
+
+    transformados = aplicar_transformacion_puntos(puntos_b, refinada)
+    errores = np.linalg.norm(transformados - puntos_a, axis=1)
+    inliers = errores <= float(umbral)
+    numero_inliers = int(np.sum(inliers))
+    rmse = (
+        float(np.sqrt(np.mean(errores[inliers] ** 2)))
+        if numero_inliers > 0
+        else float("inf")
+    )
+
+    return {
+        "transform": refinada,
+        "errors": errores,
+        "inliers": inliers,
+        "outliers": ~inliers,
+        "inlier_count": numero_inliers,
+        "outlier_count": int(len(lugares) - numero_inliers),
+        "inlier_ratio": float(numero_inliers / len(lugares)),
+        "rmse": rmse,
+        "accepted": bool(numero_inliers >= MIN_INLIERS_RANSAC),
+        "history": historial,
+        "threshold": float(umbral),
+    }
+```
+
+#### Creación de restricciones inter-robot válidas
+
+Crea mediciones pose-pose para los lugares verificados como inliers.
+
+```python
+def crear_mediciones_inter_robot(trayectoria_a_global, trayectoria_b_global, lugares, ransac):
+    """Crea mediciones pose-pose para los lugares verificados como inliers."""
+
+    trayectoria_a_global = validar_trayectoria(trayectoria_a_global)
+    trayectoria_b_global = validar_trayectoria(trayectoria_b_global)
+    mediciones = []
+
+    for indice, lugar in enumerate(lugares):
+        if not bool(ransac["inliers"][indice]):
+            continue
+        ia = lugar["index_a"]
+        ib = lugar["index_b"]
+        verdadera = calcular_movimiento_relativo(
+            trayectoria_a_global[ia], trayectoria_b_global[ib]
+        )
+        ruido = np.array(
+            [
+                0.018 * np.cos(indice + 0.4),
+                0.014 * np.sin(indice + 0.8),
+                np.deg2rad(0.28 * np.cos(indice + 0.2)),
+            ],
+            dtype=float,
+        )
+        medicion = verdadera + ruido
+        medicion[2] = float(normalizar_angulo(medicion[2]))
+        mediciones.append(
+            {
+                "factor_name": f"inter_{lugar['name']}",
+                "node_i": lugar["pose_a"],
+                "node_j": lugar["pose_b"],
+                "measurement": medicion,
+                "is_false": False,
+                "candidate_name": lugar["name"],
+            }
+        )
+
+    return mediciones
+```
+
+#### Creación de una restricción falsa
+
+Construye la falsa restricción que habría producido el alias rechazado.
+
+```python
+def crear_medicion_inter_robot_falsa(trayectoria_a_global, trayectoria_b_global, lugar_falso):
+    """Construye la falsa restricción que habría producido el alias rechazado."""
+
+    ia = lugar_falso["index_a"]
+    ib = lugar_falso["index_b"]
+    # La medición falsa imita una coincidencia de lugar: traslación casi nula.
+    medicion = np.array([0.10, -0.08, np.deg2rad(3.0)], dtype=float)
+    verdadera = calcular_movimiento_relativo(
+        trayectoria_a_global[ia], trayectoria_b_global[ib]
+    )
+    return {
+        "factor_name": "inter_falsa_c3",
+        "node_i": lugar_falso["pose_a"],
+        "node_j": lugar_falso["pose_b"],
+        "measurement": medicion,
+        "true_relative": verdadera,
+        "is_false": True,
+        "candidate_name": lugar_falso["name"],
+    }
+```
+
+### 6.8.45.4. Creación de los grafos locales y del grafo global
+
+
+Cada pose utiliza un identificador que incluye el robot:
 
 ```text
-WA:
-marco inicial de A
+A_x0, A_x1, ...
 
-WB:
-marco inicial de B
+B_x0, B_x1, ...
 ```
 
-La transformación real entre ambos se almacenará únicamente para evaluación.
+Los grafos locales se fusionan y las restricciones inter-robot convierten las dos componentes en una sola.
 
-El algoritmo no deberá utilizarla directamente durante la estimación.
+#### Creación de los grafos locales
 
-#### Trayectorias locales
+Crea los dos pose graphs locales antes de la fusión.
 
-Las trayectorias iniciales se construirán mediante odometría con deriva.
+```python
+def crear_grafos_locales(trayectoria_a_inicial, trayectoria_b_inicial, odometria_a, odometria_b):
+    """Crea los dos pose graphs locales antes de la fusión."""
 
-El robot B aparecerá rotado y trasladado respecto al robot A.
+    grafo_a = nx.Graph(robot="A", frame="W_A")
+    grafo_b = nx.Graph(robot="B", frame="W_B")
 
-Antes de la fusión, ambos mapas deberán ser correctos localmente pero incompatibles globalmente.
+    for indice, pose in enumerate(validar_trayectoria(trayectoria_a_inicial)):
+        grafo_a.add_node(f"A_x{indice}", estimate=pose.copy(), robot="A", index=indice)
+    for indice, pose in enumerate(validar_trayectoria(trayectoria_b_inicial)):
+        grafo_b.add_node(f"B_x{indice}", estimate=pose.copy(), robot="B", index=indice)
+
+    for indice, medicion in enumerate(np.asarray(odometria_a, dtype=float)):
+        grafo_a.add_edge(
+            f"A_x{indice}", f"A_x{indice + 1}",
+            measurement=medicion.copy(), factor_type="odometry"
+        )
+    for indice, medicion in enumerate(np.asarray(odometria_b, dtype=float)):
+        grafo_b.add_edge(
+            f"B_x{indice}", f"B_x{indice + 1}",
+            measurement=medicion.copy(), factor_type="odometry"
+        )
+
+    return grafo_a, grafo_b
+```
+
+#### Fusión en un grafo global
+
+Fusiona ambos pose graphs y añade las restricciones inter-robot aceptadas.
+
+```python
+def crear_grafo_global(trayectoria_a_inicial, trayectoria_b_alineada, odometria_a, odometria_b, mediciones_inter):
+    """Fusiona ambos pose graphs y añade las restricciones inter-robot aceptadas."""
+
+    grafo = nx.Graph(name="SLAM multi-robot")
+    factores = {}
+    orden_factores = []
+
+    for robot, trayectoria in (("A", trayectoria_a_inicial), ("B", trayectoria_b_alineada)):
+        for indice, pose in enumerate(validar_trayectoria(trayectoria)):
+            nombre = f"{robot}_x{indice}"
+            grafo.add_node(nombre, estimate=pose.copy(), robot=robot, index=indice)
+
+    cov_prior = crear_covarianza_diagonal(SIGMAS_PRIOR)
+    prior = {
+        "factor_name": "prior_A_x0",
+        "factor_type": "prior",
+        "variables": ("A_x0",),
+        "measurement": np.zeros(3, dtype=float),
+        "covariance": cov_prior,
+        "information": calcular_matriz_informacion(cov_prior),
+        "robust_kernel": None,
+        "is_inter_robot": False,
+        "is_false": False,
+    }
+    factores[prior["factor_name"]] = prior
+    orden_factores.append(prior["factor_name"])
+
+    cov_odom = crear_covarianza_diagonal(SIGMAS_ODOMETRIA)
+    info_odom = calcular_matriz_informacion(cov_odom)
+    for robot, odometria in (("A", odometria_a), ("B", odometria_b)):
+        for indice, medicion in enumerate(np.asarray(odometria, dtype=float)):
+            nombre = f"odom_{robot}_{indice}_{indice + 1}"
+            factor = {
+                "factor_name": nombre,
+                "factor_type": "odometry",
+                "variables": (f"{robot}_x{indice}", f"{robot}_x{indice + 1}"),
+                "measurement": medicion.copy(),
+                "covariance": cov_odom.copy(),
+                "information": info_odom.copy(),
+                "robust_kernel": None,
+                "is_inter_robot": False,
+                "is_false": False,
+            }
+            factores[nombre] = factor
+            orden_factores.append(nombre)
+            grafo.add_edge(*factor["variables"], factor_name=nombre, factor_type="odometry")
+
+    cov_inter = crear_covarianza_diagonal(SIGMAS_INTER_ROBOT)
+    info_inter = calcular_matriz_informacion(cov_inter)
+    for especificacion in mediciones_inter:
+        nombre = especificacion["factor_name"]
+        factor = {
+            "factor_name": nombre,
+            "factor_type": "inter_robot",
+            "variables": (especificacion["node_i"], especificacion["node_j"]),
+            "measurement": especificacion["measurement"].copy(),
+            "covariance": cov_inter.copy(),
+            "information": info_inter.copy(),
+            "robust_kernel": {"type": "huber", "delta": DELTA_HUBER},
+            "is_inter_robot": True,
+            "is_false": False,
+            "candidate_name": especificacion["candidate_name"],
+        }
+        factores[nombre] = factor
+        orden_factores.append(nombre)
+        grafo.add_edge(*factor["variables"], factor_name=nombre, factor_type="inter_robot")
+
+    grafo.graph["factors"] = factores
+    grafo.graph["factor_order"] = orden_factores
+    grafo.graph["node_order"] = [
+        *(f"A_x{i}" for i in range(NUM_POSES_A)),
+        *(f"B_x{i}" for i in range(NUM_POSES_B)),
+    ]
+    grafo.graph["state_dimension"] = 3 * (NUM_POSES_A + NUM_POSES_B)
+    return grafo
+```
+
+#### Extracción del estado global
+
+Extrae las poses del grafo en el orden global de nodos.
+
+```python
+def obtener_estimaciones(grafo):
+    """Extrae las poses del grafo en el orden global de nodos."""
+
+    return np.vstack(
+        [grafo.nodes[nombre]["estimate"] for nombre in grafo.graph["node_order"]]
+    )
+```
+
+#### Actualización de las estimaciones
+
+Actualiza las estimaciones almacenadas en los nodos.
+
+```python
+def actualizar_estimaciones_grafo(grafo, estimaciones):
+    """Actualiza las estimaciones almacenadas en los nodos."""
+
+    estimaciones = validar_trayectoria(
+        estimaciones, len(grafo.graph["node_order"]), "estimaciones"
+    )
+    for nombre, pose in zip(grafo.graph["node_order"], estimaciones):
+        grafo.nodes[nombre]["estimate"] = pose.copy()
+```
+
+### 6.8.45.5. Residuos, robustez y sistema lineal global
+
+
+El sistema conjunto utiliza:
+
+$$
+H
+=
+J^T\Omega_{\mathrm{ef}}J
+$$
+
+$$
+g
+=
+J^T\Omega_{\mathrm{ef}}e
+$$
+
+Para los factores inter-robot:
+
+$$
+\Omega_{\mathrm{ef}}
+=
+w\Omega
+$$
+
+#### Residuo del prior
+
+Calcula el residuo de un prior absoluto.
+
+```python
+def calcular_residuo_prior(pose, medicion):
+    """Calcula el residuo de un prior absoluto."""
+
+    residuo = validar_pose(pose) - validar_pose(medicion)
+    residuo[2] = float(normalizar_angulo(residuo[2]))
+    return residuo
+```
+
+#### Residuo pose-pose
+
+Calcula el residuo de un factor pose-pose.
+
+```python
+def calcular_residuo_relativo(pose_i, pose_j, medicion):
+    """Calcula el residuo de un factor pose-pose."""
+
+    prediccion = calcular_movimiento_relativo(pose_i, pose_j)
+    residuo = prediccion - validar_pose(medicion)
+    residuo[2] = float(normalizar_angulo(residuo[2]))
+    return residuo
+```
+
+#### Residuo de cualquier factor
+
+Evalúa el residuo de cualquier factor del grafo multi-robot.
+
+```python
+def calcular_residuo_factor(factor, poses):
+    """Evalúa el residuo de cualquier factor del grafo multi-robot."""
+
+    if factor["factor_type"] == "prior":
+        return calcular_residuo_prior(poses[factor["variables"][0]], factor["measurement"])
+    i, j = factor["variables"]
+    return calcular_residuo_relativo(poses[i], poses[j], factor["measurement"])
+```
+
+#### Jacobianos numéricos de un factor
+
+Calcula jacobianos centrales respecto a las poses del factor.
+
+```python
+def calcular_jacobianos_numericos_factor(factor, poses, epsilon=EPSILON_JACOBIANO):
+    """Calcula jacobianos centrales respecto a las poses del factor."""
+
+    jacobianos = {}
+    for nombre in factor["variables"]:
+        jacobiano = np.zeros((3, 3), dtype=float)
+        for columna in range(3):
+            incremento = np.zeros(3, dtype=float)
+            incremento[columna] = epsilon
+            poses_mas = {clave: valor.copy() for clave, valor in poses.items()}
+            poses_menos = {clave: valor.copy() for clave, valor in poses.items()}
+            poses_mas[nombre] = aplicar_incremento_local(poses_mas[nombre], incremento)
+            poses_menos[nombre] = aplicar_incremento_local(poses_menos[nombre], -incremento)
+            r_mas = calcular_residuo_factor(factor, poses_mas)
+            r_menos = calcular_residuo_factor(factor, poses_menos)
+            diferencia = r_mas - r_menos
+            diferencia[2] = float(normalizar_angulo(diferencia[2]))
+            jacobiano[:, columna] = diferencia / (2.0 * epsilon)
+        jacobianos[nombre] = jacobiano
+    return jacobianos
+```
+
+#### Norma de Mahalanobis
+
+Calcula la norma de Mahalanobis de un residuo.
+
+```python
+def calcular_norma_mahalanobis(residuo, informacion):
+    """Calcula la norma de Mahalanobis de un residuo."""
+
+    residuo = np.asarray(residuo, dtype=float)
+    informacion = np.asarray(informacion, dtype=float)
+    valor = float(residuo.T @ informacion @ residuo)
+    return float(np.sqrt(max(valor, 0.0)))
+```
+
+#### Peso robusto de Huber
+
+Calcula el peso IRLS de Huber.
+
+```python
+def calcular_peso_huber(norma, delta=DELTA_HUBER):
+    """Calcula el peso IRLS de Huber."""
+
+    norma = float(abs(norma))
+    if norma <= float(delta) or norma <= 1e-15:
+        return 1.0
+    return float(delta / norma)
+```
+
+#### Coste de Huber
+
+Calcula la pérdida de Huber para una norma no negativa.
+
+```python
+def calcular_coste_huber(norma, delta=DELTA_HUBER):
+    """Calcula la pérdida de Huber para una norma no negativa."""
+
+    norma = float(abs(norma))
+    delta = float(delta)
+    if norma <= delta:
+        return 0.5 * norma**2
+    return delta * (norma - 0.5 * delta)
+```
+
+#### Ensamblaje del sistema multi-robot
+
+Ensambla residuo, Jacobiano, Hessiana, gradiente y costes del grafo.
+
+```python
+def ensamblar_sistema_global(grafo, estimaciones, robusto=True):
+    """Ensambla residuo, Jacobiano, Hessiana, gradiente y costes del grafo."""
+
+    estimaciones = validar_trayectoria(
+        estimaciones, len(grafo.graph["node_order"]), "estimaciones"
+    )
+    nombres = grafo.graph["node_order"]
+    indices = {nombre: 3 * indice for indice, nombre in enumerate(nombres)}
+    poses = {nombre: estimaciones[indice].copy() for indice, nombre in enumerate(nombres)}
+    filas = 3 * len(grafo.graph["factor_order"])
+    columnas = 3 * len(nombres)
+    residuo_global = np.zeros(filas, dtype=float)
+    jacobiano_global = np.zeros((filas, columnas), dtype=float)
+    informacion_global = np.zeros((filas, filas), dtype=float)
+    pesos = {}
+    mahalanobis = {}
+    coste_por_tipo = {"prior": 0.0, "odometry": 0.0, "inter_robot": 0.0}
+    coste_total = 0.0
+
+    for indice_factor, nombre_factor in enumerate(grafo.graph["factor_order"]):
+        factor = grafo.graph["factors"][nombre_factor]
+        residuo = calcular_residuo_factor(factor, poses)
+        jacobianos = calcular_jacobianos_numericos_factor(factor, poses)
+        norma = calcular_norma_mahalanobis(residuo, factor["information"])
+        kernel = factor.get("robust_kernel")
+        peso = 1.0
+        if robusto and kernel is not None and kernel.get("type") == "huber":
+            peso = calcular_peso_huber(norma, kernel.get("delta", DELTA_HUBER))
+            coste_factor = calcular_coste_huber(norma, kernel.get("delta", DELTA_HUBER))
+        else:
+            coste_factor = 0.5 * norma**2
+
+        fila = slice(3 * indice_factor, 3 * indice_factor + 3)
+        residuo_global[fila] = residuo
+        informacion_global[fila, fila] = peso * factor["information"]
+        for nombre_variable, jacobiano in jacobianos.items():
+            columna = slice(indices[nombre_variable], indices[nombre_variable] + 3)
+            jacobiano_global[fila, columna] = jacobiano
+
+        pesos[nombre_factor] = float(peso)
+        mahalanobis[nombre_factor] = float(norma)
+        coste_por_tipo[factor["factor_type"]] += float(coste_factor)
+        coste_total += float(coste_factor)
+
+    hessiana = jacobiano_global.T @ informacion_global @ jacobiano_global
+    gradiente = jacobiano_global.T @ informacion_global @ residuo_global
+
+    return {
+        "residual": residuo_global,
+        "jacobian": jacobiano_global,
+        "information": informacion_global,
+        "hessian": hessiana,
+        "gradient": gradiente,
+        "weights": pesos,
+        "mahalanobis": mahalanobis,
+        "cost": float(coste_total),
+        "cost_by_type": coste_por_tipo,
+    }
+```
+
+#### Actualización del estado conjunto
+
+Aplica un vector de incrementos locales a todas las poses.
+
+```python
+def aplicar_incremento_global(estimaciones, incremento):
+    """Aplica un vector de incrementos locales a todas las poses."""
+
+    estimaciones = validar_trayectoria(estimaciones)
+    incremento = np.asarray(incremento, dtype=float)
+    if incremento.shape != (3 * len(estimaciones),):
+        raise ValueError("El incremento global tiene una dimensión incorrecta.")
+    actualizadas = []
+    for indice, pose in enumerate(estimaciones):
+        actualizadas.append(
+            aplicar_incremento_local(pose, incremento[3 * indice:3 * indice + 3])
+        )
+    return validar_trayectoria(np.asarray(actualizadas, dtype=float))
+```
+
+### 6.8.45.6. Métricas, optimización y resultado completo
+
+
+La transformación inicial coloca aproximadamente el mapa B en el marco de A.
+
+La optimización posterior corrige las poses de ambos robots y distribuye los errores entre odometría y restricciones inter-robot.
+
+#### Métricas de las dos trayectorias
+
+Calcula RMSE global y métricas separadas para ambos robots.
+
+```python
+def calcular_metricas_multi_robot(estimaciones, trayectoria_a_real, trayectoria_b_real):
+    """Calcula RMSE global y métricas separadas para ambos robots."""
+
+    estimaciones = validar_trayectoria(
+        estimaciones, NUM_POSES_A + NUM_POSES_B, "estimaciones"
+    )
+    real = np.vstack(
+        [validar_trayectoria(trayectoria_a_real), validar_trayectoria(trayectoria_b_real)]
+    )
+    error_posicion = np.linalg.norm(estimaciones[:, :2] - real[:, :2], axis=1)
+    error_angular = normalizar_angulo(estimaciones[:, 2] - real[:, 2])
+    error_a = error_posicion[:NUM_POSES_A]
+    error_b = error_posicion[NUM_POSES_A:]
+    ang_a = error_angular[:NUM_POSES_A]
+    ang_b = error_angular[NUM_POSES_A:]
+    return {
+        "position_rmse": float(np.sqrt(np.mean(error_posicion**2))),
+        "position_rmse_a": float(np.sqrt(np.mean(error_a**2))),
+        "position_rmse_b": float(np.sqrt(np.mean(error_b**2))),
+        "position_max": float(np.max(error_posicion)),
+        "orientation_rmse_deg": float(np.rad2deg(np.sqrt(np.mean(error_angular**2)))),
+        "orientation_rmse_a_deg": float(np.rad2deg(np.sqrt(np.mean(ang_a**2)))),
+        "orientation_rmse_b_deg": float(np.rad2deg(np.sqrt(np.mean(ang_b**2)))),
+    }
+```
+
+#### Error de la transformación entre mapas
+
+Compara una transformación estimada con la transformación real.
+
+```python
+def calcular_error_transformacion(transformacion_estimada, transformacion_real):
+    """Compara una transformación estimada con la transformación real."""
+
+    error = calcular_movimiento_relativo(transformacion_real, transformacion_estimada)
+    return {
+        "translation": float(np.linalg.norm(error[:2])),
+        "angle_deg": float(abs(np.rad2deg(normalizar_angulo(error[2])))),
+        "relative_error": error,
+    }
+```
+
+#### Optimización conjunta con Levenberg-Marquardt
+
+Optimiza el pose graph global mediante Levenberg-Marquardt robusto.
+
+```python
+def optimizar_grafo_multi_robot(grafo, estimaciones_iniciales, trayectoria_a_real, trayectoria_b_real):
+    """Optimiza el pose graph global mediante Levenberg-Marquardt robusto."""
+
+    estimaciones = validar_trayectoria(
+        estimaciones_iniciales, NUM_POSES_A + NUM_POSES_B, "estimaciones iniciales"
+    )
+    damping = DAMPING_INICIAL
+    historial = []
+    convergio = False
+
+    for iteracion in range(MAX_ITERACIONES_LM):
+        sistema_antes = ensamblar_sistema_global(grafo, estimaciones, robusto=True)
+        h = sistema_antes["hessian"]
+        g = sistema_antes["gradient"]
+        diagonal = np.maximum(np.diag(h), 1e-9)
+        aceptado = False
+        estimaciones_candidatas = estimaciones.copy()
+        sistema_despues = sistema_antes
+        incremento = np.zeros(3 * len(estimaciones), dtype=float)
+
+        for _ in range(12):
+            h_lm = h + damping * np.diag(diagonal)
+            try:
+                incremento = np.linalg.solve(h_lm, -g)
+            except np.linalg.LinAlgError:
+                incremento = np.linalg.lstsq(h_lm, -g, rcond=None)[0]
+            estimaciones_candidatas = aplicar_incremento_global(estimaciones, incremento)
+            sistema_despues = ensamblar_sistema_global(
+                grafo, estimaciones_candidatas, robusto=True
+            )
+            if sistema_despues["cost"] < sistema_antes["cost"]:
+                aceptado = True
+                break
+            damping *= 8.0
+
+        metricas_antes = calcular_metricas_multi_robot(
+            estimaciones, trayectoria_a_real, trayectoria_b_real
+        )
+        metricas_despues = calcular_metricas_multi_robot(
+            estimaciones_candidatas, trayectoria_a_real, trayectoria_b_real
+        )
+        transformacion_b_antes = estimaciones[NUM_POSES_A]
+        transformacion_b_despues = estimaciones_candidatas[NUM_POSES_A]
+
+        historial.append(
+            {
+                "iteration": iteracion,
+                "accepted": aceptado,
+                "cost_before": sistema_antes["cost"],
+                "cost_after": sistema_despues["cost"],
+                "damping_before": damping,
+                "damping_after": damping * 0.35 if aceptado else damping,
+                "step_norm": float(np.linalg.norm(incremento)),
+                "estimates_before": estimaciones.copy(),
+                "estimates_after": estimaciones_candidatas.copy(),
+                "metrics_before": metricas_antes,
+                "metrics_after": metricas_despues,
+                "transform_b_before": transformacion_b_antes.copy(),
+                "transform_b_after": transformacion_b_despues.copy(),
+                "weights_after": dict(sistema_despues["weights"]),
+                "mahalanobis_after": dict(sistema_despues["mahalanobis"]),
+            }
+        )
+
+        if not aceptado:
+            break
+
+        estimaciones = estimaciones_candidatas
+        damping = max(damping * 0.35, 1e-9)
+        if np.linalg.norm(incremento) < TOLERANCIA_PASO:
+            convergio = True
+            break
+
+    sistema_final = ensamblar_sistema_global(grafo, estimaciones, robusto=True)
+    if historial and historial[-1]["accepted"]:
+        convergio = convergio or historial[-1]["step_norm"] < 1e-6
+
+    return {
+        "estimates": estimaciones,
+        "history": historial,
+        "iterations": len(historial),
+        "converged": bool(convergio),
+        "final_system": sistema_final,
+    }
+```
+
+#### Análisis de la restricción inter-robot falsa
+
+Evalúa el outlier que habría creado el alias perceptual rechazado.
+
+```python
+def analizar_restriccion_falsa(grafo, estimaciones, especificacion_falsa):
+    """Evalúa el outlier que habría creado el alias perceptual rechazado."""
+
+    cov = crear_covarianza_diagonal(SIGMAS_INTER_ROBOT_FALSA)
+    factor = {
+        "factor_name": especificacion_falsa["factor_name"],
+        "factor_type": "inter_robot",
+        "variables": (especificacion_falsa["node_i"], especificacion_falsa["node_j"]),
+        "measurement": especificacion_falsa["measurement"],
+        "covariance": cov,
+        "information": calcular_matriz_informacion(cov),
+        "robust_kernel": {"type": "huber", "delta": DELTA_HUBER},
+        "is_inter_robot": True,
+        "is_false": True,
+    }
+    poses = {
+        nombre: estimaciones[indice].copy()
+        for indice, nombre in enumerate(grafo.graph["node_order"])
+    }
+    residuo = calcular_residuo_factor(factor, poses)
+    norma = calcular_norma_mahalanobis(residuo, factor["information"])
+    return {
+        "factor": factor,
+        "residual": residuo,
+        "mahalanobis": norma,
+        "huber_weight": calcular_peso_huber(norma, DELTA_HUBER),
+        "quadratic_cost": 0.5 * norma**2,
+        "robust_cost": calcular_coste_huber(norma, DELTA_HUBER),
+    }
+```
+
+#### Construcción del resultado completo
+
+Construye el escenario, verifica encuentros, fusiona grafos y optimiza.
+
+```python
+def crear_resultado_multi_robot_slam():
+    """Construye el escenario, verifica encuentros, fusiona grafos y optimiza."""
+
+    trayectoria_a_global, trayectoria_b_global = crear_trayectorias_globales_reales()
+    locales = expresar_trayectorias_en_marcos_locales(
+        trayectoria_a_global, trayectoria_b_global
+    )
+    trayectoria_a_local_real = locales["trajectory_a_local"]
+    trayectoria_b_local_real = locales["trajectory_b_local"]
+    transformacion_real = locales["transform_a_b_true"]
+
+    odometria_a = crear_mediciones_odometria(trayectoria_a_local_real, "A")
+    odometria_b = crear_mediciones_odometria(trayectoria_b_local_real, "B")
+    trayectoria_a_local_inicial = integrar_odometria(odometria_a)
+    trayectoria_b_local_inicial = integrar_odometria(odometria_b)
+
+    grafo_a, grafo_b = crear_grafos_locales(
+        trayectoria_a_local_inicial,
+        trayectoria_b_local_inicial,
+        odometria_a,
+        odometria_b,
+    )
+
+    lugares = crear_lugares_compartidos(
+        trayectoria_a_local_inicial, trayectoria_b_local_inicial
+    )
+    ransac = verificar_transformacion_ransac(lugares)
+    transformacion_inicial = ransac["transform"]
+    trayectoria_b_alineada_inicial = transformar_trayectoria(
+        trayectoria_b_local_inicial, transformacion_inicial
+    )
+    trayectoria_a_global_inicial = transformar_trayectoria(
+        trayectoria_a_local_inicial, locales["transform_global_a"]
+    )
+
+    mediciones_inter = crear_mediciones_inter_robot(
+        trayectoria_a_global, trayectoria_b_global, lugares, ransac
+    )
+    lugar_falso = next(lugar for lugar in lugares if not lugar["is_true"])
+    medicion_falsa = crear_medicion_inter_robot_falsa(
+        trayectoria_a_global, trayectoria_b_global, lugar_falso
+    )
+
+    grafo_global = crear_grafo_global(
+        trayectoria_a_global_inicial,
+        trayectoria_b_alineada_inicial,
+        odometria_a,
+        odometria_b,
+        mediciones_inter,
+    )
+    estimaciones_iniciales = obtener_estimaciones(grafo_global)
+    metricas_iniciales = calcular_metricas_multi_robot(
+        estimaciones_iniciales, trayectoria_a_global, trayectoria_b_global
+    )
+    error_transformacion_inicial = calcular_error_transformacion(
+        transformacion_inicial, transformacion_real
+    )
+
+    optimizacion = optimizar_grafo_multi_robot(
+        grafo_global,
+        estimaciones_iniciales,
+        trayectoria_a_global,
+        trayectoria_b_global,
+    )
+    estimaciones_finales = optimizacion["estimates"]
+    actualizar_estimaciones_grafo(grafo_global, estimaciones_finales)
+    trayectoria_a_final = estimaciones_finales[:NUM_POSES_A]
+    trayectoria_b_final = estimaciones_finales[NUM_POSES_A:]
+    transformacion_final = trayectoria_b_final[0]
+    metricas_finales = calcular_metricas_multi_robot(
+        estimaciones_finales, trayectoria_a_global, trayectoria_b_global
+    )
+    error_transformacion_final = calcular_error_transformacion(
+        transformacion_final, transformacion_real
+    )
+    falsa = analizar_restriccion_falsa(
+        grafo_global, estimaciones_finales, medicion_falsa
+    )
+
+    grafo_separado = nx.disjoint_union(grafo_a, grafo_b)
+    componentes_antes = nx.number_connected_components(grafo_separado)
+    componentes_despues = nx.number_connected_components(grafo_global)
+
+    return {
+        "true_trajectory_a_global": trayectoria_a_global,
+        "true_trajectory_b_global": trayectoria_b_global,
+        "true_trajectory_a_local": trayectoria_a_local_real,
+        "true_trajectory_b_local": trayectoria_b_local_real,
+        "initial_trajectory_a_local": trayectoria_a_local_inicial,
+        "initial_trajectory_b_local": trayectoria_b_local_inicial,
+        "initial_trajectory_a_global": trayectoria_a_global_inicial,
+        "initial_trajectory_b_aligned": trayectoria_b_alineada_inicial,
+        "optimized_trajectory_a": trayectoria_a_final,
+        "optimized_trajectory_b": trayectoria_b_final,
+        "transform_a_b_true": transformacion_real,
+        "transform_a_b_initial": transformacion_inicial,
+        "transform_a_b_final": transformacion_final,
+        "transform_error_initial": error_transformacion_inicial,
+        "transform_error_final": error_transformacion_final,
+        "odometry_a": odometria_a,
+        "odometry_b": odometria_b,
+        "local_graph_a": grafo_a,
+        "local_graph_b": grafo_b,
+        "global_graph": grafo_global,
+        "shared_places": lugares,
+        "ransac": ransac,
+        "inter_robot_measurements": mediciones_inter,
+        "false_inter_robot_measurement": medicion_falsa,
+        "false_constraint_analysis": falsa,
+        "initial_estimates": estimaciones_iniciales,
+        "optimized_estimates": estimaciones_finales,
+        "initial_metrics": metricas_iniciales,
+        "final_metrics": metricas_finales,
+        "optimization": optimizacion,
+        "components_before": componentes_antes,
+        "components_after": componentes_despues,
+        "parameters": {
+            "ransac_threshold": UMBRAL_RANSAC,
+            "min_ransac_inliers": MIN_INLIERS_RANSAC,
+            "huber_delta": DELTA_HUBER,
+            "sigmas_prior": SIGMAS_PRIOR.copy(),
+            "sigmas_odometry": SIGMAS_ODOMETRIA.copy(),
+            "sigmas_inter_robot": SIGMAS_INTER_ROBOT.copy(),
+        },
+    }
+```
+
+### 6.8.45.7. Validaciones finales
+
+
+Las validaciones comprueban transformaciones, RANSAC, conectividad, dimensiones del sistema, convergencia y rechazo del candidato falso.
+
+#### Validación de transformaciones
+
+Valida marcos locales, transformación real y alineación estimada.
+
+```python
+def validar_transformaciones(resultado):
+    """Valida marcos locales, transformación real y alineación estimada."""
+
+    identidad = componer_poses_se2(
+        resultado["transform_a_b_true"], invertir_pose_se2(resultado["transform_a_b_true"])
+    )
+    if not np.allclose(identidad, np.zeros(3), atol=1e-9):
+        raise AssertionError("La transformación y su inversa no producen identidad.")
+    b_recuperada = transformar_trayectoria(
+        resultado["true_trajectory_b_local"], resultado["transform_a_b_true"]
+    )
+    if not np.allclose(b_recuperada, resultado["true_trajectory_b_global"], atol=1e-9):
+        raise AssertionError("La transformación real no recupera el mapa global B.")
+    if resultado["transform_error_initial"]["translation"] >= 0.50:
+        raise AssertionError("La alineación inicial es demasiado imprecisa.")
+```
+
+#### Validación de RANSAC
+
+Valida que RANSAC acepte las tres correspondencias correctas y rechace el alias.
+
+```python
+def validar_ransac(resultado):
+    """Valida que RANSAC acepte las tres correspondencias correctas y rechace el alias."""
+
+    ransac = resultado["ransac"]
+    if ransac["inlier_count"] != 3 or ransac["outlier_count"] != 1:
+        raise AssertionError("RANSAC debe producir tres inliers y un outlier.")
+    for lugar, inlier in zip(resultado["shared_places"], ransac["inliers"]):
+        if bool(inlier) != bool(lugar["is_true"]):
+            raise AssertionError("La clasificación RANSAC no coincide con la verdad.")
+    if not ransac["accepted"]:
+        raise AssertionError("La transformación inter-robot debe aceptarse.")
+```
+
+#### Validación de los grafos
+
+Valida identificadores, conectividad y factores del grafo global.
+
+```python
+def validar_grafos(resultado):
+    """Valida identificadores, conectividad y factores del grafo global."""
+
+    if resultado["components_before"] != 2:
+        raise AssertionError("Antes de fusionar deben existir dos componentes.")
+    if resultado["components_after"] != 1:
+        raise AssertionError("Después de fusionar debe existir una componente.")
+    grafo = resultado["global_graph"]
+    if grafo.number_of_nodes() != NUM_POSES_A + NUM_POSES_B:
+        raise AssertionError("Número incorrecto de nodos globales.")
+    if len(grafo.graph["factor_order"]) != 1 + 18 + 3:
+        raise AssertionError("Número incorrecto de factores globales.")
+    if len(set(grafo.graph["node_order"])) != len(grafo.graph["node_order"]):
+        raise AssertionError("Los identificadores globales deben ser únicos.")
+    if not all(nombre.startswith(("A_x", "B_x")) for nombre in grafo.nodes):
+        raise AssertionError("Cada pose debe conservar el prefijo de robot.")
+```
+
+#### Validación del sistema global
+
+Valida dimensiones, simetría y valores finitos del sistema optimizado.
+
+```python
+def validar_sistema_global(resultado):
+    """Valida dimensiones, simetría y valores finitos del sistema optimizado."""
+
+    sistema = resultado["optimization"]["final_system"]
+    dimension = 3 * (NUM_POSES_A + NUM_POSES_B)
+    filas = 3 * (1 + 18 + 3)
+    if sistema["jacobian"].shape != (filas, dimension):
+        raise AssertionError("Forma incorrecta del Jacobiano global.")
+    if sistema["hessian"].shape != (dimension, dimension):
+        raise AssertionError("Forma incorrecta de la Hessiana global.")
+    if not np.allclose(sistema["hessian"], sistema["hessian"].T, atol=1e-8):
+        raise AssertionError("La Hessiana global debe ser simétrica.")
+    for clave in ("residual", "jacobian", "information", "hessian", "gradient"):
+        if not np.all(np.isfinite(sistema[clave])):
+            raise AssertionError(f"El bloque {clave} contiene valores no finitos.")
+```
+
+#### Validación de la optimización
+
+Valida convergencia y mejora de la fusión global.
+
+```python
+def validar_optimizacion(resultado):
+    """Valida convergencia y mejora de la fusión global."""
+
+    historial = resultado["optimization"]["history"]
+    if not historial:
+        raise AssertionError("La optimización debe registrar iteraciones.")
+    if not all(entrada["cost_after"] <= entrada["cost_before"] + 1e-10 for entrada in historial if entrada["accepted"]):
+        raise AssertionError("Cada paso aceptado debe reducir el coste.")
+    if resultado["final_metrics"]["position_rmse"] >= resultado["initial_metrics"]["position_rmse"]:
+        raise AssertionError("La optimización debe reducir el RMSE global.")
+    if resultado["transform_error_final"]["translation"] >= resultado["transform_error_initial"]["translation"]:
+        raise AssertionError("La transformación final debe mejorar la inicial.")
+    if resultado["final_metrics"]["position_rmse"] >= 0.18:
+        raise AssertionError("El RMSE final debe ser inferior a 0.18 m.")
+```
+
+#### Validación de la restricción falsa
+
+Valida que el alias rechazado produciría un factor claramente atípico.
+
+```python
+def validar_restriccion_falsa(resultado):
+    """Valida que el alias rechazado produciría un factor claramente atípico."""
+
+    falsa = resultado["false_constraint_analysis"]
+    if falsa["mahalanobis"] <= 20.0:
+        raise AssertionError("La falsa restricción debe tener Mahalanobis elevado.")
+    if falsa["huber_weight"] >= 0.15:
+        raise AssertionError("Huber debería reducir fuertemente la falsa restricción.")
+```
+
+#### Validación y resumen final
+
+Ejecuta todas las validaciones y devuelve un resumen numérico.
+
+```python
+def validar_resultados(resultado, estados):
+    """Ejecuta todas las validaciones y devuelve un resumen numérico."""
+
+    validar_transformaciones(resultado)
+    validar_ransac(resultado)
+    validar_grafos(resultado)
+    validar_sistema_global(resultado)
+    validar_optimizacion(resultado)
+    validar_restriccion_falsa(resultado)
+    if len(estados) < 70:
+        raise AssertionError("La demostración debe contener al menos 70 estados.")
+
+    return {
+        "robot_count": 2,
+        "pose_count_a": NUM_POSES_A,
+        "pose_count_b": NUM_POSES_B,
+        "local_factor_count_a": resultado["local_graph_a"].number_of_edges(),
+        "local_factor_count_b": resultado["local_graph_b"].number_of_edges(),
+        "inter_candidate_count": len(resultado["shared_places"]),
+        "inter_accepted_count": len(resultado["inter_robot_measurements"]),
+        "ransac_inliers": resultado["ransac"]["inlier_count"],
+        "ransac_outliers": resultado["ransac"]["outlier_count"],
+        "ransac_rmse": resultado["ransac"]["rmse"],
+        "components_before": resultado["components_before"],
+        "components_after": resultado["components_after"],
+        "initial_transform_translation_error": resultado["transform_error_initial"]["translation"],
+        "initial_transform_angle_error_deg": resultado["transform_error_initial"]["angle_deg"],
+        "final_transform_translation_error": resultado["transform_error_final"]["translation"],
+        "final_transform_angle_error_deg": resultado["transform_error_final"]["angle_deg"],
+        "initial_rmse": resultado["initial_metrics"]["position_rmse"],
+        "final_rmse": resultado["final_metrics"]["position_rmse"],
+        "initial_angle_rmse_deg": resultado["initial_metrics"]["orientation_rmse_deg"],
+        "final_angle_rmse_deg": resultado["final_metrics"]["orientation_rmse_deg"],
+        "initial_cost": resultado["optimization"]["history"][0]["cost_before"],
+        "final_cost": resultado["optimization"]["final_system"]["cost"],
+        "optimization_iterations": resultado["optimization"]["iterations"],
+        "optimization_converged": resultado["optimization"]["converged"],
+        "false_constraint_mahalanobis": resultado["false_constraint_analysis"]["mahalanobis"],
+        "false_constraint_huber_weight": resultado["false_constraint_analysis"]["huber_weight"],
+        "jacobian_shape": resultado["optimization"]["final_system"]["jacobian"].shape,
+        "hessian_shape": resultado["optimization"]["final_system"]["hessian"].shape,
+        "state_count": len(estados),
+    }
+```
+
+---
+
+### Resultados calculados
+
+#### Transformación entre los mapas
+
+| Transformación | $x$ | $y$ | $\theta$ |
+|---|---:|---:|---:|
+| Real | `7.000000000 m` | `-1.000000000 m` | `168.000000000°` |
+| Inicial mediante RANSAC | `7.091994056 m` | `-0.787864059 m` | `170.299539890°` |
+| Final tras optimizar | `7.065058704 m` | `-0.818034469 m` | `169.779589922°` |
+
+La transformación real es:
+
+$$
+T_{W_AW_B}^{\mathrm{real}}
+=
+\begin{bmatrix}
+7.0\ \mathrm{m}\\
+-1.0\ \mathrm{m}\\
+168^\circ
+\end{bmatrix}
+$$
+
+La estimación inicial presenta:
+
+
+```text
+error de traslación:
+0.231224055 m
+
+error angular:
+2.299539890°
+```
+
+Después de la optimización conjunta:
+
+
+```text
+error de traslación:
+0.193246189 m
+
+error angular:
+1.779589922°
+```
 
 #### Lugares comunes
 
-Se crearán entre tres y seis lugares comunes.
+| Candidato | Pose de A | Pose de B | Punto en $W_A$ | Punto en $W_B$ | Distancia descriptor | Real |
+|---|---|---|---|---|---:|:---:|
+| `c0` | `A_x2` | `B_x2` | `(3.041210, 0.804217)` | `(4.244106, -0.935425)` | `0.130000` | `sí` |
+| `c1` | `A_x5` | `B_x5` | `(4.377485, 4.676957)` | `(3.605827, -4.872957)` | `0.160000` | `sí` |
+| `c2` | `A_x8` | `B_x8` | `(0.621108, 4.179483)` | `(7.223050, -3.813687)` | `0.180000` | `sí` |
+| `c3` | `A_x1` | `B_x7` | `(1.486636, 0.187247)` | `(6.163406, -5.194652)` | `0.110000` | `no` |
 
-Cada lugar podrá guardar:
+El candidato falso `c3` tiene la menor distancia de descriptor:
 
 ```text
-identificador interno
-
-posición en el mapa A
-
-posición en el mapa B
-
-descriptor
-
-incertidumbre
-
-correspondencia real
+c3:
+0.11
 ```
 
-#### Candidatos inter-robot
+Por apariencia parece muy convincente.
 
-El programa deberá mostrar:
+Sin embargo, no es compatible con la transformación apoyada por los tres lugares reales.
 
-```text
-matches correctos
+#### Hipótesis de RANSAC
 
-un match dudoso
+| Hipótesis | Muestra | Inliers | RMSE | Transformación estimada |
+|---:|---|---:|---:|---|
+| `0` | `0, 1` | `3` | `0.045704053 m` | `(7.080921859 m, -0.791009300 m, 170.170820735°)` |
+| `1` | `0, 2` | `3` | `0.063350632 m` | `(7.045191218 m, -0.873606706 m, 169.656157789°)` |
+| `2` | `0, 3` | `0` | `∞` | `(5.562791466 m, 5.554487579 m, -92.610499443°)` |
+| `3` | `1, 2` | `3` | `0.071064640 m` | `(7.187484836 m, -0.690517809 m, 171.221860211°)` |
+| `4` | `1, 3` | `0` | `∞` | `(9.582583164 m, 4.661276680 m, -115.607720300°)` |
+| `5` | `2, 3` | `0` | `∞` | `(-6.709187139 m, -0.012485472 m, 49.732388976°)` |
 
-opcionalmente:
-un falso match
-```
+#### Resultado de RANSAC
 
-La apariencia propondrá candidatos.
-
-La geometría verificará la transformación.
-
-#### Estimación inicial de transformación
-
-La transformación entre mapas se estimará mediante correspondencias 2D.
-
-Se calcularán:
-
-$$
-\hat R
-$$
-
-$$
-\hat t
-$$
-
-y:
-
-$$
-\hat T_{W_AW_B}
-$$
-
-Se comparará con la transformación real.
-
-#### RANSAC
-
-RANSAC deberá estimar la transformación usando muestras mínimas.
-
-Se registrarán:
+| Candidato | Error geométrico | Clasificación |
+|---|---:|---|
+| `c0` | `0.051544184 m` | `inlier` |
+| `c1` | `0.057107598 m` | `inlier` |
+| `c2` | `0.010881002 m` | `inlier` |
+| `c3` | `5.199610926 m` | `outlier` |
 
 ```text
-hipótesis
+umbral:
+0.550000 m
 
-inliers
+inliers:
+3
 
-outliers
-
-RMSE
-
-transformación estimada
-
-fracción de inliers
-
-hipótesis aceptada
-```
-
-#### Restricciones inter-robot
-
-Cada restricción deberá guardar:
-
-```text
-robot origen
-
-pose origen
-
-robot destino
-
-pose destino
-
-medición relativa
-
-covarianza
-
-información
-
-Mahalanobis
-
-peso robusto
-
-estado de verificación
-```
-
-#### Grafo global
-
-Antes de añadir las restricciones:
-
-```text
-componentes conexas:
-2
-```
-
-Después de añadir al menos una restricción correcta:
-
-```text
-componentes conexas:
+outliers:
 1
+
+proporción de inliers:
+0.750000000
+
+RMSE de inliers:
+0.044857095 m
+
+hipótesis aceptada:
+sí
 ```
 
-El grafo deberá conservar nombres inequívocos:
+Las tres correspondencias verdaderas son inliers.
+
+El alias `c3` queda rechazado como outlier.
+
+#### Restricciones inter-robot aceptadas
+
+| Factor | Nodo A | Nodo B | Medición $\Delta x$ | Medición $\Delta y$ | Medición $\Delta\theta$ |
+|---|---|---|---:|---:|---:|
+| `inter_c0` | `A_x2` | `B_x2` | `0.016579098 m` | `0.010042985 m` | `120.274418642°` |
+| `inter_c1` | `A_x5` | `B_x5` | `0.003059409 m` | `0.013633867 m` | `-31.898539829°` |
+| `inter_c2` | `A_x8` | `B_x8` | `-0.013273087 m` | `0.004689834 m` | `17.835219687°` |
+
+Estas tres restricciones conectan poses de robots distintos:
 
 ```text
-A_x0
+A_x2 ↔ B_x2
 
-A_x1
+A_x5 ↔ B_x5
 
-B_x0
-
-B_x1
+A_x8 ↔ B_x8
 ```
 
-#### Gauge
+#### Conectividad del grafo
 
-El marco global se fijará mediante un prior sobre:
+| Fase | Componentes conexas |
+|---|---:|
+| Grafos locales separados | `2` |
+| Grafo después de añadir factores inter-robot | `1` |
+
+Antes de la fusión no existe ningún camino entre una pose de A y una pose de B.
+
+Después de añadir la primera restricción inter-robot, el grafo completo queda conectado.
+
+#### Estructura del sistema global
+
+| Magnitud | Resultado |
+|---|---:|
+| Nodos | `20` |
+| Aristas | `21` |
+| Factores | `22` |
+| Variables escalares | `60` |
+| Filas del residuo | `66` |
+| Forma del Jacobiano | `(66, 60)` |
+| Forma de la Hessiana | `(60, 60)` |
+
+Los 22 factores son:
+
+```text
+1 prior
+
+9 odometrías de A
+
+9 odometrías de B
+
+3 restricciones inter-robot
+```
+
+#### Métricas antes y después de optimizar
+
+| Métrica | Inicial | Final |
+|---|---:|---:|
+| RMSE global de posición | `0.076380542 m` | `0.065390685 m` |
+| RMSE de posición de A | `0.050353036 m` | `0.038417910 m` |
+| RMSE de posición de B | `0.095564356 m` | `0.084118652 m` |
+| Error máximo de posición | `0.231224055 m` | `0.193246189 m` |
+| RMSE angular global | `1.432035681 °` | `1.016328795 °` |
+| RMSE angular de A | `1.525516306 °` | `0.960542761 °` |
+| RMSE angular de B | `1.332010655 °` | `1.069208138 °` |
+
+La optimización mejora tanto el error global como el error de cada robot.
+
+La mejora es moderada porque la alineación inicial de RANSAC ya es razonable.
+
+#### Historial de Levenberg-Marquardt
+
+| Iteración | Coste antes | Coste después | Aceptada | RMSE después | RMSE angular | Error de marco | Error angular de marco | $\lambda$ | Norma del paso |
+|---:|---:|---:|:---:|---:|---:|---:|---:|---:|---:|
+| `1` | `0.600565650917` | `0.194397256976` | `sí` | `0.066886743 m` | `1.073555971°` | `0.198331347 m` | `1.843295687°` | `3.500000000000e-04` | `8.522344066598e-02` |
+| `2` | `0.194397256976` | `0.194132422096` | `sí` | `0.065569656 m` | `1.023424917°` | `0.193866859 m` | `1.787070669°` | `1.225000000000e-04` | `1.507729307486e-02` |
+| `3` | `0.194132422096` | `0.194128430668` | `sí` | `0.065400518 m` | `1.016705876°` | `0.193280101 m` | `1.779990676°` | `4.287500000000e-05` | `2.345235082126e-03` |
+| `4` | `0.194128430668` | `0.194128418673` | `sí` | `0.065390882 m` | `1.016336288°` | `0.193246862 m` | `1.779597836°` | `1.500625000000e-05` | `1.350281100561e-04` |
+| `5` | `0.194128418673` | `0.194128418668` | `sí` | `0.065390685 m` | `1.016328800°` | `0.193246189 m` | `1.779589926°` | `5.252187500000e-06` | `2.771526711848e-06` |
+| `6` | `0.194128418668` | `0.194128418668` | `sí` | `0.065390685 m` | `1.016328795°` | `0.193246189 m` | `1.779589922°` | `7.529536000000e-03` | `1.988242227199e-09` |
+
+```text
+coste inicial:
+0.600565650917
+
+coste final:
+0.194128418668
+
+iteraciones:
+6
+
+convergencia:
+sí
+```
+
+#### Peso de los factores finales
+
+| Factor | Tipo | Mahalanobis | Peso |
+|---|---|---:|---:|
+| `prior_A_x0` | `prior` | `0.000000007` | `1.000000000000` |
+| `odom_A_0_1` | `odometry` | `0.000000013` | `1.000000000000` |
+| `odom_A_1_2` | `odometry` | `0.000000011` | `1.000000000000` |
+| `odom_A_2_3` | `odometry` | `0.127679573` | `1.000000000000` |
+| `odom_A_3_4` | `odometry` | `0.117752854` | `1.000000000000` |
+| `odom_A_4_5` | `odometry` | `0.134416761` | `1.000000000000` |
+| `odom_A_5_6` | `odometry` | `0.108725125` | `1.000000000000` |
+| `odom_A_6_7` | `odometry` | `0.142289873` | `1.000000000000` |
+| `odom_A_7_8` | `odometry` | `0.181661240` | `1.000000000000` |
+| `odom_A_8_9` | `odometry` | `0.000000000` | `1.000000000000` |
+| `odom_B_0_1` | `odometry` | `0.000000000` | `1.000000000000` |
+| `odom_B_1_2` | `odometry` | `0.000000001` | `1.000000000000` |
+| `odom_B_2_3` | `odometry` | `0.143143762` | `1.000000000000` |
+| `odom_B_3_4` | `odometry` | `0.126548182` | `1.000000000000` |
+| `odom_B_4_5` | `odometry` | `0.134958007` | `1.000000000000` |
+| `odom_B_5_6` | `odometry` | `0.103310286` | `1.000000000000` |
+| `odom_B_6_7` | `odometry` | `0.138844889` | `1.000000000000` |
+| `odom_B_7_8` | `odometry` | `0.181293751` | `1.000000000000` |
+| `odom_B_8_9` | `odometry` | `0.000000000` | `1.000000000000` |
+| `inter_c0` | `inter_robot` | `0.256208550` | `1.000000000000` |
+| `inter_c1` | `inter_robot` | `0.097447688` | `1.000000000000` |
+| `inter_c2` | `inter_robot` | `0.286840266` | `1.000000000000` |
+
+Las tres restricciones inter-robot aceptadas conservan peso uno.
+
+Esto indica que son compatibles con la solución conjunta.
+
+#### Restricción falsa hipotética
+
+La restricción rechazada habría conectado:
+
+```text
+A_x1 ↔ B_x7
+```
+
+con una medición falsa:
 
 $$
-A_{x0}
+z_{\mathrm{falso}}
+=
+\begin{bmatrix}
+0.10\ \mathrm{m}\\
+-0.08\ \mathrm{m}\\
+3^\circ
+\end{bmatrix}
 $$
 
-El robot B no tendrá un prior absoluto incompatible.
+Su análisis es:
 
-#### Optimización
+| Magnitud | Resultado |
+|---|---:|
+| Error residual en $x$ | `1.085673406` |
+| Error residual en $y$ | `5.154175339` |
+| Error residual angular | `178.379781574°` |
+| Mahalanobis | `103.582129903` |
+| Peso Huber hipotético | `0.024135437284` |
+| Coste cuadrático | `5364.628817661` |
+| Coste robusto | `255.830324758` |
 
-La optimización global deberá actualizar:
+El peso robusto sería pequeño:
 
-- poses de A;
-- poses de B;
-- transformación implícita entre mapas.
+$$
+w_{\mathrm{falso}}
+\approx
+0.024135
+$$
 
-Puede utilizar Levenberg-Marquardt.
+Sin embargo, el código no añade esa arista al grafo.
 
-Las restricciones inter-robot podrán usar Huber.
-
-#### Comparaciones mínimas
-
-El programa deberá comparar:
-
-```text
-mapas separados
-
-alineación rígida inicial
-
-grafo fusionado antes de optimizar
-
-grafo global optimizado
-```
-
-Opcionalmente:
+La estrategia preferida es:
 
 ```text
-fusión con una restricción falsa
+descriptor:
+propone el candidato
 
-fusión robusta
+RANSAC:
+rechaza la geometría falsa
+
+kernel robusto:
+actuaría solo como defensa adicional
 ```
 
-#### Métricas mínimas
+#### Resumen validado
 
-El programa deberá calcular:
+| Magnitud | Resultado |
+|---|---:|
+| Robots | `2` |
+| Poses de A | `10` |
+| Poses de B | `10` |
+| Factores locales de A | `9` |
+| Factores locales de B | `9` |
+| Candidatos inter-robot | `4` |
+| Restricciones aceptadas | `3` |
+| Inliers RANSAC | `3` |
+| Outliers RANSAC | `1` |
+| RMSE RANSAC | `0.044857095 m` |
+| Componentes antes | `2` |
+| Componentes después | `1` |
+| Error inicial de traslación entre mapas | `0.231224055 m` |
+| Error final de traslación entre mapas | `0.193246189 m` |
+| Error angular inicial entre mapas | `2.299539890°` |
+| Error angular final entre mapas | `1.779589922°` |
+| RMSE global inicial | `0.076380542 m` |
+| RMSE global final | `0.065390685 m` |
+| RMSE angular inicial | `1.432035681°` |
+| RMSE angular final | `1.016328795°` |
+| Coste inicial | `0.600565650917` |
+| Coste final | `0.194128418668` |
+| Iteraciones | `6` |
+| Convergencia | `sí` |
+| Mahalanobis de la restricción falsa | `103.582129903` |
+| Peso Huber de la restricción falsa | `0.024135437284` |
+| Forma de $J$ | `(66, 60)` |
+| Forma de $H$ | `(60, 60)` |
+| Estados de la demostración | `103` |
+
+La conclusión del código es:
 
 ```text
-número de robots
+cada robot crea un mapa local
 
-poses de A
+los mapas comienzan en marcos diferentes
 
-poses de B
+los descriptores proponen lugares comunes
 
-factores locales de A
+RANSAC estima T_WA_WB
+y rechaza el alias falso
 
-factores locales de B
+las restricciones inter-robot
+conectan los dos componentes
 
-restricciones inter-robot candidatas
+la optimización conjunta
+refina las poses de ambos robots
 
-restricciones inter-robot aceptadas
-
-inliers
-
-outliers
-
-componentes antes de fusionar
-
-componentes después de fusionar
-
-error de traslación entre mapas
-
-error angular entre mapas
-
-RMSE local de A
-
-RMSE local de B
-
-RMSE global antes de alinear
-
-RMSE después de la alineación inicial
-
-RMSE después de optimizar
-
-error máximo de pose
-
-coste inicial
-
-coste final
-
-iteraciones
-
-convergencia
-
-peso de cada restricción inter-robot
-
-tiempo o número de pasos de la demostración
+el robot B no cambia físicamente de lugar:
+su mapa pasa a expresarse en el marco de A
 ```
-
-#### Validaciones
-
-Se deberá comprobar:
-
-- poses con dimensión tres;
-- ángulos normalizados;
-- trayectorias con forma correcta;
-- matrices homogéneas válidas;
-- transformaciones invertibles;
-- composición coherente;
-- transformación ida-vuelta aproximando identidad;
-- covarianzas simétricas;
-- covarianzas definidas positivas;
-- información igual a la inversa;
-- identificadores únicos;
-- nombres con prefijo de robot;
-- cada grafo local conectado;
-- dos componentes antes de la fusión;
-- una componente después de la fusión;
-- prior global presente;
-- ausencia de priors incompatibles;
-- correspondencias suficientes;
-- geometría no degenerada;
-- RANSAC con muestra mínima válida;
-- inliers y outliers disjuntos;
-- transformación estimada finita;
-- error de alineación reducido;
-- restricciones inter-robot conectando robots distintos;
-- ninguna arista inter-robot duplicada;
-- jacobianos con dimensiones correctas;
-- Hessiana simétrica;
-- gradiente finito;
-- sistema global con dimensión correcta;
-- coste no negativo;
-- pasos aceptados disminuyendo el objetivo;
-- optimización convergente;
-- RMSE global final inferior al inicial;
-- transformación estimada próxima a la real;
-- pesos robustos dentro de intervalo válido;
-- restricciones correctas conservando peso alto;
-- restricción falsa atenuada o rechazada;
-- resultados deterministas;
-- imagen generada;
-- estados suficientes para la animación.
-
-Hasta que se cree el código, este subapartado permanecerá como marcador.
 
 ---
 
 ### 6.8.46. Resultado visual
 
-`<35_multi_robot_slam.png>: se hará más adelante cuando se cree el código del apartado.`
+![SLAM multi-robot: mapas separados, lugares comunes y fusión](https://raw.githubusercontent.com/IvanCS-Chenfu/M-todos-Matem-ticos/main/Grafos/assets/06_graph_slam/08_multi_robot_slam.png)
 
-La futura figura deberá mostrar tres fases principales.
+La imagen resume las tres fases del experimento.
 
-#### Panel izquierdo: mapas separados
+#### Mapas separados
 
-Se representarán:
+El primer panel muestra los grafos locales de A y B en sus sistemas de coordenadas independientes.
 
-- trayectoria local del robot A;
-- trayectoria local del robot B;
-- marcos $W_A$ y $W_B$;
-- odometrías locales;
-- lugares observados;
-- dos componentes conexas.
+Cada trayectoria es coherente localmente, pero las coordenadas de ambos mapas todavía no pueden compararse directamente.
 
-El robot B aparecerá desplazado y rotado respecto al robot A.
+#### Lugares comunes y RANSAC
 
-#### Panel central: lugares comunes
+El segundo panel muestra las cuatro asociaciones candidatas.
 
-Se mostrarán:
+Las tres correspondencias correctas apoyan una misma transformación rígida.
 
-- candidatos de asociación;
-- correspondencias correctas;
-- correspondencia dudosa;
-- posible outlier;
-- transformación inicial;
-- inliers y outliers de RANSAC;
-- restricciones inter-robot seleccionadas.
+El candidato `c3` parece bueno por descriptor, pero queda rechazado porque su error geométrico no es compatible con los demás encuentros.
 
-#### Panel derecho: mapas alineados
+#### Mapas fusionados
 
-Se mostrarán:
+El tercer panel expresa ambos mapas en el marco del robot A.
 
-- ambas trayectorias en un marco común;
-- alineación rígida inicial;
-- resultado optimizado;
-- restricciones inter-robot;
-- lugares compartidos superpuestos;
-- error de transformación;
-- RMSE antes y después.
+Las tres restricciones inter-robot conectan el grafo y Levenberg-Marquardt refina las dos trayectorias.
 
-Una leyenda posible será:
-
-| Elemento | Significado |
-|---|---|
-| Línea azul | Trayectoria del robot A |
-| Línea naranja | Trayectoria del robot B |
-| Línea azul discontinua | Estimación local de A |
-| Línea naranja discontinua | Estimación local de B |
-| Punto verde | Lugar común aceptado |
-| Punto amarillo | Lugar dudoso |
-| Cruz roja | Correspondencia falsa |
-| Línea morada | Restricción inter-robot |
-| Línea gris | Candidato rechazado |
-| Marco azul | $W_A$ |
-| Marco naranja | $W_B$ |
-| Línea negra | Referencia global |
-| Elipse | Incertidumbre de alineación |
-
-Los tres paneles deberán utilizar escalas comparables.
-
-El mensaje visual será:
+La imagen permite observar que:
 
 ```text
 antes:
-dos mapas localmente coherentes
-pero globalmente separados
-
-detección:
-lugares comunes estiman
-la relación entre marcos
+2 componentes conexas
 
 después:
-las restricciones inter-robot
-conectan y alinean los grafos
+1 componente conexa
 ```
 
----
-
-### 6.8.47. Vídeo o demostración visual
-
-`<Vídeo de 35_multi_robot_slam.py>: se hará más adelante cuando se cree el código y la animación del apartado.`
-
-En este apartado el vídeo es muy recomendable.
-
-La fusión de mapas contiene varias transformaciones que se comprenden mejor de forma temporal.
-
-La secuencia propuesta será:
-
-1. mostrar el marco global real oculto;
-2. presentar el robot A;
-3. construir progresivamente su trayectoria;
-4. añadir su odometría;
-5. mostrar su deriva;
-6. presentar el robot B;
-7. mostrar su marco local diferente;
-8. construir su trayectoria;
-9. añadir su odometría;
-10. mostrar los dos grafos separados;
-11. contar dos componentes conexas;
-12. mostrar los lugares observados por A;
-13. mostrar los lugares observados por B;
-14. generar candidatos de apariencia;
-15. destacar los lugares comunes;
-16. mostrar una asociación dudosa;
-17. mostrar un falso candidato;
-18. construir correspondencias geométricas;
-19. iniciar RANSAC;
-20. probar hipótesis;
-21. marcar inliers;
-22. marcar outliers;
-23. estimar la rotación entre mapas;
-24. estimar la traslación;
-25. dibujar la transformación $T_{W_AW_B}$;
-26. transformar provisionalmente el mapa B;
-27. comparar lugares comunes;
-28. crear la primera restricción inter-robot;
-29. convertir el grafo en conexo;
-30. añadir restricciones adicionales;
-31. ensamblar el sistema global;
-32. mostrar la Hessiana por bloques;
-33. iniciar Levenberg-Marquardt;
-34. actualizar poses de A;
-35. actualizar poses de B;
-36. recalcular residuos inter-robot;
-37. recalcular pesos robustos;
-38. repetir hasta convergencia;
-39. mostrar el mapa fusionado;
-40. comparar transformación real y estimada;
-41. mostrar RMSE antes y después;
-42. comparar una y varias restricciones;
-43. simular una restricción falsa;
-44. mostrar su peso robusto;
-45. retirarla o atenuarla;
-46. mostrar la solución final;
-47. relacionar la fusión con ROS2;
-48. resumir centralizado y distribuido;
-49. mostrar el grafo completo;
-50. presentar el mensaje final.
+El mensaje visual principal es:
 
 ```text
-INSERTAR VÍDEO DE LA ANIMACIÓN COMPLETA DE SLAM MULTI-ROBOT AQUÍ
-```
-
-Durante la fase separada podrán aparecer:
-
-```text
-robot A:
-poses, odometría y marco WA
-
-robot B:
-poses, odometría y marco WB
-
-componentes conexas:
-2
-```
-
-Durante RANSAC podrán aparecer:
-
-```text
-hipótesis actual
-
-rotación
-
-traslación
-
-inliers
-
-outliers
-
-RMSE
-
-transformación aceptada
-```
-
-Durante la fusión podrán aparecer:
-
-```text
-restricción inter-robot activa
-
-residuo
-
-Mahalanobis
-
-peso robusto
-
-coste global
-
-RMSE de A
-
-RMSE de B
-
-error entre mapas
-```
-
-La animación deberá mostrar claramente que el robot B no se mueve físicamente de golpe.
-
-Lo que cambia es la representación de su mapa al estimar el marco común.
-
-```text
-antes:
-B está expresado en WB
-
-después:
-B está expresado en WA
-```
-
-El vídeo terminará mostrando simultáneamente:
-
-```text
-mapas separados
-
-lugares comunes
-
-transformación estimada
-
-restricciones inter-robot
-
-grafo global conectado
-
-trayectorias optimizadas
-
-RMSE antes y después
-```
-
-El mensaje final será:
-
-```text
-cada robot puede construir
-un mapa local independiente
-
 los lugares comunes
-relacionan sus sistemas de coordenadas
+relacionan los marcos locales
 
 las restricciones inter-robot
 conectan los grafos
 
 la optimización conjunta
 produce un mapa común
+```
+
+---
+
+### 6.8.47. Vídeo o demostración visual
+
+[08_multi_robot_slam.webm](https://github.com/user-attachments/assets/bb1654ca-a16e-4ef5-8628-e5a4ea92cbd7)
+
+El vídeo graba toda la demostración desde la construcción de los mapas locales hasta la fusión final.
+
+Primero aparece el robot A y se construyen progresivamente sus diez poses y nueve restricciones de odometría.
+
+Después aparece el robot B en un sistema de coordenadas distinto y se construye su segundo pose graph.
+
+En esta fase se muestran:
+
+```text
+robot A en W_A
+
+robot B en W_B
+
+dos grafos separados
+
+dos componentes conexas
+```
+
+A continuación se presentan los cuatro candidatos de lugares comunes.
+
+La animación destaca que `c3` tiene una distancia de descriptor pequeña y, por tanto, parece una asociación atractiva.
+
+Después comienza RANSAC.
+
+Se prueban las seis muestras mínimas formadas por pares de candidatos.
+
+Cada hipótesis muestra:
+
+```text
+rotación estimada
+
+traslación estimada
+
+errores geométricos
+
+inliers
+
+outliers
+
+RMSE
+```
+
+La mejor hipótesis obtiene:
+
+```text
+3 inliers
+
+1 outlier
+
+RMSE:
+0.044857 m
+```
+
+El candidato falso queda rechazado.
+
+Después se muestra la transformación inicial:
+
+$$
+\hat T_{W_AW_B}
+$$
+
+El mapa B se desplaza y rota progresivamente hasta quedar expresado en el marco de A.
+
+Este movimiento es únicamente una transformación de coordenadas:
+
+```text
+el robot B no se desplaza físicamente
+
+cambia la representación de su mapa
+```
+
+A continuación se añaden las tres restricciones inter-robot:
+
+```text
+A_x2 ↔ B_x2
+
+A_x5 ↔ B_x5
+
+A_x8 ↔ B_x8
+```
+
+El contador de componentes cambia:
+
+```text
+2 → 1
+```
+
+Después comienza la optimización conjunta.
+
+En cada iteración aparecen:
+
+```text
+coste
+
+RMSE global
+
+RMSE angular
+
+error de traslación entre marcos
+
+error angular entre marcos
+
+damping
+
+norma del incremento
+
+peso de los factores inter-robot
+```
+
+El coste disminuye de:
+
+```text
+0.600566
+```
+
+a:
+
+```text
+0.194128
+```
+
+La optimización converge en seis iteraciones.
+
+Finalmente se compara:
+
+```text
+mapas locales separados
+
+alineación inicial de RANSAC
+
+mapa global optimizado
+```
+
+También se muestra el encuentro falso hipotético:
+
+```text
+Mahalanobis:
+103.582130
+
+peso Huber:
+0.024135
+
+decisión real:
+no añadir el factor
+```
+
+El vídeo termina mostrando simultáneamente:
+
+```text
+las dos trayectorias reales
+
+las dos trayectorias estimadas
+
+la transformación real
+
+la transformación inicial
+
+la transformación final
+
+los inliers de RANSAC
+
+el outlier rechazado
+
+las restricciones inter-robot
+
+la conectividad del grafo
+
+las métricas antes y después
+```
+
+El mensaje final es:
+
+```text
+cada robot construye
+un grafo local independiente
+
+los lugares comunes
+estiman la relación entre marcos
+
+las restricciones inter-robot
+conectan ambos grafos
+
+la optimización conjunta
+crea un mapa global coherente
 ```
 
 ---
