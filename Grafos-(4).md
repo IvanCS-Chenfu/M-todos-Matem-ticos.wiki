@@ -2,7 +2,7 @@
 
 # Grafos (4)
 
-> Continuación de la hoja **Grafos** de la subwiki **Métodos Matemáticos**. Esta página comienza en el apartado **5.7** y reúne el resto del temario hasta el apartado **8.4**.
+> Continuación de la hoja **Grafos** de la subwiki **Métodos Matemáticos**. Esta página comienza en el apartado **5.7** y reúne el temario hasta el apartado **6.4**.
 
 ## ⬅️ Páginas anteriores
 
@@ -11,6 +11,10 @@
 [Volver a la página 2 de Grafos](https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos-(2))
 
 [Volver a la página 3 de Grafos](https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos-(3))
+
+## ➡️ Página siguiente
+
+[Ir a la página 5 de Grafos](https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos-(5))
 
 ---
 
@@ -26,21 +30,6 @@
    - [6.2. Pose Graph SLAM](#6-2-pose-graph-slam)
    - [6.3. Loop closure o cierre de bucle](#6-3-loop-closure-o-cierre-de-bucle)
    - [6.4. Landmarks en SLAM](#6-4-landmarks-en-slam)
-   - [6.5. Error de observación pose-landmark](#6-5-error-de-observacion-pose-landmark)
-   - [6.6. Asociación de datos](#6-6-asociacion-de-datos)
-   - [6.7. Funciones robustas](#6-7-funciones-robustas)
-   - [6.8. SLAM multi-robot](#6-8-slam-multi-robot)
-
-7. [Herramientas, ejercicios y proyecto final](#7-herramientas-ejercicios-y-proyecto-final)
-   - [7.1. Librerías y herramientas de optimización de grafos](#7-1-librerias-y-herramientas-de-optimizacion-de-grafos)
-   - [7.2. Ejemplos visuales y ejercicios básicos](#7-2-ejemplos-visuales-y-ejercicios-basicos)
-   - [7.3. Proyecto final: Graph SLAM 2D guiado](#7-3-proyecto-final-graph-slam-2d-guiado)
-
-8. [Resumen, códigos y conexiones](#8-resumen-codigos-y-conexiones)
-   - [8.1. Ideas principales](#8-1-ideas-principales)
-   - [8.2. Tabla de códigos y demos](#8-2-tabla-de-codigos-y-demos)
-   - [8.3. Conexiones con otras páginas](#8-3-conexiones-con-otras-paginas)
-   - [8.4. Posibles relaciones con otras disciplinas](#8-4-posibles-relaciones-con-otras-disciplinas)
 
 ---
 
@@ -21371,165 +21360,29 @@ Las siguientes lecturas recomendadas son:
 
 ---
 
-<a id="6-6-asociacion-de-datos"></a>
+<a id="continuacion-en-grafos-5"></a>
 
-## 6.6. Asociación de datos
+## ➡️ Continuación de la hoja en Grafos (5)
 
-> **Estado:** apartado preparado para su desarrollo.
+La cuarta página termina aquí para mantener el documento dentro del tamaño admitido por la wiki.
 
-Estudiará cómo decidir qué observaciones corresponden al mismo elemento del entorno.
+### [Abrir Grafos (5) →](https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos-(5))
 
-[⬆️ Volver al índice de Grafos (4)](#indice-grafos-4)
+En la quinta página se desarrollan:
 
----
+- **6.5. Error de observación pose-landmark.**
+- **6.6. Asociación de datos.**
+- **6.7. Funciones robustas.**
+- **6.8. SLAM multi-robot.**
+- **7. Herramientas, ejercicios y proyecto final.**
+- **8. Resumen, códigos y conexiones.**
 
-<a id="6-7-funciones-robustas"></a>
-
-## 6.7. Funciones robustas
-
-> **Estado:** apartado preparado para su desarrollo.
-
-Introducirá mecanismos para reducir el efecto de medidas erróneas y asociaciones incorrectas.
-
-[⬆️ Volver al índice de Grafos (4)](#indice-grafos-4)
+> **Siguiente lectura recomendada:**  
+> [6.5. Error de observación pose-landmark](https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos-(5)#6-5-error-de-observacion-pose-landmark)
 
 ---
 
-<a id="6-8-slam-multi-robot"></a>
-
-## 6.8. SLAM multi-robot
-
-> **Estado:** apartado preparado para su desarrollo.
-
-Tratará la relación y fusión de trayectorias, mapas y restricciones procedentes de varios robots.
-
-[⬆️ Volver al índice de Grafos (4)](#indice-grafos-4)
-
----
-
-<a id="7-herramientas-ejercicios-y-proyecto-final"></a>
-
-# 7. Herramientas, ejercicios y proyecto final
-
-> **Estado:** apartado preparado para su desarrollo.
-
-Recursos prácticos para implementar, visualizar y experimentar con algoritmos y optimización de grafos.
-
-[⬆️ Volver al índice de Grafos (4)](#indice-grafos-4)
-
----
-
-<a id="7-1-librerias-y-herramientas-de-optimizacion-de-grafos"></a>
-
-## 7.1. Librerías y herramientas de optimización de grafos
-
-> **Estado:** apartado preparado para su desarrollo.
-
-Recopilará librerías de Python, ROS2 y herramientas especializadas para grafos y Graph SLAM.
-
-[⬆️ Volver al índice de Grafos (4)](#indice-grafos-4)
-
----
-
-<a id="7-2-ejemplos-visuales-y-ejercicios-basicos"></a>
-
-## 7.2. Ejemplos visuales y ejercicios básicos
-
-> **Estado:** apartado preparado para su desarrollo.
-
-Incluirá ejercicios progresivos, figuras, animaciones y comprobaciones de resultados.
-
-[⬆️ Volver al índice de Grafos (4)](#indice-grafos-4)
-
----
-
-<a id="7-3-proyecto-final-graph-slam-2d-guiado"></a>
-
-## 7.3. Proyecto final: Graph SLAM 2D guiado
-
-> **Estado:** apartado preparado para su desarrollo.
-
-Integrará representación, errores, optimización y visualización en una práctica completa.
-
-[⬆️ Volver al índice de Grafos (4)](#indice-grafos-4)
-
----
-
-<a id="8-resumen-codigos-y-conexiones"></a>
-
-# 8. Resumen, códigos y conexiones
-
-> **Estado:** apartado preparado para su desarrollo.
-
-Cierre de la hoja con ideas principales, recursos desarrollados y relaciones con otras disciplinas.
-
-[⬆️ Volver al índice de Grafos (4)](#indice-grafos-4)
-
----
-
-<a id="8-1-ideas-principales"></a>
-
-## 8.1. Ideas principales
-
-> **Estado:** apartado preparado para su desarrollo.
-
-Sintetizará los conceptos matemáticos, algorítmicos y robóticos más importantes de la hoja.
-
-[⬆️ Volver al índice de Grafos (4)](#indice-grafos-4)
-
----
-
-<a id="8-2-tabla-de-codigos-y-demos"></a>
-
-## 8.2. Tabla de códigos y demos
-
-> **Estado:** apartado preparado para su desarrollo.
-
-Reunirá los scripts, imágenes, vídeos y demostraciones asociados a cada apartado.
-
-[⬆️ Volver al índice de Grafos (4)](#indice-grafos-4)
-
----
-
-<a id="8-3-conexiones-con-otras-paginas"></a>
-
-## 8.3. Conexiones con otras páginas
-
-> **Estado:** apartado preparado para su desarrollo.
-
-Enlazará esta hoja con matrices, optimización, ROS2, Gazebo, OpenCV, SLAM y otras páginas relacionadas.
-
-[⬆️ Volver al índice de Grafos (4)](#indice-grafos-4)
-
----
-
-<a id="8-4-posibles-relaciones-con-otras-disciplinas"></a>
-
-## 8.4. Posibles relaciones con otras disciplinas
-
-> **Estado:** apartado preparado para su desarrollo.
-
-Señalará conexiones con informática, control, visión, inteligencia artificial, redes y sistemas distribuidos.
-
-[⬆️ Volver al índice de Grafos (4)](#indice-grafos-4)
-
----
-
----
-
----
-
-## ⬅️ Volver a las páginas anteriores
-
-[Volver a la página 3 de Grafos](https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos-(3))
-
-[Volver a la página 2 de Grafos](https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos-(2))
-
-[Volver a la página 1 de Grafos](https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos)
-
-También puedes regresar directamente a:
-
-- [Índice de Grafos (4)](#indice-grafos-4)
-- [Índice de Grafos (3)](https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos-(3)#indice-grafos-3)
-- [Índice de Grafos (2)](https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos-(2)#indice-grafos-2)
-- [Índice general de Grafos](https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos#indice-grafos)
+[⬆️ Volver al índice de Grafos (4)](#indice-grafos-4)  
+[⬅️ Volver a la página 3 de Grafos](https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos-(3))  
+[⬅️ Volver a la página 2 de Grafos](https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos-(2))  
+[⬅️ Volver a la página 1 de Grafos](https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos)
