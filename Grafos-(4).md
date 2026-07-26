@@ -21375,11 +21375,2545 @@ Las siguientes lecturas recomendadas son:
 
 ## 6.5. Error de observación pose-landmark
 
-> **Estado:** apartado preparado para su desarrollo.
+Una observación pose-landmark relaciona:
 
-Formulará el residuo entre una observación real y la predicción obtenida desde una pose y un landmark.
+```text
+la pose del robot
 
-[⬆️ Volver al índice de Grafos (4)](#indice-grafos-4)
+con
+
+una referencia del entorno
+```
+
+La medición indica cómo percibe el sensor al landmark desde la pose actual.
+
+La predicción indica cómo debería percibirse ese mismo landmark según las estimaciones actuales de pose y mapa.
+
+El error de observación compara ambas cantidades:
+
+$$
+e_{ij}
+=
+\hat z_{ij}
+-
+z_{ij}
+$$
+
+donde:
+
+- $x_i$ es la pose del robot;
+- $l_j$ es el landmark;
+- $z_{ij}$ es la observación medida;
+- $\hat z_{ij}=h(x_i,l_j)$ es la observación predicha;
+- $e_{ij}$ es el residuo pose-landmark.
+
+```text
+medición:
+lo que observó el sensor
+
+predicción:
+lo que debería observar
+según el estado actual
+
+residuo:
+diferencia entre ambas
+```
+
+En un sensor de rango y rumbo:
+
+$$
+z_{ij}
+=
+\begin{bmatrix}
+r_{ij}\\
+\beta_{ij}
+\end{bmatrix}
+$$
+
+La predicción se calcula a partir de la geometría entre la pose y el landmark:
+
+$$
+\hat r_{ij}
+=
+\sqrt{
+(l_{x_j}-p_{x_i})^2
++
+(l_{y_j}-p_{y_i})^2
+}
+$$
+
+$$
+\hat\beta_{ij}
+=
+\operatorname{wrap}
+\left[
+\operatorname{atan2}
+\left(
+l_{y_j}-p_{y_i},
+l_{x_j}-p_{x_i}
+\right)
+-
+\theta_i
+\right]
+$$
+
+El residuo es:
+
+$$
+e_{ij}
+=
+\begin{bmatrix}
+\hat r_{ij}-r_{ij}\\
+\operatorname{wrap}
+\left(
+\hat\beta_{ij}-\beta_{ij}
+\right)
+\end{bmatrix}
+$$
+
+La normalización angular es imprescindible.
+
+Dos ángulos próximos a $-\pi$ y $\pi$ pueden representar direcciones casi idénticas, aunque una resta directa produzca un error cercano a $2\pi$.
+
+```mermaid
+flowchart LR
+    X["Pose estimada xi"]
+    L["Landmark estimado lj"]
+    H["Modelo h(xi, lj)"]
+    P["Predicción ẑij"]
+    Z["Medición zij"]
+    E["Residuo eij"]
+    C["Coste"]
+    O["Optimización"]
+
+    X --> H
+    L --> H
+    H --> P
+    P --> E
+    Z --> E
+    E --> C
+    C --> O
+    O --> X
+    O --> L
+
+    click X "https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos-(4)#62-pose-graph-slam"
+    click L "https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos-(4)#64-landmarks-en-slam"
+    click C "https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos-(3)#53-funciones-de-coste-y-m%C3%ADnimos-cuadrados"
+```
+
+La idea central es:
+
+```text
+la geometría genera una predicción
+
+el sensor genera una medición
+
+la diferencia produce un residuo
+
+la incertidumbre pondera ese residuo
+
+la optimización modifica pose y landmark
+para reducirlo
+```
+
+---
+
+### 6.5.1. Idea central
+
+Una observación pose-landmark no compara directamente dos posiciones globales.
+
+Compara:
+
+```text
+una medición expresada
+en el sistema del sensor
+
+con
+
+una predicción expresada
+en ese mismo sistema
+```
+
+La condición más importante es:
+
+$$
+\text{medición y predicción}
+$$
+
+deben representar la misma magnitud, con:
+
+- la misma dimensión;
+- las mismas unidades;
+- el mismo orden de componentes;
+- el mismo sistema de referencia;
+- la misma convención angular.
+
+---
+
+### 6.5.2. Qué aprenderás en este apartado
+
+Al finalizar este apartado deberías poder:
+
+1. definir una observación pose-landmark;
+2. distinguir medición y predicción;
+3. definir el residuo;
+4. explicar una función de observación;
+5. representar una pose 2D;
+6. representar un landmark 2D;
+7. calcular la diferencia global pose-landmark;
+8. transformar esa diferencia al marco local;
+9. calcular una predicción cartesiana;
+10. calcular una predicción de rango;
+11. calcular una predicción de rumbo;
+12. calcular una predicción rango-rumbo;
+13. normalizar errores angulares;
+14. distinguir error geométrico y error ponderado;
+15. interpretar una covarianza de observación;
+16. interpretar una matriz de información;
+17. calcular un error de Mahalanobis;
+18. construir un coste de mínimos cuadrados;
+19. separar error de distancia y error angular;
+20. interpretar el signo del residuo;
+21. mantener una convención consistente;
+22. comprender el papel de la calibración;
+23. reconocer errores extrínsecos;
+24. reconocer errores intrínsecos;
+25. comprender el marco del robot;
+26. comprender el marco del sensor;
+27. introducir una transformación sensor-robot;
+28. interpretar el jacobiano respecto a la pose;
+29. interpretar el jacobiano respecto al landmark;
+30. comprender la linealización;
+31. interpretar la sensibilidad angular;
+32. interpretar la sensibilidad a la distancia;
+33. reconocer observaciones degeneradas;
+34. comprender el efecto del ruido;
+35. reconocer outliers;
+36. aplicar una función robusta;
+37. comprender el rechazo de asociaciones incorrectas;
+38. relacionar el residuo con la optimización;
+39. distinguir landmark conocido y desconocido;
+40. relacionar el error con calibración;
+41. relacionar el error con visión;
+42. relacionar el error con error de reproyección;
+43. conectar el problema con bundle adjustment;
+44. reconocer errores comunes;
+45. preparar la implementación del ejemplo;
+46. interpretar una figura geométrica;
+47. planificar una animación opcional;
+48. conectar el apartado con SLAM de landmarks;
+49. conectar el apartado con incertidumbre;
+50. preparar el siguiente bloque de optimización.
+
+---
+
+### 6.5.3. Variables del problema
+
+En 2D, la pose del robot es:
+
+$$
+x_i
+=
+\begin{bmatrix}
+p_{x_i}\\
+p_{y_i}\\
+\theta_i
+\end{bmatrix}
+$$
+
+El landmark puntual es:
+
+$$
+l_j
+=
+\begin{bmatrix}
+l_{x_j}\\
+l_{y_j}
+\end{bmatrix}
+$$
+
+La observación depende de ambas variables:
+
+$$
+z_{ij}
+=
+h(x_i,l_j)
++
+n_{ij}
+$$
+
+donde:
+
+$$
+n_{ij}
+$$
+
+representa el ruido de medición.
+
+---
+
+### 6.5.4. Medición
+
+La medición es el valor proporcionado por el sensor.
+
+Ejemplos:
+
+```text
+rango:
+3.42 m
+
+rumbo:
+18.7°
+
+posición local:
+(3.24 m, 1.06 m)
+
+píxel:
+(428 px, 217 px)
+```
+
+La medición no se calcula a partir de la estimación actual.
+
+Procede de datos sensoriales.
+
+---
+
+### 6.5.5. Predicción
+
+La predicción se calcula a partir del estado estimado.
+
+$$
+\hat z_{ij}
+=
+h(x_i,l_j)
+$$
+
+Si cambia la pose:
+
+$$
+x_i
+$$
+
+cambia la predicción.
+
+Si el landmark es variable y cambia:
+
+$$
+l_j
+$$
+
+también cambia la predicción.
+
+---
+
+### 6.5.6. Residuo
+
+En este apartado se utilizará la convención:
+
+$$
+e_{ij}
+=
+\hat z_{ij}
+-
+z_{ij}
+$$
+
+También es posible encontrar:
+
+$$
+e_{ij}
+=
+z_{ij}
+-
+\hat z_{ij}
+$$
+
+Ambas convenciones son válidas si se mantienen de forma coherente en:
+
+- residuos;
+- jacobianos;
+- gradiente;
+- pruebas;
+- documentación.
+
+Cambiar únicamente el signo del residuo sin actualizar el resto produce errores.
+
+---
+
+### 6.5.7. Diferencia global entre pose y landmark
+
+La diferencia en el marco global es:
+
+$$
+d_{ij}
+=
+l_j-p_i
+$$
+
+con:
+
+$$
+p_i
+=
+\begin{bmatrix}
+p_{x_i}\\
+p_{y_i}
+\end{bmatrix}
+$$
+
+Por componentes:
+
+$$
+\Delta x_{ij}
+=
+l_{x_j}-p_{x_i}
+$$
+
+$$
+\Delta y_{ij}
+=
+l_{y_j}-p_{y_i}
+$$
+
+---
+
+### 6.5.8. Distancia predicha
+
+La distancia geométrica es:
+
+$$
+\hat r_{ij}
+=
+\left\|
+d_{ij}
+\right\|_2
+$$
+
+Por tanto:
+
+$$
+\hat r_{ij}
+=
+\sqrt{
+\Delta x_{ij}^2
++
+\Delta y_{ij}^2
+}
+$$
+
+La distancia no depende directamente de la orientación del robot.
+
+---
+
+### 6.5.9. Dirección global hacia el landmark
+
+La dirección global es:
+
+$$
+\alpha_{ij}
+=
+\operatorname{atan2}
+\left(
+\Delta y_{ij},
+\Delta x_{ij}
+\right)
+$$
+
+Este ángulo se mide respecto al eje global.
+
+Todavía no es el rumbo observado por el robot.
+
+---
+
+### 6.5.10. Rumbo predicho
+
+El rumbo relativo se obtiene restando la orientación del robot:
+
+$$
+\hat\beta_{ij}
+=
+\operatorname{wrap}
+\left(
+\alpha_{ij}-\theta_i
+\right)
+$$
+
+Por tanto:
+
+$$
+\hat\beta_{ij}
+=
+\operatorname{wrap}
+\left[
+\operatorname{atan2}
+\left(
+\Delta y_{ij},
+\Delta x_{ij}
+\right)
+-
+\theta_i
+\right]
+$$
+
+---
+
+### 6.5.11. Observación rango-rumbo
+
+La predicción completa es:
+
+$$
+\hat z_{ij}
+=
+\begin{bmatrix}
+\hat r_{ij}\\
+\hat\beta_{ij}
+\end{bmatrix}
+$$
+
+La medición es:
+
+$$
+z_{ij}
+=
+\begin{bmatrix}
+r_{ij}\\
+\beta_{ij}
+\end{bmatrix}
+$$
+
+El residuo es:
+
+$$
+e_{ij}
+=
+\begin{bmatrix}
+e_r\\
+e_\beta
+\end{bmatrix}
+$$
+
+con:
+
+$$
+e_r
+=
+\hat r_{ij}-r_{ij}
+$$
+
+$$
+e_\beta
+=
+\operatorname{wrap}
+\left(
+\hat\beta_{ij}-\beta_{ij}
+\right)
+$$
+
+---
+
+### 6.5.12. Interpretación del error de distancia
+
+Si:
+
+$$
+e_r>0
+$$
+
+la distancia predicha es mayor que la medida.
+
+```text
+predicción:
+landmark más lejos
+
+medición:
+landmark más cerca
+```
+
+Si:
+
+$$
+e_r<0
+$$
+
+la predicción sitúa el landmark demasiado cerca.
+
+---
+
+### 6.5.13. Interpretación del error angular
+
+Si:
+
+$$
+e_\beta>0
+$$
+
+la dirección predicha queda girada en sentido positivo respecto a la medición.
+
+Si:
+
+$$
+e_\beta<0
+$$
+
+queda girada en sentido negativo.
+
+La interpretación exacta depende de la convención de signos del sistema de coordenadas.
+
+---
+
+### 6.5.14. Normalización angular
+
+La función:
+
+$$
+\operatorname{wrap}(\phi)
+$$
+
+transforma el ángulo al intervalo:
+
+$$
+[-\pi,\pi)
+$$
+
+Una forma habitual es:
+
+$$
+\operatorname{wrap}(\phi)
+=
+(\phi+\pi)
+\bmod
+2\pi
+-
+\pi
+$$
+
+Ejemplo:
+
+$$
+\hat\beta=179^\circ
+$$
+
+$$
+\beta=-179^\circ
+$$
+
+La resta directa produce:
+
+$$
+358^\circ
+$$
+
+pero el error correcto es:
+
+$$
+-2^\circ
+$$
+
+---
+
+### 6.5.15. Ejemplo geométrico sencillo
+
+Supongamos:
+
+$$
+x_i
+=
+\begin{bmatrix}
+1\\
+2\\
+30^\circ
+\end{bmatrix}
+$$
+
+y:
+
+$$
+l_j
+=
+\begin{bmatrix}
+5\\
+5
+\end{bmatrix}
+$$
+
+La diferencia global es:
+
+$$
+d_{ij}
+=
+\begin{bmatrix}
+4\\
+3
+\end{bmatrix}
+$$
+
+La distancia predicha es:
+
+$$
+\hat r_{ij}
+=
+\sqrt{4^2+3^2}
+=
+5\ \text{m}
+$$
+
+La dirección global es:
+
+$$
+\alpha_{ij}
+=
+\operatorname{atan2}(3,4)
+\approx
+36.87^\circ
+$$
+
+El rumbo predicho es:
+
+$$
+\hat\beta_{ij}
+=
+36.87^\circ-30^\circ
+=
+6.87^\circ
+$$
+
+---
+
+### 6.5.16. Ejemplo de residuo rango-rumbo
+
+Supongamos que el sensor mide:
+
+$$
+z_{ij}
+=
+\begin{bmatrix}
+4.80\ \text{m}\\
+8.50^\circ
+\end{bmatrix}
+$$
+
+La predicción anterior era:
+
+$$
+\hat z_{ij}
+=
+\begin{bmatrix}
+5.00\ \text{m}\\
+6.87^\circ
+\end{bmatrix}
+$$
+
+Entonces:
+
+$$
+e_r
+=
+5.00-4.80
+=
+0.20\ \text{m}
+$$
+
+$$
+e_\beta
+=
+6.87^\circ-8.50^\circ
+=
+-1.63^\circ
+$$
+
+El residuo es:
+
+$$
+e_{ij}
+=
+\begin{bmatrix}
+0.20\ \text{m}\\
+-1.63^\circ
+\end{bmatrix}
+$$
+
+---
+
+### 6.5.17. Unidades diferentes
+
+El vector anterior mezcla:
+
+```text
+metros
+
+radianes
+```
+
+No debe calcularse una norma euclídea directa sin ponderación.
+
+No tendría sentido comparar:
+
+$$
+0.20\ \text{m}
+$$
+
+con:
+
+$$
+0.0284\ \text{rad}
+$$
+
+como si fueran la misma magnitud.
+
+La covarianza resuelve este problema.
+
+---
+
+### 6.5.18. Covarianza de la observación
+
+Para rango-rumbo:
+
+$$
+\Sigma_{ij}
+=
+\begin{bmatrix}
+\sigma_r^2&0\\
+0&\sigma_\beta^2
+\end{bmatrix}
+$$
+
+donde:
+
+- $\sigma_r$ es la desviación típica del rango;
+- $\sigma_\beta$ es la desviación típica angular.
+
+La covarianza expresa la incertidumbre del sensor.
+
+---
+
+### 6.5.19. Matriz de información
+
+La matriz de información es:
+
+$$
+\Omega_{ij}
+=
+\Sigma_{ij}^{-1}
+$$
+
+Si la covarianza es diagonal:
+
+$$
+\Omega_{ij}
+=
+\begin{bmatrix}
+1/\sigma_r^2&0\\
+0&1/\sigma_\beta^2
+\end{bmatrix}
+$$
+
+Una componente precisa recibe mayor peso.
+
+Una componente incierta recibe menor peso.
+
+---
+
+### 6.5.20. Error de Mahalanobis
+
+El error ponderado es:
+
+$$
+s_{ij}
+=
+e_{ij}^T
+\Omega_{ij}
+e_{ij}
+$$
+
+Con covarianza diagonal:
+
+$$
+s_{ij}
+=
+\frac{e_r^2}{\sigma_r^2}
++
+\frac{e_\beta^2}{\sigma_\beta^2}
+$$
+
+Esta expresión compara cada componente con su propia escala de incertidumbre.
+
+---
+
+### 6.5.21. Coste de la observación
+
+La contribución cuadrática puede definirse como:
+
+$$
+F_{ij}
+=
+\frac{1}{2}
+e_{ij}^T
+\Omega_{ij}
+e_{ij}
+$$
+
+El coste total incluye todas las observaciones:
+
+$$
+F_{\mathrm{landmarks}}
+=
+\sum_{(i,j)\in E_{\mathrm{obs}}}
+F_{ij}
+$$
+
+---
+
+### 6.5.22. Observación cartesiana local
+
+Un sensor también puede proporcionar:
+
+$$
+z_{ij}^{\mathrm{cart}}
+=
+\begin{bmatrix}
+z_x\\
+z_y
+\end{bmatrix}
+$$
+
+La predicción es:
+
+$$
+\hat z_{ij}^{\mathrm{cart}}
+=
+R(\theta_i)^T
+\left(
+l_j-p_i
+\right)
+$$
+
+El residuo es:
+
+$$
+e_{ij}^{\mathrm{cart}}
+=
+\hat z_{ij}^{\mathrm{cart}}
+-
+z_{ij}^{\mathrm{cart}}
+$$
+
+---
+
+### 6.5.23. Rotación del marco global al local
+
+La matriz global del robot es:
+
+$$
+R(\theta_i)
+=
+\begin{bmatrix}
+\cos\theta_i&-\sin\theta_i\\
+\sin\theta_i&\cos\theta_i
+\end{bmatrix}
+$$
+
+Para transformar un vector global al marco del robot se utiliza:
+
+$$
+R(\theta_i)^T
+$$
+
+Por tanto:
+
+$$
+\begin{bmatrix}
+\hat z_x\\
+\hat z_y
+\end{bmatrix}
+=
+R(\theta_i)^T
+\begin{bmatrix}
+\Delta x\\
+\Delta y
+\end{bmatrix}
+$$
+
+---
+
+### 6.5.24. Conversión entre cartesiano y rango-rumbo
+
+Desde coordenadas locales:
+
+$$
+z_x
+$$
+
+y:
+
+$$
+z_y
+$$
+
+se obtiene:
+
+$$
+r
+=
+\sqrt{z_x^2+z_y^2}
+$$
+
+$$
+\beta
+=
+\operatorname{atan2}(z_y,z_x)
+$$
+
+En sentido inverso:
+
+$$
+z_x
+=
+r\cos\beta
+$$
+
+$$
+z_y
+=
+r\sin\beta
+$$
+
+---
+
+### 6.5.25. Comparación de modelos de observación
+
+| Modelo | Medición | Dimensión | Ventaja principal |
+|---|---|---:|---|
+| Rango | \(r\) | 1 | Modelo sencillo |
+| Rumbo | \(\beta\) | 1 | Dirección sin distancia |
+| Rango-rumbo | \((r,\beta)\) | 2 | Interpretación geométrica directa |
+| Cartesiano local | \((z_x,z_y)\) | 2 | Residuo euclídeo local |
+| Píxel | \((u,v)\) | 2 | Modelo natural de cámara |
+| Pose relativa | \(SE(2)\) o \(SE(3)\) | 3 o 6 | Landmarks orientados |
+
+El modelo debe corresponder al sensor real.
+
+---
+
+### 6.5.26. Marco del robot y marco del sensor
+
+El sensor puede no coincidir con el origen del robot.
+
+Se necesita una transformación extrínseca:
+
+$$
+T_{RS}
+$$
+
+donde:
+
+- $R$ representa el marco del robot;
+- $S$ representa el marco del sensor.
+
+La predicción correcta debe incluir esa transformación.
+
+---
+
+### 6.5.27. Extrínseca del sensor
+
+Si la pose global del robot es:
+
+$$
+T_{WR}
+$$
+
+y la transformación robot-sensor es:
+
+$$
+T_{RS}
+$$
+
+la pose global del sensor es:
+
+$$
+T_{WS}
+=
+T_{WR}T_{RS}
+$$
+
+El landmark debe transformarse al marco del sensor mediante:
+
+$$
+p_S
+=
+T_{SW}p_W
+$$
+
+Ignorar la extrínseca introduce un error sistemático.
+
+---
+
+### 6.5.28. Error de calibración
+
+Una calibración extrínseca incorrecta puede producir:
+
+- sesgo en distancia;
+- sesgo angular;
+- errores dependientes de la orientación;
+- residuos coherentes en muchas observaciones;
+- deformación del mapa.
+
+La optimización puede intentar compensar el error moviendo poses y landmarks, aunque el problema real esté en la calibración.
+
+---
+
+### 6.5.29. Calibración como variable
+
+En algunos problemas, los parámetros de calibración también pueden optimizarse.
+
+El estado puede ampliarse:
+
+$$
+Y
+=
+\begin{bmatrix}
+X\\
+L\\
+C
+\end{bmatrix}
+$$
+
+donde:
+
+$$
+C
+$$
+
+contiene parámetros intrínsecos o extrínsecos.
+
+La observación pasa a ser:
+
+$$
+\hat z_{ij}
+=
+h(x_i,l_j,C)
+$$
+
+---
+
+### 6.5.30. Jacobiano de la observación
+
+La linealización es:
+
+$$
+e_{ij}
+\left(
+x_i\oplus\Delta x_i,
+l_j+\Delta l_j
+\right)
+\approx
+e_{ij}
++
+A_{ij}\Delta x_i
++
+B_{ij}\Delta l_j
+$$
+
+donde:
+
+$$
+A_{ij}
+=
+\frac{\partial e_{ij}}
+{\partial\Delta x_i}
+$$
+
+$$
+B_{ij}
+=
+\frac{\partial e_{ij}}
+{\partial\Delta l_j}
+$$
+
+---
+
+### 6.5.31. Jacobiano del rango
+
+Sea:
+
+$$
+q
+=
+\Delta x^2+\Delta y^2
+$$
+
+y:
+
+$$
+\hat r
+=
+\sqrt q
+$$
+
+Las derivadas respecto al landmark son:
+
+$$
+\frac{\partial\hat r}
+{\partial l_x}
+=
+\frac{\Delta x}{\hat r}
+$$
+
+$$
+\frac{\partial\hat r}
+{\partial l_y}
+=
+\frac{\Delta y}{\hat r}
+$$
+
+Respecto a la posición de la pose cambian de signo.
+
+---
+
+### 6.5.32. Jacobiano del rumbo
+
+La dirección global es:
+
+$$
+\alpha
+=
+\operatorname{atan2}(\Delta y,\Delta x)
+$$
+
+Sus derivadas son:
+
+$$
+\frac{\partial\alpha}
+{\partial\Delta x}
+=
+-\frac{\Delta y}{q}
+$$
+
+$$
+\frac{\partial\alpha}
+{\partial\Delta y}
+=
+\frac{\Delta x}{q}
+$$
+
+Como:
+
+$$
+\hat\beta
+=
+\alpha-\theta
+$$
+
+se cumple:
+
+$$
+\frac{\partial\hat\beta}
+{\partial\theta}
+=
+-1
+$$
+
+---
+
+### 6.5.33. Jacobiano completo rango-rumbo
+
+Con el orden:
+
+$$
+x_i=
+\begin{bmatrix}
+p_x&p_y&\theta
+\end{bmatrix}^T
+$$
+
+el jacobiano de la predicción respecto a la pose es:
+
+$$
+\frac{\partial h}{\partial x_i}
+=
+\begin{bmatrix}
+-\Delta x/\hat r&
+-\Delta y/\hat r&
+0
+\\
+\Delta y/q&
+-\Delta x/q&
+-1
+\end{bmatrix}
+$$
+
+Respecto al landmark:
+
+$$
+\frac{\partial h}{\partial l_j}
+=
+\begin{bmatrix}
+\Delta x/\hat r&
+\Delta y/\hat r
+\\
+-\Delta y/q&
+\Delta x/q
+\end{bmatrix}
+$$
+
+El signo final depende de la convención utilizada para el residuo.
+
+---
+
+### 6.5.34. Sensibilidad cerca del robot
+
+Cuando:
+
+$$
+\hat r\rightarrow0
+$$
+
+aparecen divisiones por:
+
+$$
+\hat r
+$$
+
+y:
+
+$$
+q
+$$
+
+El rumbo deja de estar bien definido si el landmark coincide con la pose.
+
+Por ello suele imponerse un alcance mínimo.
+
+---
+
+### 6.5.35. Sensibilidad angular a larga distancia
+
+Un pequeño error angular puede desplazar mucho la predicción cartesiana de un landmark lejano.
+
+Aproximadamente:
+
+$$
+\Delta s
+\approx
+r\Delta\theta
+$$
+
+Con:
+
+$$
+r=10\ \text{m}
+$$
+
+y:
+
+$$
+\Delta\theta=1^\circ
+\approx0.01745\ \text{rad}
+$$
+
+el desplazamiento lateral aproximado es:
+
+$$
+0.1745\ \text{m}
+$$
+
+---
+
+### 6.5.36. Landmark conocido
+
+Si el landmark es conocido:
+
+$$
+l_j
+=
+l_j^{\mathrm{fijo}}
+$$
+
+el factor solo optimiza la pose.
+
+El jacobiano global contiene un bloque asociado a:
+
+$$
+x_i
+$$
+
+pero no columnas para:
+
+$$
+l_j
+$$
+
+La observación aporta información absoluta sobre la pose.
+
+---
+
+### 6.5.37. Landmark desconocido
+
+Si el landmark es una variable, el factor modifica:
+
+```text
+la pose
+
+y
+
+la posición del landmark
+```
+
+El mismo residuo puede reducirse:
+
+- moviendo la pose;
+- moviendo el landmark;
+- moviendo ambos;
+- ajustando otras variables conectadas.
+
+La solución depende de todas las restricciones del grafo.
+
+---
+
+### 6.5.38. Varias observaciones del mismo landmark
+
+Supongamos:
+
+```text
+x1 ─ l0
+
+x2 ─ l0
+
+x3 ─ l0
+```
+
+El landmark debe explicar simultáneamente tres observaciones.
+
+La solución no se ajusta a una única medición.
+
+Busca un equilibrio según:
+
+- geometría;
+- incertidumbre;
+- odometría;
+- priors;
+- robustez.
+
+---
+
+### 6.5.39. Asociación de datos incorrecta
+
+Si una observación se conecta al landmark equivocado:
+
+$$
+z_{ij}
+\rightarrow
+l_k
+$$
+
+con:
+
+$$
+k\neq j
+$$
+
+el residuo puede ser muy grande.
+
+Una asociación falsa puede mover:
+
+- una pose;
+- un landmark;
+- varias poses conectadas;
+- gran parte del mapa.
+
+---
+
+### 6.5.40. Funciones robustas
+
+Una pérdida robusta sustituye el coste cuadrático:
+
+$$
+\frac{1}{2}s
+$$
+
+por:
+
+$$
+\rho(s)
+$$
+
+donde:
+
+$$
+s
+=
+e^T\Omega e
+$$
+
+El objetivo es reducir la influencia de residuos extremos sin ignorar las observaciones coherentes.
+
+---
+
+### 6.5.41. Kernel de Huber
+
+Para un umbral:
+
+$$
+\delta
+$$
+
+el coste de Huber puede escribirse como:
+
+$$
+\rho(s)
+=
+\begin{cases}
+\frac{1}{2}s,
+&
+\sqrt{s}\le\delta
+\\
+\delta\sqrt{s}
+-
+\frac{1}{2}\delta^2,
+&
+\sqrt{s}>\delta
+\end{cases}
+$$
+
+Los residuos pequeños conservan comportamiento cuadrático.
+
+Los grandes crecen de forma aproximadamente lineal.
+
+---
+
+### 6.5.42. Error de reproyección visual
+
+En una cámara, el landmark 3D se proyecta a píxel:
+
+$$
+\hat z_{ij}
+=
+\pi
+\left(
+T_{CW_i}l_j
+\right)
+$$
+
+La medición es:
+
+$$
+z_{ij}
+=
+\begin{bmatrix}
+u_{ij}\\
+v_{ij}
+\end{bmatrix}
+$$
+
+El residuo es:
+
+$$
+e_{ij}^{\mathrm{repr}}
+=
+\hat z_{ij}
+-
+z_{ij}
+$$
+
+La idea es la misma:
+
+```text
+predicción geométrica
+
+menos
+
+medición sensorial
+```
+
+---
+
+### 6.5.43. Relación con bundle adjustment
+
+En *bundle adjustment* se optimizan:
+
+```text
+poses de cámara
+
+puntos 3D
+
+a veces calibración
+```
+
+El coste principal es la suma de errores de reproyección:
+
+$$
+F
+=
+\sum_{i,j}
+e_{ij}^{T}
+\Omega_{ij}
+e_{ij}
+$$
+
+Por tanto, el error pose-landmark es una pieza fundamental del SLAM visual.
+
+---
+
+### 6.5.44. Errores comunes
+
+#### Restar ángulos sin normalizar
+
+Puede aparecer un residuo cercano a \(2\pi\) cuando el error real es pequeño.
+
+#### Mezclar grados y radianes
+
+Las funciones trigonométricas suelen trabajar en radianes.
+
+#### Comparar magnitudes en marcos diferentes
+
+La medición y la predicción deben estar en el mismo marco.
+
+#### Ignorar la extrínseca del sensor
+
+El sensor puede estar desplazado y rotado respecto al robot.
+
+#### Invertir el sentido de la transformación
+
+Transformar mundo a sensor no es lo mismo que sensor a mundo.
+
+#### Utilizar una convención de residuo inconsistente
+
+Cambiar el signo exige cambiar los jacobianos.
+
+#### Calcular una norma sin covarianza
+
+Metros y radianes no son directamente comparables.
+
+#### Utilizar una covarianza arbitraria
+
+El peso debe reflejar el sensor.
+
+#### Fijar una incertidumbre angular en grados dentro de una matriz esperada en radianes
+
+El resultado puede quedar escalado incorrectamente.
+
+#### Olvidar la correlación entre componentes
+
+Algunos sensores producen covarianzas no diagonales.
+
+#### No comprobar valores finitos
+
+Una división por rango cero puede generar valores inválidos.
+
+#### No imponer alcance mínimo
+
+El rumbo es inestable cerca de distancia cero.
+
+#### No comprobar campo de visión
+
+Una observación geométricamente imposible no debería aceptarse.
+
+#### Confundir posición global y posición local
+
+El landmark global debe transformarse al marco del sensor.
+
+#### Reutilizar una medición con el landmark equivocado
+
+La asociación de datos forma parte del problema.
+
+#### Optimizar un landmark conocido
+
+Una referencia fija no debe recibir incrementos.
+
+#### Mantener fijo un landmark desconocido
+
+Se impide que el mapa se corrija.
+
+#### No aplicar robustez
+
+Un outlier puede dominar el coste.
+
+#### Utilizar un kernel robusto como sustituto de la asociación
+
+La robustez ayuda, pero no reemplaza la verificación.
+
+#### No validar jacobianos
+
+Un pequeño error de signo puede impedir la convergencia.
+
+#### No separar error geométrico y coste ponderado
+
+Un residuo pequeño puede ser importante si la medición es muy precisa.
+
+#### Ignorar la calibración
+
+Un patrón sistemático de residuos puede proceder del sensor, no del mapa.
+
+#### Comparar solo el coste total
+
+También deben observarse los componentes de distancia y ángulo.
+
+#### No conservar medición, predicción y residuo por separado
+
+La depuración se vuelve mucho más difícil.
+
+---
+
+### 6.5.45. Código del apartado
+
+`<32_error_pose_landmark.py>: se hará más adelante cuando se cree el código del apartado.`
+
+El futuro script deberá construir un ejemplo 2D mínimo con:
+
+```text
+una pose real
+
+una pose estimada
+
+un landmark real
+
+un landmark estimado
+
+una medición rango-rumbo
+
+una predicción rango-rumbo
+
+un residuo de distancia
+
+un residuo angular
+```
+
+La geometría deberá mostrar claramente:
+
+```text
+orientación del robot
+
+dirección global al landmark
+
+rumbo medido
+
+rumbo predicho
+
+distancia medida
+
+distancia predicha
+```
+
+Una configuración didáctica posible será:
+
+```text
+pose real:
+(1.0 m, 1.5 m, 25°)
+
+pose estimada:
+(1.2 m, 1.35 m, 31°)
+
+landmark real:
+(4.8 m, 3.7 m)
+
+landmark estimado:
+(4.6 m, 3.9 m)
+```
+
+Los valores definitivos se elegirán al crear el programa y deberán ser deterministas.
+
+Las funciones previstas podrán ser:
+
+```python
+def normalizar_angulo():
+    ...
+
+def validar_pose():
+    ...
+
+def validar_landmark():
+    ...
+
+def validar_medicion_rango_rumbo():
+    ...
+
+def rotacion_2d():
+    ...
+
+def pose_a_matriz_se2():
+    ...
+
+def matriz_a_pose_se2():
+    ...
+
+def invertir_pose_se2():
+    ...
+
+def transformar_punto_global_a_robot():
+    ...
+
+def transformar_punto_robot_a_global():
+    ...
+
+def crear_pose_real():
+    ...
+
+def crear_pose_estimada():
+    ...
+
+def crear_landmark_real():
+    ...
+
+def crear_landmark_estimado():
+    ...
+
+def calcular_delta_global():
+    ...
+
+def calcular_distancia():
+    ...
+
+def calcular_direccion_global():
+    ...
+
+def predecir_rango():
+    ...
+
+def predecir_rumbo():
+    ...
+
+def predecir_observacion_rango_rumbo():
+    ...
+
+def predecir_observacion_cartesiana():
+    ...
+
+def crear_medicion_rango_rumbo():
+    ...
+
+def crear_medicion_cartesiana():
+    ...
+
+def calcular_error_distancia():
+    ...
+
+def calcular_error_angular():
+    ...
+
+def calcular_residuo_rango_rumbo():
+    ...
+
+def calcular_residuo_cartesiano():
+    ...
+
+def crear_covarianza_observacion():
+    ...
+
+def calcular_matriz_informacion():
+    ...
+
+def calcular_error_mahalanobis():
+    ...
+
+def calcular_coste_cuadratico():
+    ...
+
+def calcular_peso_huber():
+    ...
+
+def calcular_coste_huber():
+    ...
+
+def calcular_jacobiano_pose_analitico():
+    ...
+
+def calcular_jacobiano_landmark_analitico():
+    ...
+
+def calcular_jacobianos_numericos():
+    ...
+
+def comparar_jacobianos():
+    ...
+
+def linealizar_observacion():
+    ...
+
+def calcular_incremento_gauss_newton():
+    ...
+
+def aplicar_incremento_pose():
+    ...
+
+def aplicar_incremento_landmark():
+    ...
+
+def crear_resultado_error_pose_landmark():
+    ...
+
+def crear_estado_animacion():
+    ...
+
+def crear_estados_animacion():
+    ...
+
+def validar_geometria():
+    ...
+
+def validar_medicion():
+    ...
+
+def validar_residuo():
+    ...
+
+def validar_covarianza():
+    ...
+
+def validar_jacobianos():
+    ...
+
+def validar_coste():
+    ...
+
+def validar_resultados():
+    ...
+```
+
+#### Caso principal
+
+El ejemplo deberá calcular:
+
+$$
+\Delta x
+=
+l_x-p_x
+$$
+
+$$
+\Delta y
+=
+l_y-p_y
+$$
+
+$$
+\hat r
+=
+\sqrt{\Delta x^2+\Delta y^2}
+$$
+
+$$
+\hat\beta
+=
+\operatorname{wrap}
+\left[
+\operatorname{atan2}(\Delta y,\Delta x)-\theta
+\right]
+$$
+
+Después deberá comparar:
+
+$$
+\hat z
+=
+\begin{bmatrix}
+\hat r\\
+\hat\beta
+\end{bmatrix}
+$$
+
+con:
+
+$$
+z
+=
+\begin{bmatrix}
+r\\
+\beta
+\end{bmatrix}
+$$
+
+y calcular:
+
+$$
+e
+=
+\hat z-z
+$$
+
+#### Comparación cartesiana
+
+También podrá transformar la medición rango-rumbo a coordenadas locales:
+
+$$
+z_x=r\cos\beta
+$$
+
+$$
+z_y=r\sin\beta
+$$
+
+y comparar:
+
+```text
+residuo rango-rumbo
+
+residuo cartesiano local
+```
+
+#### Covarianza
+
+El futuro programa deberá crear:
+
+$$
+\Sigma
+=
+\begin{bmatrix}
+\sigma_r^2&0\\
+0&\sigma_\beta^2
+\end{bmatrix}
+$$
+
+y:
+
+$$
+\Omega
+=
+\Sigma^{-1}
+$$
+
+Después calculará:
+
+$$
+s
+=
+e^T\Omega e
+$$
+
+y:
+
+$$
+F
+=
+\frac{1}{2}s
+$$
+
+#### Jacobianos
+
+El script deberá comparar:
+
+```text
+jacobiano analítico
+
+jacobiano numérico por diferencias centrales
+```
+
+Se deberá comprobar:
+
+$$
+J_{\mathrm{analítico}}
+\approx
+J_{\mathrm{numérico}}
+$$
+
+con una tolerancia estricta.
+
+#### Perturbaciones didácticas
+
+El ejemplo podrá incluir varios casos:
+
+```text
+solo error en x de la pose
+
+solo error en y de la pose
+
+solo error angular
+
+solo error en el landmark
+
+error combinado
+```
+
+Esto permitirá observar qué componentes del residuo cambian en cada caso.
+
+#### Barrido angular
+
+También podrá variar:
+
+$$
+\theta
+$$
+
+alrededor de la orientación correcta y representar:
+
+```text
+error angular
+
+coste
+
+dirección predicha
+```
+
+El ejemplo deberá incluir un caso cercano a:
+
+$$
+-\pi
+$$
+
+y:
+
+$$
+\pi
+$$
+
+para demostrar la normalización.
+
+#### Métricas mínimas
+
+El programa deberá calcular:
+
+```text
+pose real
+
+pose estimada
+
+landmark real
+
+landmark estimado
+
+delta global
+
+distancia medida
+
+distancia predicha
+
+error de distancia
+
+rumbo medido
+
+rumbo predicho
+
+error angular sin normalizar
+
+error angular normalizado
+
+residuo cartesiano
+
+covarianza
+
+matriz de información
+
+error de Mahalanobis
+
+coste cuadrático
+
+coste robusto
+
+peso robusto
+
+jacobiano respecto a la pose
+
+jacobiano respecto al landmark
+
+error entre jacobianos analíticos y numéricos
+```
+
+#### Validaciones
+
+Se deberá comprobar:
+
+- pose de dimensión tres;
+- landmark de dimensión dos;
+- medición de dimensión dos;
+- valores finitos;
+- orientación normalizada;
+- rumbo normalizado;
+- distancia no negativa;
+- rango mínimo positivo;
+- misma unidad angular;
+- transformación global-local correcta;
+- transformación local-global inversa;
+- predicción cartesiana coherente con rango-rumbo;
+- residuo con dimensión dos;
+- error angular en \([-\pi,\pi)\);
+- covarianza simétrica;
+- covarianza definida positiva;
+- información igual a la inversa;
+- error de Mahalanobis no negativo;
+- coste no negativo;
+- peso robusto en \([0,1]\);
+- jacobianos con dimensiones correctas;
+- concordancia analítica-numérica;
+- linealización válida para incrementos pequeños;
+- resultados reproducibles;
+- imagen con todos los elementos geométricos;
+- estados suficientes si se crea animación.
+
+Hasta que se cree el código, este subapartado permanecerá como marcador.
+
+---
+
+### 6.5.46. Resultado visual
+
+`<32_error_pose_landmark.png>: se hará más adelante cuando se cree el código del apartado.`
+
+La futura figura deberá mostrar:
+
+- el robot como una flecha;
+- el sistema de coordenadas global;
+- los ejes locales del robot;
+- el landmark como un punto;
+- la posición medida o rayo medido;
+- la posición predicha o rayo predicho;
+- la distancia medida;
+- la distancia predicha;
+- el rumbo medido;
+- el rumbo predicho;
+- el error de distancia;
+- el error angular;
+- la covarianza o elipse de incertidumbre;
+- una leyenda clara.
+
+Una composición adecuada tendrá tres paneles.
+
+#### Panel izquierdo: geometría global
+
+Mostrará:
+
+```text
+pose estimada
+
+orientación del robot
+
+landmark estimado
+
+diferencia global
+
+dirección global
+```
+
+#### Panel central: marco local del robot
+
+Mostrará:
+
+```text
+eje longitudinal
+
+eje lateral
+
+vector medido
+
+vector predicho
+
+rumbo medido
+
+rumbo predicho
+```
+
+#### Panel derecho: residuos
+
+Mostrará:
+
+```text
+error de distancia
+
+error angular
+
+residuo cartesiano
+
+error de Mahalanobis
+
+coste
+```
+
+Una posible leyenda será:
+
+| Elemento | Significado |
+|---|---|
+| Flecha azul | Pose estimada |
+| Punto negro | Landmark |
+| Segmento continuo | Predicción |
+| Segmento discontinuo | Medición |
+| Arco azul | Rumbo predicho |
+| Arco naranja | Rumbo medido |
+| Arco rojo | Error angular |
+| Segmento rojo | Error de distancia |
+| Elipse | Incertidumbre de observación |
+| Ejes pequeños | Marco local del robot |
+
+La figura deberá permitir leer directamente:
+
+$$
+r_{\mathrm{medido}}
+$$
+
+$$
+r_{\mathrm{predicho}}
+$$
+
+$$
+e_r
+$$
+
+$$
+\beta_{\mathrm{medido}}
+$$
+
+$$
+\beta_{\mathrm{predicho}}
+$$
+
+$$
+e_\beta
+$$
+
+El mensaje visual deberá ser:
+
+```text
+la medición y la predicción
+parten de la misma pose
+
+pero no coinciden exactamente
+
+la diferencia radial
+produce error de distancia
+
+la diferencia entre direcciones
+produce error angular
+```
+
+---
+
+### 6.5.47. Vídeo o demostración visual
+
+`<Vídeo de 32_error_pose_landmark.py>: se hará más adelante cuando se cree el código y, opcionalmente, la animación del apartado.`
+
+El vídeo es opcional.
+
+Una imagen bien diseñada puede explicar el caso estático.
+
+La animación sería útil para mostrar cómo cambia el residuo cuando se modifican la pose o el landmark.
+
+Una secuencia recomendada será:
+
+1. mostrar el sistema global;
+2. colocar la pose real;
+3. dibujar su orientación;
+4. colocar el landmark;
+5. calcular la diferencia global;
+6. calcular la distancia predicha;
+7. calcular la dirección global;
+8. restar la orientación del robot;
+9. obtener el rumbo predicho;
+10. mostrar la medición;
+11. comparar distancia medida y predicha;
+12. dibujar el error radial;
+13. comparar rumbo medido y predicho;
+14. dibujar el error angular;
+15. formar el vector de residuo;
+16. introducir la covarianza;
+17. escalar cada componente;
+18. calcular el error de Mahalanobis;
+19. mostrar el coste;
+20. mover la pose en x;
+21. observar el cambio del residuo;
+22. mover la pose en y;
+23. observar el cambio del residuo;
+24. girar la pose;
+25. observar el cambio angular;
+26. mover el landmark;
+27. observar ambos componentes;
+28. cruzar el límite \(-\pi/\pi\);
+29. mostrar la normalización;
+30. conectar el ejemplo con optimización.
+
+```text
+INSERTAR VÍDEO DEL ERROR POSE-LANDMARK AQUÍ
+```
+
+Durante la demostración podrán aparecer:
+
+```text
+pose:
+(px, py, θ)
+
+landmark:
+(lx, ly)
+
+medición:
+(r, β)
+
+predicción:
+(r̂, β̂)
+
+residuo:
+(er, eβ)
+
+Mahalanobis:
+eᵀΩe
+
+coste:
+1/2 eᵀΩe
+```
+
+La animación deberá dejar claro que:
+
+```text
+mover la pose
+cambia distancia y dirección
+
+girar la pose
+no cambia la distancia
+pero sí el rumbo
+
+mover el landmark
+cambia la geometría observada
+```
+
+El mensaje final será:
+
+```text
+el error pose-landmark
+es una comparación geométrica
+
+entre lo medido
+
+y lo predicho
+
+la optimización utiliza
+ese error para corregir
+pose y mapa
+```
+
+---
+
+### 6.5.48. Resumen rápido
+
+- Una observación relaciona una pose con un landmark.
+- La medición procede del sensor.
+- La predicción procede del estado estimado.
+- La función de observación se escribe como \(h(x_i,l_j)\).
+- El residuo compara predicción y medición.
+- En este apartado se utiliza predicción menos medición.
+- El signo contrario también es válido si se usa coherentemente.
+- La diferencia global es \(l_j-p_i\).
+- El rango es la norma de esa diferencia.
+- La dirección global se obtiene con `atan2`.
+- El rumbo resta la orientación del robot.
+- El rumbo debe normalizarse.
+- El error de distancia se expresa en metros.
+- El error angular se expresa en radianes.
+- Metros y radianes no deben compararse sin ponderación.
+- La covarianza representa incertidumbre.
+- La información es la inversa de la covarianza.
+- Mahalanobis normaliza cada componente.
+- El coste cuadrático es \(e^T\Omega e/2\).
+- Una observación cartesiana usa coordenadas locales.
+- La predicción cartesiana utiliza \(R^T(l-p)\).
+- El marco del sensor puede diferir del marco del robot.
+- La extrínseca debe incluirse en la predicción.
+- Una calibración incorrecta genera residuos sistemáticos.
+- La calibración puede incluirse como variable.
+- El jacobiano expresa sensibilidad.
+- El factor depende de una pose.
+- También puede depender de un landmark variable.
+- Un landmark conocido no recibe incrementos.
+- Un landmark desconocido se optimiza.
+- El rango no depende directamente de la orientación.
+- El rumbo sí depende de la orientación.
+- Cerca de rango cero el rumbo es inestable.
+- Los landmarks lejanos amplifican errores angulares.
+- Varias observaciones aportan redundancia.
+- La asociación de datos debe ser correcta.
+- Una asociación falsa produce un outlier.
+- Los kernels robustos limitan outliers.
+- Huber es cuadrático cerca de cero.
+- El error visual equivalente es el de reproyección.
+- Bundle adjustment suma errores pose-landmark.
+- Los jacobianos pueden calcularse analíticamente.
+- También pueden validarse numéricamente.
+- La linealización es local.
+- La covarianza debe usar unidades coherentes.
+- Los ángulos deben trabajar en radianes internamente.
+- La medición y la predicción deben compartir marco.
+- Conviene guardar cada componente por separado.
+- La figura debe mostrar distancia y ángulo.
+- El residuo guía la optimización.
+
+---
+
+### 6.5.49. Conexiones con otras páginas
+
+| Página o concepto | Relación |
+|---|---|
+| [6.1. Introducción a SLAM](https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos-(4)#61-introducci%C3%B3n-a-slam) | Sitúa las observaciones dentro del problema SLAM |
+| [6.2. Pose Graph SLAM](https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos-(4)#62-pose-graph-slam) | Compara factores pose-pose con factores pose-landmark |
+| [6.3. Loop closure](https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos-(4)#63-loop-closure-o-cierre-de-bucle) | Utiliza la misma idea de medición, predicción y residuo |
+| [6.4. Landmarks en SLAM](https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos-(4)#64-landmarks-en-slam) | Introduce las variables y observaciones pose-landmark |
+| [5.1. Grafos de restricciones](https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos-(3)#51-de-grafos-normales-a-grafos-de-restricciones) | Interpreta la observación como factor |
+| [5.2. Mediciones, predicciones y errores](https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos-(3)#52-variables-mediciones-predicciones-y-errores) | Define la estructura general del residuo |
+| [5.3. Funciones de coste](https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos-(3)#53-funciones-de-coste-y-m%C3%ADnimos-cuadrados) | Convierte el residuo en objetivo |
+| [5.4. Incertidumbre](https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos-(3)#54-incertidumbre-covarianza-y-matriz-de-informaci%C3%B3n) | Pondera distancia y ángulo |
+| [5.6. Optimización no lineal](https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos-(3)#56-optimizaci%C3%B3n-no-lineal) | Reduce los residuos iterativamente |
+| [5.7. Jacobianos y estructura dispersa](https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos-(3)#57-jacobianos-y-estructura-dispersa) | Explica los bloques pose y landmark |
+| Calibración extrínseca | Relaciona el marco del robot y el sensor |
+| Calibración intrínseca | Afecta a la predicción visual |
+| Geometría 2D | Define rango, rumbo y transformaciones |
+| Visión por computador | Utiliza error de reproyección |
+| OpenCV | Proporciona proyección, calibración y detección |
+| AprilTags | Generan observaciones de referencias identificables |
+| Bundle adjustment | Optimiza poses y landmarks mediante reproyección |
+| Asociación de datos | Decide qué landmark produce la observación |
+| RANSAC | Rechaza asociaciones geométricamente incompatibles |
+| Kernels robustos | Reducen la influencia de outliers |
+| LiDAR | Produce rango, rumbo y posiciones locales |
+| Sensores de profundidad | Proporcionan geometría 3D |
+| Mapas semánticos | Añaden observaciones de objetos |
+| Complemento de Schur | Elimina landmarks en sistemas grandes |
+| Optimización de landmarks | Ajusta referencias desconocidas |
+
+---
+
+### 6.5.50. Siguiente lectura recomendada
+
+Después de comprender el error pose-landmark, la continuidad natural es:
+
+```text
+pose y landmark
+→ predicción
+
+sensor
+→ medición
+
+predicción y medición
+→ residuo
+
+residuo y covarianza
+→ coste
+
+coste
+→ jacobianos
+
+jacobianos
+→ optimización
+```
+
+Las siguientes lecturas recomendadas son:
+
+1. **Jacobianos de observaciones pose-landmark**  
+   Para derivar la sensibilidad respecto a pose y landmark.
+
+2. **Optimización conjunta de poses y landmarks**  
+   Para aplicar Gauss-Newton o Levenberg-Marquardt.
+
+3. **Error de reproyección**  
+   Para trasladar la misma idea a cámaras.
+
+4. **Calibración extrínseca**  
+   Para incluir la transformación entre robot y sensor.
+
+5. **Calibración intrínseca**  
+   Para modelar correctamente la proyección visual.
+
+6. **Funciones robustas**  
+   Para limitar observaciones incorrectas.
+
+7. **Asociación de datos**  
+   Para determinar qué landmark corresponde a cada medición.
+
+8. **Bundle adjustment**  
+   Para optimizar grandes conjuntos de cámaras y puntos 3D.
+
+> **Idea de continuidad:**  
+> El error pose-landmark convierte una relación geométrica en una cantidad optimizable. La medición describe lo que percibe el sensor, la predicción describe lo que debería percibir según la pose y el mapa, y el residuo cuantifica la discrepancia. Al ponderarlo con su incertidumbre y linealizarlo mediante jacobianos, puede incorporarse a un sistema global que corrija simultáneamente la trayectoria y los landmarks.
 
 ---
 
