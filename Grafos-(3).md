@@ -10,9 +10,11 @@
 
 [Volver a la página 2 de Grafos](https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos-(2))
 
-## ➡️ Página siguiente
+## ➡️ Páginas siguientes
 
 [Ir a la página 4 de Grafos](https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos-(4))
+
+[Ir a la página 5 de Grafos](https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos-(5))
 
 ---
 
@@ -2444,7 +2446,7 @@ No se incluye un apartado de vídeo, ya que en este ejemplo la imagen estática 
 | [4.3. Grafos para planificación de movimiento](https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos-(2)#43-grafos-para-planificación-de-movimiento) | Las relaciones `puede_agarrar` o `alcanzable` pueden depender de la geometría y las colisiones |
 | [4.4. Grafos para planificación de tareas](https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos-(2)#44-grafos-para-planificación-de-tareas) | El planificador utiliza el conocimiento para seleccionar acciones, objetos y lugares |
 | [6.1. Introducción a SLAM](https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos-(4)#61-introducción-a-slam) | Los mapas semánticos pueden asociar conocimiento a poses y elementos del mapa |
-| [7.1. Librerías y herramientas de optimización de grafos](https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos-(4)#71-librerías-y-herramientas-de-optimización-de-grafos) | Presenta herramientas para construir, consultar, visualizar y optimizar grafos |
+| [7.1. Librerías y herramientas de optimización de grafos](https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos-(5)#71-librerías-y-herramientas-de-optimización-de-grafos) | Presenta herramientas para construir, consultar, visualizar y optimizar grafos |
 
 ---
 
@@ -4605,7 +4607,7 @@ El vídeo funciona, por tanto, como transición entre un grafo convencional y la
 | [5.2. Optimización en grafos](https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos-(3)#52-optimización-en-grafos) | Desarrolla cómo minimizar la suma de errores definida por las restricciones |
 | [6.1. Introducción a SLAM](https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos-(4)#61-introducción-a-slam) | Presenta el problema de estimar simultáneamente la trayectoria y el mapa |
 | [6.2. Graph SLAM](https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos-(4)#62-graph-slam) | Aplica directamente los vértices de pose, las restricciones, los residuos y la optimización |
-| [7.1. Librerías y herramientas de optimización de grafos](https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos-(4)#71-librerías-y-herramientas-de-optimización-de-grafos) | Relaciona estas ecuaciones con implementaciones en bibliotecas especializadas |
+| [7.1. Librerías y herramientas de optimización de grafos](https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos-(5)#71-librerías-y-herramientas-de-optimización-de-grafos) | Relaciona estas ecuaciones con implementaciones en bibliotecas especializadas |
 
 ---
 
@@ -4624,7 +4626,7 @@ También resultan útiles:
 3. [6.2. Graph SLAM](https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos-(4)#62-graph-slam)  
    Para aplicar la formulación a trayectorias, odometría, observaciones y cierres de ciclo.
 
-4. [7.1. Librerías y herramientas de optimización de grafos](https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos-(4)#71-librerías-y-herramientas-de-optimización-de-grafos)  
+4. [7.1. Librerías y herramientas de optimización de grafos](https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos-(5)#71-librerías-y-herramientas-de-optimización-de-grafos)  
    Para conocer cómo se representan estas variables y factores en software.
 
 > **Idea de continuidad:**  
@@ -19641,20 +19643,16 @@ Las siguientes lecturas recomendadas son:
 
 <a id="continuacion-en-grafos-4"></a>
 
-## ➡️ Continuación de la hoja en Grafos (4)
+## ➡️ Continuación de la hoja
 
-La tercera página termina aquí para mantener el documento dentro del tamaño admitido por la wiki.
-
-La continuación se encuentra en:
-
-### [Abrir Grafos (4) →](https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos-(4))
-
-En la cuarta página se desarrollan los apartados restantes:
-
+### [Grafos (4) →](https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos-(4))
 - **5.7. Jacobianos y estructura dispersa.**
-- **6. Graph SLAM:** poses, cierres de bucle, landmarks, asociación de datos, funciones robustas y SLAM multi-robot.
-- **7. Herramientas, ejercicios y proyecto final:** librerías, demostraciones y un proyecto guiado de Graph SLAM 2D.
-- **8. Resumen, códigos y conexiones:** síntesis de contenidos, demos y relaciones con otras disciplinas.
+- **6.1–6.4. Introducción a SLAM, Pose Graph SLAM, loop closure y landmarks.**
+
+### [Grafos (5) →](https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos-(5))
+- **6.5–6.8. Error pose-landmark, asociación de datos, funciones robustas y SLAM multi-robot.**
+- **7. Herramientas, ejercicios y proyecto final.**
+- **8. Resumen, códigos y conexiones.**
 
 > **Siguiente lectura recomendada:**  
 > [5.7. Jacobianos y estructura dispersa](https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos-(4)#5-7-jacobianos-y-estructura-dispersa)
