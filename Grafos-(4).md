@@ -5487,366 +5487,2269 @@ $$
 
 ### 6.1.45. Código del apartado
 
-`<28_slam_deriva_odometria.py>: se hará más adelante cuando se cree el código del apartado.`
+El código principal de este apartado se encuentra en:
 
-El futuro script deberá simular una trayectoria real cerrada y una trayectoria estimada mediante odometría ruidosa.
+[Ver `01_slam_deriva_odometria.py` en el repositorio](https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/blob/main/Grafos/06_graph_slam/01_slam_deriva_odometria.py)
 
-Una trayectoria adecuada puede incluir:
-
-```text
-tramo recto
-
-giro
-
-segundo tramo
-
-curva suave
-
-regreso próximo al origen
-```
-
-El programa deberá separar claramente:
+El programa simula el problema que motiva la aparición de SLAM:
 
 ```text
-trayectoria real
+el robot recorre una trayectoria real cerrada
 
-incrementos reales
+la odometría mide pequeños movimientos relativos
 
-incrementos medidos
+cada medición contiene un error pequeño
 
-trayectoria integrada
+los incrementos se integran uno tras otro
 
-error por paso
+el error global aumenta progresivamente
 
-error acumulado
+la trayectoria estimada deja de cerrar
 ```
 
-Las funciones previstas podrán ser:
+El ejemplo crea:
+
+```text
+97 poses
+
+96 incrementos reales
+
+96 mediciones de odometría
+
+97 poses estimadas
+
+un grafo de odometría con 97 nodos y 96 aristas
+```
+
+La cadena inicial es:
+
+```text
+x0 ─ x1 ─ x2 ─ ... ─ x95 ─ x96
+```
+
+Todavía no contiene cierres de ciclo. Por tanto, representa la estimación inicial disponible antes de introducir Graph SLAM.
+
+Los parámetros deterministas del ejemplo son:
 
 ```python
-def normalizar_angulo():
-    ...
+# ---------------------------------------------------------------------------
 
-def validar_pose():
-    ...
+NUMERO_INCREMENTOS = 96
 
-def pose_a_matriz_se2():
-    ...
+AMPLITUD_X_PRINCIPAL = 4.40
+AMPLITUD_X_SECUNDARIA = 0.55
+AMPLITUD_Y_PRINCIPAL = 3.20
+AMPLITUD_Y_SECUNDARIA = 0.35
 
-def matriz_a_pose_se2():
-    ...
+SESGO_ESCALA_BASE = 1.007
+AMPLITUD_ESCALA = 0.003
+SESGO_LATERAL = 0.0015
+AMPLITUD_LATERAL = 0.0018
+SESGO_ANGULAR_GRADOS = 0.140
+AMPLITUD_ANGULAR_GRADOS = 0.025
+AMPLITUD_ANGULAR_SECUNDARIA_GRADOS = 0.012
 
-def componer_poses_se2():
-    ...
+TOLERANCIA_CIERRE_REAL = 1e-9
+TOLERANCIA_REINTEGRACION = 1e-10
 
-def invertir_pose_se2():
-    ...
 
-def calcular_movimiento_relativo():
-    ...
-
-def crear_trayectoria_real():
-    ...
-
-def crear_incrementos_reales():
-    ...
-
-def generar_ruido_odometrico():
-    ...
-
-def aplicar_ruido_incremental():
-    ...
-
-def integrar_odometria():
-    ...
-
-def calcular_error_posicion():
-    ...
-
-def calcular_error_orientacion():
-    ...
-
-def calcular_error_relativo_incremental():
-    ...
-
-def calcular_error_acumulado():
-    ...
-
-def calcular_error_final():
-    ...
-
-def calcular_longitud_trayectoria():
-    ...
-
-def calcular_deriva_por_distancia():
-    ...
-
-def detectar_cierre_real():
-    ...
-
-def comparar_inicio_y_final():
-    ...
-
-def crear_estados_animacion():
-    ...
-
-def validar_trayectoria():
-    ...
-
-def validar_odometria():
-    ...
-
-def validar_resultados():
-    ...
 ```
 
-El ruido deberá ser determinista para que todas las ejecuciones produzcan el mismo resultado.
-
-Una opción será combinar:
+El ruido combina:
 
 ```text
 sesgo de escala
 
+oscilación de escala
+
+error longitudinal
+
+sesgo lateral
+
+oscilación lateral
+
 sesgo angular
 
-oscilación suave
-
-error lateral
-
-ruido pequeño por incremento
+oscilaciones angulares
 ```
 
-El script deberá calcular, como mínimo:
-
-```text
-número de poses
-
-longitud real de la trayectoria
-
-longitud estimada
-
-error de posición por pose
-
-error angular por pose
-
-RMSE de posición
-
-MAE de posición
-
-error máximo
-
-error final
-
-deriva porcentual respecto a distancia recorrida
-
-distancia entre inicio y final real
-
-distancia entre inicio y final estimada
-
-error de cada incremento
-
-error global acumulado
-```
-
-La trayectoria real podrá cerrar aproximadamente:
-
-$$
-p_T^{\mathrm{real}}
-\approx
-p_0^{\mathrm{real}}
-$$
-
-mientras que la odometría deberá terminar con:
-
-$$
-\hat p_T
-\neq
-\hat p_0
-$$
-
-Las validaciones deberán comprobar:
-
-- que todas las poses tengan tres componentes;
-- que todos los valores sean finitos;
-- que los ángulos estén normalizados;
-- que el primer estado real y estimado coincidan;
-- que exista el mismo número de poses en ambas trayectorias;
-- que exista un incremento menos que poses;
-- que la integración reproduzca la trayectoria estimada;
-- que el ruido sea determinista;
-- que el error acumulado no sea negativo;
-- que exista deriva apreciable al final;
-- que los errores locales sean menores que el error global acumulado;
-- que la trayectoria real cierre aproximadamente;
-- que la estimada no cierre exactamente;
-- que las métricas sean coherentes;
-- que la imagen final muestre ambas trayectorias;
-- que la secuencia incluya suficientes estados didácticos.
-
-Hasta que se cree el código, este subapartado permanecerá como marcador.
+No se utilizan números aleatorios. Todas las ejecuciones producen exactamente la misma trayectoria y las mismas métricas.
 
 ---
 
-### 6.1.46. Resultado visual
+#### Normalización angular
 
-`<28_slam_deriva_odometria.png>: se hará más adelante cuando se cree el código del apartado.`
+```python
+def normalizar_angulo(angulo):
+    """Normaliza un ángulo al intervalo [-pi, pi)."""
 
-La futura figura deberá mostrar tres elementos principales.
+    angulo = float(angulo)
 
-#### Panel principal: comparación de trayectorias
+    if not np.isfinite(angulo):
+        raise ValueError("El ángulo debe ser finito.")
 
-Deberá incluir:
-
-- trayectoria real;
-- trayectoria estimada mediante odometría;
-- pose inicial;
-- pose final real;
-- pose final estimada;
-- orientaciones de algunas poses;
-- segmentos que representen el error;
-- leyenda clara.
-
-Una estructura visual posible será:
-
-```text
-trayectoria real:
-línea continua
-
-odometría:
-línea discontinua
-
-inicio:
-marcador compartido
-
-final real:
-regresa cerca del inicio
-
-final estimado:
-queda desplazado por la deriva
+    return (angulo + np.pi) % (2.0 * np.pi) - np.pi
 ```
 
-#### Panel de error acumulado
-
-Deberá mostrar:
+La función lleva cualquier ángulo al intervalo:
 
 $$
-E_t
+[-\pi,\pi)
+$$
+
+Esto permite comparar orientaciones equivalentes sin introducir saltos de $2\pi$.
+
+---
+
+#### Validación de una pose
+
+```python
+def validar_pose(pose, nombre="pose"):
+    """Valida una pose plana (x, y, theta)."""
+
+    pose = np.asarray(pose, dtype=float)
+
+    if pose.shape != (3,):
+        raise ValueError(f"{nombre} debe contener exactamente tres componentes.")
+    if not np.all(np.isfinite(pose)):
+        raise ValueError(f"{nombre} debe contener valores finitos.")
+
+    resultado = pose.copy()
+    resultado[2] = normalizar_angulo(resultado[2])
+    return resultado
+```
+
+Cada pose plana se representa como:
+
+$$
+x=
+\begin{bmatrix}
+p_x\\
+p_y\\
+\theta
+\end{bmatrix}
+$$
+
+La función comprueba:
+
+- que existan exactamente tres componentes;
+- que todos los valores sean finitos;
+- que la orientación quede normalizada.
+
+---
+
+#### Validación de una trayectoria
+
+```python
+def validar_trayectoria(trayectoria, nombre="trayectoria"):
+    """Valida una secuencia de poses con forma (N, 3)."""
+
+    trayectoria = np.asarray(trayectoria, dtype=float)
+
+    if trayectoria.ndim != 2 or trayectoria.shape[1] != 3:
+        raise ValueError(f"{nombre} debe tener forma (N, 3).")
+    if trayectoria.shape[0] < 2:
+        raise ValueError(f"{nombre} debe contener al menos dos poses.")
+    if not np.all(np.isfinite(trayectoria)):
+        raise ValueError(f"{nombre} debe contener valores finitos.")
+
+    resultado = trayectoria.copy()
+    resultado[:, 2] = np.array(
+        [normalizar_angulo(angulo) for angulo in resultado[:, 2]],
+        dtype=float,
+    )
+    return resultado
+```
+
+Una trayectoria debe tener forma:
+
+$$
+X\in\mathbb{R}^{N\times3}
+$$
+
+Cada fila contiene una pose.
+
+La función exige al menos dos poses y normaliza todas las orientaciones.
+
+Aunque también se utiliza para validar incrementos, cada incremento mantiene la misma estructura:
+
+$$
+u_t=
+\begin{bmatrix}
+\Delta x_t\\
+\Delta y_t\\
+\Delta\theta_t
+\end{bmatrix}
+$$
+
+---
+
+#### Conversión de una pose a una matriz de $SE(2)$
+
+```python
+def pose_a_matriz_se2(pose):
+    """Convierte una pose 2D en una matriz homogénea de SE(2)."""
+
+    x, y, theta = validar_pose(pose)
+    c = np.cos(theta)
+    s = np.sin(theta)
+
+    return np.array(
+        [
+            [c, -s, x],
+            [s, c, y],
+            [0.0, 0.0, 1.0],
+        ],
+        dtype=float,
+    )
+```
+
+La pose se transforma en:
+
+$$
+T(x)=
+\begin{bmatrix}
+\cos\theta&-\sin\theta&p_x\\
+\sin\theta&\cos\theta&p_y\\
+0&0&1
+\end{bmatrix}
+$$
+
+Esta representación permite componer movimientos mediante productos matriciales.
+
+---
+
+#### Conversión de una matriz de $SE(2)$ a pose
+
+```python
+def matriz_a_pose_se2(matriz):
+    """Convierte una matriz homogénea válida en una pose plana."""
+
+    matriz = np.asarray(matriz, dtype=float)
+
+    if matriz.shape != (3, 3):
+        raise ValueError("La matriz de SE(2) debe tener forma 3x3.")
+    if not np.all(np.isfinite(matriz)):
+        raise ValueError("La matriz de SE(2) debe contener valores finitos.")
+    if not np.allclose(matriz[2], [0.0, 0.0, 1.0], atol=1e-12):
+        raise ValueError("La última fila no corresponde a una matriz homogénea.")
+
+    return validar_pose(
+        np.array(
+            [
+                matriz[0, 2],
+                matriz[1, 2],
+                np.arctan2(matriz[1, 0], matriz[0, 0]),
+            ],
+            dtype=float,
+        )
+    )
+```
+
+La función recupera:
+
+```text
+posición x
+
+posición y
+
+orientación
+```
+
+La orientación se calcula mediante:
+
+$$
+\theta=
+\operatorname{atan2}(T_{21},T_{11})
+$$
+
+También se comprueba que la última fila de la matriz homogénea sea:
+
+$$
+\begin{bmatrix}
+0&0&1
+\end{bmatrix}
+$$
+
+---
+
+#### Composición de poses
+
+```python
+def componer_poses_se2(pose_a, pose_b):
+    """Calcula la composición pose_a ⊕ pose_b."""
+
+    return matriz_a_pose_se2(
+        pose_a_matriz_se2(pose_a) @ pose_a_matriz_se2(pose_b)
+    )
+```
+
+La composición:
+
+$$
+x_a\oplus x_b
+$$
+
+se calcula como:
+
+$$
+T(x_a\oplus x_b)
+=
+T(x_a)T(x_b)
+$$
+
+Esta es la operación utilizada para integrar la odometría.
+
+---
+
+#### Inversión de una pose
+
+```python
+def invertir_pose_se2(pose):
+    """Calcula la transformación inversa de una pose."""
+
+    matriz = pose_a_matriz_se2(pose)
+    rotacion = matriz[:2, :2]
+    traslacion = matriz[:2, 2]
+
+    inversa = np.eye(3, dtype=float)
+    inversa[:2, :2] = rotacion.T
+    inversa[:2, 2] = -rotacion.T @ traslacion
+
+    return matriz_a_pose_se2(inversa)
+```
+
+Para:
+
+$$
+T=
+\begin{bmatrix}
+R&t\\
+0&1
+\end{bmatrix}
+$$
+
+se utiliza:
+
+$$
+T^{-1}
+=
+\begin{bmatrix}
+R^T&-R^Tt\\
+0&1
+\end{bmatrix}
+$$
+
+La inversión permite expresar una pose respecto al sistema de referencia de otra.
+
+---
+
+#### Movimiento relativo entre dos poses
+
+```python
+def calcular_movimiento_relativo(pose_origen, pose_destino):
+    """Calcula el incremento local pose_origen⁻¹ ⊕ pose_destino."""
+
+    return componer_poses_se2(
+        invertir_pose_se2(pose_origen),
+        pose_destino,
+    )
+```
+
+El incremento real entre dos poses consecutivas es:
+
+$$
+u_t
+=
+x_{t-1}^{-1}\oplus x_t
+$$
+
+El resultado está expresado en el sistema de referencia local de la pose anterior.
+
+---
+
+#### Creación de la trayectoria real
+
+```python
+def crear_trayectoria_real(numero_incrementos=NUMERO_INCREMENTOS):
+    """Crea una trayectoria cerrada, suave y determinista."""
+
+    numero_incrementos = int(numero_incrementos)
+
+    if numero_incrementos < 24:
+        raise ValueError("Se necesitan al menos 24 incrementos.")
+
+    parametro = np.linspace(
+        0.0,
+        2.0 * np.pi,
+        numero_incrementos + 1,
+        dtype=float,
+    )
+
+    x = (
+        AMPLITUD_X_PRINCIPAL * np.cos(parametro)
+        + AMPLITUD_X_SECUNDARIA * np.cos(2.0 * parametro)
+    )
+    y = (
+        AMPLITUD_Y_PRINCIPAL * np.sin(parametro)
+        + AMPLITUD_Y_SECUNDARIA * np.sin(3.0 * parametro)
+    )
+
+    derivada_x = (
+        -AMPLITUD_X_PRINCIPAL * np.sin(parametro)
+        - 2.0 * AMPLITUD_X_SECUNDARIA * np.sin(2.0 * parametro)
+    )
+    derivada_y = (
+        AMPLITUD_Y_PRINCIPAL * np.cos(parametro)
+        + 3.0 * AMPLITUD_Y_SECUNDARIA * np.cos(3.0 * parametro)
+    )
+    theta = np.arctan2(derivada_y, derivada_x)
+
+    # La primera pose define el origen del mapa.
+    x = x - x[0]
+    y = y - y[0]
+
+    trayectoria = np.column_stack((x, y, theta))
+    trayectoria[:, 2] = np.array(
+        [normalizar_angulo(angulo) for angulo in trayectoria[:, 2]],
+        dtype=float,
+    )
+
+    # El último punto coincide exactamente con el primero.
+    trayectoria[-1, :2] = trayectoria[0, :2]
+    trayectoria[-1, 2] = trayectoria[0, 2]
+
+    return validar_trayectoria(trayectoria, "trayectoria real")
+```
+
+La trayectoria real se genera mediante una curva paramétrica cerrada:
+
+$$
+x(s)
+=
+4.40\cos(s)
++
+0.55\cos(2s)
+$$
+
+$$
+y(s)
+=
+3.20\sin(s)
++
+0.35\sin(3s)
+$$
+
+con:
+
+$$
+s\in[0,2\pi]
+$$
+
+La orientación se obtiene a partir de la tangente:
+
+$$
+\theta(s)
+=
+\operatorname{atan2}
+\left(
+\frac{dy}{ds},
+\frac{dx}{ds}
+\right)
+$$
+
+Después se traslada toda la curva para que la primera posición sea el origen.
+
+El último punto se iguala exactamente al primero:
+
+$$
+p_{96}^{\mathrm{real}}
+=
+p_0^{\mathrm{real}}
+$$
+
+y:
+
+$$
+\theta_{96}^{\mathrm{real}}
+=
+\theta_0^{\mathrm{real}}
+$$
+
+La trayectoria real tiene:
+
+```text
+96 incrementos
+
+97 poses
+
+cierre exacto
+```
+
+---
+
+#### Creación de los incrementos reales
+
+```python
+def crear_incrementos_reales(trayectoria_real):
+    """Convierte una trayectoria absoluta en incrementos relativos."""
+
+    trayectoria_real = validar_trayectoria(
+        trayectoria_real,
+        "trayectoria real",
+    )
+
+    return np.array(
+        [
+            calcular_movimiento_relativo(
+                trayectoria_real[indice - 1],
+                trayectoria_real[indice],
+            )
+            for indice in range(1, len(trayectoria_real))
+        ],
+        dtype=float,
+    )
+```
+
+Cada incremento se calcula mediante:
+
+$$
+u_t^{\mathrm{real}}
+=
+\left(
+x_{t-1}^{\mathrm{real}}
+\right)^{-1}
+\oplus
+x_t^{\mathrm{real}}
+$$
+
+La trayectoria absoluta se transforma así en una secuencia de mediciones relativas ideales.
+
+---
+
+#### Generación del ruido odométrico
+
+```python
+def generar_ruido_odometrico(incrementos_reales):
+    """Añade escala, deriva angular y error lateral deterministas."""
+
+    incrementos_reales = validar_trayectoria(
+        incrementos_reales,
+        "incrementos reales",
+    )
+
+    incrementos_medidos = []
+    escalas = []
+    errores_laterales = []
+    errores_angulares = []
+    errores_longitudinales = []
+
+    for indice, incremento in enumerate(incrementos_reales, start=1):
+        escala = (
+            SESGO_ESCALA_BASE
+            + AMPLITUD_ESCALA * np.sin(0.19 * indice)
+        )
+        error_longitudinal = 0.0010 * np.cos(0.33 * indice)
+        error_lateral = (
+            SESGO_LATERAL
+            + AMPLITUD_LATERAL * np.sin(0.41 * indice)
+        )
+        error_angular = np.deg2rad(
+            SESGO_ANGULAR_GRADOS
+            + AMPLITUD_ANGULAR_GRADOS * np.sin(0.23 * indice)
+            + AMPLITUD_ANGULAR_SECUNDARIA_GRADOS
+            * np.cos(0.17 * indice)
+        )
+
+        incremento_medido = validar_pose(
+            np.array(
+                [
+                    incremento[0] * escala + error_longitudinal,
+                    incremento[1] + error_lateral,
+                    normalizar_angulo(incremento[2] + error_angular),
+                ],
+                dtype=float,
+            ),
+            nombre=f"incremento medido {indice}",
+        )
+
+        incrementos_medidos.append(incremento_medido)
+        escalas.append(escala)
+        errores_laterales.append(error_lateral)
+        errores_angulares.append(error_angular)
+        errores_longitudinales.append(error_longitudinal)
+
+    return {
+        "measured_increments": np.asarray(incrementos_medidos, dtype=float),
+        "scale_factors": np.asarray(escalas, dtype=float),
+        "lateral_errors": np.asarray(errores_laterales, dtype=float),
+        "angular_errors": np.asarray(errores_angulares, dtype=float),
+        "longitudinal_errors": np.asarray(
+            errores_longitudinales,
+            dtype=float,
+        ),
+    }
+```
+
+Para cada incremento real:
+
+$$
+u_t^{\mathrm{real}}
+=
+\begin{bmatrix}
+\Delta x_t\\
+\Delta y_t\\
+\Delta\theta_t
+\end{bmatrix}
+$$
+
+se crea una medición:
+
+$$
+\tilde u_t
+=
+\begin{bmatrix}
+s_t\Delta x_t+e_{x,t}\\
+\Delta y_t+e_{y,t}\\
+\Delta\theta_t+e_{\theta,t}
+\end{bmatrix}
+$$
+
+El factor de escala es:
+
+$$
+s_t
+=
+1.007
++
+0.003\sin(0.19t)
+$$
+
+El error longitudinal es:
+
+$$
+e_{x,t}
+=
+0.001\cos(0.33t)
+$$
+
+El error lateral es:
+
+$$
+e_{y,t}
+=
+0.0015
++
+0.0018\sin(0.41t)
+$$
+
+El error angular combina un sesgo y dos oscilaciones:
+
+$$
+e_{\theta,t}
+=
+\operatorname{rad}
+\left[
+0.140
++
+0.025\sin(0.23t)
++
+0.012\cos(0.17t)
+\right]
+$$
+
+Cada error individual es pequeño, pero el sesgo angular mantiene el mismo signo durante gran parte del recorrido.
+
+La función devuelve:
+
+```text
+incrementos medidos
+
+factores de escala
+
+errores laterales
+
+errores angulares
+
+errores longitudinales
+```
+
+---
+
+#### Integración de la odometría
+
+```python
+def integrar_odometria(pose_inicial, incrementos_medidos):
+    """Integra secuencialmente los incrementos medidos."""
+
+    pose_inicial = validar_pose(pose_inicial, "pose inicial")
+    incrementos_medidos = validar_trayectoria(
+        incrementos_medidos,
+        "incrementos medidos",
+    )
+
+    trayectoria = [pose_inicial.copy()]
+
+    for incremento in incrementos_medidos:
+        trayectoria.append(
+            componer_poses_se2(trayectoria[-1], incremento)
+        )
+
+    return validar_trayectoria(
+        np.asarray(trayectoria, dtype=float),
+        "trayectoria estimada",
+    )
+```
+
+La estimación comienza en la pose real inicial:
+
+$$
+\hat x_0=x_0^{\mathrm{real}}
+$$
+
+Después se aplica repetidamente:
+
+$$
+\hat x_t
+=
+\hat x_{t-1}
+\oplus
+\tilde u_t
+$$
+
+Por tanto:
+
+$$
+\hat x_T
+=
+\hat x_0
+\oplus
+\tilde u_1
+\oplus
+\tilde u_2
+\oplus
+\cdots
+\oplus
+\tilde u_T
+$$
+
+El error de una medición modifica la pose actual y también el sistema de referencia desde el que se integrarán todos los movimientos posteriores.
+
+---
+
+#### Creación del grafo de odometría
+
+```python
+def crear_grafo_odometria(
+    trayectoria_real,
+    trayectoria_estimada,
+    incrementos_reales,
+    incrementos_medidos,
+):
+    """Crea la cadena de poses y restricciones de odometría."""
+
+    trayectoria_real = validar_trayectoria(trayectoria_real, "trayectoria real")
+    trayectoria_estimada = validar_trayectoria(
+        trayectoria_estimada,
+        "trayectoria estimada",
+    )
+    incrementos_reales = validar_trayectoria(
+        incrementos_reales,
+        "incrementos reales",
+    )
+    incrementos_medidos = validar_trayectoria(
+        incrementos_medidos,
+        "incrementos medidos",
+    )
+
+    if trayectoria_real.shape != trayectoria_estimada.shape:
+        raise ValueError("Las trayectorias deben tener la misma forma.")
+    if len(incrementos_reales) != len(trayectoria_real) - 1:
+        raise ValueError("Debe existir un incremento real menos que poses.")
+    if incrementos_reales.shape != incrementos_medidos.shape:
+        raise ValueError("Los incrementos reales y medidos deben coincidir.")
+
+    graph = nx.Graph()
+
+    for indice, (pose_real, pose_estimada) in enumerate(
+        zip(trayectoria_real, trayectoria_estimada)
+    ):
+        nombre = f"x{indice}"
+        graph.add_node(
+            nombre,
+            index=indice,
+            node_type="pose",
+            true_pose=pose_real.copy(),
+            estimate=pose_estimada.copy(),
+            dimension=3,
+        )
+
+    for indice, (incremento_real, incremento_medido) in enumerate(
+        zip(incrementos_reales, incrementos_medidos),
+        start=1,
+    ):
+        graph.add_edge(
+            f"x{indice - 1}",
+            f"x{indice}",
+            factor_name=f"odom_{indice - 1}_{indice}",
+            factor_type="odometry",
+            true_measurement=incremento_real.copy(),
+            measurement=incremento_medido.copy(),
+            variables=(f"x{indice - 1}", f"x{indice}"),
+        )
+
+    graph.graph.update(
+        {
+            "state_dimension": 3 * len(trayectoria_real),
+            "factor_count": len(incrementos_medidos),
+            "reference_frame": "x0",
+            "has_loop_closure": False,
+            "description": "Cadena de odometría antes de Graph SLAM",
+        }
+    )
+
+    return graph
+```
+
+Esta función construye explícitamente el grafo inicial de SLAM.
+
+Cada pose se convierte en un nodo:
+
+```text
+x0
+x1
+x2
+...
+x96
+```
+
+Cada nodo almacena:
+
+```text
+index:
+índice temporal
+
+node_type:
+pose
+
+true_pose:
+pose real usada como referencia
+
+estimate:
+pose integrada mediante odometría
+
+dimension:
+3
+```
+
+Cada incremento se convierte en una arista:
+
+```text
+x0 ─ x1
+x1 ─ x2
+x2 ─ x3
+...
+x95 ─ x96
+```
+
+Cada arista almacena:
+
+```text
+factor_name
+
+factor_type = odometry
+
+true_measurement
+
+measurement
+
+variables conectadas
+```
+
+La arista entre $x_{t-1}$ y $x_t$ representa la restricción:
+
+$$
+x_t
+\approx
+x_{t-1}\oplus\tilde u_t
+$$
+
+Los metadatos del grafo indican:
+
+```text
+dimensión del estado:
+97 × 3 = 291
+
+número de factores:
+96
+
+referencia:
+x0
+
+cierres de ciclo:
+ninguno
+```
+
+El resultado es un árbol y, concretamente, una cadena.
+
+Al no existir restricciones redundantes, el grafo no puede detectar por sí solo que la última pose debería coincidir con la primera.
+
+---
+
+#### Error de posición
+
+```python
+def calcular_error_posicion(trayectoria_real, trayectoria_estimada):
+    """Calcula el error euclídeo de posición en cada pose."""
+
+    trayectoria_real = validar_trayectoria(trayectoria_real, "trayectoria real")
+    trayectoria_estimada = validar_trayectoria(
+        trayectoria_estimada,
+        "trayectoria estimada",
+    )
+
+    if trayectoria_real.shape != trayectoria_estimada.shape:
+        raise ValueError("Las trayectorias deben tener la misma forma.")
+
+    return np.linalg.norm(
+        trayectoria_estimada[:, :2] - trayectoria_real[:, :2],
+        axis=1,
+    )
+```
+
+Para cada pose se calcula:
+
+$$
+e_{p,t}
 =
 \left\|
 \hat p_t-p_t^{\mathrm{real}}
 \right\|_2
 $$
 
-frente a:
+Este error es siempre no negativo.
 
-- índice de pose;
-- tiempo;
-- distancia recorrida.
+El error inicial es cero porque ambas trayectorias parten de la misma pose.
 
-La gráfica deberá reflejar que el error global tiende a aumentar aunque algunos incrementos individuales tengan errores pequeños.
+El error final es:
 
-#### Panel de diagnóstico
 
-Podrá mostrar:
+$$
+e_{p,96}
+=
+1.134128212\ 	ext{m}
+$$
 
-```text
-error final de posición
+---
 
-error final de orientación
+#### Error de orientación
 
-RMSE
+```python
+def calcular_error_orientacion(trayectoria_real, trayectoria_estimada):
+    """Calcula el error angular firmado en cada pose."""
 
-error máximo
+    trayectoria_real = validar_trayectoria(trayectoria_real, "trayectoria real")
+    trayectoria_estimada = validar_trayectoria(
+        trayectoria_estimada,
+        "trayectoria estimada",
+    )
 
-distancia recorrida
+    if trayectoria_real.shape != trayectoria_estimada.shape:
+        raise ValueError("Las trayectorias deben tener la misma forma.")
 
-deriva porcentual
+    return np.array(
+        [
+            normalizar_angulo(estimada - real)
+            for real, estimada in zip(
+                trayectoria_real[:, 2],
+                trayectoria_estimada[:, 2],
+            )
+        ],
+        dtype=float,
+    )
 ```
 
-La imagen deberá reforzar:
+El error angular firmado es:
+
+$$
+e_{\theta,t}
+=
+\operatorname{wrap}
+\left(
+\hat\theta_t-\theta_t^{\mathrm{real}}
+\right)
+$$
+
+La normalización evita que dos orientaciones equivalentes aparezcan separadas por $2\pi$.
+
+El error angular final es:
+
+
+$$
+e_{	heta,96}
+=
+13.603527446^\circ
+$$
+
+---
+
+#### Error de cada incremento
+
+```python
+def calcular_error_incremental(incrementos_reales, incrementos_medidos):
+    """Compara cada incremento real con su medición odométrica."""
+
+    incrementos_reales = validar_trayectoria(
+        incrementos_reales,
+        "incrementos reales",
+    )
+    incrementos_medidos = validar_trayectoria(
+        incrementos_medidos,
+        "incrementos medidos",
+    )
+
+    if incrementos_reales.shape != incrementos_medidos.shape:
+        raise ValueError("Los incrementos deben tener la misma forma.")
+
+    error_traslacional = np.linalg.norm(
+        incrementos_medidos[:, :2] - incrementos_reales[:, :2],
+        axis=1,
+    )
+    error_angular = np.array(
+        [
+            normalizar_angulo(medido - real)
+            for real, medido in zip(
+                incrementos_reales[:, 2],
+                incrementos_medidos[:, 2],
+            )
+        ],
+        dtype=float,
+    )
+
+    return {
+        "translation": error_traslacional,
+        "orientation": error_angular,
+        "cumulative_translation": np.concatenate(
+            ([0.0], np.cumsum(error_traslacional))
+        ),
+        "cumulative_orientation": np.concatenate(
+            ([0.0], np.cumsum(np.abs(error_angular)))
+        ),
+    }
+```
+
+El error traslacional local se calcula mediante:
+
+$$
+e_{u,t}^{\mathrm{trans}}
+=
+\left\|
+\tilde u_{t,xy}
+-
+u_{t,xy}^{\mathrm{real}}
+\right\|_2
+$$
+
+El error angular local es:
+
+$$
+e_{u,t}^{\theta}
+=
+\operatorname{wrap}
+\left(
+\tilde u_{t,\theta}
+-
+u_{t,\theta}^{\mathrm{real}}
+\right)
+$$
+
+Además se acumulan:
+
+$$
+E_{u,t}^{\mathrm{trans}}
+=
+\sum_{k=1}^{t}
+e_{u,k}^{\mathrm{trans}}
+$$
+
+y:
+
+$$
+E_{u,t}^{\theta}
+=
+\sum_{k=1}^{t}
+\left|
+e_{u,k}^{\theta}
+\right|
+$$
+
+El error local medio es:
+
 
 ```text
-la odometría describe
-movimientos relativos
+traslación:
+2.652926 mm
 
-cada incremento contiene
-un error pequeño
-
-la composición repetida
-acumula esos errores
-
-la trayectoria global
-termina desviándose
+orientación:
+0.141703411°
 ```
+
+El error local máximo es:
+
+
+```text
+traslación:
+4.543714 mm
+
+orientación:
+0.175861310°
+```
+
+Estos errores son mucho menores que la deriva global final.
+
+---
+
+#### Longitud de una trayectoria
+
+```python
+def calcular_longitud_trayectoria(trayectoria):
+    """Calcula la longitud euclídea recorrida por una trayectoria."""
+
+    trayectoria = validar_trayectoria(trayectoria)
+    desplazamientos = np.diff(trayectoria[:, :2], axis=0)
+    return float(np.sum(np.linalg.norm(desplazamientos, axis=1)))
+```
+
+La longitud se calcula sumando las distancias entre posiciones consecutivas:
+
+$$
+L
+=
+\sum_{t=1}^{T}
+\left\|
+p_t-p_{t-1}
+\right\|_2
+$$
+
+Los resultados son:
+
+
+```text
+longitud real:
+24.687013427 m
+
+longitud estimada:
+24.867802840 m
+```
+
+---
+
+#### Cálculo de métricas
+
+```python
+def calcular_metricas(
+    trayectoria_real,
+    trayectoria_estimada,
+    incrementos_reales,
+    incrementos_medidos,
+):
+    """Calcula métricas globales y locales de deriva."""
+
+    errores_posicion = calcular_error_posicion(
+        trayectoria_real,
+        trayectoria_estimada,
+    )
+    errores_orientacion = calcular_error_orientacion(
+        trayectoria_real,
+        trayectoria_estimada,
+    )
+    errores_incrementales = calcular_error_incremental(
+        incrementos_reales,
+        incrementos_medidos,
+    )
+
+    longitud_real = calcular_longitud_trayectoria(trayectoria_real)
+    longitud_estimada = calcular_longitud_trayectoria(trayectoria_estimada)
+    cierre_real = float(
+        np.linalg.norm(
+            trayectoria_real[-1, :2] - trayectoria_real[0, :2]
+        )
+    )
+    cierre_estimado = float(
+        np.linalg.norm(
+            trayectoria_estimada[-1, :2]
+            - trayectoria_estimada[0, :2]
+        )
+    )
+    error_final = float(errores_posicion[-1])
+
+    return {
+        "pose_count": int(len(trayectoria_real)),
+        "increment_count": int(len(incrementos_reales)),
+        "real_length": longitud_real,
+        "estimated_length": longitud_estimada,
+        "position_rmse": float(np.sqrt(np.mean(errores_posicion**2))),
+        "position_mae": float(np.mean(np.abs(errores_posicion))),
+        "position_max": float(np.max(errores_posicion)),
+        "position_final": error_final,
+        "orientation_rmse_deg": float(
+            np.rad2deg(np.sqrt(np.mean(errores_orientacion**2)))
+        ),
+        "orientation_final_deg": float(
+            np.rad2deg(errores_orientacion[-1])
+        ),
+        "orientation_max_deg": float(
+            np.rad2deg(np.max(np.abs(errores_orientacion)))
+        ),
+        "real_closure_error": cierre_real,
+        "estimated_closure_error": cierre_estimado,
+        "drift_percent": 100.0 * error_final / longitud_real,
+        "local_translation_mean": float(
+            np.mean(errores_incrementales["translation"])
+        ),
+        "local_translation_max": float(
+            np.max(errores_incrementales["translation"])
+        ),
+        "local_orientation_mean_deg": float(
+            np.rad2deg(
+                np.mean(np.abs(errores_incrementales["orientation"]))
+            )
+        ),
+        "local_orientation_max_deg": float(
+            np.rad2deg(
+                np.max(np.abs(errores_incrementales["orientation"]))
+            )
+        ),
+        "accumulated_local_translation": float(
+            errores_incrementales["cumulative_translation"][-1]
+        ),
+        "accumulated_local_orientation_deg": float(
+            np.rad2deg(
+                errores_incrementales["cumulative_orientation"][-1]
+            )
+        ),
+    }
+```
+
+La función reúne métricas locales y globales.
+
+#### RMSE de posición
+
+$$
+\operatorname{RMSE}_p
+=
+\sqrt{
+\frac{1}{N}
+\sum_{t=0}^{T}
+e_{p,t}^2
+}
+$$
+
+#### MAE de posición
+
+$$
+\operatorname{MAE}_p
+=
+\frac{1}{N}
+\sum_{t=0}^{T}
+|e_{p,t}|
+$$
+
+#### Error máximo
+
+$$
+e_{p,\max}
+=
+\max_t e_{p,t}
+$$
+
+#### Error de cierre real
+
+$$
+e_{\mathrm{cierre}}^{\mathrm{real}}
+=
+\left\|
+p_T^{\mathrm{real}}
+-
+p_0^{\mathrm{real}}
+\right\|_2
+$$
+
+#### Error de cierre estimado
+
+$$
+e_{\mathrm{cierre}}^{\mathrm{odom}}
+=
+\left\|
+\hat p_T-\hat p_0
+\right\|_2
+$$
+
+#### Deriva relativa
+
+$$
+d
+=
+100
+\frac{
+e_{p,T}
+}{
+L_{\mathrm{real}}
+}
+$$
+
+Los resultados completos son:
+
+| Métrica | Valor |
+|---|---:|
+| Poses | `97` |
+| Incrementos | `96` |
+| Longitud real | `24.687013427 m` |
+| Longitud estimada | `24.867802840 m` |
+| RMSE de posición | `0.589707688 m` |
+| MAE de posición | `0.497670321 m` |
+| Error máximo de posición | `1.134128212 m` |
+| Error final de posición | `1.134128212 m` |
+| RMSE angular | `7.877119532°` |
+| Error angular final | `13.603527446°` |
+| Error angular máximo | `13.603527446°` |
+| Error de cierre real | `0.000000000 m` |
+| Error de cierre odométrico | `1.134128212 m` |
+| Deriva relativa | `4.594027606%` |
+| Error local medio de traslación | `2.652926120 mm` |
+| Error local máximo de traslación | `4.543713745 mm` |
+| Error local angular medio | `0.141703411°` |
+| Error local angular máximo | `0.175861310°` |
+| Error local traslacional acumulado | `0.254680907 m` |
+| Error local angular acumulado | `13.603527446°` |
+
+---
+
+#### Construcción completa de la simulación
+
+```python
+def crear_simulacion_slam():
+    """Construye toda la simulación determinista del apartado 6.1."""
+
+    trayectoria_real = crear_trayectoria_real()
+    incrementos_reales = crear_incrementos_reales(trayectoria_real)
+    ruido = generar_ruido_odometrico(incrementos_reales)
+    incrementos_medidos = ruido["measured_increments"]
+    trayectoria_estimada = integrar_odometria(
+        trayectoria_real[0],
+        incrementos_medidos,
+    )
+
+    errores_posicion = calcular_error_posicion(
+        trayectoria_real,
+        trayectoria_estimada,
+    )
+    errores_orientacion = calcular_error_orientacion(
+        trayectoria_real,
+        trayectoria_estimada,
+    )
+    errores_incrementales = calcular_error_incremental(
+        incrementos_reales,
+        incrementos_medidos,
+    )
+    metricas = calcular_metricas(
+        trayectoria_real,
+        trayectoria_estimada,
+        incrementos_reales,
+        incrementos_medidos,
+    )
+    graph = crear_grafo_odometria(
+        trayectoria_real,
+        trayectoria_estimada,
+        incrementos_reales,
+        incrementos_medidos,
+    )
+
+    return {
+        "true_trajectory": trayectoria_real,
+        "estimated_trajectory": trayectoria_estimada,
+        "true_increments": incrementos_reales,
+        "measured_increments": incrementos_medidos,
+        "position_errors": errores_posicion,
+        "orientation_errors": errores_orientacion,
+        "increment_translation_errors": errores_incrementales[
+            "translation"
+        ],
+        "increment_orientation_errors": errores_incrementales[
+            "orientation"
+        ],
+        "cumulative_increment_translation": errores_incrementales[
+            "cumulative_translation"
+        ],
+        "cumulative_increment_orientation": errores_incrementales[
+            "cumulative_orientation"
+        ],
+        "scale_factors": ruido["scale_factors"],
+        "lateral_errors": ruido["lateral_errors"],
+        "angular_noise": ruido["angular_errors"],
+        "longitudinal_errors": ruido["longitudinal_errors"],
+        "metrics": metricas,
+        "graph": graph,
+    }
+```
+
+Esta función coordina todo el experimento:
+
+```text
+crear trayectoria real
+
+calcular incrementos reales
+
+añadir ruido determinista
+
+integrar la odometría
+
+calcular errores
+
+calcular métricas
+
+crear el grafo
+```
+
+El diccionario devuelto contiene todos los datos necesarios para analizar la deriva:
+
+```text
+trayectoria real
+
+trayectoria estimada
+
+incrementos reales
+
+incrementos medidos
+
+errores de posición
+
+errores angulares
+
+errores locales
+
+errores acumulados
+
+componentes del ruido
+
+métricas
+
+grafo de odometría
+```
+
+---
+
+#### Evolución de algunas poses
+
+La siguiente tabla muestra cómo aumenta la separación entre ambas trayectorias:
+
+| Pose | Posición real | Posición estimada | Error de posición | Error angular |
+|---:|---|---|---:|---:|
+| `0` | `(0.0000, 0.0000)` | `(0.0000, 0.0000)` | `0.000000 m` | `0.000000°` |
+| `16` | `(-3.0250, 2.7713)` | `(-3.1087, 2.7015)` | `0.108976 m` | `2.452054°` |
+| `32` | `(-7.4250, 2.7713)` | `(-7.5198, 2.4288)` | `0.355409 m` | `4.493317°` |
+| `48` | `(-8.8000, 0.0000)` | `(-8.5953, -0.4940)` | `0.534758 m` | `6.870261°` |
+| `64` | `(-7.4250, -2.7713)` | `(-6.8436, -3.0495)` | `0.644552 m` | `9.061573°` |
+| `80` | `(-3.0250, -2.7713)` | `(-2.4797, -2.2365)` | `0.763728 m` | `11.262891°` |
+| `96` | `(0.0000, 0.0000)` | `(-0.1383, 1.1257)` | `1.134128 m` | `13.603527°` |
+
+La primera pose coincide exactamente.
+
+A medida que se integran incrementos, la orientación estimada se separa de la real.
+
+Esa diferencia angular modifica la dirección de los desplazamientos siguientes y provoca una desviación espacial creciente.
+
+---
+
+#### Creación de un estado didáctico
+
+```python
+def crear_estado_animacion(
+    *,
+    phase,
+    message,
+    visible_true_count=0,
+    visible_estimated_count=0,
+    active_index=None,
+    show_true=False,
+    show_estimated=False,
+    show_error_vector=False,
+    show_error_history=False,
+    show_increment=False,
+    show_metrics=False,
+    show_loop_closure=False,
+    show_connections=False,
+):
+    """Crea un estado autocontenido de la explicación."""
+
+    return {
+        "phase": str(phase),
+        "message": str(message),
+        "visible_true_count": int(visible_true_count),
+        "visible_estimated_count": int(visible_estimated_count),
+        "active_index": None if active_index is None else int(active_index),
+        "show_true": bool(show_true),
+        "show_estimated": bool(show_estimated),
+        "show_error_vector": bool(show_error_vector),
+        "show_error_history": bool(show_error_history),
+        "show_increment": bool(show_increment),
+        "show_metrics": bool(show_metrics),
+        "show_loop_closure": bool(show_loop_closure),
+        "show_connections": bool(show_connections),
+    }
+```
+
+Cada estado guarda únicamente información calculada por el script principal:
+
+```text
+fase
+
+mensaje
+
+número de poses reales visibles
+
+número de poses estimadas visibles
+
+pose activa
+
+trayectorias que deben aparecer
+
+vector de error
+
+historial de error
+
+incremento actual
+
+métricas
+
+cierre de ciclo conceptual
+
+conexiones con Graph SLAM
+```
+
+La función no dibuja la figura. Solo prepara una descripción autocontenida de cada paso.
+
+---
+
+#### Creación de la secuencia completa
+
+```python
+def crear_estados_animacion(simulacion):
+    """Crea la secuencia completa de la introducción a SLAM."""
+
+    numero_poses = len(simulacion["true_trajectory"])
+    states = []
+
+    def add(phase, message, repeat=1, **kwargs):
+        for _ in range(repeat):
+            states.append(
+                crear_estado_animacion(
+                    phase=phase,
+                    message=message,
+                    **kwargs,
+                )
+            )
+
+    add(
+        "introduction",
+        "SLAM estima simultáneamente la trayectoria del robot y el mapa.",
+        repeat=3,
+    )
+
+    add(
+        "ground_truth",
+        "Primero se presenta la trayectoria real utilizada como referencia.",
+        repeat=2,
+        show_true=True,
+        visible_true_count=1,
+    )
+
+    paso_revelado = 4
+    for count in range(1, numero_poses + 1, paso_revelado):
+        add(
+            "ground_truth",
+            "La trayectoria real es cerrada: el robot vuelve al punto inicial.",
+            show_true=True,
+            visible_true_count=min(count, numero_poses),
+        )
+
+    if states[-1]["visible_true_count"] != numero_poses:
+        add(
+            "ground_truth",
+            "La trayectoria real completa servirá como ground truth.",
+            repeat=2,
+            show_true=True,
+            visible_true_count=numero_poses,
+        )
+
+    add(
+        "odometry_model",
+        "La odometría mide incrementos locales con errores muy pequeños.",
+        repeat=3,
+        show_true=True,
+        visible_true_count=numero_poses,
+        show_increment=True,
+        active_index=1,
+    )
+
+    for index in range(1, numero_poses):
+        add(
+            "integration",
+            "Cada incremento ruidoso se compone con la estimación anterior.",
+            show_true=True,
+            show_estimated=True,
+            visible_true_count=numero_poses,
+            visible_estimated_count=index + 1,
+            active_index=index,
+            show_error_vector=True,
+            show_error_history=True,
+            show_increment=True,
+        )
+
+    add(
+        "drift",
+        "Los errores locales se han acumulado y la trayectoria estimada ya no cierra.",
+        repeat=4,
+        show_true=True,
+        show_estimated=True,
+        visible_true_count=numero_poses,
+        visible_estimated_count=numero_poses,
+        active_index=numero_poses - 1,
+        show_error_vector=True,
+        show_error_history=True,
+        show_metrics=True,
+        show_loop_closure=True,
+    )
+
+    add(
+        "loop_closure",
+        "Reconocer el lugar inicial permitiría añadir un cierre de ciclo.",
+        repeat=4,
+        show_true=True,
+        show_estimated=True,
+        visible_true_count=numero_poses,
+        visible_estimated_count=numero_poses,
+        active_index=numero_poses - 1,
+        show_error_vector=True,
+        show_error_history=True,
+        show_metrics=True,
+        show_loop_closure=True,
+        show_connections=True,
+    )
+
+    add(
+        "summary",
+        "Graph SLAM utilizará restricciones redundantes para redistribuir la deriva.",
+        repeat=4,
+        show_true=True,
+        show_estimated=True,
+        visible_true_count=numero_poses,
+        visible_estimated_count=numero_poses,
+        active_index=numero_poses - 1,
+        show_error_vector=True,
+        show_error_history=True,
+        show_metrics=True,
+        show_loop_closure=True,
+        show_connections=True,
+    )
+
+    for step, state in enumerate(states, start=1):
+        state["step"] = step
+        state["total_steps"] = len(states)
+
+    return states
+```
+
+La secuencia didáctica se organiza así:
+
+1. introducción a SLAM;
+2. presentación de la trayectoria real;
+3. aparición progresiva del ground truth;
+4. explicación de la odometría;
+5. integración de los 96 incrementos;
+6. crecimiento del error;
+7. comparación final;
+8. señalamiento del error de cierre;
+9. introducción conceptual de un cierre de ciclo;
+10. conexión con Graph SLAM;
+11. resumen final.
+
+La demostración contiene:
+
+
+```text
+141 estados
+```
+
+Durante la fase de integración, cada estado muestra una pose adicional de la trayectoria estimada.
+
+Así se observa que la deriva no aparece de golpe, sino como consecuencia de componer muchas mediciones ligeramente incorrectas.
+
+---
+
+#### Validación del grafo de odometría
+
+```python
+def validar_grafo_odometria(graph, simulacion):
+    """Valida la cadena de poses antes de introducir cierres de ciclo."""
+
+    numero_poses = len(simulacion["true_trajectory"])
+    numero_incrementos = numero_poses - 1
+
+    if graph.number_of_nodes() != numero_poses:
+        raise ValueError("El grafo debe contener una variable por pose.")
+    if graph.number_of_edges() != numero_incrementos:
+        raise ValueError("El grafo debe contener una arista por incremento.")
+    if not nx.is_tree(graph):
+        raise ValueError("La odometría inicial debe formar una cadena sin ciclos.")
+    if graph.graph.get("has_loop_closure"):
+        raise ValueError("Este ejemplo todavía no debe contener cierres de ciclo.")
+
+    for indice in range(numero_incrementos):
+        if not graph.has_edge(f"x{indice}", f"x{indice + 1}"):
+            raise ValueError("Falta una arista de odometría consecutiva.")
+```
+
+La función exige:
+
+- un nodo por pose;
+- una arista por incremento;
+- conectividad completa;
+- estructura de árbol;
+- ausencia de cierres de ciclo;
+- una arista entre cada par de poses consecutivas.
+
+Los resultados son:
+
+
+```text
+nodos:
+97
+
+aristas:
+96
+
+es un árbol:
+True
+
+contiene cierre de ciclo:
+False
+```
+
+La cadena tiene exactamente:
+
+$$
+|E|=|V|-1
+$$
+
+por lo que no existe redundancia para corregir la deriva.
+
+---
+
+#### Validación de la odometría
+
+```python
+def validar_odometria(simulacion):
+    """Comprueba coherencia geométrica y reproducibilidad."""
+
+    real = validar_trayectoria(
+        simulacion["true_trajectory"],
+        "trayectoria real",
+    )
+    estimada = validar_trayectoria(
+        simulacion["estimated_trajectory"],
+        "trayectoria estimada",
+    )
+    incrementos_reales = validar_trayectoria(
+        simulacion["true_increments"],
+        "incrementos reales",
+    )
+    incrementos_medidos = validar_trayectoria(
+        simulacion["measured_increments"],
+        "incrementos medidos",
+    )
+
+    if real.shape != estimada.shape:
+        raise ValueError("Las trayectorias deben tener la misma forma.")
+    if len(incrementos_reales) != len(real) - 1:
+        raise ValueError("Debe existir un incremento menos que poses.")
+    if incrementos_reales.shape != incrementos_medidos.shape:
+        raise ValueError("Los incrementos deben tener la misma forma.")
+    if not np.allclose(real[0], estimada[0], atol=1e-12):
+        raise ValueError("Las dos trayectorias deben comenzar en la misma pose.")
+
+    cierre_real = np.linalg.norm(real[-1, :2] - real[0, :2])
+    if cierre_real > TOLERANCIA_CIERRE_REAL:
+        raise ValueError("La trayectoria real debe cerrar exactamente.")
+
+    reintegrada = integrar_odometria(real[0], incrementos_medidos)
+    if not np.allclose(
+        reintegrada,
+        estimada,
+        atol=TOLERANCIA_REINTEGRACION,
+        rtol=0.0,
+    ):
+        raise ValueError("La trayectoria estimada no coincide con la reintegración.")
+
+    ruido_repetido = generar_ruido_odometrico(incrementos_reales)
+    if not np.array_equal(
+        ruido_repetido["measured_increments"],
+        incrementos_medidos,
+    ):
+        raise ValueError("El ruido odométrico debe ser determinista.")
+```
+
+Esta función comprueba:
+
+- igualdad de dimensiones;
+- una medición menos que poses;
+- inicio común;
+- cierre exacto de la trayectoria real;
+- reproducción de la trayectoria estimada al reintegrar;
+- determinismo del modelo de ruido.
+
+La reintegración debe cumplir:
+
+$$
+\hat X_{\mathrm{recalculada}}
+=
+\hat X_{\mathrm{almacenada}}
+$$
+
+dentro de una tolerancia de:
+
+$$
+10^{-10}
+$$
+
+---
+
+#### Validación completa de resultados
+
+```python
+def validar_resultados(simulacion, states):
+    """Ejecuta todas las comprobaciones matemáticas y didácticas."""
+
+    validar_odometria(simulacion)
+    validar_grafo_odometria(simulacion["graph"], simulacion)
+
+    metricas = simulacion["metrics"]
+    errores_posicion = simulacion["position_errors"]
+    errores_orientacion = simulacion["orientation_errors"]
+
+    if not np.all(np.isfinite(errores_posicion)):
+        raise ValueError("Los errores de posición deben ser finitos.")
+    if not np.all(np.isfinite(errores_orientacion)):
+        raise ValueError("Los errores angulares deben ser finitos.")
+    if np.any(errores_posicion < 0.0):
+        raise ValueError("Los errores de posición no pueden ser negativos.")
+    if metricas["position_final"] < 0.75:
+        raise ValueError("La deriva final debe ser visualmente apreciable.")
+    if metricas["estimated_closure_error"] < 0.75:
+        raise ValueError("La odometría debe terminar lejos de la pose inicial.")
+    if metricas["real_closure_error"] > TOLERANCIA_CIERRE_REAL:
+        raise ValueError("La trayectoria real debe cerrar.")
+    if metricas["local_translation_max"] >= metricas["position_final"]:
+        raise ValueError("El error local debe ser menor que la deriva global.")
+    if metricas["local_orientation_max_deg"] >= abs(
+        metricas["orientation_final_deg"]
+    ):
+        raise ValueError("El error angular local debe ser menor que el acumulado.")
+    if len(states) < 120:
+        raise ValueError("La demostración debe contener al menos 120 estados.")
+    if states[-1].get("phase") != "summary":
+        raise ValueError("El último estado debe ser el resumen.")
+    if not states[-1].get("show_true"):
+        raise ValueError("La imagen final debe mostrar la trayectoria real.")
+    if not states[-1].get("show_estimated"):
+        raise ValueError("La imagen final debe mostrar la odometría.")
+    if not states[-1].get("show_error_history"):
+        raise ValueError("La imagen final debe mostrar el historial de error.")
+    if not states[-1].get("show_loop_closure"):
+        raise ValueError("La imagen final debe señalar el error de cierre.")
+
+    return {
+        "pose_count": metricas["pose_count"],
+        "increment_count": metricas["increment_count"],
+        "state_count": len(states),
+        "graph_nodes": simulacion["graph"].number_of_nodes(),
+        "graph_edges": simulacion["graph"].number_of_edges(),
+        "real_length": metricas["real_length"],
+        "estimated_length": metricas["estimated_length"],
+        "position_final": metricas["position_final"],
+        "orientation_final_deg": metricas["orientation_final_deg"],
+        "position_rmse": metricas["position_rmse"],
+        "position_max": metricas["position_max"],
+        "drift_percent": metricas["drift_percent"],
+        "local_translation_mean": metricas["local_translation_mean"],
+        "local_orientation_mean_deg": metricas[
+            "local_orientation_mean_deg"
+        ],
+    }
+```
+
+La validación final exige:
+
+- errores finitos;
+- errores de posición no negativos;
+- deriva final visualmente apreciable;
+- error de cierre odométrico superior a $0.75$ m;
+- cierre real exacto;
+- errores locales menores que la deriva global;
+- al menos 120 estados;
+- presencia de ambas trayectorias en el estado final;
+- historial de error;
+- señalización del error de cierre.
+
+El resumen validado es:
+
+| Magnitud | Resultado |
+|---|---:|
+| Poses | `97` |
+| Incrementos | `96` |
+| Estados | `141` |
+| Nodos del grafo | `97` |
+| Aristas del grafo | `96` |
+| Longitud real | `24.687013427 m` |
+| Longitud estimada | `24.867802840 m` |
+| Error final de posición | `1.134128212 m` |
+| Error final de orientación | `13.603527446°` |
+| RMSE de posición | `0.589707688 m` |
+| Error máximo | `1.134128212 m` |
+| Deriva relativa | `4.594027606%` |
+| Error local medio de traslación | `2.652926120 mm` |
+| Error local angular medio | `0.141703411°` |
+
+La comparación principal es:
+
+```text
+error local medio:
+2.653 mm y 0.1417°
+
+error global final:
+1.134 m y 13.604°
+```
+
+La idea matemática es:
+
+```text
+errores locales pequeños
+no implican
+una trayectoria global precisa
+```
+
+El error angular acumulado coincide prácticamente con la suma de los errores angulares locales absolutos:
+
+
+$$
+\sum_t
+|e_{u,t}^	heta|
+=
+13.603527446^\circ
+$$
+
+y produce una orientación final desviada:
+
+
+$$
+e_{	heta,T}
+=
+13.603527446^\circ
+$$
+
+La conclusión del código es:
+
+```text
+la odometría proporciona una buena relación local
+
+pero carece de una referencia global permanente
+
+sin observaciones redundantes,
+la cadena no puede detectar su propia deriva
+
+un cierre de ciclo añadiría una restricción
+entre poses temporalmente alejadas
+
+Graph SLAM podría entonces redistribuir
+el error por toda la trayectoria
+```
+
+---
+
+### 6.1.46. Resultado visual
+
+![Introducción a SLAM: deriva acumulada de la odometría](https://raw.githubusercontent.com/IvanCS-Chenfu/M-todos-Matem-ticos/main/Grafos/assets/06_graph_slam/01_slam_deriva_odometria.png)
+
+La imagen final compara la trayectoria real cerrada con la trayectoria obtenida al integrar la odometría ruidosa.
+
+En el panel principal aparecen:
+
+- la trayectoria real;
+- la trayectoria estimada;
+- el punto inicial común;
+- la última pose real;
+- la última pose estimada;
+- orientaciones seleccionadas;
+- el vector de error final;
+- una indicación del cierre de ciclo que todavía no existe en el grafo.
+
+La trayectoria real vuelve exactamente al inicio:
+
+$$
+e_{\mathrm{cierre}}^{\mathrm{real}}
+=
+0
+$$
+
+Sin embargo, la odometría termina desplazada:
+
+
+$$
+e_{\mathrm{cierre}}^{\mathrm{odom}}
+=
+1.134128212\ 	ext{m}
+$$
+
+La separación no procede de una única medición incorrecta. Se forma al integrar 96 incrementos con errores pequeños.
+
+La gráfica de error de posición muestra cómo:
+
+$$
+e_{p,t}
+=
+\left\|
+\hat p_t-p_t^{\mathrm{real}}
+\right\|_2
+$$
+
+evoluciona durante el recorrido.
+
+La gráfica angular muestra:
+
+$$
+e_{\theta,t}
+=
+\operatorname{wrap}
+\left(
+\hat\theta_t-\theta_t^{\mathrm{real}}
+\right)
+$$
+
+El resultado final resume:
+
+```text
+longitud real:
+24.687 m
+
+error final:
+1.134 m
+
+error angular final:
+13.604°
+
+deriva relativa:
+4.594 %
+```
+
+La figura permite distinguir dos escalas de error:
+
+```text
+escala local:
+milímetros y décimas de grado
+
+escala global:
+más de un metro y más de trece grados
+```
+
+El mensaje visual principal es:
+
+```text
+la odometría conserva razonablemente
+los movimientos consecutivos
+
+pero la trayectoria completa
+se deforma y deja de cerrar
+```
+
+La indicación entre la pose final y la inicial introduce el siguiente paso de Graph SLAM: añadir una restricción de cierre de ciclo y optimizar conjuntamente todas las poses.
 
 ---
 
 ### 6.1.47. Vídeo o demostración visual
 
-`<Vídeo de 28_slam_deriva_odometria.py>: se hará más adelante cuando se cree el código y la animación del apartado.`
+[01_slam_deriva_odometria.webm](https://github.com/user-attachments/assets/f3039297-0679-45c5-b826-08de66d382ef)
 
-El vídeo es muy recomendable porque la deriva se comprende mejor al observar cómo crece paso a paso.
+El vídeo muestra toda la simulación desde la trayectoria real hasta la introducción del cierre de ciclo.
 
-La futura secuencia podrá ser:
-
-1. mostrar el sistema de referencia;
-2. colocar la pose inicial;
-3. presentar el primer movimiento real;
-4. mostrar el incremento odométrico ruidoso;
-5. integrar la primera pose estimada;
-6. repetir el proceso;
-7. dibujar simultáneamente ambas trayectorias;
-8. añadir un punto a la gráfica de error;
-9. resaltar pequeños errores de cada incremento;
-10. mostrar el crecimiento del error global;
-11. realizar varios giros;
-12. mostrar cómo el error angular cambia la dirección futura;
-13. completar la trayectoria real;
-14. mostrar el regreso real al origen;
-15. completar la odometría;
-16. mostrar que la trayectoria estimada no cierra;
-17. comparar inicio y finales;
-18. presentar las métricas;
-19. introducir la necesidad de cierres de ciclo;
-20. conectar el ejemplo con Graph SLAM.
+La secuencia comienza presentando el problema de SLAM:
 
 ```text
-INSERTAR VÍDEO DE LA DERIVA DE ODOMETRÍA Y LA INTRODUCCIÓN A SLAM AQUÍ
+el robot necesita estimar
+su trayectoria y el mapa
+
+las mediciones disponibles
+contienen ruido
 ```
 
-Durante la animación podrán aparecer:
+Después se dibuja progresivamente la trayectoria real cerrada.
+
+Esta trayectoria actúa como *ground truth* y permite evaluar la estimación.
+
+A continuación se presenta el modelo odométrico.
+
+Para cada paso se comparan:
+
+$$
+u_t^{\mathrm{real}}
+$$
+
+y:
+
+$$
+\tilde u_t
+$$
+
+La nueva pose estimada se calcula mediante:
+
+$$
+\hat x_t
+=
+\hat x_{t-1}
+\oplus
+\tilde u_t
+$$
+
+La animación avanza pose a pose.
+
+En cada fotograma se muestran:
 
 ```text
-pose actual
+incremento actual
 
-incremento real
+trayectoria real ya conocida
 
-incremento medido
+trayectoria odométrica integrada
 
-error incremental
+pose real actual
 
-error global
+pose estimada actual
 
-distancia recorrida
+vector entre ambas posiciones
 
-orientación real
+error global de posición
 
-orientación estimada
+error angular
+
+error local del incremento
 ```
 
-El mensaje final será:
+Al comienzo, ambas trayectorias están prácticamente superpuestas.
+
+Después de varios incrementos aparece una separación pequeña.
+
+Los errores angulares modifican la dirección desde la que se integran los movimientos posteriores, por lo que la separación aumenta.
+
+La gráfica de error se actualiza simultáneamente:
+
+$$
+e_{p,0},
+e_{p,1},
+\ldots,
+e_{p,t}
+$$
+
+La secuencia completa integra:
 
 ```text
-la odometría permite avanzar
+96 incrementos
 
-pero no proporciona
-consistencia global permanente
+97 poses
 
-SLAM añade observaciones
-y restricciones redundantes
+141 estados didácticos
+```
 
-Graph SLAM redistribuye
-el error por toda la trayectoria
+Cuando el robot real completa el recorrido:
+
+```text
+la trayectoria real vuelve al inicio
+
+la trayectoria estimada termina desplazada
+
+las orientaciones finales tampoco coinciden
+```
+
+El vídeo muestra entonces las métricas finales:
+
+
+```text
+error final de posición:
+1.134128 m
+
+error final de orientación:
+13.603527°
+
+RMSE de posición:
+0.589708 m
+
+error máximo:
+1.134128 m
+
+deriva relativa:
+4.594 %
+```
+
+Después se señala una posible observación entre la pose final y el lugar inicial.
+
+Esa observación se interpreta como un cierre de ciclo:
+
+$$
+x_{96}
+\longleftrightarrow
+x_0
+$$
+
+Antes del cierre, el grafo es:
+
+```text
+x0 ─ x1 ─ x2 ─ ... ─ x96
+```
+
+Después de reconocer el lugar inicial podría añadirse:
+
+```text
+x0 ─ x1 ─ x2 ─ ... ─ x96
+╰─────────────────────╯
+       cierre
+```
+
+El vídeo no optimiza todavía la trayectoria.
+
+Su objetivo es explicar por qué esa optimización será necesaria.
+
+La última fase conecta el ejemplo con Graph SLAM:
+
+```text
+odometría:
+restricciones locales consecutivas
+
+cierre de ciclo:
+restricción de largo alcance
+
+Graph SLAM:
+optimización conjunta de todas las poses
+```
+
+El mensaje final es:
+
+```text
+la deriva no se corrige
+modificando solo la última pose
+
+la nueva restricción afecta
+a toda la trayectoria
+
+la optimización redistribuye
+el error acumulado
 ```
 
 ---
