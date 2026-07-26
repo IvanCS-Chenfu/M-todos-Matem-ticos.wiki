@@ -9270,337 +9270,676 @@ Una pérdida robusta no garantiza convergencia automática.
 
 ### 6.7.45. Código del apartado
 
-`<34_funciones_robustas.py>: se hará más adelante cuando se cree el código del apartado.`
+El código principal de este apartado se encuentra en:
 
-El futuro script deberá comparar dos optimizaciones sobre el mismo grafo:
+[Ver `07_funciones_robustas.py` en el repositorio](https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/blob/main/Grafos/06_graph_slam/07_funciones_robustas.py)
 
-```text
-optimización cuadrática
-
-optimización robusta
-```
-
-El grafo deberá contener:
+El script construye un ejemplo determinista para comparar:
 
 ```text
-una trayectoria real
+referencia limpia:
+grafo sin la arista falsa
 
-una trayectoria inicial con deriva
+mínimos cuadrados:
+grafo completo con peso unitario
 
-restricciones de odometría correctas
-
-un prior
-
-un cierre de bucle correcto o referencias coherentes
-
-una arista falsa deliberada
+optimización robusta:
+grafo completo con kernel de Huber
 ```
 
-Una estructura didáctica posible será:
+El pose graph contiene:
 
 ```text
-x0 ─ x1 ─ x2 ─ x3 ─ x4 ─ x5
-│                         │
-└──── cierre correcto ────┘
+16 poses
 
-x1 ───── arista falsa ─── x5
+15 factores de odometría
+
+1 prior
+
+1 cierre de bucle correcto
+
+1 cierre de bucle falso
+
+18 factores totales
+
+48 variables escalares
 ```
 
-La arista falsa deberá ser suficientemente fuerte para deformar la solución de mínimos cuadrados.
-
-El escenario será determinista.
-
-Las funciones previstas podrán ser:
-
-```python
-def normalizar_angulo():
-    ...
-
-def validar_pose():
-    ...
-
-def validar_trayectoria():
-    ...
-
-def validar_medicion_relativa():
-    ...
-
-def crear_covarianza_diagonal():
-    ...
-
-def calcular_matriz_informacion():
-    ...
-
-def pose_a_matriz_se2():
-    ...
-
-def matriz_a_pose_se2():
-    ...
-
-def componer_poses_se2():
-    ...
-
-def invertir_pose_se2():
-    ...
-
-def calcular_movimiento_relativo():
-    ...
-
-def aplicar_incremento_pose():
-    ...
-
-def crear_trayectoria_real():
-    ...
-
-def crear_odometria():
-    ...
-
-def integrar_odometria():
-    ...
-
-def crear_cierre_correcto():
-    ...
-
-def crear_arista_falsa():
-    ...
-
-def crear_grafo_robusto():
-    ...
-
-def obtener_estado():
-    ...
-
-def copiar_estado():
-    ...
-
-def calcular_residuo_prior():
-    ...
-
-def calcular_residuo_odometria():
-    ...
-
-def calcular_residuo_loop_closure():
-    ...
-
-def calcular_residuo_factor():
-    ...
-
-def calcular_jacobianos_numericos():
-    ...
-
-def calcular_error_mahalanobis():
-    ...
-
-def calcular_coste_cuadratico():
-    ...
-
-def calcular_perdida_huber():
-    ...
-
-def calcular_influencia_huber():
-    ...
-
-def calcular_peso_huber():
-    ...
-
-def calcular_perdida_cauchy():
-    ...
-
-def calcular_peso_cauchy():
-    ...
-
-def calcular_perdida_tukey():
-    ...
-
-def calcular_peso_tukey():
-    ...
-
-def calcular_perdida_geman_mcclure():
-    ...
-
-def calcular_peso_geman_mcclure():
-    ...
-
-def evaluar_kernel():
-    ...
-
-def crear_curvas_kernels():
-    ...
-
-def ensamblar_sistema_cuadratico():
-    ...
-
-def ensamblar_sistema_robusto():
-    ...
-
-def calcular_coste_total_cuadratico():
-    ...
-
-def calcular_coste_total_robusto():
-    ...
-
-def resolver_incremento_lm():
-    ...
-
-def optimizar_grafo_cuadratico():
-    ...
-
-def optimizar_grafo_robusto():
-    ...
-
-def calcular_metricas_trayectoria():
-    ...
-
-def calcular_metricas_residuos():
-    ...
-
-def calcular_metricas_pesos():
-    ...
-
-def analizar_factor_falso():
-    ...
-
-def comparar_soluciones():
-    ...
-
-def crear_resultado_funciones_robustas():
-    ...
-
-def crear_estado_animacion():
-    ...
-
-def crear_estados_animacion():
-    ...
-
-def validar_kernel_huber():
-    ...
-
-def validar_continuidad_huber():
-    ...
-
-def validar_pesos():
-    ...
-
-def validar_grafo():
-    ...
-
-def validar_sistemas():
-    ...
-
-def validar_optimizacion_cuadratica():
-    ...
-
-def validar_optimizacion_robusta():
-    ...
-
-def validar_comparacion():
-    ...
-
-def validar_resultados():
-    ...
-```
-
-#### Trayectoria
-
-El ejemplo deberá utilizar entre ocho y quince poses.
-
-La trayectoria puede ser cerrada para que una falsa restricción tenga un efecto visual claro.
-
-Debe incluir:
+Su estructura conceptual es:
 
 ```text
-trayectoria real
+x0 ─ x1 ─ x2 ─ ... ─ x15
+│                       │
+└── cierre correcto ────┘
 
-trayectoria odométrica inicial
-
-solución sin robustez
-
-solución con robustez
+x3 ─── cierre falso ─── x11
 ```
 
-#### Aristas correctas
-
-Las restricciones correctas incluirán:
-
-- odometrías consecutivas;
-- un prior sobre la primera pose;
-- al menos un cierre de bucle correcto;
-- matrices de información coherentes.
-
-#### Arista falsa
-
-La arista falsa deberá conectar dos poses que no satisfacen la medición indicada.
-
-Debe guardar:
-
-```text
-identificador
-
-poses conectadas
-
-medición falsa
-
-covarianza
-
-Mahalanobis
-
-peso robusto
-
-coste cuadrático
-
-coste robusto
-```
-
-#### Kernel principal
-
-El kernel principal del experimento será Huber.
-
-Para:
+El cierre falso afirma que dos poses lejanas están casi coincidiendo:
 
 $$
-r\le\delta
-$$
-
-se utilizará:
-
-$$
-\rho(r)
+z_{\mathrm{falso}}
 =
-\frac{1}{2}r^2
+\begin{bmatrix}
+0.18\ \mathrm{m}\\
+-0.12\ \mathrm{m}\\
+1.5^\circ
+\end{bmatrix}
 $$
 
-Para:
+El coste cuadrático utiliza:
 
 $$
-r>\delta
-$$
-
-se utilizará:
-
-$$
-\rho(r)
+F_{\mathrm{LS}}
 =
+\frac{1}{2}
+\sum_i r_i^2
+$$
+
+donde:
+
+$$
+r_i
+=
+\sqrt{
+e_i^T\Omega_i e_i
+}
+$$
+
+La optimización robusta utiliza Huber:
+
+$$
+\rho_{\mathrm{Huber}}(r)
+=
+\begin{cases}
+\frac{1}{2}r^2,
+&
+|r|\le\delta
+\\
 \delta
 \left(
-r-\frac{1}{2}\delta
-\right)
+|r|-\frac{1}{2}\delta
+\right),
+&
+|r|>\delta
+\end{cases}
 $$
 
-El peso será:
+con:
 
 $$
-w(r)
+\delta=1
+$$
+
+El peso IRLS es:
+
+$$
+w_{\mathrm{Huber}}(r)
 =
-\min
-\left(
+\begin{cases}
 1,
-\frac{\delta}{r}
-\right)
+&
+|r|\le\delta
+\\
+\frac{\delta}{|r|},
+&
+|r|>\delta
+\end{cases}
 $$
 
-#### Comparación de kernels
+Los parámetros deterministas del ejemplo son:
 
-Aunque la optimización principal use Huber, la gráfica deberá comparar:
+```python
+INDICE_FALSO_DESTINO = 11
+EPSILON_JACOBIANO = 1e-7
+MAX_ITERACIONES = 35
+TOLERANCIA_INCREMENTO = 1e-9
+TOLERANCIA_COSTE_RELATIVO = 1e-11
+LAMBDA_INICIAL = 1e-3
+DELTA_HUBER = 1.0
+ESCALA_KERNEL = 1.0
+
+SIGMAS_PRIOR = np.array([0.015, 0.015, np.deg2rad(0.30)], dtype=float)
+SIGMAS_ODOMETRIA = np.array([0.085, 0.075, np.deg2rad(1.8)], dtype=float)
+SIGMAS_LOOP_CORRECTO = np.array([0.045, 0.045, np.deg2rad(0.75)], dtype=float)
+SIGMAS_LOOP_FALSO = np.array([0.040, 0.040, np.deg2rad(0.65)], dtype=float)
+
+SESGO_ESCALA = 1.012
+SESGO_LATERAL = 0.007
+SESGO_ANGULAR_GRADOS = 0.28
+
+
+```
+
+No se utilizan números aleatorios.
+
+---
+
+### Funciones utilizadas
+
+Las siguientes funciones pertenecen al script principal.
+
+No se incluyen las funciones destinadas únicamente a construir estados de la demostración ni el punto de entrada que lanza la representación.
+
+
+### 6.7.45.1. Operaciones en $SE(2)$
+
+
+Este bloque define la geometría utilizada para componer poses, invertir transformaciones, calcular movimientos relativos y aplicar incrementos locales.
+
+#### Normalización angular
+
+Normaliza un ángulo al intervalo [-pi, pi).
+
+```python
+def normalizar_angulo(angulo):
+    """Normaliza un ángulo al intervalo [-pi, pi)."""
+
+    angulo = float(angulo)
+    if not np.isfinite(angulo):
+        raise ValueError("El ángulo debe ser finito.")
+    return (angulo + np.pi) % (2.0 * np.pi) - np.pi
+```
+
+#### Validar pose
+
+Valida una pose plana (x, y, theta).
+
+```python
+def validar_pose(pose, nombre="pose"):
+    """Valida una pose plana (x, y, theta)."""
+
+    pose = np.asarray(pose, dtype=float)
+    if pose.shape != (3,):
+        raise ValueError(f"{nombre} debe contener tres componentes.")
+    if not np.all(np.isfinite(pose)):
+        raise ValueError(f"{nombre} debe contener valores finitos.")
+
+    resultado = pose.copy()
+    resultado[2] = normalizar_angulo(resultado[2])
+    return resultado
+```
+
+#### Validar trayectoria
+
+Valida una colección de poses con forma (N, 3).
+
+```python
+def validar_trayectoria(trayectoria, nombre="trayectoria"):
+    """Valida una colección de poses con forma (N, 3)."""
+
+    trayectoria = np.asarray(trayectoria, dtype=float)
+    if trayectoria.ndim != 2 or trayectoria.shape[1] != 3:
+        raise ValueError(f"{nombre} debe tener forma (N, 3).")
+    if len(trayectoria) < 2:
+        raise ValueError(f"{nombre} debe contener al menos dos poses.")
+    if not np.all(np.isfinite(trayectoria)):
+        raise ValueError(f"{nombre} debe contener valores finitos.")
+
+    resultado = trayectoria.copy()
+    resultado[:, 2] = np.array(
+        [normalizar_angulo(valor) for valor in resultado[:, 2]],
+        dtype=float,
+    )
+    return resultado
+```
+
+#### Conversión de pose a matriz de $SE(2)$
+
+Convierte una pose 2D en una matriz homogénea de SE(2).
+
+```python
+def pose_a_matriz_se2(pose):
+    """Convierte una pose 2D en una matriz homogénea de SE(2)."""
+
+    x, y, theta = validar_pose(pose)
+    c = np.cos(theta)
+    s = np.sin(theta)
+    return np.array(
+        [
+            [c, -s, x],
+            [s, c, y],
+            [0.0, 0.0, 1.0],
+        ],
+        dtype=float,
+    )
+```
+
+#### Conversión de matriz de $SE(2)$ a pose
+
+Convierte una matriz homogénea de SE(2) en una pose.
+
+```python
+def matriz_a_pose_se2(matriz):
+    """Convierte una matriz homogénea de SE(2) en una pose."""
+
+    matriz = np.asarray(matriz, dtype=float)
+    if matriz.shape != (3, 3):
+        raise ValueError("La matriz de SE(2) debe tener forma 3x3.")
+    if not np.all(np.isfinite(matriz)):
+        raise ValueError("La matriz debe contener valores finitos.")
+    if not np.allclose(matriz[2], [0.0, 0.0, 1.0], atol=1e-12):
+        raise ValueError("La última fila no es homogénea.")
+
+    return validar_pose(
+        np.array(
+            [
+                matriz[0, 2],
+                matriz[1, 2],
+                np.arctan2(matriz[1, 0], matriz[0, 0]),
+            ],
+            dtype=float,
+        )
+    )
+```
+
+#### Composición de poses en $SE(2)$
+
+Calcula pose_a ⊕ pose_b.
+
+```python
+def componer_poses_se2(pose_a, pose_b):
+    """Calcula pose_a ⊕ pose_b."""
+
+    return matriz_a_pose_se2(
+        pose_a_matriz_se2(pose_a) @ pose_a_matriz_se2(pose_b)
+    )
+```
+
+#### Inversión de una pose
+
+Calcula la transformación inversa de una pose.
+
+```python
+def invertir_pose_se2(pose):
+    """Calcula la transformación inversa de una pose."""
+
+    matriz = pose_a_matriz_se2(pose)
+    rotacion = matriz[:2, :2]
+    traslacion = matriz[:2, 2]
+
+    inversa = np.eye(3, dtype=float)
+    inversa[:2, :2] = rotacion.T
+    inversa[:2, 2] = -rotacion.T @ traslacion
+    return matriz_a_pose_se2(inversa)
+```
+
+#### Movimiento relativo entre dos poses
+
+Calcula pose_origen⁻¹ ⊕ pose_destino.
+
+```python
+def calcular_movimiento_relativo(pose_origen, pose_destino):
+    """Calcula pose_origen⁻¹ ⊕ pose_destino."""
+
+    return componer_poses_se2(
+        invertir_pose_se2(pose_origen),
+        pose_destino,
+    )
+```
+
+#### Aplicación de un incremento local
+
+Aplica una perturbación local por la derecha.
+
+```python
+def aplicar_incremento_local(pose, incremento):
+    """Aplica una perturbación local por la derecha."""
+
+    return componer_poses_se2(
+        validar_pose(pose),
+        validar_pose(incremento, "incremento"),
+    )
+```
+
+### 6.7.45.2. Covarianzas, trayectoria y mediciones
+
+
+Estas funciones crean la trayectoria real, generan una odometría con deriva determinista y producen los cierres correcto y falso.
+
+#### Creación de una covarianza diagonal
+
+Crea una covarianza diagonal a partir de desviaciones estándar.
+
+```python
+def crear_covarianza_diagonal(sigmas):
+    """Crea una covarianza diagonal a partir de desviaciones estándar."""
+
+    sigmas = np.asarray(sigmas, dtype=float)
+    if sigmas.shape != (3,):
+        raise ValueError("Se requieren tres desviaciones estándar.")
+    if not np.all(np.isfinite(sigmas)) or np.any(sigmas <= 0.0):
+        raise ValueError("Los sigmas deben ser positivos y finitos.")
+    return np.diag(sigmas**2)
+```
+
+#### Cálculo de la matriz de información
+
+Valida e invierte una covarianza 3x3.
+
+```python
+def calcular_matriz_informacion(covarianza):
+    """Valida e invierte una covarianza 3x3."""
+
+    covarianza = np.asarray(covarianza, dtype=float)
+    if covarianza.shape != (3, 3):
+        raise ValueError("La covarianza debe tener forma 3x3.")
+    if not np.all(np.isfinite(covarianza)):
+        raise ValueError("La covarianza debe contener valores finitos.")
+    if not np.allclose(covarianza, covarianza.T, atol=1e-12):
+        raise ValueError("La covarianza debe ser simétrica.")
+    if np.min(np.linalg.eigvalsh(covarianza)) <= 0.0:
+        raise ValueError("La covarianza debe ser definida positiva.")
+    return np.linalg.inv(covarianza)
+```
+
+#### Creación de la trayectoria real
+
+Crea una trayectoria cerrada suave para comparar los optimizadores.
+
+```python
+def crear_trayectoria_real(numero_poses=NUMERO_POSES):
+    """Crea una trayectoria cerrada suave para comparar los optimizadores."""
+
+    numero_poses = int(numero_poses)
+    if numero_poses < 10:
+        raise ValueError("Se requieren al menos diez poses.")
+
+    parametro = np.linspace(
+        0.0,
+        2.0 * np.pi,
+        numero_poses,
+        endpoint=False,
+        dtype=float,
+    )
+    x = 4.7 * np.cos(parametro) + 0.42 * np.cos(2.0 * parametro)
+    y = 3.25 * np.sin(parametro) - 0.22 * np.sin(2.0 * parametro)
+
+    x -= x[0]
+    y -= y[0]
+
+    dx = -4.7 * np.sin(parametro) - 0.84 * np.sin(2.0 * parametro)
+    dy = 3.25 * np.cos(parametro) - 0.44 * np.cos(2.0 * parametro)
+    theta = np.arctan2(dy, dx)
+
+    trayectoria = np.column_stack((x, y, theta))
+    return validar_trayectoria(trayectoria, "trayectoria real")
+```
+
+#### Creación de las mediciones de odometría
+
+Genera odometría determinista con deriva suave.
+
+```python
+def crear_mediciones_odometria(trayectoria_real):
+    """Genera odometría determinista con deriva suave."""
+
+    trayectoria_real = validar_trayectoria(trayectoria_real, "trayectoria real")
+    ideales = []
+    medidas = []
+
+    for indice in range(1, len(trayectoria_real)):
+        ideal = calcular_movimiento_relativo(
+            trayectoria_real[indice - 1],
+            trayectoria_real[indice],
+        )
+
+        escala = SESGO_ESCALA + 0.003 * np.sin(0.47 * indice)
+        error_longitudinal = 0.005 * np.cos(0.31 * indice)
+        error_lateral = SESGO_LATERAL + 0.004 * np.sin(0.73 * indice)
+        error_angular = np.deg2rad(
+            SESGO_ANGULAR_GRADOS + 0.10 * np.sin(0.57 * indice)
+        )
+
+        medida = ideal.copy()
+        medida[0] = escala * ideal[0] + error_longitudinal
+        medida[1] = escala * ideal[1] + error_lateral
+        medida[2] = normalizar_angulo(ideal[2] + error_angular)
+
+        ideales.append(ideal)
+        medidas.append(medida)
+
+    return {
+        "ideal": validar_trayectoria(np.asarray(ideales), "odometría ideal"),
+        "measured": validar_trayectoria(np.asarray(medidas), "odometría medida"),
+    }
+```
+
+#### Integración de la odometría
+
+Integra una secuencia de movimientos relativos.
+
+```python
+def integrar_odometria(pose_inicial, mediciones):
+    """Integra una secuencia de movimientos relativos."""
+
+    pose_actual = validar_pose(pose_inicial, "pose inicial")
+    mediciones = validar_trayectoria(mediciones, "mediciones")
+    poses = [pose_actual.copy()]
+
+    for medicion in mediciones:
+        pose_actual = componer_poses_se2(pose_actual, medicion)
+        poses.append(pose_actual.copy())
+
+    return validar_trayectoria(np.asarray(poses), "trayectoria integrada")
+```
+
+#### Medición del cierre correcto
+
+Crea el cierre correcto entre la última y la primera pose.
+
+```python
+def crear_medicion_cierre_correcto(trayectoria_real):
+    """Crea el cierre correcto entre la última y la primera pose."""
+
+    trayectoria_real = validar_trayectoria(trayectoria_real, "trayectoria real")
+    medicion = calcular_movimiento_relativo(
+        trayectoria_real[-1],
+        trayectoria_real[0],
+    )
+    ruido = np.array([0.010, -0.008, np.deg2rad(0.18)], dtype=float)
+    return componer_poses_se2(medicion, ruido)
+```
+
+#### Medición del cierre falso
+
+Crea una medición falsa que afirma que dos poses lejanas coinciden.
+
+```python
+def crear_medicion_cierre_falso():
+    """Crea una medición falsa que afirma que dos poses lejanas coinciden."""
+
+    return np.array([0.18, -0.12, np.deg2rad(1.5)], dtype=float)
+```
+
+### 6.7.45.3. Creación y gestión del pose graph
+
+
+Este bloque crea los nodos y factores del grafo.
+
+El prior se guarda como factor unario.
+
+La odometría y los cierres se almacenan como aristas con medición, covarianza, información y metadatos.
+
+#### Creación del pose graph
+
+Crea el pose graph con prior, odometría y dos cierres.
+
+```python
+def crear_pose_graph_robusto(
+    trayectoria_real,
+    odometria,
+    estimacion_inicial,
+    incluir_factor_falso=True,
+):
+    """Crea el pose graph con prior, odometría y dos cierres."""
+
+    trayectoria_real = validar_trayectoria(trayectoria_real, "trayectoria real")
+    estimacion_inicial = validar_trayectoria(
+        estimacion_inicial,
+        "estimación inicial",
+    )
+    odometria = validar_trayectoria(odometria, "odometría")
+
+    if len(odometria) != len(trayectoria_real) - 1:
+        raise ValueError("La odometría debe conectar poses consecutivas.")
+
+    graph = nx.Graph()
+    variable_order = [f"x{indice}" for indice in range(len(trayectoria_real))]
+
+    for indice, nombre in enumerate(variable_order):
+        graph.add_node(
+            nombre,
+            node_type="pose",
+            index=indice,
+            true_pose=trayectoria_real[indice].copy(),
+            initial_estimate=estimacion_inicial[indice].copy(),
+            estimate=estimacion_inicial[indice].copy(),
+        )
+
+    cov_prior = crear_covarianza_diagonal(SIGMAS_PRIOR)
+    graph.graph["prior"] = {
+        "factor_name": "prior_x0",
+        "factor_type": "prior",
+        "variables": ("x0",),
+        "measurement": trayectoria_real[0].copy(),
+        "covariance": cov_prior,
+        "information": calcular_matriz_informacion(cov_prior),
+        "robust_kernel": None,
+    }
+
+    factor_order = []
+    cov_odom = crear_covarianza_diagonal(SIGMAS_ODOMETRIA)
+    info_odom = calcular_matriz_informacion(cov_odom)
+
+    for indice, medicion in enumerate(odometria, start=1):
+        origen = f"x{indice - 1}"
+        destino = f"x{indice}"
+        nombre = f"odom_{indice - 1}_{indice}"
+        graph.add_edge(
+            origen,
+            destino,
+            factor_name=nombre,
+            factor_type="odometry",
+            variables=(origen, destino),
+            measurement=medicion.copy(),
+            covariance=cov_odom.copy(),
+            information=info_odom.copy(),
+            robust_kernel=None,
+            is_false=False,
+        )
+        factor_order.append(nombre)
+
+    cov_correcto = crear_covarianza_diagonal(SIGMAS_LOOP_CORRECTO)
+    nombre_correcto = f"loop_{len(trayectoria_real) - 1}_0_correcto"
+    graph.add_edge(
+        f"x{len(trayectoria_real) - 1}",
+        "x0",
+        factor_name=nombre_correcto,
+        factor_type="loop_correct",
+        variables=(f"x{len(trayectoria_real) - 1}", "x0"),
+        measurement=crear_medicion_cierre_correcto(trayectoria_real),
+        covariance=cov_correcto.copy(),
+        information=calcular_matriz_informacion(cov_correcto),
+        robust_kernel={"type": "huber", "delta": DELTA_HUBER},
+        is_false=False,
+    )
+    factor_order.append(nombre_correcto)
+
+    nombre_falso = None
+    if incluir_factor_falso:
+        cov_falso = crear_covarianza_diagonal(SIGMAS_LOOP_FALSO)
+        nombre_falso = (
+            f"loop_{INDICE_FALSO_ORIGEN}_{INDICE_FALSO_DESTINO}_falso"
+        )
+        graph.add_edge(
+            f"x{INDICE_FALSO_ORIGEN}",
+            f"x{INDICE_FALSO_DESTINO}",
+            factor_name=nombre_falso,
+            factor_type="loop_false",
+            variables=(
+                f"x{INDICE_FALSO_ORIGEN}",
+                f"x{INDICE_FALSO_DESTINO}",
+            ),
+            measurement=crear_medicion_cierre_falso(),
+            covariance=cov_falso.copy(),
+            information=calcular_matriz_informacion(cov_falso),
+            robust_kernel={"type": "huber", "delta": DELTA_HUBER},
+            is_false=True,
+        )
+        factor_order.append(nombre_falso)
+
+    graph.graph.update(
+        {
+            "name": "pose_graph_funciones_robustas",
+            "variable_order": variable_order,
+            "factor_order": factor_order,
+            "correct_loop_factor_name": nombre_correcto,
+            "false_loop_factor_name": nombre_falso,
+            "state_dimension": 3 * len(variable_order),
+            "description": "Pose graph con cierre correcto y cierre falso",
+        }
+    )
+    return graph
+```
+
+#### Extracción del estado del grafo
+
+Extrae las poses en el orden global del estado.
+
+```python
+def obtener_estimaciones(graph, atributo="estimate"):
+    """Extrae las poses en el orden global del estado."""
+
+    return np.asarray(
+        [
+            validar_pose(graph.nodes[nombre][atributo], nombre)
+            for nombre in graph.graph["variable_order"]
+        ],
+        dtype=float,
+    )
+```
+
+#### Actualización de las estimaciones
+
+Copia una trayectoria al atributo estimate de cada nodo.
+
+```python
+def actualizar_estimaciones_grafo(graph, poses):
+    """Copia una trayectoria al atributo estimate de cada nodo."""
+
+    poses = validar_trayectoria(poses, "poses")
+    if len(poses) != len(graph.graph["variable_order"]):
+        raise ValueError("El número de poses no coincide con el grafo.")
+    for nombre, pose in zip(graph.graph["variable_order"], poses):
+        graph.nodes[nombre]["estimate"] = pose.copy()
+```
+
+#### Recuperación de un factor
+
+Recupera un factor por su nombre estable.
+
+```python
+def obtener_factor(graph, factor_name):
+    """Recupera un factor por su nombre estable."""
+
+    if factor_name == "prior_x0":
+        return dict(graph.graph["prior"])
+
+    for origen, destino, datos in graph.edges(data=True):
+        if datos.get("factor_name") == factor_name:
+            factor = dict(datos)
+            factor["origin"] = origen
+            factor["target"] = destino
+            return factor
+
+    raise KeyError(f"No existe el factor {factor_name!r}.")
+```
+
+### 6.7.45.4. Pérdidas, influencias y pesos
+
+
+Se comparan cinco modelos:
 
 ```text
 mínimos cuadrados
@@ -9614,439 +9953,1753 @@ Tukey
 Geman-McClure
 ```
 
-Para cada kernel se calcularán:
+Para cada uno se calculan pérdida, influencia y peso.
 
-```text
-pérdida
+#### Norma de Mahalanobis
 
-influencia
+Calcula sqrt(eᵀ Ω e).
 
-peso
+```python
+def calcular_norma_mahalanobis(residuo, informacion):
+    """Calcula sqrt(eᵀ Ω e)."""
+
+    residuo = np.asarray(residuo, dtype=float)
+    informacion = np.asarray(informacion, dtype=float)
+    if residuo.shape != (3,):
+        raise ValueError("El residuo debe tener tres componentes.")
+    if informacion.shape != (3, 3):
+        raise ValueError("La información debe tener forma 3x3.")
+    valor = float(residuo.T @ informacion @ residuo)
+    return float(np.sqrt(max(valor, 0.0)))
 ```
 
-#### IRLS
+#### Pérdida cuadrática
 
-En cada iteración robusta se deberá registrar:
+Calcula ρ(r)=r²/2.
 
-```text
-coste robusto antes
+```python
+def calcular_perdida_cuadratica(r):
+    """Calcula ρ(r)=r²/2."""
 
-coste robusto después
-
-coste cuadrático equivalente
-
-RMSE de poses
-
-Mahalanobis del falso factor
-
-peso del falso factor
-
-peso mínimo
-
-peso medio
-
-número de factores reducidos
-
-damping
-
-norma del incremento
-
-paso aceptado
+    r = np.asarray(r, dtype=float)
+    return 0.5 * r**2
 ```
 
-#### Sistema cuadrático
+#### Influencia cuadrática
 
-El sistema no robusto utilizará:
+Calcula ψ(r)=r para mínimos cuadrados.
+
+```python
+def calcular_influencia_cuadratica(r):
+    """Calcula ψ(r)=r para mínimos cuadrados."""
+
+    return np.asarray(r, dtype=float)
+```
+
+#### Peso cuadrático
+
+Devuelve peso unitario para mínimos cuadrados.
+
+```python
+def calcular_peso_cuadratico(r):
+    """Devuelve peso unitario para mínimos cuadrados."""
+
+    return np.ones_like(np.asarray(r, dtype=float), dtype=float)
+```
+
+#### Pérdida de Huber
+
+Calcula la pérdida de Huber sobre una norma no negativa.
+
+```python
+def calcular_perdida_huber(r, delta=DELTA_HUBER):
+    """Calcula la pérdida de Huber sobre una norma no negativa."""
+
+    r = np.asarray(r, dtype=float)
+    delta = float(delta)
+    if delta <= 0.0 or not np.isfinite(delta):
+        raise ValueError("delta debe ser positivo y finito.")
+    absoluto = np.abs(r)
+    return np.where(
+        absoluto <= delta,
+        0.5 * absoluto**2,
+        delta * (absoluto - 0.5 * delta),
+    )
+```
+
+#### Influencia de Huber
+
+Calcula la influencia limitada de Huber.
+
+```python
+def calcular_influencia_huber(r, delta=DELTA_HUBER):
+    """Calcula la influencia limitada de Huber."""
+
+    r = np.asarray(r, dtype=float)
+    delta = float(delta)
+    absoluto = np.abs(r)
+    return np.where(absoluto <= delta, r, delta * np.sign(r))
+```
+
+#### Peso IRLS de Huber
+
+Calcula el peso IRLS de Huber.
+
+```python
+def calcular_peso_huber(r, delta=DELTA_HUBER):
+    """Calcula el peso IRLS de Huber."""
+
+    r = np.asarray(r, dtype=float)
+    delta = float(delta)
+    absoluto = np.abs(r)
+    peso = np.ones_like(absoluto, dtype=float)
+    mascara = absoluto > delta
+    peso[mascara] = delta / absoluto[mascara]
+    return peso
+```
+
+#### Pérdida de Cauchy
+
+Calcula la pérdida de Cauchy.
+
+```python
+def calcular_perdida_cauchy(r, escala=ESCALA_KERNEL):
+    """Calcula la pérdida de Cauchy."""
+
+    r = np.asarray(r, dtype=float)
+    escala = float(escala)
+    return 0.5 * escala**2 * np.log1p((r / escala) ** 2)
+```
+
+#### Influencia de Cauchy
+
+Calcula la influencia de Cauchy.
+
+```python
+def calcular_influencia_cauchy(r, escala=ESCALA_KERNEL):
+    """Calcula la influencia de Cauchy."""
+
+    r = np.asarray(r, dtype=float)
+    escala = float(escala)
+    return r / (1.0 + (r / escala) ** 2)
+```
+
+#### Peso de Cauchy
+
+Calcula el peso de Cauchy.
+
+```python
+def calcular_peso_cauchy(r, escala=ESCALA_KERNEL):
+    """Calcula el peso de Cauchy."""
+
+    r = np.asarray(r, dtype=float)
+    escala = float(escala)
+    return 1.0 / (1.0 + (r / escala) ** 2)
+```
+
+#### Pérdida de Tukey
+
+Calcula la pérdida biweight de Tukey.
+
+```python
+def calcular_perdida_tukey(r, escala=ESCALA_KERNEL):
+    """Calcula la pérdida biweight de Tukey."""
+
+    r = np.asarray(r, dtype=float)
+    escala = float(escala)
+    u = r / escala
+    dentro = np.abs(u) <= 1.0
+    resultado = np.full_like(r, escala**2 / 6.0, dtype=float)
+    resultado[dentro] = (escala**2 / 6.0) * (
+        1.0 - (1.0 - u[dentro] ** 2) ** 3
+    )
+    return resultado
+```
+
+#### Influencia de Tukey
+
+Calcula la influencia redescendente de Tukey.
+
+```python
+def calcular_influencia_tukey(r, escala=ESCALA_KERNEL):
+    """Calcula la influencia redescendente de Tukey."""
+
+    r = np.asarray(r, dtype=float)
+    escala = float(escala)
+    u = r / escala
+    dentro = np.abs(u) <= 1.0
+    resultado = np.zeros_like(r, dtype=float)
+    resultado[dentro] = r[dentro] * (1.0 - u[dentro] ** 2) ** 2
+    return resultado
+```
+
+#### Peso de Tukey
+
+Calcula el peso de Tukey.
+
+```python
+def calcular_peso_tukey(r, escala=ESCALA_KERNEL):
+    """Calcula el peso de Tukey."""
+
+    r = np.asarray(r, dtype=float)
+    escala = float(escala)
+    u = r / escala
+    dentro = np.abs(u) <= 1.0
+    resultado = np.zeros_like(r, dtype=float)
+    resultado[dentro] = (1.0 - u[dentro] ** 2) ** 2
+    return resultado
+```
+
+#### Pérdida de Geman-McClure
+
+Calcula la pérdida de Geman-McClure.
+
+```python
+def calcular_perdida_geman_mcclure(r, escala=ESCALA_KERNEL):
+    """Calcula la pérdida de Geman-McClure."""
+
+    r = np.asarray(r, dtype=float)
+    escala = float(escala)
+    u2 = (r / escala) ** 2
+    return 0.5 * r**2 / (1.0 + u2)
+```
+
+#### Influencia de Geman-McClure
+
+Calcula la influencia de Geman-McClure.
+
+```python
+def calcular_influencia_geman_mcclure(r, escala=ESCALA_KERNEL):
+    """Calcula la influencia de Geman-McClure."""
+
+    r = np.asarray(r, dtype=float)
+    escala = float(escala)
+    u2 = (r / escala) ** 2
+    return r / (1.0 + u2) ** 2
+```
+
+#### Peso de Geman-McClure
+
+Calcula el peso de Geman-McClure.
+
+```python
+def calcular_peso_geman_mcclure(r, escala=ESCALA_KERNEL):
+    """Calcula el peso de Geman-McClure."""
+
+    r = np.asarray(r, dtype=float)
+    escala = float(escala)
+    u2 = (r / escala) ** 2
+    return 1.0 / (1.0 + u2) ** 2
+```
+
+#### Curvas comparativas de los kernels
+
+Evalúa pérdida, influencia y peso para cinco kernels.
+
+```python
+def crear_curvas_kernels(maximo=18.0, numero=361):
+    """Evalúa pérdida, influencia y peso para cinco kernels."""
+
+    r = np.linspace(0.0, float(maximo), int(numero), dtype=float)
+    curvas = {
+        "least_squares": {
+            "loss": calcular_perdida_cuadratica(r),
+            "influence": calcular_influencia_cuadratica(r),
+            "weight": calcular_peso_cuadratico(r),
+        },
+        "huber": {
+            "loss": calcular_perdida_huber(r),
+            "influence": calcular_influencia_huber(r),
+            "weight": calcular_peso_huber(r),
+        },
+        "cauchy": {
+            "loss": calcular_perdida_cauchy(r),
+            "influence": calcular_influencia_cauchy(r),
+            "weight": calcular_peso_cauchy(r),
+        },
+        "tukey": {
+            "loss": calcular_perdida_tukey(r),
+            "influence": calcular_influencia_tukey(r),
+            "weight": calcular_peso_tukey(r),
+        },
+        "geman_mcclure": {
+            "loss": calcular_perdida_geman_mcclure(r),
+            "influence": calcular_influencia_geman_mcclure(r),
+            "weight": calcular_peso_geman_mcclure(r),
+        },
+    }
+    return {
+        "r": r,
+        "curves": curvas,
+        "delta_huber": DELTA_HUBER,
+        "scale": ESCALA_KERNEL,
+    }
+```
+
+### 6.7.45.5. Residuos, jacobianos y sistema global
+
+
+El sistema global se construye mediante:
 
 $$
 H
 =
-\sum_i
-J_i^T\Omega_iJ_i
+J^T\Omega_{\mathrm{ef}}J
 $$
 
 $$
 g
 =
-\sum_i
-J_i^T\Omega_ie_i
+J^T\Omega_{\mathrm{ef}}e
 $$
 
-#### Sistema robusto
-
-El sistema robusto utilizará:
+En modo robusto:
 
 $$
-H
+\Omega_{i,\mathrm{ef}}
 =
-\sum_i
-J_i^T
-\left(
 w_i\Omega_i
-\right)
-J_i
 $$
 
-$$
-g
-=
-\sum_i
-J_i^T
-\left(
-w_i\Omega_i
-\right)
-e_i
-$$
+#### Residuo del prior
 
-#### Métricas mínimas
+Calcula el error geométrico de un prior.
 
-El programa deberá calcular:
+```python
+def calcular_residuo_prior(pose, medicion):
+    """Calcula el error geométrico de un prior."""
 
-```text
-coste inicial
-
-coste cuadrático final sin robustez
-
-coste robusto final
-
-RMSE inicial de posiciones
-
-RMSE final sin robustez
-
-RMSE final con robustez
-
-RMSE angular inicial
-
-RMSE angular sin robustez
-
-RMSE angular con robustez
-
-residuo del falso factor
-
-Mahalanobis del falso factor
-
-peso inicial del falso factor
-
-peso final del falso factor
-
-peso medio de factores correctos
-
-número de factores con peso reducido
-
-desplazamiento máximo de una pose
-
-deformación de la trayectoria
-
-error del cierre correcto
-
-iteraciones de cada método
-
-convergencia
+    return calcular_movimiento_relativo(medicion, pose)
 ```
 
-#### Comparaciones didácticas
+#### Predicción pose-pose
 
-El script deberá comparar:
+Predice la medición relativa entre dos poses.
 
-```text
-sin arista falsa
+```python
+def calcular_prediccion_relativa(pose_origen, pose_destino):
+    """Predice la medición relativa entre dos poses."""
 
-con arista falsa y mínimos cuadrados
-
-con arista falsa y Huber
-
-opcionalmente:
-Cauchy, Tukey y Geman-McClure
+    return calcular_movimiento_relativo(pose_origen, pose_destino)
 ```
 
-La solución sin arista falsa servirá como referencia.
+#### Residuo de una restricción relativa
 
-#### Validaciones
+Calcula z⁻¹ ⊕ (xᵢ⁻¹ ⊕ xⱼ).
 
-Se deberá comprobar:
+```python
+def calcular_residuo_relativo(pose_origen, pose_destino, medicion):
+    """Calcula z⁻¹ ⊕ (xᵢ⁻¹ ⊕ xⱼ)."""
 
-- poses con dimensión tres;
-- mediciones relativas válidas;
-- ángulos normalizados;
-- covarianzas simétricas;
-- covarianzas definidas positivas;
-- información igual a la inversa;
-- grafo conectado;
-- prior presente;
-- arista falsa identificable;
-- jacobianos con dimensiones correctas;
-- Hessiana simétrica;
-- gradiente finito;
-- costes no negativos;
-- pérdidas finitas;
-- pesos finitos;
-- pesos no negativos;
-- peso de Huber en \((0,1]\);
-- peso unitario bajo el umbral;
-- peso decreciente sobre el umbral;
-- continuidad de Huber;
-- continuidad de su influencia;
-- pérdida cuadrática recuperada cerca de cero;
-- IRLS actualizando pesos;
-- factores correctos conservando pesos próximos a uno;
-- falso factor recibiendo menor peso;
-- coste robusto disminuyendo;
-- optimización cuadrática convergiendo;
-- optimización robusta convergiendo;
-- RMSE robusto menor que el cuadrático;
-- trayectoria robusta más próxima a la referencia;
-- arista falsa deformando la solución no robusta;
-- resultado reproducible;
-- curvas de kernels con dominio suficiente;
-- imagen comparativa generada;
-- estados suficientes para la animación.
+    prediccion = calcular_prediccion_relativa(pose_origen, pose_destino)
+    return calcular_movimiento_relativo(medicion, prediccion)
+```
 
-Hasta que se cree el código, este subapartado permanecerá como marcador.
+#### Residuo de cualquier factor
+
+Calcula el residuo de un prior, odometría o cierre.
+
+```python
+def calcular_residuo_factor(graph, factor_name, poses):
+    """Calcula el residuo de un prior, odometría o cierre."""
+
+    poses = validar_trayectoria(poses, "poses")
+    indices = {
+        nombre: indice
+        for indice, nombre in enumerate(graph.graph["variable_order"])
+    }
+    factor = obtener_factor(graph, factor_name)
+
+    if factor["factor_type"] == "prior":
+        nombre = factor["variables"][0]
+        return calcular_residuo_prior(
+            poses[indices[nombre]],
+            factor["measurement"],
+        )
+
+    origen, destino = factor["variables"]
+    return calcular_residuo_relativo(
+        poses[indices[origen]],
+        poses[indices[destino]],
+        factor["measurement"],
+    )
+```
+
+#### Jacobianos locales numéricos
+
+Calcula bloques jacobianos mediante diferencias centrales.
+
+```python
+def calcular_jacobianos_locales_numericos(
+    graph,
+    factor_name,
+    poses,
+    epsilon=EPSILON_JACOBIANO,
+):
+    """Calcula bloques jacobianos mediante diferencias centrales."""
+
+    poses = validar_trayectoria(poses, "poses")
+    epsilon = float(epsilon)
+    if epsilon <= 0.0 or not np.isfinite(epsilon):
+        raise ValueError("epsilon debe ser positivo y finito.")
+
+    factor = obtener_factor(graph, factor_name)
+    indices = {
+        nombre: indice
+        for indice, nombre in enumerate(graph.graph["variable_order"])
+    }
+    bloques = {}
+
+    for nombre in factor["variables"]:
+        indice_pose = indices[nombre]
+        bloque = np.zeros((3, 3), dtype=float)
+
+        for componente in range(3):
+            delta = np.zeros(3, dtype=float)
+            delta[componente] = epsilon
+
+            poses_mas = poses.copy()
+            poses_menos = poses.copy()
+            poses_mas[indice_pose] = aplicar_incremento_local(
+                poses[indice_pose],
+                delta,
+            )
+            poses_menos[indice_pose] = aplicar_incremento_local(
+                poses[indice_pose],
+                -delta,
+            )
+
+            residuo_mas = calcular_residuo_factor(
+                graph,
+                factor_name,
+                poses_mas,
+            )
+            residuo_menos = calcular_residuo_factor(
+                graph,
+                factor_name,
+                poses_menos,
+            )
+            diferencia = residuo_mas - residuo_menos
+            diferencia[2] = normalizar_angulo(diferencia[2])
+            bloque[:, componente] = diferencia / (2.0 * epsilon)
+
+        bloques[nombre] = bloque
+
+    return bloques
+```
+
+#### Peso efectivo de un factor
+
+Calcula el peso efectivo de un factor para el modo solicitado.
+
+```python
+def calcular_peso_factor(factor, residuo, modo):
+    """Calcula el peso efectivo de un factor para el modo solicitado."""
+
+    if modo == "quadratic":
+        return 1.0
+    if modo != "huber":
+        raise ValueError(f"Modo de optimización desconocido: {modo!r}")
+
+    kernel = factor.get("robust_kernel")
+    if not kernel or kernel.get("type") != "huber":
+        return 1.0
+
+    norma = calcular_norma_mahalanobis(residuo, factor["information"])
+    return float(calcular_peso_huber(np.array([norma]), kernel["delta"])[0])
+```
+
+#### Coste de un factor
+
+Calcula el coste cuadrático o robusto de un factor.
+
+```python
+def calcular_coste_factor(factor, residuo, modo):
+    """Calcula el coste cuadrático o robusto de un factor."""
+
+    norma = calcular_norma_mahalanobis(residuo, factor["information"])
+    if modo == "quadratic":
+        return float(calcular_perdida_cuadratica(np.array([norma]))[0])
+    if modo == "huber":
+        kernel = factor.get("robust_kernel")
+        if kernel and kernel.get("type") == "huber":
+            return float(
+                calcular_perdida_huber(
+                    np.array([norma]),
+                    kernel["delta"],
+                )[0]
+            )
+        return float(calcular_perdida_cuadratica(np.array([norma]))[0])
+    raise ValueError(f"Modo de optimización desconocido: {modo!r}")
+```
+
+#### Ensamblaje de residuo, Jacobiano, Hessiana y gradiente
+
+Ensambla residuo, J, Ω efectiva, Hessiana, gradiente y costes.
+
+```python
+def ensamblar_sistema(
+    graph,
+    poses,
+    modo="quadratic",
+    incluir_prior=True,
+):
+    """Ensambla residuo, J, Ω efectiva, Hessiana, gradiente y costes."""
+
+    poses = validar_trayectoria(poses, "poses")
+    factores = list(graph.graph["factor_order"])
+    if incluir_prior:
+        factores = ["prior_x0"] + factores
+
+    numero_filas = 3 * len(factores)
+    numero_columnas = 3 * len(graph.graph["variable_order"])
+    residual = np.zeros(numero_filas, dtype=float)
+    jacobiano = np.zeros((numero_filas, numero_columnas), dtype=float)
+    informacion_efectiva = np.zeros((numero_filas, numero_filas), dtype=float)
+    indices = {
+        nombre: indice
+        for indice, nombre in enumerate(graph.graph["variable_order"])
+    }
+
+    factor_slices = {}
+    weights = {}
+    mahalanobis = {}
+    factor_costs = {}
+    cost_by_type = {
+        "prior": 0.0,
+        "odometry": 0.0,
+        "loop_correct": 0.0,
+        "loop_false": 0.0,
+    }
+
+    for indice_factor, factor_name in enumerate(factores):
+        filas = slice(3 * indice_factor, 3 * indice_factor + 3)
+        factor = obtener_factor(graph, factor_name)
+        residuo = calcular_residuo_factor(graph, factor_name, poses)
+        residual[filas] = residuo
+
+        peso = calcular_peso_factor(factor, residuo, modo)
+        coste = calcular_coste_factor(factor, residuo, modo)
+        norma = calcular_norma_mahalanobis(residuo, factor["information"])
+
+        informacion_efectiva[filas, filas] = peso * factor["information"]
+        weights[factor_name] = peso
+        mahalanobis[factor_name] = norma
+        factor_costs[factor_name] = coste
+        cost_by_type[factor["factor_type"]] += coste
+
+        bloques = calcular_jacobianos_locales_numericos(
+            graph,
+            factor_name,
+            poses,
+        )
+        for variable, bloque in bloques.items():
+            columna = 3 * indices[variable]
+            jacobiano[filas, columna : columna + 3] = bloque
+
+        factor_slices[factor_name] = filas
+
+    hessiana = jacobiano.T @ informacion_efectiva @ jacobiano
+    gradiente = jacobiano.T @ informacion_efectiva @ residual
+    coste_total = float(sum(factor_costs.values()))
+
+    return {
+        "mode": modo,
+        "factor_order": factores,
+        "factor_slices": factor_slices,
+        "residual": residual,
+        "jacobian": jacobiano,
+        "information": informacion_efectiva,
+        "hessian": hessiana,
+        "gradient": gradiente,
+        "cost": coste_total,
+        "cost_by_type": cost_by_type,
+        "factor_costs": factor_costs,
+        "weights": weights,
+        "mahalanobis": mahalanobis,
+    }
+```
+
+#### Actualización del estado completo
+
+Aplica un vector de incrementos locales a todas las poses.
+
+```python
+def aplicar_incremento_estado(poses, incremento):
+    """Aplica un vector de incrementos locales a todas las poses."""
+
+    poses = validar_trayectoria(poses, "poses")
+    incremento = np.asarray(incremento, dtype=float)
+    if incremento.shape != (3 * len(poses),):
+        raise ValueError("La dimensión del incremento no coincide con el estado.")
+    if not np.all(np.isfinite(incremento)):
+        raise ValueError("El incremento debe ser finito.")
+
+    resultado = []
+    for indice, pose in enumerate(poses):
+        delta = incremento[3 * indice : 3 * indice + 3]
+        resultado.append(aplicar_incremento_local(pose, delta))
+    return validar_trayectoria(np.asarray(resultado), "poses actualizadas")
+```
+
+### 6.7.45.6. Métricas, análisis y optimización
+
+
+La optimización utiliza Levenberg-Marquardt.
+
+Cada paso candidato se acepta únicamente si disminuye el objetivo correspondiente al modo seleccionado.
+
+#### Métricas de trayectoria
+
+Calcula errores de posición y orientación respecto a la referencia.
+
+```python
+def calcular_metricas_trayectoria(trayectoria_real, trayectoria):
+    """Calcula errores de posición y orientación respecto a la referencia."""
+
+    trayectoria_real = validar_trayectoria(trayectoria_real, "trayectoria real")
+    trayectoria = validar_trayectoria(trayectoria, "trayectoria")
+    if trayectoria_real.shape != trayectoria.shape:
+        raise ValueError("Las trayectorias deben tener la misma forma.")
+
+    errores_posicion = np.linalg.norm(
+        trayectoria[:, :2] - trayectoria_real[:, :2],
+        axis=1,
+    )
+    errores_angulo = np.array(
+        [
+            normalizar_angulo(estimada - real)
+            for real, estimada in zip(
+                trayectoria_real[:, 2],
+                trayectoria[:, 2],
+            )
+        ],
+        dtype=float,
+    )
+
+    return {
+        "position_errors": errores_posicion,
+        "orientation_errors": errores_angulo,
+        "position_rmse": float(np.sqrt(np.mean(errores_posicion**2))),
+        "position_mae": float(np.mean(errores_posicion)),
+        "position_max": float(np.max(errores_posicion)),
+        "orientation_rmse_deg": float(
+            np.rad2deg(np.sqrt(np.mean(errores_angulo**2)))
+        ),
+        "orientation_max_deg": float(
+            np.rad2deg(np.max(np.abs(errores_angulo)))
+        ),
+    }
+```
+
+#### Análisis individual de un factor
+
+Resume residuo, Mahalanobis, peso y coste de un factor.
+
+```python
+def analizar_factor(graph, poses, factor_name, modo):
+    """Resume residuo, Mahalanobis, peso y coste de un factor."""
+
+    factor = obtener_factor(graph, factor_name)
+    residuo = calcular_residuo_factor(graph, factor_name, poses)
+    return {
+        "residual": residuo,
+        "translation": float(np.linalg.norm(residuo[:2])),
+        "orientation_deg": float(np.rad2deg(abs(residuo[2]))),
+        "mahalanobis": calcular_norma_mahalanobis(
+            residuo,
+            factor["information"],
+        ),
+        "weight": calcular_peso_factor(factor, residuo, modo),
+        "cost": calcular_coste_factor(factor, residuo, modo),
+    }
+```
+
+#### Resolución del incremento de Levenberg-Marquardt
+
+Resuelve el sistema amortiguado de Levenberg-Marquardt.
+
+```python
+def resolver_incremento_lm(hessiana, gradiente, damping):
+    """Resuelve el sistema amortiguado de Levenberg-Marquardt."""
+
+    hessiana = np.asarray(hessiana, dtype=float)
+    gradiente = np.asarray(gradiente, dtype=float)
+    damping = float(damping)
+
+    if hessiana.shape[0] != hessiana.shape[1]:
+        raise ValueError("La Hessiana debe ser cuadrada.")
+    if gradiente.shape != (hessiana.shape[0],):
+        raise ValueError("El gradiente tiene dimensión incorrecta.")
+    if damping <= 0.0 or not np.isfinite(damping):
+        raise ValueError("El damping debe ser positivo y finito.")
+
+    diagonal = np.maximum(np.diag(hessiana), 1.0)
+    sistema = hessiana + damping * np.diag(diagonal)
+
+    try:
+        incremento = np.linalg.solve(sistema, -gradiente)
+    except np.linalg.LinAlgError:
+        incremento = np.linalg.lstsq(sistema, -gradiente, rcond=None)[0]
+
+    if not np.all(np.isfinite(incremento)):
+        raise ValueError("El incremento calculado no es finito.")
+    return incremento
+```
+
+#### Optimización del pose graph
+
+Optimiza el mismo grafo con coste cuadrático o Huber mediante IRLS.
+
+```python
+def optimizar_pose_graph(
+    graph,
+    poses_iniciales,
+    trayectoria_real,
+    modo="quadratic",
+    max_iteraciones=MAX_ITERACIONES,
+):
+    """Optimiza el mismo grafo con coste cuadrático o Huber mediante IRLS."""
+
+    poses = validar_trayectoria(poses_iniciales, "poses iniciales")
+    trayectoria_real = validar_trayectoria(trayectoria_real, "trayectoria real")
+    damping = LAMBDA_INICIAL
+    history = []
+    converged = False
+    false_name = graph.graph.get("false_loop_factor_name")
+    correct_name = graph.graph.get("correct_loop_factor_name")
+
+    for iteration in range(int(max_iteraciones)):
+        sistema = ensamblar_sistema(graph, poses, modo=modo)
+        coste_antes = sistema["cost"]
+        gradiente_norma = float(np.linalg.norm(sistema["gradient"]))
+        aceptado = False
+        mejor_intento = None
+
+        for intento in range(14):
+            incremento = resolver_incremento_lm(
+                sistema["hessian"],
+                sistema["gradient"],
+                damping,
+            )
+            norma_incremento = float(np.linalg.norm(incremento))
+            candidato = aplicar_incremento_estado(poses, incremento)
+            sistema_candidato = ensamblar_sistema(
+                graph,
+                candidato,
+                modo=modo,
+            )
+
+            mejor_intento = {
+                "iteration": iteration,
+                "attempt": intento,
+                "poses_before": poses.copy(),
+                "poses_candidate": candidato.copy(),
+                "cost_before": coste_antes,
+                "cost_candidate": sistema_candidato["cost"],
+                "damping": damping,
+                "step_norm": norma_incremento,
+                "gradient_norm": gradiente_norma,
+                "accepted": sistema_candidato["cost"] < coste_antes,
+                "weights_before": dict(sistema["weights"]),
+                "mahalanobis_before": dict(sistema["mahalanobis"]),
+            }
+
+            if sistema_candidato["cost"] < coste_antes:
+                poses = candidato
+                damping = max(damping * 0.32, 1e-10)
+                aceptado = True
+                break
+
+            damping = min(damping * 8.0, 1e12)
+
+        if mejor_intento is None:
+            raise RuntimeError("No se evaluó ningún paso de optimización.")
+
+        sistema_despues = ensamblar_sistema(graph, poses, modo=modo)
+        metricas = calcular_metricas_trayectoria(trayectoria_real, poses)
+        pesos_correctos = [
+            peso
+            for nombre, peso in sistema_despues["weights"].items()
+            if nombre != false_name
+        ]
+        reducidos = sum(
+            peso < 0.999999
+            for peso in sistema_despues["weights"].values()
+        )
+
+        mejor_intento.update(
+            {
+                "poses_after": poses.copy(),
+                "cost_after": sistema_despues["cost"],
+                "cost_by_type_after": dict(sistema_despues["cost_by_type"]),
+                "accepted": aceptado,
+                "damping_after": damping,
+                "rmse_after": metricas["position_rmse"],
+                "angle_rmse_after_deg": metricas["orientation_rmse_deg"],
+                "weights_after": dict(sistema_despues["weights"]),
+                "mahalanobis_after": dict(sistema_despues["mahalanobis"]),
+                "false_weight_after": (
+                    sistema_despues["weights"].get(false_name)
+                    if false_name is not None
+                    else None
+                ),
+                "false_mahalanobis_after": (
+                    sistema_despues["mahalanobis"].get(false_name)
+                    if false_name is not None
+                    else None
+                ),
+                "correct_loop_weight_after": sistema_despues["weights"].get(
+                    correct_name,
+                    1.0,
+                ),
+                "minimum_weight_after": float(
+                    min(sistema_despues["weights"].values())
+                ),
+                "mean_inlier_weight_after": float(np.mean(pesos_correctos)),
+                "reduced_factor_count_after": int(reducidos),
+            }
+        )
+        history.append(mejor_intento)
+
+        if not aceptado:
+            break
+
+        mejora_relativa = (
+            coste_antes - sistema_despues["cost"]
+        ) / max(coste_antes, 1.0)
+
+        if mejor_intento["step_norm"] < TOLERANCIA_INCREMENTO:
+            converged = True
+            break
+        if mejora_relativa < TOLERANCIA_COSTE_RELATIVO:
+            converged = True
+            break
+
+    return {
+        "mode": modo,
+        "initial_poses": validar_trayectoria(poses_iniciales),
+        "optimized_poses": poses,
+        "history": history,
+        "iterations": len(history),
+        "converged": converged,
+        "final_system": ensamblar_sistema(graph, poses, modo=modo),
+    }
+```
+
+#### Construcción del resultado completo
+
+Compara referencia limpia, mínimos cuadrados y Huber.
+
+```python
+def crear_resultado_funciones_robustas():
+    """Compara referencia limpia, mínimos cuadrados y Huber."""
+
+    trayectoria_real = crear_trayectoria_real()
+    odometria = crear_mediciones_odometria(trayectoria_real)
+    trayectoria_inicial = integrar_odometria(
+        trayectoria_real[0],
+        odometria["measured"],
+    )
+
+    graph_clean = crear_pose_graph_robusto(
+        trayectoria_real,
+        odometria["measured"],
+        trayectoria_inicial,
+        incluir_factor_falso=False,
+    )
+    graph_full = crear_pose_graph_robusto(
+        trayectoria_real,
+        odometria["measured"],
+        trayectoria_inicial,
+        incluir_factor_falso=True,
+    )
+
+    optimizacion_limpia = optimizar_pose_graph(
+        graph_clean,
+        trayectoria_inicial,
+        trayectoria_real,
+        modo="quadratic",
+    )
+    optimizacion_cuadratica = optimizar_pose_graph(
+        graph_full,
+        trayectoria_inicial,
+        trayectoria_real,
+        modo="quadratic",
+    )
+    optimizacion_robusta = optimizar_pose_graph(
+        graph_full,
+        trayectoria_inicial,
+        trayectoria_real,
+        modo="huber",
+    )
+
+    trayectoria_limpia = optimizacion_limpia["optimized_poses"]
+    trayectoria_cuadratica = optimizacion_cuadratica["optimized_poses"]
+    trayectoria_robusta = optimizacion_robusta["optimized_poses"]
+
+    false_name = graph_full.graph["false_loop_factor_name"]
+    correct_name = graph_full.graph["correct_loop_factor_name"]
+
+    resultado = {
+        "true_trajectory": trayectoria_real,
+        "initial_trajectory": trayectoria_inicial,
+        "clean_trajectory": trayectoria_limpia,
+        "quadratic_trajectory": trayectoria_cuadratica,
+        "robust_trajectory": trayectoria_robusta,
+        "odometry": odometria,
+        "graph_clean": graph_clean,
+        "graph": graph_full,
+        "correct_loop_factor_name": correct_name,
+        "false_loop_factor_name": false_name,
+        "clean_optimization": optimizacion_limpia,
+        "quadratic_optimization": optimizacion_cuadratica,
+        "robust_optimization": optimizacion_robusta,
+        "initial_quadratic_system": ensamblar_sistema(
+            graph_full,
+            trayectoria_inicial,
+            modo="quadratic",
+        ),
+        "initial_robust_system": ensamblar_sistema(
+            graph_full,
+            trayectoria_inicial,
+            modo="huber",
+        ),
+        "final_quadratic_system": optimizacion_cuadratica["final_system"],
+        "final_robust_system": optimizacion_robusta["final_system"],
+        "initial_metrics": calcular_metricas_trayectoria(
+            trayectoria_real,
+            trayectoria_inicial,
+        ),
+        "clean_metrics": calcular_metricas_trayectoria(
+            trayectoria_real,
+            trayectoria_limpia,
+        ),
+        "quadratic_metrics": calcular_metricas_trayectoria(
+            trayectoria_real,
+            trayectoria_cuadratica,
+        ),
+        "robust_metrics": calcular_metricas_trayectoria(
+            trayectoria_real,
+            trayectoria_robusta,
+        ),
+        "false_factor": {
+            "initial_quadratic": analizar_factor(
+                graph_full,
+                trayectoria_inicial,
+                false_name,
+                "quadratic",
+            ),
+            "initial_robust": analizar_factor(
+                graph_full,
+                trayectoria_inicial,
+                false_name,
+                "huber",
+            ),
+            "final_quadratic": analizar_factor(
+                graph_full,
+                trayectoria_cuadratica,
+                false_name,
+                "quadratic",
+            ),
+            "final_robust": analizar_factor(
+                graph_full,
+                trayectoria_robusta,
+                false_name,
+                "huber",
+            ),
+        },
+        "correct_factor": {
+            "final_quadratic": analizar_factor(
+                graph_full,
+                trayectoria_cuadratica,
+                correct_name,
+                "quadratic",
+            ),
+            "final_robust": analizar_factor(
+                graph_full,
+                trayectoria_robusta,
+                correct_name,
+                "huber",
+            ),
+        },
+        "kernel_curves": crear_curvas_kernels(),
+        "parameters": {
+            "delta_huber": DELTA_HUBER,
+            "kernel_scale": ESCALA_KERNEL,
+            "false_origin": INDICE_FALSO_ORIGEN,
+            "false_target": INDICE_FALSO_DESTINO,
+        },
+    }
+    return resultado
+```
+
+### 6.7.45.7. Validaciones finales
+
+
+Las comprobaciones verifican continuidad de Huber, estructura del grafo, dimensiones del sistema, simetría de la Hessiana, convergencia y ventaja de la solución robusta.
+
+#### Validación de los kernels
+
+Comprueba continuidad, positividad y comportamiento de los kernels.
+
+```python
+def validar_kernels(resultado):
+    """Comprueba continuidad, positividad y comportamiento de los kernels."""
+
+    curvas = resultado["kernel_curves"]
+    r = curvas["r"]
+    if r.ndim != 1 or len(r) < 100:
+        raise AssertionError("El dominio de las curvas es insuficiente.")
+
+    for nombre, datos in curvas["curves"].items():
+        for clave in ("loss", "influence", "weight"):
+            valores = np.asarray(datos[clave], dtype=float)
+            if valores.shape != r.shape or not np.all(np.isfinite(valores)):
+                raise AssertionError(f"Curva inválida: {nombre}/{clave}.")
+        if np.any(datos["loss"] < -1e-12):
+            raise AssertionError("Las pérdidas no pueden ser negativas.")
+        if np.any(datos["weight"] < -1e-12):
+            raise AssertionError("Los pesos no pueden ser negativos.")
+
+    delta = DELTA_HUBER
+    epsilon = 1e-8
+    izquierda = float(calcular_perdida_huber(np.array([delta - epsilon]))[0])
+    derecha = float(calcular_perdida_huber(np.array([delta + epsilon]))[0])
+    if abs(izquierda - derecha) > 1e-6:
+        raise AssertionError("La pérdida de Huber no es continua.")
+
+    influencia_izquierda = float(
+        calcular_influencia_huber(np.array([delta - epsilon]))[0]
+    )
+    influencia_derecha = float(
+        calcular_influencia_huber(np.array([delta + epsilon]))[0]
+    )
+    if abs(influencia_izquierda - influencia_derecha) > 1e-6:
+        raise AssertionError("La influencia de Huber no es continua.")
+
+    if not np.isclose(
+        calcular_peso_huber(np.array([0.5 * delta]))[0],
+        1.0,
+        atol=1e-12,
+    ):
+        raise AssertionError("Huber debe conservar peso uno bajo el umbral.")
+    if not calcular_peso_huber(np.array([4.0 * delta]))[0] < 1.0:
+        raise AssertionError("Huber debe reducir pesos sobre el umbral.")
+```
+
+#### Validación del pose graph
+
+Comprueba nodos, factores, conectividad y falso cierre.
+
+```python
+def validar_grafo(resultado):
+    """Comprueba nodos, factores, conectividad y falso cierre."""
+
+    graph = resultado["graph"]
+    if graph.number_of_nodes() != NUMERO_POSES:
+        raise AssertionError("Número de poses incorrecto.")
+    if not nx.is_connected(graph):
+        raise AssertionError("El pose graph debe ser conexo.")
+    if graph.graph["false_loop_factor_name"] is None:
+        raise AssertionError("Debe existir una arista falsa.")
+    false_factor = obtener_factor(graph, graph.graph["false_loop_factor_name"])
+    if not false_factor.get("is_false", False):
+        raise AssertionError("La arista falsa debe estar identificada.")
+    if "prior" not in graph.graph:
+        raise AssertionError("El grafo debe contener un prior.")
+```
+
+#### Validación de los sistemas lineales
+
+Comprueba dimensiones, simetría y construcción de H y g.
+
+```python
+def validar_sistemas(resultado):
+    """Comprueba dimensiones, simetría y construcción de H y g."""
+
+    dimension = 3 * NUMERO_POSES
+    for clave in (
+        "initial_quadratic_system",
+        "initial_robust_system",
+        "final_quadratic_system",
+        "final_robust_system",
+    ):
+        sistema = resultado[clave]
+        h = sistema["hessian"]
+        j = sistema["jacobian"]
+        omega = sistema["information"]
+        e = sistema["residual"]
+        if h.shape != (dimension, dimension):
+            raise AssertionError("Dimensión de Hessiana incorrecta.")
+        if j.shape[1] != dimension:
+            raise AssertionError("Dimensión de Jacobiano incorrecta.")
+        if not np.allclose(h, h.T, atol=1e-8):
+            raise AssertionError("La Hessiana debe ser simétrica.")
+        if not np.allclose(h, j.T @ omega @ j, atol=1e-7):
+            raise AssertionError("Debe cumplirse H=JᵀΩJ.")
+        if not np.allclose(
+            sistema["gradient"],
+            j.T @ omega @ e,
+            atol=1e-7,
+        ):
+            raise AssertionError("Debe cumplirse g=JᵀΩe.")
+        if sistema["cost"] < 0.0 or not np.isfinite(sistema["cost"]):
+            raise AssertionError("El coste debe ser no negativo y finito.")
+```
+
+#### Validación de las optimizaciones
+
+Comprueba convergencia y ventaja de la solución robusta.
+
+```python
+def validar_optimizaciones(resultado):
+    """Comprueba convergencia y ventaja de la solución robusta."""
+
+    quadratic = resultado["quadratic_optimization"]
+    robust = resultado["robust_optimization"]
+    clean = resultado["clean_optimization"]
+
+    for optimizacion in (clean, quadratic, robust):
+        if not optimizacion["history"]:
+            raise AssertionError("Cada optimización debe producir historial.")
+        costes = [entrada["cost_after"] for entrada in optimizacion["history"]]
+        if any(
+            siguiente > anterior + 1e-9
+            for anterior, siguiente in zip(costes[:-1], costes[1:])
+        ):
+            raise AssertionError("Los costes aceptados no deben aumentar.")
+
+    rmse_q = resultado["quadratic_metrics"]["position_rmse"]
+    rmse_r = resultado["robust_metrics"]["position_rmse"]
+    rmse_clean = resultado["clean_metrics"]["position_rmse"]
+    if not rmse_r < rmse_q:
+        raise AssertionError("La solución robusta debe mejorar el RMSE.")
+    if not abs(rmse_r - rmse_clean) < abs(rmse_q - rmse_clean):
+        raise AssertionError("La solución robusta debe acercarse a la referencia limpia.")
+
+    peso_falso = resultado["false_factor"]["final_robust"]["weight"]
+    peso_correcto = resultado["correct_factor"]["final_robust"]["weight"]
+    if not 0.0 < peso_falso < 0.5:
+        raise AssertionError("El falso factor debe quedar fuertemente atenuado.")
+    if not peso_correcto > 0.9:
+        raise AssertionError("El cierre correcto debe conservar peso alto.")
+```
+
+#### Validación y resumen final
+
+Ejecuta todas las comprobaciones y devuelve un resumen.
+
+```python
+def validar_resultados(resultado, estados):
+    """Ejecuta todas las comprobaciones y devuelve un resumen."""
+
+    validar_kernels(resultado)
+    validar_grafo(resultado)
+    validar_sistemas(resultado)
+    validar_optimizaciones(resultado)
+
+    if len(estados) < 70:
+        raise AssertionError("Se requieren suficientes estados didácticos.")
+
+    false_initial = resultado["false_factor"]["initial_robust"]
+    false_final = resultado["false_factor"]["final_robust"]
+
+    return {
+        "pose_count": NUMERO_POSES,
+        "odometry_count": NUMERO_POSES - 1,
+        "factor_count": 1 + len(resultado["graph"].graph["factor_order"]),
+        "state_dimension": 3 * NUMERO_POSES,
+        "state_count": len(estados),
+        "clean_iterations": resultado["clean_optimization"]["iterations"],
+        "quadratic_iterations": resultado["quadratic_optimization"]["iterations"],
+        "robust_iterations": resultado["robust_optimization"]["iterations"],
+        "initial_rmse": resultado["initial_metrics"]["position_rmse"],
+        "clean_rmse": resultado["clean_metrics"]["position_rmse"],
+        "quadratic_rmse": resultado["quadratic_metrics"]["position_rmse"],
+        "robust_rmse": resultado["robust_metrics"]["position_rmse"],
+        "initial_angle_rmse_deg": resultado["initial_metrics"]["orientation_rmse_deg"],
+        "quadratic_angle_rmse_deg": resultado["quadratic_metrics"]["orientation_rmse_deg"],
+        "robust_angle_rmse_deg": resultado["robust_metrics"]["orientation_rmse_deg"],
+        "initial_false_mahalanobis": false_initial["mahalanobis"],
+        "final_false_mahalanobis": false_final["mahalanobis"],
+        "initial_false_weight": false_initial["weight"],
+        "final_false_weight": false_final["weight"],
+        "final_correct_weight": resultado["correct_factor"]["final_robust"]["weight"],
+        "initial_quadratic_cost": resultado["initial_quadratic_system"]["cost"],
+        "final_quadratic_cost": resultado["final_quadratic_system"]["cost"],
+        "initial_robust_cost": resultado["initial_robust_system"]["cost"],
+        "final_robust_cost": resultado["final_robust_system"]["cost"],
+        "jacobian_shape": resultado["final_robust_system"]["jacobian"].shape,
+        "hessian_shape": resultado["final_robust_system"]["hessian"].shape,
+        "quadratic_converged": resultado["quadratic_optimization"]["converged"],
+        "robust_converged": resultado["robust_optimization"]["converged"],
+    }
+```
+
+---
+
+### Resultados calculados
+
+#### Estructura del pose graph
+
+| Magnitud | Resultado |
+|---|---:|
+| Poses | `16` |
+| Aristas del grafo | `17` |
+| Factores totales | `18` |
+| Factores de odometría | `15` |
+| Dimensión del estado | `48` |
+| Filas del residuo | `54` |
+| Forma del Jacobiano | `(54, 48)` |
+| Forma de la Hessiana | `(48, 48)` |
+
+#### Factores del grafo
+
+| Factor | Tipo | Variables | Medición | Kernel | Falso |
+|---|---|---|---|---|:---:|
+| `prior_x0` | `prior` | `x0` | `(0.000000, 0.000000, 90.000000°)` | ninguno | `no` |
+| `odom_0_1` | `odometry` | `x0, x1` | `(1.107456, 0.496871, 41.969332°)` | ninguno | `no` |
+| `odom_1_2` | `odometry` | `x1, x2` | `(1.641430, 0.341396, 19.837860°)` | ninguno | `no` |
+| `odom_2_3` | `odometry` | `x2, x3` | `(1.998938, 0.220521, 11.792831°)` | ninguno | `no` |
+| `odom_3_4` | `odometry` | `x3, x4` | `(1.984569, 0.203735, 12.491452°)` | ninguno | `no` |
+| `odom_4_5` | `odometry` | `x4, x5` | `(1.683307, 0.256162, 19.628910°)` | ninguno | `no` |
+| `odom_5_6` | `odometry` | `x5, x6` | `(1.362026, 0.332113, 29.061266°)` | ninguno | `no` |
+| `odom_6_7` | `odometry` | `x6, x7` | `(1.301781, 0.338025, 27.446612°)` | ninguno | `no` |
+| `odom_7_8` | `odometry` | `x7, x8` | `(1.405659, 0.265374, 20.158886°)` | ninguno | `no` |
+| `odom_8_9` | `odometry` | `x8, x9` | `(1.407663, 0.245076, 20.166321°)` | ninguno | `no` |
+| `odom_9_10` | `odometry` | `x9, x10` | `(1.304799, 0.309230, 27.466566°)` | ninguno | `no` |
+| `odom_10_11` | `odometry` | `x10, x11` | `(1.343508, 0.378456, 29.087430°)` | ninguno | `no` |
+| `odom_11_12` | `odometry` | `x11, x12` | `(1.660821, 0.328140, 19.653011°)` | ninguno | `no` |
+| `odom_12_13` | `odometry` | `x12, x13` | `(1.970069, 0.231376, 12.505869°)` | ninguno | `no` |
+| `odom_13_14` | `odometry` | `x13, x14` | `(1.992164, 0.192636, 11.793005°)` | ninguno | `no` |
+| `odom_14_15` | `odometry` | `x14, x15` | `(1.653008, 0.237067, 19.823737°)` | ninguno | `no` |
+| `loop_15_0_correcto` | `loop_correct` | `x15, x0` | `(1.145490, 0.364293, 41.815369°)` | huber($\delta=1.0$) | `no` |
+| `loop_3_11_falso` | `loop_false` | `x3, x11` | `(0.180000, -0.120000, 1.500000°)` | huber($\delta=1.0$) | `sí` |
+
+El prior y la odometría no utilizan kernel robusto.
+
+Los dos cierres almacenan la configuración de Huber, aunque el modo cuadrático ignora ese kernel y fija todos los pesos en uno.
+
+#### Covarianzas
+
+| Factor | $\sigma_x$ | $\sigma_y$ | $\sigma_\theta$ |
+|---|---:|---:|---:|
+| Prior | `0.015000 m` | `0.015000 m` | `0.300000°` |
+| Odometría | `0.085000 m` | `0.075000 m` | `1.800000°` |
+| Cierre correcto | `0.045000 m` | `0.045000 m` | `0.750000°` |
+| Cierre falso | `0.040000 m` | `0.040000 m` | `0.650000°` |
+
+#### Comparación de las cuatro trayectorias
+
+| Trayectoria | RMSE posición | MAE posición | Error máximo | RMSE angular | Error angular máximo |
+|---|---:|---:|---:|---:|---:|
+| Inicial por odometría | `0.186802465 m` | `0.163236767 m` | `0.381886891 m` | `2.611627639°` | `4.518456053°` |
+| Referencia limpia | `0.098189293 m` | `0.086181515 m` | `0.144141123 m` | `0.163340137°` | `0.269944704°` |
+| Cuadrática con falso factor | `3.343673314 m` | `3.008827789 m` | `5.403127249 m` | `47.639010772°` | `104.300851427°` |
+| Huber con falso factor | `0.141491220 m` | `0.128394206 m` | `0.211541166 m` | `1.850300181°` | `4.165013315°` |
+
+La solución cuadrática desplaza y gira gran parte de la trayectoria para reducir el residuo de una única arista falsa.
+
+La solución robusta permanece mucho más próxima a la referencia sin outlier.
+
+#### Costes iniciales y finales
+
+| Sistema | Coste inicial | Coste final | Iteraciones | Convergencia |
+|---|---:|---:|---:|:---:|
+| Referencia limpia | `64.819073438298` | `0.227295825677` | `5` | `sí` |
+| Mínimos cuadrados | `52259.064346393337` | `2760.084637277431` | `30` | `sí` |
+| Huber | `333.477952388201` | `319.406539591819` | `9` | `sí` |
+
+Los costes cuadrático y robusto no deben compararse entre sí como si fueran la misma función.
+
+Cada columna representa un objetivo distinto.
+
+#### Coste por tipo de factor
+
+| Sistema | Prior | Odometría | Cierre correcto | Cierre falso |
+|---|---:|---:|---:|---:|
+| Cuadrático inicial | `0.000000000000` | `0.000000000000` | `64.819073438298` | `52194.245272955042` |
+| Cuadrático final | `0.000000000000` | `2601.815000441399` | `54.168948297423` | `104.100688538609` |
+| Huber inicial | `0.000000000000` | `0.000000000000` | `10.885874884109` | `322.592077504092` |
+| Huber final | `0.000000000000` | `7.829937815250` | `0.165535369555` | `311.411066407014` |
+
+En la solución cuadrática final, el algoritmo reduce el coste del falso cierre a costa de aumentar mucho los residuos de odometría.
+
+En la solución robusta, la odometría y el cierre correcto permanecen coherentes, mientras el falso factor conserva un residuo grande pero recibe un peso muy pequeño.
+
+#### Análisis del cierre falso
+
+| Estado | Modo | Error traslacional | Error angular | Mahalanobis | Peso | Coste |
+|---|---|---:|---:|---:|---:|---:|
+| Inicial | Cuadrático | `7.051662501 m` | `175.992557116°` | `323.092077504` | `1.000000000000` | `52194.245272955` |
+| Inicial | Huber | `7.051662501 m` | `175.992557116°` | `323.092077504` | `0.003095092915` | `322.592077504` |
+| Final | Cuadrático | `0.345145252 m` | `7.517218351°` | `14.429184907` | `1.000000000000` | `104.100688539` |
+| Final | Huber | `6.738727321 m` | `170.625909572°` | `311.911066407` | `0.003206042067` | `311.411066407` |
+
+En mínimos cuadrados:
+
+$$
+w_{\mathrm{falso}}=1
+$$
+
+En Huber:
+
+$$
+w_{\mathrm{falso}}
+\approx
+0.003206
+$$
+
+El factor sigue existiendo, pero su información efectiva queda fuertemente reducida.
+
+#### Comparación del cierre correcto
+
+| Modo final | Error traslacional | Error angular | Mahalanobis | Peso | Coste |
+|---|---:|---:|---:|---:|---:|
+| Cuadrático | `0.466469840 m` | `0.705165290°` | `10.408549207` | `1.000000000000` | `54.168948297` |
+| Huber | `0.025857805 m` | `0.022312042°` | `0.575387469` | `1.000000000000` | `0.165535370` |
+
+El cierre correcto conserva peso unitario en la solución robusta:
+
+$$
+w_{\mathrm{correcto}}=1
+$$
+
+#### Pesos finales de todos los factores
+
+| Factor | Tipo | Mahalanobis cuadrático | Peso cuadrático | Mahalanobis robusto | Peso robusto |
+|---|---|---:|---:|---:|---:|
+| `prior_x0` | `prior` | `0.000000004` | `1.000000000` | `0.000000004` | `1.000000000000` |
+| `odom_0_1` | `odometry` | `19.118258670` | `1.000000000` | `1.021855902` | `1.000000000000` |
+| `odom_1_2` | `odometry` | `21.901337929` | `1.000000000` | `1.328911925` | `1.000000000000` |
+| `odom_2_3` | `odometry` | `27.389425799` | `1.000000000` | `1.973259189` | `1.000000000000` |
+| `odom_3_4` | `odometry` | `12.739640216` | `1.000000000` | `0.574253646` | `1.000000000000` |
+| `odom_4_5` | `odometry` | `12.383813858` | `1.000000000` | `0.567710810` | `1.000000000000` |
+| `odom_5_6` | `odometry` | `11.677903792` | `1.000000000` | `0.525255467` | `1.000000000000` |
+| `odom_6_7` | `odometry` | `11.075333363` | `1.000000000` | `0.454808805` | `1.000000000000` |
+| `odom_7_8` | `odometry` | `10.883829705` | `1.000000000` | `0.372739151` | `1.000000000000` |
+| `odom_8_9` | `odometry` | `11.180605457` | `1.000000000` | `0.298314924` | `1.000000000000` |
+| `odom_9_10` | `odometry` | `11.817674575` | `1.000000000` | `0.250402974` | `1.000000000000` |
+| `odom_10_11` | `odometry` | `12.467301414` | `1.000000000` | `0.231871845` | `1.000000000000` |
+| `odom_11_12` | `odometry` | `28.901463118` | `1.000000000` | `1.831798270` | `1.000000000000` |
+| `odom_12_13` | `odometry` | `27.398160832` | `1.000000000` | `1.344412576` | `1.000000000000` |
+| `odom_13_14` | `odometry` | `22.722840827` | `1.000000000` | `1.079872745` | `1.000000000000` |
+| `odom_14_15` | `odometry` | `19.817749775` | `1.000000000` | `1.071294801` | `1.000000000000` |
+| `loop_15_0_correcto` | `loop_correct` | `10.408549207` | `1.000000000` | `0.575387469` | `1.000000000000` |
+| `loop_3_11_falso` | `loop_false` | `14.429184907` | `1.000000000` | `311.911066407` | `0.003206042067` |
+
+Solo el cierre falso queda claramente atenuado en el sistema robusto.
+
+Los factores coherentes conservan peso uno.
+
+#### Historial de la optimización limpia
+
+| Iteración | Coste | RMSE posición | RMSE angular | $\lambda$ | Norma del paso |
+|---:|---:|---:|---:|---:|---:|
+| `1` | `5.095607625893e-01` | `0.097378010 m` | `0.305841301°` | `3.200000000000e-04` | `7.138232545035e-01` |
+| `2` | `2.273403866820e-01` | `0.098397804 m` | `0.166212041°` | `1.024000000000e-04` | `1.208756850691e-01` |
+| `3` | `2.272958492528e-01` | `0.098196897 m` | `0.163396061°` | `3.276800000000e-05` | `7.457377502945e-03` |
+| `4` | `2.272958256779e-01` | `0.098189357 m` | `0.163340589°` | `1.048576000000e-05` | `1.780934223414e-04` |
+| `5` | `2.272958256766e-01` | `0.098189293 m` | `0.163340137°` | `3.355443200000e-06` | `1.356465391130e-06` |
+
+#### Historial de mínimos cuadrados con el falso factor
+
+| Iteración | Coste | RMSE posición | RMSE angular | Mahalanobis falso | Peso falso | $\lambda$ | Norma del paso |
+|---:|---:|---:|---:|---:|---:|---:|---:|
+| `1` | `1.170428187909e+04` | `2.931838581 m` | `45.572115651°` | `119.909667702` | `1.000000000` | `3.200000000000e-04` | `1.194894872166e+01` |
+| `2` | `3.078305671991e+03` | `2.883191799 m` | `55.325644936°` | `24.426521276` | `1.000000000` | `1.024000000000e-04` | `9.984742245906e+00` |
+| `3` | `2.835614488987e+03` | `2.916031820 m` | `48.632435058°` | `15.354578985` | `1.000000000` | `3.276800000000e-05` | `5.632146769165e+00` |
+| `4` | `2.785216598689e+03` | `2.991940942 m` | `49.720820034°` | `14.837894765` | `1.000000000` | `1.048576000000e-05` | `8.788189245949e-01` |
+| `5` | `2.770258910606e+03` | `3.182074063 m` | `47.822582037°` | `14.764109243` | `1.000000000` | `3.355443200000e-06` | `1.717825139786e+00` |
+| `6` | `2.764278666748e+03` | `3.182797689 m` | `48.455010594°` | `14.541744907` | `1.000000000` | `1.073741824000e-06` | `2.524992679075e-01` |
+| `7` | `2.761849939757e+03` | `3.275173816 m` | `47.697840254°` | `14.572931326` | `1.000000000` | `3.435973836800e-07` | `7.186375511351e-01` |
+| `8` | `2.760833396858e+03` | `3.274470151 m` | `48.004257828°` | `14.472060712` | `1.000000000` | `1.099511627776e-07` | `1.135704833565e-01` |
+| `9` | `2.760404994849e+03` | `3.315460712 m` | `47.667619380°` | `14.489052503` | `1.000000000` | `3.518437208883e-08` | `3.155229240242e-01` |
+| `10` | `2.760222398875e+03` | `3.314490959 m` | `47.812483107°` | `14.444576809` | `1.000000000` | `1.125899906843e-08` | `5.505986763286e-02` |
+| `11` | `2.760144204418e+03` | `3.332288460 m` | `47.655233132°` | `14.453752006` | `1.000000000` | `3.602879701896e-09` | `1.416386551997e-01` |
+| `12` | `2.760110510343e+03` | `3.331490507 m` | `47.723636687°` | `14.434215536` | `1.000000000` | `1.152921504607e-09` | `2.758072851182e-02` |
+| `13` | `2.760095930011e+03` | `3.339171469 m` | `47.648392724°` | `14.439151432` | `1.000000000` | `3.689348814742e-10` | `6.453823370326e-02` |
+| `14` | `2.760089589667e+03` | `3.338625073 m` | `47.680789087°` | `14.430547048` | `1.000000000` | `1.180591620717e-10` | `1.399342982375e-02` |
+| `15` | `2.760086820265e+03` | `3.341938322 m` | `47.644340949°` | `14.433178139` | `1.000000000` | `1.000000000000e-10` | `2.975442020323e-02` |
+| `16` | `2.760085604642e+03` | `3.341597094 m` | `47.659730932°` | `14.429371745` | `1.000000000` | `1.000000000000e-10` | `7.121657111626e-03` |
+| `17` | `2.760085068380e+03` | `3.343029031 m` | `47.641955832°` | `14.430760989` | `1.000000000` | `1.000000000000e-10` | `1.385568364011e-02` |
+| `18` | `2.760084830530e+03` | `3.342827292 m` | `47.649283852°` | `14.429068996` | `1.000000000` | `1.000000000000e-10` | `3.619478699865e-03` |
+| `19` | `2.760084724442e+03` | `3.343448068 m` | `47.640579445°` | `14.429796324` | `1.000000000` | `1.000000000000e-10` | `6.509088167272e-03` |
+| `20` | `2.760084676839e+03` | `3.343333051 m` | `47.644074636°` | `14.429040570` | `1.000000000` | `1.000000000000e-10` | `1.833861863991e-03` |
+| `21` | `2.760084655345e+03` | `3.343603168 m` | `47.639800269°` | `14.429418591` | `1.000000000` | `1.000000000000e-10` | `3.081640853351e-03` |
+| `22` | `2.760084645578e+03` | `3.343539272 m` | `47.641468533°` | `14.429079479` | `1.000000000` | `1.000000000000e-10` | `9.253536816211e-04` |
+| `23` | `2.760084641110e+03` | `3.343657266 m` | `47.639365529°` | `14.429274709` | `1.000000000` | `1.000000000000e-10` | `1.468703997959e-03` |
+| `24` | `2.760084639053e+03` | `3.343622466 m` | `47.640162296°` | `14.429121936` | `1.000000000` | `1.000000000000e-10` | `4.651782072918e-04` |
+| `25` | `2.760084638099e+03` | `3.343674209 m` | `47.639125839°` | `14.429222242` | `1.000000000` | `1.000000000000e-10` | `7.042199551791e-04` |
+| `26` | `2.760084637655e+03` | `3.343655543 m` | `47.639506444°` | `14.429153133` | `1.000000000` | `1.000000000000e-10` | `2.329868818189e-04` |
+| `27` | `2.760084637446e+03` | `3.343678330 m` | `47.638995059°` | `14.429204418` | `1.000000000` | `1.000000000000e-10` | `3.393306470414e-04` |
+| `28` | `2.760084637347e+03` | `3.343668438 m` | `47.639176770°` | `14.429173067` | `1.000000000` | `1.000000000000e-10` | `1.162740202375e-04` |
+| `29` | `2.760084637300e+03` | `3.343678505 m` | `47.638924091°` | `14.429199183` | `1.000000000` | `1.000000000000e-10` | `1.642866133701e-04` |
+| `30` | `2.760084637277e+03` | `3.343673314 m` | `47.639010772°` | `14.429184907` | `1.000000000` | `1.000000000000e-10` | `5.785454023089e-05` |
+
+Todos los pesos permanecen en uno.
+
+El optimizador reduce el Mahalanobis del cierre falso deformando el resto del grafo.
+
+#### Historial de Huber mediante IRLS
+
+| Iteración | Coste robusto | RMSE posición | RMSE angular | Mahalanobis falso | Peso falso | Peso cierre correcto | Factores atenuados | $\lambda$ | Norma del paso |
+|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| `1` | `3.218016215880e+02` | `0.192478988 m` | `2.198201693°` | `310.228091696` | `0.003223434714` | `0.170794146` | `2` | `3.200000000000e-04` | `7.749306255014e-01` |
+| `2` | `3.204769491965e+02` | `0.177398372 m` | `2.029887127°` | `310.398166805` | `0.003221668511` | `0.309450462` | `2` | `1.024000000000e-04` | `2.586795448530e-01` |
+| `3` | `3.198561191801e+02` | `0.158587499 m` | `1.941738104°` | `311.123125706` | `0.003214161589` | `0.546860022` | `2` | `3.276800000000e-05` | `1.250338090605e-01` |
+| `4` | `3.195174710842e+02` | `0.147628045 m` | `1.886912837°` | `311.597007618` | `0.003209273438` | `0.955786302` | `2` | `1.048576000000e-05` | `7.723701509504e-02` |
+| `5` | `3.194069318066e+02` | `0.141860863 m` | `1.855129091°` | `311.873903070` | `0.003206424103` | `1.000000000` | `1` | `3.355443200000e-06` | `4.495695341638e-02` |
+| `6` | `3.194065401845e+02` | `0.141499753 m` | `1.850815682°` | `311.907622689` | `0.003206077464` | `1.000000000` | `1` | `1.073741824000e-06` | `3.379986120797e-03` |
+| `7` | `3.194065396011e+02` | `0.141492580 m` | `1.850361778°` | `311.910665418` | `0.003206046188` | `1.000000000` | `1` | `3.435973836800e-07` | `1.749912606158e-04` |
+| `8` | `3.194065395920e+02` | `0.141491398 m` | `1.850306951°` | `311.911022297` | `0.003206042520` | `1.000000000` | `1` | `1.099511627776e-07` | `2.247149424488e-05` |
+| `9` | `3.194065395918e+02` | `0.141491220 m` | `1.850300181°` | `311.911066407` | `0.003206042067` | `1.000000000` | `1` | `3.518437208883e-08` | `2.974996074777e-06` |
+
+En cada iteración se recalculan:
+
+```text
+residuos
+
+Mahalanobis
+
+pesos robustos
+
+información efectiva
+
+Hessiana
+
+gradiente
+```
+
+#### Valores de los kernels
+
+La siguiente tabla evalúa las funciones en varios residuos normalizados.
+
+| $r$ | LS $\rho$ | Huber $\rho$ | Cauchy $\rho$ | Tukey $\rho$ | Geman-McClure $\rho$ | Huber $w$ | Cauchy $w$ | Tukey $w$ | GM $w$ |
+|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| `0.0` | `0.000000000` | `0.000000000` | `0.000000000` | `0.000000000` | `0.000000000` | `1.000000000` | `1.000000000` | `1.000000000` | `1.000000000` |
+| `0.5` | `0.125000000` | `0.125000000` | `0.111571776` | `0.096354167` | `0.100000000` | `1.000000000` | `0.800000000` | `0.562500000` | `0.640000000` |
+| `1.0` | `0.500000000` | `0.500000000` | `0.346573590` | `0.166666667` | `0.250000000` | `1.000000000` | `0.500000000` | `0.000000000` | `0.250000000` |
+| `2.0` | `2.000000000` | `1.500000000` | `0.804718956` | `0.166666667` | `0.400000000` | `0.500000000` | `0.200000000` | `0.000000000` | `0.040000000` |
+| `5.0` | `12.500000000` | `4.500000000` | `1.629048269` | `0.166666667` | `0.480769231` | `0.200000000` | `0.038461538` | `0.000000000` | `0.001479290` |
+| `10.0` | `50.000000000` | `9.500000000` | `2.307560258` | `0.166666667` | `0.495049505` | `0.100000000` | `0.009900990` | `0.000000000` | `0.000098030` |
+
+La pérdida cuadrática crece sin límite como $r^2$.
+
+Huber pasa de crecimiento cuadrático a lineal.
+
+Cauchy, Tukey y Geman-McClure reducen todavía más la influencia de residuos grandes.
+
+#### Resumen validado
+
+| Magnitud | Resultado |
+|---|---:|
+| Poses | `16` |
+| Odometrías | `15` |
+| Factores totales | `18` |
+| Dimensión del estado | `48` |
+| Estados didácticos | `108` |
+| Iteraciones limpias | `5` |
+| Iteraciones cuadráticas | `30` |
+| Iteraciones robustas | `9` |
+| RMSE inicial | `0.186802465 m` |
+| RMSE limpio | `0.098189293 m` |
+| RMSE cuadrático | `3.343673314 m` |
+| RMSE robusto | `0.141491220 m` |
+| RMSE angular inicial | `2.611627639°` |
+| RMSE angular cuadrático | `47.639010772°` |
+| RMSE angular robusto | `1.850300181°` |
+| Mahalanobis falso inicial | `323.092077504` |
+| Mahalanobis falso final | `311.911066407` |
+| Peso falso inicial | `0.003095092915` |
+| Peso falso final | `0.003206042067` |
+| Peso cierre correcto | `1.000000000000` |
+| Coste cuadrático inicial | `52259.064346393337` |
+| Coste cuadrático final | `2760.084637277431` |
+| Coste robusto inicial | `333.477952388201` |
+| Coste robusto final | `319.406539591819` |
+| Forma de $J$ | `(54, 48)` |
+| Forma de $H$ | `(48, 48)` |
+| Convergencia cuadrática | `sí` |
+| Convergencia robusta | `sí` |
+
+La conclusión del código es:
+
+```text
+sin el outlier:
+la trayectoria se ajusta correctamente
+
+con mínimos cuadrados:
+la arista falsa conserva peso uno
+y deforma todo el pose graph
+
+con Huber:
+la arista falsa recibe un peso muy pequeño
+y la solución permanece cerca de la referencia
+
+la robustez limita el daño,
+pero no convierte el factor falso en correcto
+```
 
 ---
 
 ### 6.7.46. Resultado visual
 
-`<34_funciones_robustas.png>: se hará más adelante cuando se cree el código del apartado.`
+![Funciones robustas: mínimos cuadrados frente a Huber](https://raw.githubusercontent.com/IvanCS-Chenfu/M-todos-Matem-ticos/main/Grafos/assets/06_graph_slam/07_funciones_robustas.png)
 
-La futura imagen deberá contener, como mínimo, tres zonas.
+La imagen compara el mismo pose graph bajo dos objetivos diferentes.
 
-#### Panel izquierdo: mínimos cuadrados sin robustez
+#### Resultado sin función robusta
 
-Mostrará:
+El panel no robusto muestra que el cierre falso conserva peso uno.
 
-- trayectoria real;
-- trayectoria inicial;
-- solución cuadrática;
-- aristas correctas;
-- arista falsa;
-- deformación producida por el outlier.
+El optimizador intenta satisfacerlo desplazando y girando muchas poses.
 
-La arista falsa deberá distinguirse claramente.
+La trayectoria resultante se aleja claramente de la geometría real y de la referencia sin outlier.
 
-#### Panel central: optimización robusta
+#### Resultado con Huber
 
-Mostrará:
+El panel robusto muestra la misma inicialización y la misma arista falsa.
 
-- misma trayectoria real;
-- misma inicialización;
-- solución robusta;
-- aristas correctas;
-- arista falsa atenuada;
-- peso final del falso factor.
-
-La comparación debe utilizar los mismos límites de ejes.
-
-#### Panel derecho: funciones de penalización
-
-Mostrará:
+La diferencia es que Huber reduce su peso aproximadamente a:
 
 $$
-\rho(r)
+w_{\mathrm{falso}}
+=
+0.003206
 $$
 
-para:
+El cierre correcto conserva peso uno y la solución permanece próxima a la trayectoria limpia.
 
-- mínimos cuadrados;
-- Huber;
-- Cauchy;
-- Tukey;
-- Geman-McClure.
+#### Curvas de penalización, influencia y peso
 
-También podrá incluir dos gráficas adicionales:
+Las gráficas comparan:
 
 ```text
-influencia ψ(r)
+mínimos cuadrados
 
-peso w(r)
+Huber
+
+Cauchy
+
+Tukey
+
+Geman-McClure
 ```
 
-Una leyenda posible será:
+La pérdida cuadrática crece rápidamente.
 
-| Elemento | Significado |
-|---|---|
-| Línea negra | Trayectoria real |
-| Línea gris discontinua | Estimación inicial |
-| Línea roja | Solución sin robustez |
-| Línea verde | Solución robusta |
-| Arista azul | Restricción correcta |
-| Arista roja gruesa | Restricción falsa |
-| Arista roja transparente | Restricción atenuada |
-| Número junto a arista | Peso robusto |
-| Curva parabólica | Mínimos cuadrados |
-| Curva linealizada | Huber |
-| Curva saturada | Kernel redescendente |
+Huber limita la influencia sin desconectar completamente el factor.
 
-La imagen deberá permitir comparar directamente:
+Los kernels redescendentes reducen todavía más el peso de errores grandes.
+
+El mensaje visual principal es:
 
 ```text
+mismo grafo
+
 misma arista falsa
 
-mismo estado inicial
+mínimos cuadrados:
+el outlier domina
 
-dos objetivos distintos
-
-dos soluciones diferentes
-```
-
-El mensaje visual será:
-
-```text
-sin robustez:
-el falso factor domina
-
-con robustez:
-el falso factor pierde peso
-
-las restricciones coherentes
-determinan la solución
+Huber:
+el outlier pierde influencia
 ```
 
 ---
 
 ### 6.7.47. Vídeo o demostración visual
 
-`<Vídeo de 34_funciones_robustas.py>: se hará más adelante cuando se cree el código y la animación del apartado.`
+[07_funciones_robustas.webm](https://github.com/user-attachments/assets/dea489e7-bda0-4c8a-8111-b8d48c9a4424)
 
-En este apartado el vídeo es muy recomendable.
+El vídeo graba toda la demostración desde la creación de la trayectoria hasta la comparación final.
 
-La secuencia propuesta será:
+Primero aparece la trayectoria real.
 
-1. mostrar la trayectoria real;
-2. crear las poses;
-3. añadir las restricciones de odometría;
-4. añadir el prior;
-5. añadir el cierre correcto;
-6. mostrar la estimación inicial;
-7. calcular los residuos iniciales;
-8. representar la pérdida cuadrática;
-9. añadir la arista falsa;
-10. destacar su gran Mahalanobis;
-11. iniciar mínimos cuadrados;
-12. mostrar la deformación de la trayectoria;
-13. presentar el coste por factor;
-14. identificar el falso factor dominante;
-15. reiniciar desde la misma estimación;
-16. introducir Huber;
-17. mostrar el umbral;
-18. convertir Mahalanobis en norma;
-19. calcular el peso del falso factor;
-20. reensamblar Hessiana y gradiente;
-21. ejecutar una iteración IRLS;
-22. actualizar la trayectoria;
-23. recalcular residuos;
-24. recalcular pesos;
-25. repetir hasta convergencia;
-26. comparar las soluciones;
-27. mostrar el RMSE;
-28. mostrar el peso final de cada factor;
-29. dibujar la curva cuadrática;
-30. dibujar Huber;
-31. añadir Cauchy;
-32. añadir Tukey;
-33. añadir Geman-McClure;
-34. comparar funciones de influencia;
-35. comparar funciones de peso;
-36. mostrar qué ocurre con un umbral grande;
-37. mostrar qué ocurre con un umbral pequeño;
-38. recordar que la robustez no corrige asociaciones;
-39. relacionarlo con loop closures falsos;
-40. mostrar el resumen final.
+Después se incorporan progresivamente:
 
 ```text
-INSERTAR VÍDEO DE LA ANIMACIÓN COMPLETA DE FUNCIONES ROBUSTAS AQUÍ
+las 16 poses
+
+las 15 odometrías
+
+el prior sobre x0
+
+el cierre correcto
 ```
 
-Durante la optimización no robusta podrán aparecer:
+La odometría genera una estimación inicial con deriva.
+
+A continuación se añade el cierre falso:
 
 ```text
-iteración
+x3 ───────── x11
+```
 
+La animación muestra su gran discrepancia inicial:
+
+```text
+Mahalanobis:
+323.092078
+```
+
+#### Optimización cuadrática
+
+La primera optimización fija:
+
+$$
+w_i=1
+$$
+
+para todos los factores.
+
+Durante cada iteración aparecen:
+
+```text
 coste cuadrático
 
-RMSE de poses
+RMSE de posición
 
-residuo del falso factor
+RMSE angular
 
-contribución del falso factor
+Mahalanobis del falso factor
+
+peso del falso factor
+
+damping
 
 norma del incremento
 ```
 
-Durante IRLS podrán aparecer:
+La trayectoria se deforma progresivamente para reducir el falso cierre.
+
+El resultado final alcanza:
 
 ```text
-coste robusto
+RMSE posición:
+3.343673 m
 
-peso del falso factor
-
-peso medio de inliers
-
-factores atenuados
-
-damping
-
-paso aceptado
+RMSE angular:
+47.639011°
 ```
 
-La animación deberá mostrar que el falso factor conserva peso:
+#### Reinicio y optimización robusta
 
-$$
-w=1
-$$
+La animación vuelve exactamente a la misma estimación inicial.
 
-en mínimos cuadrados.
+Se introduce el kernel de Huber y comienza IRLS.
 
-Con Huber, al superar el umbral:
-
-$$
-w
-=
-\frac{\delta}{r}
-<
-1
-$$
-
-La trayectoria no robusta se desplazará para reducir el falso cierre.
-
-La trayectoria robusta permanecerá más próxima a la referencia.
-
-El vídeo terminará mostrando simultáneamente:
+En cada iteración se recalculan:
 
 ```text
-solución sin robustez
+residuos
 
-solución con robustez
+Mahalanobis
 
-arista falsa
+pesos
 
-pesos finales
+información efectiva
 
-curvas de penalización
+Hessiana
 
-RMSE comparativo
-
-coste por factores
+gradiente
 ```
 
-El mensaje final será:
+El falso factor recibe un peso próximo a:
+
+```text
+0.0032
+```
+
+El cierre correcto conserva:
+
+```text
+1.0000
+```
+
+La trayectoria robusta converge a:
+
+```text
+RMSE posición:
+0.141491 m
+
+RMSE angular:
+1.850300°
+```
+
+#### Curvas de los kernels
+
+El vídeo dibuja progresivamente:
+
+```text
+pérdida ρ(r)
+
+influencia ψ(r)
+
+peso w(r)
+```
+
+para mínimos cuadrados, Huber, Cauchy, Tukey y Geman-McClure.
+
+Esto permite observar que:
+
+```text
+mínimos cuadrados:
+peso constante
+
+Huber:
+peso uno cerca del origen
+y decrecimiento inverso después del umbral
+
+Cauchy y Geman-McClure:
+peso suave y redescendente
+
+Tukey:
+peso cero fuera de su intervalo
+```
+
+#### Comparación final
+
+El vídeo termina mostrando simultáneamente:
+
+```text
+trayectoria real
+
+estimación inicial
+
+referencia sin outlier
+
+solución cuadrática
+
+solución robusta
+
+cierre correcto
+
+cierre falso
+
+peso final de ambos cierres
+
+curvas de pérdida, influencia y peso
+
+historial de convergencia
+```
+
+El mensaje final es:
 
 ```text
 mínimos cuadrados
-confía plenamente en cada factor
+confía plenamente en todos los factores
 
-una medición falsa
-puede dominar el resultado
+una arista falsa
+puede deformar todo el grafo
 
-las funciones robustas
-reducen su influencia
+Huber reduce su influencia
 
-pero la asociación falsa
-debe seguir siendo detectada
-y rechazada cuando sea posible
+la verificación de asociaciones
+sigue siendo la primera defensa
 ```
-
----
 
 ### 6.7.48. Resumen rápido
 
