@@ -4210,11 +4210,119 @@ Las siguientes lecturas recomendadas son:
 
 # 6. Graph SLAM y SLAM basado en grafos
 
-> **Estado:** apartado preparado para su desarrollo.
+SLAM es el problema de construir una representación del entorno mientras se estima simultáneamente el movimiento del robot dentro de ese entorno.
 
-Aplicación de grafos de restricciones a la estimación conjunta de trayectoria y mapa.
+Las dos preguntas principales son:
 
-[⬆️ Volver al índice de Grafos (4)](#indice-grafos-4)
+```text
+¿Dónde está el robot?
+
+¿Cómo es el entorno que lo rodea?
+```
+
+Estas preguntas están acopladas.
+
+Para construir un mapa correcto, el robot necesita conocer desde qué poses tomó sus mediciones.
+
+Para estimar sus poses con precisión, necesita comparar las mediciones actuales con un mapa o con observaciones anteriores.
+
+```text
+localización
+depende del mapa
+
+mapeado
+depende de la localización
+```
+
+Graph SLAM representa este problema mediante un grafo:
+
+```text
+vértices:
+variables desconocidas
+
+aristas o factores:
+mediciones y restricciones
+```
+
+Las variables pueden incluir:
+
+- poses del robot;
+- landmarks;
+- velocidades;
+- sesgos de sensores;
+- parámetros de calibración;
+- poses de cámaras;
+- posiciones de objetos.
+
+Las restricciones pueden proceder de:
+
+- odometría;
+- cámaras;
+- LiDAR;
+- IMU;
+- GNSS;
+- landmarks conocidos;
+- cierres de ciclo;
+- priors.
+
+El objetivo general es encontrar la configuración del grafo que explica mejor todas las mediciones.
+
+$$
+X^*
+=
+\arg\min_X
+\sum_k
+e_k(X)^T
+\Omega_k
+e_k(X)
+$$
+
+donde:
+
+- $X$ contiene las variables optimizadas;
+- $e_k(X)$ es el residuo del factor $k$;
+- $\Omega_k$ pondera el residuo según la confianza en la medición.
+
+```mermaid
+flowchart LR
+    A["Sensores"]
+    B["Front-end"]
+    C["Asociaciones y restricciones"]
+    D["Grafo de factores"]
+    E["Back-end"]
+    F["Trayectoria optimizada"]
+    G["Mapa"]
+
+    A --> B
+    B --> C
+    C --> D
+    D --> E
+    E --> F
+    E --> G
+
+    click D "https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos-(3)#51-de-grafos-normales-a-grafos-de-restricciones"
+    click E "https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos-(3)#56-optimizaci%C3%B3n-no-lineal"
+```
+
+En este capítulo se conectan las ideas anteriores:
+
+```text
+variables
++
+mediciones
++
+residuos
++
+incertidumbre
++
+priors
++
+optimización no lineal
++
+matrices dispersas
+=
+Graph SLAM
+```
 
 ---
 
@@ -4222,11 +4330,1646 @@ Aplicación de grafos de restricciones a la estimación conjunta de trayectoria 
 
 ## 6.1. Introducción a SLAM
 
-> **Estado:** apartado preparado para su desarrollo.
+SLAM significa:
 
-Presentará el problema de localizar un robot mientras construye simultáneamente un mapa.
+```text
+Simultaneous Localization and Mapping
 
-[⬆️ Volver al índice de Grafos (4)](#indice-grafos-4)
+Localización y mapeado simultáneos
+```
+
+Un robot móvil entra en un entorno desconocido y recibe mediciones de sus sensores.
+
+A partir de ellas intenta estimar:
+
+1. su trayectoria;
+2. la geometría del entorno;
+3. la relación entre observaciones tomadas en instantes diferentes;
+4. la incertidumbre de sus estimaciones.
+
+El problema aparece porque ningún sensor es perfecto.
+
+La odometría acumula error.
+
+Las cámaras pueden perder características.
+
+El LiDAR puede producir asociaciones ambiguas.
+
+La IMU deriva al integrar aceleraciones y velocidades angulares.
+
+Una medición aislada no suele ser suficiente para determinar una pose global exacta.
+
+Por ello, SLAM combina información a lo largo del tiempo.
+
+```text
+mediciones locales ruidosas
++
+relaciones temporales
++
+observaciones repetidas
+=
+estimación global coherente
+```
+
+---
+
+### 6.1.1. Idea central
+
+El robot quiere construir un mapa mientras estima dónde está.
+
+Estas dos tareas se resuelven conjuntamente:
+
+$$
+\text{trayectoria}
++
+\text{mapa}
+$$
+
+La estimación se corrige continuamente al recibir nuevas mediciones.
+
+Una observación actual puede modificar:
+
+- la pose actual;
+- poses anteriores;
+- la posición de landmarks;
+- la forma global del mapa.
+
+---
+
+### 6.1.2. Qué aprenderás en este apartado
+
+Al finalizar este apartado deberías poder:
+
+1. definir el problema SLAM;
+2. distinguir localización, mapeado y SLAM;
+3. explicar por qué ambas tareas están acopladas;
+4. interpretar una trayectoria real;
+5. interpretar una trayectoria estimada;
+6. explicar qué es la odometría;
+7. comprender el error incremental;
+8. comprender la deriva acumulada;
+9. distinguir error local y error global;
+10. interpretar una pose 2D;
+11. interpretar una pose 3D;
+12. reconocer el papel de los sensores;
+13. distinguir sensores propioceptivos y exteroceptivos;
+14. explicar qué aporta la odometría de ruedas;
+15. explicar qué aporta una IMU;
+16. explicar qué aporta una cámara;
+17. explicar qué aporta un LiDAR;
+18. explicar qué aporta GNSS;
+19. definir un landmark;
+20. distinguir mapas métricos y topológicos;
+21. distinguir SLAM online y SLAM de trayectoria completa;
+22. distinguir front-end y back-end;
+23. explicar la asociación de datos;
+24. definir un cierre de ciclo;
+25. comprender cómo un cierre corrige la deriva;
+26. reconocer falsos cierres de ciclo;
+27. explicar el papel de los priors;
+28. reconocer la libertad de gauge;
+29. interpretar una distribución probabilística;
+30. formular SLAM como estimación MAP;
+31. distinguir modelo de movimiento y modelo de observación;
+32. comprender la predicción;
+33. comprender la corrección;
+34. distinguir filtros y suavizado;
+35. reconocer EKF-SLAM;
+36. reconocer FastSLAM;
+37. reconocer Graph SLAM;
+38. interpretar un pose graph;
+39. interpretar un factor graph;
+40. comprender la optimización global;
+41. reconocer la no linealidad;
+42. comprender la importancia de la inicialización;
+43. interpretar la consistencia del mapa;
+44. distinguir precisión y exactitud;
+45. reconocer fuentes de degeneración;
+46. interpretar un experimento de deriva;
+47. conectar SLAM con ORB-SLAM3;
+48. conectar SLAM con OpenCV;
+49. conectar SLAM con ROS 2 y Gazebo;
+50. relacionar la teoría con un TFG de robótica.
+
+---
+
+### 6.1.3. Localización
+
+En localización se supone que el mapa ya es conocido.
+
+El robot busca su pose:
+
+$$
+x_t
+$$
+
+a partir de:
+
+- el mapa;
+- los controles anteriores;
+- las mediciones actuales;
+- la estimación previa.
+
+Conceptualmente:
+
+$$
+p(x_t\mid z_{1:t},u_{1:t},m)
+$$
+
+donde:
+
+- $z_{1:t}$ son las mediciones;
+- $u_{1:t}$ son los controles o incrementos de movimiento;
+- $m$ es el mapa conocido.
+
+---
+
+### 6.1.4. Mapeado
+
+En mapeado se supone que la trayectoria del robot es conocida.
+
+El objetivo es estimar el mapa:
+
+$$
+m
+$$
+
+a partir de:
+
+- las poses desde las que se observó;
+- las mediciones tomadas en esas poses.
+
+Conceptualmente:
+
+$$
+p(m\mid x_{0:t},z_{1:t})
+$$
+
+Si las poses contienen error, el mapa también se deformará.
+
+---
+
+### 6.1.5. SLAM
+
+En SLAM ni la trayectoria ni el mapa son completamente conocidos.
+
+Se estima conjuntamente:
+
+$$
+p(x_{0:t},m\mid z_{1:t},u_{1:t})
+$$
+
+El robot utiliza sus propias estimaciones para interpretar las nuevas mediciones.
+
+Por eso el problema contiene realimentación.
+
+```text
+la pose ayuda a interpretar la observación
+
+la observación ayuda a corregir la pose
+```
+
+---
+
+### 6.1.6. El problema del huevo y la gallina
+
+Para situar una pared en el mapa se necesita conocer la pose del sensor.
+
+Para corregir la pose mediante la pared se necesita conocer dónde está la pared.
+
+Esta dependencia circular es el núcleo del problema SLAM.
+
+No se resuelve separando completamente ambas tareas, sino manteniendo una estimación conjunta y actualizándola con cada nueva fuente de información.
+
+---
+
+### 6.1.7. Pose del robot en 2D
+
+Una pose plana puede representarse como:
+
+$$
+x_t
+=
+\begin{bmatrix}
+p_{x,t}\\
+p_{y,t}\\
+\theta_t
+\end{bmatrix}
+$$
+
+Incluye:
+
+- posición horizontal;
+- posición vertical;
+- orientación.
+
+No debe confundirse con un punto.
+
+Dos robots pueden ocupar la misma posición y tener orientaciones diferentes.
+
+---
+
+### 6.1.8. Pose del robot en 3D
+
+Una pose tridimensional contiene:
+
+- tres componentes de traslación;
+- tres grados de libertad de rotación.
+
+Puede representarse mediante una transformación:
+
+$$
+T_t
+\in
+SE(3)
+$$
+
+con:
+
+$$
+T_t
+=
+\begin{bmatrix}
+R_t&t_t\\
+0&1
+\end{bmatrix}
+$$
+
+donde:
+
+- $R_t\in SO(3)$ es la rotación;
+- $t_t\in\mathbb{R}^3$ es la traslación.
+
+---
+
+### 6.1.9. Trayectoria
+
+La trayectoria completa es:
+
+$$
+X_{0:T}
+=
+\left\{
+x_0,x_1,\ldots,x_T
+\right\}
+$$
+
+Cada pose corresponde a un instante, fotograma, escaneo o estado seleccionado.
+
+En Graph SLAM no siempre se crea un nodo en cada instante físico.
+
+Pueden utilizarse:
+
+- fotogramas clave;
+- escaneos seleccionados;
+- poses separadas por una distancia;
+- poses asociadas a eventos relevantes.
+
+---
+
+### 6.1.10. Trayectoria real y trayectoria estimada
+
+La trayectoria real es el movimiento que realmente realizó el robot.
+
+La trayectoria estimada es la reconstrucción calculada a partir de sensores.
+
+Se pueden escribir como:
+
+$$
+X^{\mathrm{real}}
+=
+\left\{
+x_0^{\mathrm{real}},
+\ldots,
+x_T^{\mathrm{real}}
+\right\}
+$$
+
+$$
+\hat X
+=
+\left\{
+\hat x_0,
+\ldots,
+\hat x_T
+\right\}
+$$
+
+El objetivo es que:
+
+$$
+\hat x_t
+\approx
+x_t^{\mathrm{real}}
+$$
+
+---
+
+### 6.1.11. Ground truth
+
+El *ground truth* es una referencia externa utilizada para evaluar la estimación.
+
+Puede obtenerse mediante:
+
+- sistemas de captura de movimiento;
+- GNSS de alta precisión;
+- estaciones totales;
+- marcadores calibrados;
+- simuladores;
+- trayectorias de referencia.
+
+No suele formar parte del algoritmo SLAM durante una ejecución normal.
+
+Se utiliza para medir el error.
+
+---
+
+### 6.1.12. Odometría
+
+La odometría estima el movimiento incremental del robot.
+
+Entre dos instantes:
+
+$$
+u_t
+\approx
+x_{t-1}^{-1}\oplus x_t
+$$
+
+Puede proceder de:
+
+- encoders;
+- integración de IMU;
+- odometría visual;
+- odometría LiDAR;
+- fusión de varios sensores.
+
+La odometría normalmente proporciona movimiento relativo, no una pose global absoluta.
+
+---
+
+### 6.1.13. Integración de incrementos
+
+Si se conoce una pose inicial:
+
+$$
+\hat x_0
+$$
+
+la siguiente pose puede predecirse como:
+
+$$
+\hat x_t
+=
+\hat x_{t-1}
+\oplus
+\tilde u_t
+$$
+
+donde:
+
+$$
+\tilde u_t
+$$
+
+es el incremento medido.
+
+Repitiendo el proceso:
+
+$$
+\hat x_T
+=
+\hat x_0
+\oplus
+\tilde u_1
+\oplus
+\tilde u_2
+\oplus
+\cdots
+\oplus
+\tilde u_T
+$$
+
+---
+
+### 6.1.14. Ruido de odometría
+
+Una medición real puede modelarse como:
+
+$$
+\tilde u_t
+=
+u_t
+\oplus
+n_t
+$$
+
+donde:
+
+- $u_t$ es el movimiento verdadero;
+- $n_t$ es el error.
+
+El ruido puede afectar a:
+
+- distancia recorrida;
+- desplazamiento lateral;
+- giro;
+- escala;
+- sincronización;
+- deslizamiento.
+
+---
+
+### 6.1.15. Error incremental
+
+El error de un incremento puede ser pequeño:
+
+$$
+e_t
+=
+u_t^{-1}
+\oplus
+\tilde u_t
+$$
+
+Sin embargo, la trayectoria integra muchos incrementos.
+
+Los errores sucesivos se componen y afectan a todas las poses posteriores.
+
+Un error angular pequeño puede producir un error de posición grande después de recorrer suficiente distancia.
+
+---
+
+### 6.1.16. Deriva
+
+La deriva es el crecimiento progresivo del error de la trayectoria estimada.
+
+```text
+paso 1:
+error pequeño
+
+paso 20:
+errores acumulados
+
+paso 100:
+trayectoria desplazada y girada
+```
+
+La odometría puede conservar razonablemente el movimiento local y, al mismo tiempo, producir una posición global muy incorrecta.
+
+---
+
+### 6.1.17. Deriva traslacional
+
+La deriva traslacional afecta a la posición:
+
+$$
+e_{p,t}
+=
+\left\|
+\hat p_t-p_t^{\mathrm{real}}
+\right\|_2
+$$
+
+Puede crecer por:
+
+- error de escala;
+- deslizamiento;
+- ruido de distancia;
+- errores de integración;
+- deformación de la trayectoria.
+
+---
+
+### 6.1.18. Deriva angular
+
+La deriva angular puede expresarse como:
+
+$$
+e_{\theta,t}
+=
+\operatorname{wrap}
+\left(
+\hat\theta_t-\theta_t^{\mathrm{real}}
+\right)
+$$
+
+Aunque:
+
+$$
+|e_{\theta,t}|
+$$
+
+sea pequeño, la dirección incorrecta modifica todos los desplazamientos posteriores.
+
+---
+
+### 6.1.19. Error acumulado
+
+Una medida sencilla es:
+
+$$
+E_t
+=
+\left\|
+\hat p_t-p_t^{\mathrm{real}}
+\right\|_2
+$$
+
+También puede utilizarse una combinación de traslación y rotación:
+
+$$
+E_t^2
+=
+e_{p,t}^T
+W_p
+e_{p,t}
++
+w_\theta e_{\theta,t}^2
+$$
+
+La elección de pesos depende de las unidades y del objetivo de evaluación.
+
+---
+
+### 6.1.20. Error local y error global
+
+#### Error local
+
+Compara incrementos cercanos:
+
+$$
+u_t^{\mathrm{real}}
+$$
+
+y:
+
+$$
+\tilde u_t
+$$
+
+#### Error global
+
+Compara poses integradas:
+
+$$
+x_t^{\mathrm{real}}
+$$
+
+y:
+
+$$
+\hat x_t
+$$
+
+Un sistema puede tener errores locales pequeños y aun así presentar una deriva global importante.
+
+---
+
+### 6.1.21. Por qué una trayectoria cerrada no se cierra
+
+Supongamos que el robot vuelve físicamente al inicio:
+
+$$
+x_T^{\mathrm{real}}
+\approx
+x_0^{\mathrm{real}}
+$$
+
+La odometría integrada puede producir:
+
+$$
+\hat x_T
+\neq
+\hat x_0
+$$
+
+La separación entre ambos extremos representa la deriva acumulada.
+
+```text
+mundo real:
+el robot vuelve al origen
+
+odometría:
+la trayectoria termina lejos
+```
+
+---
+
+### 6.1.22. Sensores propioceptivos
+
+Los sensores propioceptivos miden el estado interno o el movimiento del robot.
+
+Ejemplos:
+
+- encoders;
+- IMU;
+- velocidad de motores;
+- dirección;
+- articulaciones;
+- sensores inerciales.
+
+Suelen proporcionar información de alta frecuencia, pero acumulan error al integrarse.
+
+---
+
+### 6.1.23. Sensores exteroceptivos
+
+Los sensores exteroceptivos observan el entorno.
+
+Ejemplos:
+
+- cámaras;
+- LiDAR;
+- radar;
+- sonar;
+- sensores de profundidad;
+- GNSS;
+- balizas externas.
+
+Permiten relacionar la pose actual con elementos del mundo.
+
+---
+
+### 6.1.24. Encoders y odometría de ruedas
+
+Los encoders miden el giro de las ruedas.
+
+En un robot diferencial pueden estimarse:
+
+- desplazamiento lineal;
+- giro;
+- velocidad.
+
+Sus errores incluyen:
+
+- radio de rueda mal calibrado;
+- distancia entre ruedas incorrecta;
+- deslizamiento;
+- suelo irregular;
+- cuantización.
+
+---
+
+### 6.1.25. IMU
+
+Una IMU puede medir:
+
+- aceleración lineal;
+- velocidad angular;
+- campo magnético, si incluye magnetómetro.
+
+La integración de sus medidas permite predecir movimiento, pero aparecen:
+
+- sesgos;
+- ruido;
+- deriva;
+- errores de gravedad;
+- errores de orientación.
+
+En SLAM visual-inercial, la IMU ayuda especialmente durante movimientos rápidos o imágenes poco informativas.
+
+---
+
+### 6.1.26. Cámaras
+
+Una cámara proporciona imágenes del entorno.
+
+El sistema puede detectar y seguir:
+
+- esquinas;
+- puntos;
+- líneas;
+- planos;
+- descriptores;
+- objetos.
+
+La geometría multivista permite estimar movimiento y estructura.
+
+Las cámaras pueden ser:
+
+- monoculares;
+- estéreo;
+- RGB-D;
+- omnidireccionales.
+
+---
+
+### 6.1.27. LiDAR
+
+Un LiDAR mide distancias a superficies.
+
+Puede producir:
+
+- escaneos 2D;
+- nubes de puntos 3D;
+- perfiles de profundidad.
+
+El movimiento puede estimarse alineando escaneos consecutivos o comparándolos con un mapa.
+
+Sus limitaciones incluyen:
+
+- geometrías repetitivas;
+- escenas con pocas estructuras;
+- objetos móviles;
+- coste computacional;
+- calibración.
+
+---
+
+### 6.1.28. GNSS
+
+GNSS proporciona información de posición global cuando existe cobertura suficiente.
+
+Puede utilizarse como:
+
+- prior absoluto;
+- factor de posición;
+- referencia para limitar deriva;
+- fuente de evaluación.
+
+En interiores, túneles o zonas urbanas puede ser insuficiente o no estar disponible.
+
+SLAM permite trabajar sin depender continuamente de una referencia global.
+
+---
+
+### 6.1.29. Landmarks
+
+Un landmark es una entidad del entorno que puede observarse desde varias poses.
+
+Puede ser:
+
+- un punto visual;
+- una esquina;
+- una baliza;
+- una línea;
+- un plano;
+- una característica geométrica;
+- un objeto identificado.
+
+Su posición puede formar parte del estado:
+
+$$
+l_j
+$$
+
+Una observación conecta:
+
+$$
+x_i
+\longleftrightarrow
+l_j
+$$
+
+---
+
+### 6.1.30. Mapa de landmarks
+
+Un mapa disperso puede representarse como:
+
+$$
+M=
+\left\{
+l_1,l_2,\ldots,l_N
+\right\}
+$$
+
+No reconstruye necesariamente todas las superficies.
+
+Almacena elementos útiles para:
+
+- localización;
+- seguimiento;
+- cierres de ciclo;
+- planificación;
+- reconocimiento de lugares.
+
+---
+
+### 6.1.31. Mapa métrico
+
+Un mapa métrico representa geometría con coordenadas y distancias.
+
+Ejemplos:
+
+- mapa de ocupación;
+- nube de puntos;
+- mapa de landmarks;
+- malla;
+- mapa de profundidad;
+- mapa de vóxeles.
+
+Permite responder preguntas como:
+
+```text
+¿a qué distancia está el obstáculo?
+
+¿qué posición ocupa el landmark?
+```
+
+---
+
+### 6.1.32. Mapa topológico
+
+Un mapa topológico representa lugares y conexiones.
+
+Ejemplo:
+
+```text
+habitación A
+→ pasillo
+→ habitación B
+```
+
+Puede no conservar una geometría métrica completa.
+
+En algunos sistemas se combinan:
+
+```text
+información métrica local
+
+estructura topológica global
+```
+
+---
+
+### 6.1.33. Modelo de movimiento
+
+El modelo de movimiento describe cómo evoluciona el estado:
+
+$$
+x_t
+=
+f(x_{t-1},u_t,w_t)
+$$
+
+donde:
+
+- $u_t$ es el control o incremento;
+- $w_t$ representa ruido de proceso.
+
+Este modelo genera una predicción.
+
+---
+
+### 6.1.34. Modelo de observación
+
+El modelo de observación relaciona el estado con una medición:
+
+$$
+z_t
+=
+h(x_t,m,v_t)
+$$
+
+donde:
+
+- $m$ representa elementos del mapa;
+- $v_t$ es ruido de medición.
+
+La predicción de la observación es:
+
+$$
+\hat z_t=h(\hat x_t,\hat m)
+$$
+
+---
+
+### 6.1.35. Residuo de observación
+
+El residuo compara la medición y su predicción:
+
+$$
+e_t
+=
+z_t\ominus\hat z_t
+$$
+
+En espacios euclídeos puede escribirse como:
+
+$$
+e_t=z_t-\hat z_t
+$$
+
+Para poses y rotaciones se utilizan operaciones compatibles con su geometría.
+
+---
+
+### 6.1.36. Predicción y corrección
+
+Muchos métodos de estimación alternan:
+
+#### Predicción
+
+```text
+usar movimiento
+para avanzar la estimación
+```
+
+#### Corrección
+
+```text
+usar observaciones
+para reducir el error
+```
+
+En Graph SLAM, las restricciones se acumulan y se optimizan conjuntamente.
+
+---
+
+### 6.1.37. Asociación de datos
+
+La asociación de datos responde:
+
+```text
+¿qué elemento actual
+corresponde a qué elemento anterior?
+```
+
+Ejemplos:
+
+- qué punto visual es el mismo landmark;
+- qué escaneo corresponde a una zona ya visitada;
+- qué detección pertenece a una baliza conocida.
+
+Una asociación incorrecta puede introducir una restricción falsa.
+
+---
+
+### 6.1.38. Cierre de ciclo
+
+Un cierre de ciclo aparece cuando el robot reconoce un lugar visitado anteriormente.
+
+Se añade una relación entre poses alejadas temporalmente:
+
+$$
+x_i
+\longleftrightarrow
+x_j
+$$
+
+con:
+
+$$
+|i-j|\gg1
+$$
+
+Esta restricción permite corregir la deriva acumulada entre ambos instantes.
+
+---
+
+### 6.1.39. Efecto global de un cierre de ciclo
+
+Antes del cierre:
+
+```text
+la trayectoria puede estar deformada
+
+el final puede quedar lejos del inicio
+```
+
+Después del cierre:
+
+```text
+las poses se redistribuyen
+
+el error se reparte por la trayectoria
+
+el mapa se vuelve más coherente
+```
+
+No se corrige únicamente la última pose.
+
+La optimización puede modificar muchas poses anteriores.
+
+---
+
+### 6.1.40. Falso cierre de ciclo
+
+Un falso cierre relaciona lugares diferentes como si fueran el mismo.
+
+Puede causar:
+
+- deformaciones grandes;
+- superposición de zonas distintas;
+- trayectorias imposibles;
+- corrupción global del mapa.
+
+Por ello suelen utilizarse:
+
+- verificación geométrica;
+- puntuaciones de similitud;
+- estimadores robustos;
+- rechazo de outliers;
+- consistencia temporal.
+
+---
+
+### 6.1.41. Front-end
+
+El front-end transforma datos de sensores en restricciones.
+
+Puede realizar:
+
+- extracción de características;
+- correspondencias;
+- estimación de movimiento;
+- alineamiento de escaneos;
+- detección de lugares;
+- asociación de datos;
+- selección de keyframes.
+
+Su salida alimenta el grafo.
+
+---
+
+### 6.1.42. Back-end
+
+El back-end optimiza las variables a partir de las restricciones.
+
+Recibe:
+
+```text
+variables iniciales
+
+factores
+
+mediciones
+
+matrices de información
+```
+
+Calcula:
+
+```text
+residuos
+
+jacobianos
+
+sistema lineal
+
+actualizaciones
+
+trayectoria optimizada
+```
+
+Graph SLAM pertenece principalmente al back-end.
+
+---
+
+### 6.1.43. Formulación probabilística
+
+El objetivo puede formularse como estimación de máxima probabilidad a posteriori:
+
+$$
+X^*
+=
+\arg\max_X
+p(X\mid Z,U)
+$$
+
+Aplicando Bayes:
+
+$$
+p(X\mid Z,U)
+\propto
+p(Z\mid X,U)p(X\mid U)
+$$
+
+Bajo modelos gaussianos, maximizar la probabilidad conduce a minimizar una suma de errores cuadráticos ponderados.
+
+---
+
+### 6.1.44. De probabilidad a mínimos cuadrados
+
+Si:
+
+$$
+e_k(X)
+\sim
+\mathcal{N}(0,\Sigma_k)
+$$
+
+entonces:
+
+$$
+p(z_k\mid X)
+\propto
+\exp
+\left(
+-\frac{1}{2}
+e_k(X)^T
+\Sigma_k^{-1}
+e_k(X)
+\right)
+$$
+
+Definiendo:
+
+$$
+\Omega_k=\Sigma_k^{-1}
+$$
+
+la estimación MAP se convierte en:
+
+$$
+X^*
+=
+\arg\min_X
+\sum_k
+e_k(X)^T
+\Omega_k
+e_k(X)
+$$
+
+---
+
+### 6.1.45. Código del apartado
+
+`<28_slam_deriva_odometria.py>: se hará más adelante cuando se cree el código del apartado.`
+
+El futuro script deberá simular una trayectoria real cerrada y una trayectoria estimada mediante odometría ruidosa.
+
+Una trayectoria adecuada puede incluir:
+
+```text
+tramo recto
+
+giro
+
+segundo tramo
+
+curva suave
+
+regreso próximo al origen
+```
+
+El programa deberá separar claramente:
+
+```text
+trayectoria real
+
+incrementos reales
+
+incrementos medidos
+
+trayectoria integrada
+
+error por paso
+
+error acumulado
+```
+
+Las funciones previstas podrán ser:
+
+```python
+def normalizar_angulo():
+    ...
+
+def validar_pose():
+    ...
+
+def pose_a_matriz_se2():
+    ...
+
+def matriz_a_pose_se2():
+    ...
+
+def componer_poses_se2():
+    ...
+
+def invertir_pose_se2():
+    ...
+
+def calcular_movimiento_relativo():
+    ...
+
+def crear_trayectoria_real():
+    ...
+
+def crear_incrementos_reales():
+    ...
+
+def generar_ruido_odometrico():
+    ...
+
+def aplicar_ruido_incremental():
+    ...
+
+def integrar_odometria():
+    ...
+
+def calcular_error_posicion():
+    ...
+
+def calcular_error_orientacion():
+    ...
+
+def calcular_error_relativo_incremental():
+    ...
+
+def calcular_error_acumulado():
+    ...
+
+def calcular_error_final():
+    ...
+
+def calcular_longitud_trayectoria():
+    ...
+
+def calcular_deriva_por_distancia():
+    ...
+
+def detectar_cierre_real():
+    ...
+
+def comparar_inicio_y_final():
+    ...
+
+def crear_estados_animacion():
+    ...
+
+def validar_trayectoria():
+    ...
+
+def validar_odometria():
+    ...
+
+def validar_resultados():
+    ...
+```
+
+El ruido deberá ser determinista para que todas las ejecuciones produzcan el mismo resultado.
+
+Una opción será combinar:
+
+```text
+sesgo de escala
+
+sesgo angular
+
+oscilación suave
+
+error lateral
+
+ruido pequeño por incremento
+```
+
+El script deberá calcular, como mínimo:
+
+```text
+número de poses
+
+longitud real de la trayectoria
+
+longitud estimada
+
+error de posición por pose
+
+error angular por pose
+
+RMSE de posición
+
+MAE de posición
+
+error máximo
+
+error final
+
+deriva porcentual respecto a distancia recorrida
+
+distancia entre inicio y final real
+
+distancia entre inicio y final estimada
+
+error de cada incremento
+
+error global acumulado
+```
+
+La trayectoria real podrá cerrar aproximadamente:
+
+$$
+p_T^{\mathrm{real}}
+\approx
+p_0^{\mathrm{real}}
+$$
+
+mientras que la odometría deberá terminar con:
+
+$$
+\hat p_T
+\neq
+\hat p_0
+$$
+
+Las validaciones deberán comprobar:
+
+- que todas las poses tengan tres componentes;
+- que todos los valores sean finitos;
+- que los ángulos estén normalizados;
+- que el primer estado real y estimado coincidan;
+- que exista el mismo número de poses en ambas trayectorias;
+- que exista un incremento menos que poses;
+- que la integración reproduzca la trayectoria estimada;
+- que el ruido sea determinista;
+- que el error acumulado no sea negativo;
+- que exista deriva apreciable al final;
+- que los errores locales sean menores que el error global acumulado;
+- que la trayectoria real cierre aproximadamente;
+- que la estimada no cierre exactamente;
+- que las métricas sean coherentes;
+- que la imagen final muestre ambas trayectorias;
+- que la secuencia incluya suficientes estados didácticos.
+
+Hasta que se cree el código, este subapartado permanecerá como marcador.
+
+---
+
+### 6.1.46. Resultado visual
+
+`<28_slam_deriva_odometria.png>: se hará más adelante cuando se cree el código del apartado.`
+
+La futura figura deberá mostrar tres elementos principales.
+
+#### Panel principal: comparación de trayectorias
+
+Deberá incluir:
+
+- trayectoria real;
+- trayectoria estimada mediante odometría;
+- pose inicial;
+- pose final real;
+- pose final estimada;
+- orientaciones de algunas poses;
+- segmentos que representen el error;
+- leyenda clara.
+
+Una estructura visual posible será:
+
+```text
+trayectoria real:
+línea continua
+
+odometría:
+línea discontinua
+
+inicio:
+marcador compartido
+
+final real:
+regresa cerca del inicio
+
+final estimado:
+queda desplazado por la deriva
+```
+
+#### Panel de error acumulado
+
+Deberá mostrar:
+
+$$
+E_t
+=
+\left\|
+\hat p_t-p_t^{\mathrm{real}}
+\right\|_2
+$$
+
+frente a:
+
+- índice de pose;
+- tiempo;
+- distancia recorrida.
+
+La gráfica deberá reflejar que el error global tiende a aumentar aunque algunos incrementos individuales tengan errores pequeños.
+
+#### Panel de diagnóstico
+
+Podrá mostrar:
+
+```text
+error final de posición
+
+error final de orientación
+
+RMSE
+
+error máximo
+
+distancia recorrida
+
+deriva porcentual
+```
+
+La imagen deberá reforzar:
+
+```text
+la odometría describe
+movimientos relativos
+
+cada incremento contiene
+un error pequeño
+
+la composición repetida
+acumula esos errores
+
+la trayectoria global
+termina desviándose
+```
+
+---
+
+### 6.1.47. Vídeo o demostración visual
+
+`<Vídeo de 28_slam_deriva_odometria.py>: se hará más adelante cuando se cree el código y la animación del apartado.`
+
+El vídeo es muy recomendable porque la deriva se comprende mejor al observar cómo crece paso a paso.
+
+La futura secuencia podrá ser:
+
+1. mostrar el sistema de referencia;
+2. colocar la pose inicial;
+3. presentar el primer movimiento real;
+4. mostrar el incremento odométrico ruidoso;
+5. integrar la primera pose estimada;
+6. repetir el proceso;
+7. dibujar simultáneamente ambas trayectorias;
+8. añadir un punto a la gráfica de error;
+9. resaltar pequeños errores de cada incremento;
+10. mostrar el crecimiento del error global;
+11. realizar varios giros;
+12. mostrar cómo el error angular cambia la dirección futura;
+13. completar la trayectoria real;
+14. mostrar el regreso real al origen;
+15. completar la odometría;
+16. mostrar que la trayectoria estimada no cierra;
+17. comparar inicio y finales;
+18. presentar las métricas;
+19. introducir la necesidad de cierres de ciclo;
+20. conectar el ejemplo con Graph SLAM.
+
+```text
+INSERTAR VÍDEO DE LA DERIVA DE ODOMETRÍA Y LA INTRODUCCIÓN A SLAM AQUÍ
+```
+
+Durante la animación podrán aparecer:
+
+```text
+pose actual
+
+incremento real
+
+incremento medido
+
+error incremental
+
+error global
+
+distancia recorrida
+
+orientación real
+
+orientación estimada
+```
+
+El mensaje final será:
+
+```text
+la odometría permite avanzar
+
+pero no proporciona
+consistencia global permanente
+
+SLAM añade observaciones
+y restricciones redundantes
+
+Graph SLAM redistribuye
+el error por toda la trayectoria
+```
+
+---
+
+### 6.1.48. Resumen rápido
+
+- SLAM significa localización y mapeado simultáneos.
+- El robot desconoce su trayectoria exacta.
+- El robot también desconoce el mapa.
+- Localización y mapeado están acoplados.
+- Una pose 2D contiene posición y orientación.
+- Una pose 3D pertenece normalmente a $SE(3)$.
+- La trayectoria contiene una secuencia de poses.
+- El ground truth se utiliza para evaluar.
+- La odometría mide movimiento relativo.
+- Los incrementos se integran para formar una trayectoria.
+- Cada incremento contiene ruido.
+- Los errores se acumulan mediante composición.
+- La deriva es el crecimiento progresivo del error.
+- Un error angular afecta a movimientos posteriores.
+- El error local puede ser pequeño.
+- El error global puede ser grande.
+- Una trayectoria real cerrada puede no cerrar en odometría.
+- Los encoders proporcionan movimiento de ruedas.
+- La IMU proporciona aceleraciones y velocidades angulares.
+- Las cámaras observan características del entorno.
+- El LiDAR mide geometría mediante distancias.
+- GNSS puede proporcionar referencias globales.
+- Los landmarks se observan desde varias poses.
+- Un mapa puede ser métrico.
+- Un mapa puede ser topológico.
+- El modelo de movimiento genera predicciones.
+- El modelo de observación predice mediciones.
+- Los residuos comparan medición y predicción.
+- La asociación de datos decide correspondencias.
+- Un cierre de ciclo reconoce un lugar anterior.
+- Los cierres pueden corregir deriva global.
+- Un falso cierre puede deformar todo el mapa.
+- El front-end genera restricciones.
+- El back-end optimiza las variables.
+- SLAM puede formularse probabilísticamente.
+- La estimación MAP produce mínimos cuadrados ponderados.
+- Los factores representan mediciones.
+- Las variables representan poses y mapa.
+- Los priors fijan el sistema de referencia.
+- Sin un prior puede existir libertad de gauge.
+- Las funciones de SLAM suelen ser no lineales.
+- La optimización se realiza iterativamente.
+- Los jacobianos describen dependencias locales.
+- Las matrices resultantes son dispersas.
+- Graph SLAM utiliza toda la trayectoria.
+- Las observaciones redundantes mejoran la consistencia.
+- La deriva motiva el uso de cierres de ciclo.
+- ORB-SLAM3 es una conexión con SLAM visual y visual-inercial.
+- OpenCV proporciona herramientas de visión útiles para el front-end.
+- ROS 2 y Gazebo permiten integrar y simular sistemas robóticos.
+
+---
+
+### 6.1.49. Conexiones con otras páginas y herramientas
+
+| Página, herramienta o concepto | Relación |
+|---|---|
+| [5.1. De grafos normales a grafos de restricciones](https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos-(3)#51-de-grafos-normales-a-grafos-de-restricciones) | Introduce variables y factores |
+| [5.2. Variables, mediciones, predicciones y errores](https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos-(3)#52-variables-mediciones-predicciones-y-errores) | Define el residuo de cada observación |
+| [5.3. Funciones de coste y mínimos cuadrados](https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos-(3)#53-funciones-de-coste-y-mínimos-cuadrados) | Convierte errores en un objetivo global |
+| [5.4. Incertidumbre, covarianza y matriz de información](https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos-(3)#54-incertidumbre-covarianza-y-matriz-de-información) | Pondera las mediciones según su confianza |
+| [5.5. Priors y anclaje del grafo](https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos-(3)#55-priors-y-anclaje-del-grafo) | Fija el marco global |
+| [5.6. Optimización no lineal](https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos-(3)#56-optimizaci%C3%B3n-no-lineal) | Explica linealización y actualización iterativa |
+| [5.7. Jacobianos y estructura dispersa](https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos-(3)#57-jacobianos-y-estructura-dispersa) | Explica por qué Graph SLAM puede escalar |
+| ORB-SLAM3 | Ejemplo de conexión con SLAM visual, estéreo, RGB-D y visual-inercial |
+| TFG | Permite aplicar la teoría a un sistema robótico completo |
+| OpenCV | Detección, descripción, correspondencias y geometría de imágenes |
+| ROS 2 | Comunicación entre sensores, estimadores, mapas y control |
+| Gazebo | Simulación de robots, sensores y trayectorias con referencia conocida |
+| Odometría visual | Estima movimiento mediante imágenes consecutivas |
+| Odometría LiDAR | Estima movimiento mediante alineamiento de escaneos |
+| Fusión sensorial | Combina fuentes con errores complementarios |
+| Cierre de ciclo | Introduce restricciones de largo alcance |
+| Pose graph | Representa poses y relaciones relativas |
+| Factor graph | Representa explícitamente variables y factores |
+| Graph SLAM | Optimiza globalmente el conjunto de restricciones |
+
+---
+
+### 6.1.50. Siguiente lectura recomendada
+
+Después de comprender la deriva de odometría, la continuidad natural es:
+
+```text
+odometría relativa
+→ trayectoria con deriva
+→ observación repetida
+→ cierre de ciclo
+→ restricción de largo alcance
+→ optimización global
+```
+
+Las siguientes lecturas recomendadas son:
+
+1. **Modelo probabilístico de SLAM**  
+   Para interpretar la estimación conjunta de trayectoria y mapa.
+
+2. **Front-end y asociación de datos**  
+   Para comprender cómo se generan las restricciones.
+
+3. **Pose Graph SLAM**  
+   Para representar cada pose como un vértice y cada medición como una arista.
+
+4. **Cierres de ciclo**  
+   Para corregir la deriva acumulada.
+
+5. **Graph SLAM**  
+   Para construir y optimizar el sistema global completo.
+
+6. **SLAM visual y visual-inercial**  
+   Para conectar cámaras, IMU, ORB-SLAM3 y OpenCV.
+
+7. **ROS 2 y Gazebo**  
+   Para integrar la teoría en una arquitectura robótica y realizar experimentos reproducibles.
+
+> **Idea de continuidad:**  
+> La odometría permite construir una primera estimación de la trayectoria, pero sus errores se acumulan. SLAM incorpora observaciones redundantes y Graph SLAM las transforma en restricciones globales capaces de corregir poses anteriores y producir un mapa coherente.
 
 ---
 
