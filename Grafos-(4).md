@@ -7880,11 +7880,2024 @@ Las siguientes lecturas recomendadas son:
 
 ## 6.2. Pose Graph SLAM
 
-> **Estado:** apartado preparado para su desarrollo.
+Pose Graph SLAM representa la trayectoria de un robot mediante un grafo en el que:
 
-Modelará las poses como nodos y las mediciones relativas como aristas sujetas a optimización.
+```text
+vértices:
+poses del robot
 
-[⬆️ Volver al índice de Grafos (4)](#indice-grafos-4)
+aristas:
+mediciones relativas entre poses
+```
+
+Cada pose describe dónde se encontraba el robot y cuál era su orientación en un instante o fotograma clave.
+
+Cada arista expresa una relación geométrica medida entre dos poses.
+
+```text
+pose anterior
++
+movimiento medido
+≈
+pose siguiente
+```
+
+La odometría crea normalmente restricciones entre poses consecutivas.
+
+Los cierres de ciclo crean restricciones entre poses alejadas en el tiempo.
+
+Un prior fija una pose al sistema de referencia global.
+
+El objetivo es encontrar la configuración de poses que satisface de la forma más coherente posible todas las restricciones.
+
+$$
+X^*
+=
+\arg\min_X
+\sum_k
+e_k(X)^T
+\Omega_k
+e_k(X)
+$$
+
+donde:
+
+- $X$ contiene todas las poses;
+- $e_k(X)$ es el residuo de una restricción;
+- $\Omega_k$ es su matriz de información.
+
+```mermaid
+flowchart LR
+    O["Odometría"]
+    P["Prior"]
+    C["Cierres de ciclo"]
+    G["Pose graph"]
+    R["Residuos"]
+    J["Jacobianos"]
+    H["Sistema disperso"]
+    X["Trayectoria optimizada"]
+
+    O --> G
+    P --> G
+    C --> G
+    G --> R
+    R --> J
+    J --> H
+    H --> X
+
+    click O "https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos-(4)#61-introducci%C3%B3n-a-slam"
+    click J "https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos-(3)#57-jacobianos-y-estructura-dispersa"
+    click H "https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos-(3)#56-optimizaci%C3%B3n-no-lineal"
+```
+
+La idea central es:
+
+```text
+la odometría construye una trayectoria inicial
+
+la deriva deforma esa trayectoria
+
+los cierres de ciclo añaden información redundante
+
+la optimización redistribuye el error
+
+el resultado es una trayectoria globalmente coherente
+```
+
+---
+
+### 6.2.1. Idea central
+
+Pose Graph SLAM no estima directamente una imagen completa del entorno ni todos los puntos observados.
+
+Su variable principal es la trayectoria del robot:
+
+$$
+X=
+\left\{
+x_0,x_1,\ldots,x_N
+\right\}
+$$
+
+Las mediciones indican cómo deberían relacionarse algunas de esas poses.
+
+La optimización busca poses que sean compatibles simultáneamente con:
+
+- la odometría;
+- los cierres de ciclo;
+- los priors;
+- otras mediciones relativas o absolutas.
+
+---
+
+### 6.2.2. Qué aprenderás en este apartado
+
+Al finalizar este apartado deberías poder:
+
+1. definir Pose Graph SLAM;
+2. identificar las variables del problema;
+3. interpretar una pose como un vértice;
+4. interpretar una medición como una arista;
+5. distinguir odometría y cierre de ciclo;
+6. explicar el papel de un prior;
+7. construir conceptualmente un pose graph 2D;
+8. escribir un vector global de poses;
+9. representar una pose en \(SE(2)\);
+10. calcular una transformación relativa;
+11. interpretar una medición relativa;
+12. construir una predicción relativa;
+13. definir un residuo de pose;
+14. comprender el uso de \(\operatorname{Log}\);
+15. interpretar la incertidumbre de una arista;
+16. interpretar una matriz de información;
+17. formular el coste global;
+18. distinguir coste local y coste total;
+19. comprender la deriva odométrica;
+20. interpretar un grafo en cadena;
+21. interpretar un cierre de ciclo;
+22. explicar por qué el cierre afecta a muchas poses;
+23. entender la redundancia de restricciones;
+24. reconocer la libertad de gauge;
+25. comprender por qué hace falta un prior;
+26. explicar la inicialización;
+27. comprender la linealización;
+28. identificar jacobianos locales;
+29. construir conceptualmente \(H\) y \(g\);
+30. reconocer la estructura dispersa;
+31. interpretar Gauss-Newton;
+32. interpretar Levenberg-Marquardt;
+33. aplicar incrementos locales a poses;
+34. reconocer criterios de convergencia;
+35. comparar trayectoria inicial y optimizada;
+36. interpretar la redistribución del error;
+37. comprender por qué no basta con mover la última pose;
+38. reconocer cierres de ciclo falsos;
+39. comprender el uso de kernels robustos;
+40. distinguir optimización batch e incremental;
+41. comprender el papel de los keyframes;
+42. distinguir Pose Graph SLAM 2D y 3D;
+43. reconocer errores de modelado;
+44. interpretar métricas de evaluación;
+45. conectar Pose Graph SLAM con Graph SLAM;
+46. conectar el problema con la odometría;
+47. conectar el problema con priors;
+48. conectar el problema con optimización;
+49. conectar el problema con loop closure;
+50. preparar la implementación del ejemplo.
+
+---
+
+### 6.2.3. Qué es un pose graph
+
+Un pose graph es un grafo:
+
+$$
+G=(V,E)
+$$
+
+en el que:
+
+$$
+V=
+\left\{
+x_0,x_1,\ldots,x_N
+\right\}
+$$
+
+representa poses y:
+
+$$
+E=
+\left\{
+z_{ij}
+\right\}
+$$
+
+representa mediciones entre pares de poses.
+
+Cada arista indica:
+
+```text
+desde la pose xi
+
+hasta la pose xj
+
+se ha medido una transformación zij
+```
+
+---
+
+### 6.2.4. Vértices como poses
+
+En 2D, cada vértice contiene:
+
+$$
+x_i=
+\begin{bmatrix}
+p_{x_i}\\
+p_{y_i}\\
+\theta_i
+\end{bmatrix}
+$$
+
+Por tanto, cada nodo tiene tres grados de libertad:
+
+```text
+posición horizontal
+
+posición vertical
+
+orientación
+```
+
+La posición por sí sola no define completamente una pose.
+
+---
+
+### 6.2.5. Aristas como mediciones relativas
+
+Una arista entre $x_i$ y $x_j$ contiene una medición:
+
+$$
+z_{ij}
+$$
+
+que aproxima:
+
+$$
+x_i^{-1}\oplus x_j
+$$
+
+La medición se expresa normalmente en el sistema de referencia de $x_i$.
+
+Puede contener:
+
+$$
+z_{ij}
+=
+\begin{bmatrix}
+\Delta x_{ij}\\
+\Delta y_{ij}\\
+\Delta\theta_{ij}
+\end{bmatrix}
+$$
+
+---
+
+### 6.2.6. Ejemplo mínimo
+
+Consideremos tres poses:
+
+```text
+x0 ─ x1 ─ x2
+```
+
+Las restricciones son:
+
+$$
+z_{01}
+$$
+
+y:
+
+$$
+z_{12}
+$$
+
+La trayectoria inicial puede calcularse integrando:
+
+$$
+x_1
+=
+x_0\oplus z_{01}
+$$
+
+$$
+x_2
+=
+x_1\oplus z_{12}
+$$
+
+Si solo existen estas aristas, el grafo es una cadena sin redundancia.
+
+---
+
+### 6.2.7. Odometría como restricción
+
+La odometría crea factores entre poses consecutivas:
+
+$$
+x_{i-1}
+\longleftrightarrow
+x_i
+$$
+
+La medición es:
+
+$$
+z_{i-1,i}^{\mathrm{odom}}
+$$
+
+y expresa el movimiento observado entre ambos instantes.
+
+En una trayectoria larga:
+
+```text
+x0 ─ x1 ─ x2 ─ x3 ─ ... ─ xN
+```
+
+---
+
+### 6.2.8. Acumulación de deriva
+
+Cada medición odométrica contiene un error pequeño:
+
+$$
+\tilde z_{i-1,i}
+=
+z_{i-1,i}^{\mathrm{real}}
+\oplus
+n_i
+$$
+
+Al integrar muchas mediciones:
+
+$$
+\hat x_N
+=
+x_0
+\oplus
+\tilde z_{01}
+\oplus
+\tilde z_{12}
+\oplus
+\cdots
+\oplus
+\tilde z_{N-1,N}
+$$
+
+los errores se acumulan.
+
+---
+
+### 6.2.9. El prior
+
+Un prior fija una pose respecto a un sistema de referencia conocido.
+
+Normalmente se añade sobre la primera pose:
+
+$$
+x_0
+\approx
+z_0
+$$
+
+La estructura es:
+
+```text
+prior ─ x0 ─ x1 ─ x2 ─ ...
+```
+
+El prior no tiene que representar necesariamente una medición física externa.
+
+También puede definir arbitrariamente el origen del mapa.
+
+---
+
+### 6.2.10. Libertad de gauge
+
+Si todas las restricciones son relativas, trasladar o rotar todo el grafo no cambia los residuos.
+
+Para cualquier transformación global $T$:
+
+$$
+x_i'
+=
+T\oplus x_i
+$$
+
+produce relaciones relativas equivalentes.
+
+En 2D existen tres libertades globales:
+
+```text
+traslación en x
+
+traslación en y
+
+rotación
+```
+
+Sin un prior, el sistema puede ser singular.
+
+---
+
+### 6.2.11. Cierre de ciclo
+
+Un cierre de ciclo conecta dos poses alejadas temporalmente:
+
+$$
+x_i
+\longleftrightarrow
+x_j
+$$
+
+con:
+
+$$
+|i-j|\gg1
+$$
+
+Ejemplo:
+
+```text
+x0 ─ x1 ─ x2 ─ x3 ─ x4 ─ x5
+╰──────────────────────────╯
+            cierre
+```
+
+La medición indica que ambas poses están relacionadas por una transformación observada.
+
+---
+
+### 6.2.12. Reconocimiento de un lugar anterior
+
+Un cierre aparece cuando el front-end detecta que el robot ha regresado a una zona ya visitada.
+
+Puede utilizar:
+
+- características visuales;
+- descriptores de imagen;
+- alineamiento de escaneos;
+- landmarks;
+- balizas;
+- información semántica;
+- GNSS;
+- detección de lugares.
+
+Después del reconocimiento debe verificarse geométricamente la transformación.
+
+---
+
+### 6.2.13. Redundancia de restricciones
+
+En una cadena pura existe un único camino entre dos poses.
+
+Con un cierre de ciclo aparecen varios caminos.
+
+Por ejemplo, entre $x_0$ y $x_5$:
+
+```text
+camino odométrico:
+x0 → x1 → x2 → x3 → x4 → x5
+
+medición directa:
+x0 → x5
+```
+
+Si ambos caminos no coinciden, el grafo contiene una inconsistencia medible.
+
+---
+
+### 6.2.14. Ciclo y error de cierre
+
+La composición de mediciones alrededor de un ciclo ideal debería aproximar la identidad:
+
+$$
+z_{01}
+\oplus
+z_{12}
+\oplus
+z_{23}
+\oplus
+z_{30}
+\approx
+I
+$$
+
+Si no ocurre:
+
+$$
+z_{01}
+\oplus
+z_{12}
+\oplus
+z_{23}
+\oplus
+z_{30}
+\neq
+I
+$$
+
+existe un error acumulado.
+
+---
+
+### 6.2.15. Vector global de estado
+
+Con $N+1$ poses 2D:
+
+$$
+X=
+\begin{bmatrix}
+x_0\\
+x_1\\
+\vdots\\
+x_N
+\end{bmatrix}
+$$
+
+y:
+
+$$
+X\in\mathbb{R}^{3(N+1)}
+$$
+
+Esta representación vectorial sirve para construir el sistema lineal local.
+
+Geométricamente, cada bloque sigue representando una pose de \(SE(2)\).
+
+---
+
+### 6.2.16. Representación en \(SE(2)\)
+
+Una pose puede representarse mediante:
+
+$$
+T_i=
+\begin{bmatrix}
+R_i&t_i\\
+0&1
+\end{bmatrix}
+$$
+
+con:
+
+$$
+R_i=
+\begin{bmatrix}
+\cos\theta_i&-\sin\theta_i\\
+\sin\theta_i&\cos\theta_i
+\end{bmatrix}
+$$
+
+y:
+
+$$
+t_i=
+\begin{bmatrix}
+p_{x_i}\\
+p_{y_i}
+\end{bmatrix}
+$$
+
+---
+
+### 6.2.17. Composición de poses
+
+La composición:
+
+$$
+x_a\oplus x_b
+$$
+
+equivale a:
+
+$$
+T(x_a\oplus x_b)
+=
+T(x_a)T(x_b)
+$$
+
+La transformación $x_b$ se interpreta en el sistema de referencia de $x_a$.
+
+---
+
+### 6.2.18. Inversa de una pose
+
+Para:
+
+$$
+T=
+\begin{bmatrix}
+R&t\\
+0&1
+\end{bmatrix}
+$$
+
+la inversa es:
+
+$$
+T^{-1}
+=
+\begin{bmatrix}
+R^T&-R^Tt\\
+0&1
+\end{bmatrix}
+$$
+
+La inversa cambia el sentido de la transformación.
+
+---
+
+### 6.2.19. Predicción relativa
+
+Dadas dos estimaciones actuales:
+
+$$
+x_i
+$$
+
+y:
+
+$$
+x_j
+$$
+
+la predicción de la medición es:
+
+$$
+\hat z_{ij}
+=
+x_i^{-1}\oplus x_j
+$$
+
+La predicción responde:
+
+```text
+según las poses actuales,
+¿qué transformación debería observarse
+entre xi y xj?
+```
+
+---
+
+### 6.2.20. Residuo de una arista
+
+El residuo compara:
+
+```text
+medición:
+zij
+
+predicción:
+x_i⁻¹ ⊕ x_j
+```
+
+Una forma geométrica es:
+
+$$
+e_{ij}
+=
+\operatorname{Log}
+\left(
+z_{ij}^{-1}
+\oplus
+x_i^{-1}
+\oplus
+x_j
+\right)
+$$
+
+Si la predicción coincide con la medición:
+
+$$
+e_{ij}\approx0
+$$
+
+---
+
+### 6.2.21. Por qué no siempre se resta directamente
+
+Las poses no forman un espacio vectorial euclídeo global.
+
+Una resta como:
+
+$$
+x_j-x_i
+$$
+
+no representa correctamente todas las composiciones de rotaciones y traslaciones.
+
+Por ello se utilizan:
+
+- composición;
+- inversión;
+- mapas exponencial y logarítmico;
+- incrementos locales.
+
+---
+
+### 6.2.22. Mapa logarítmico
+
+El operador:
+
+$$
+\operatorname{Log}
+$$
+
+transforma un error de pose cercano a la identidad en un vector local.
+
+En 2D:
+
+$$
+e_{ij}
+\in
+\mathbb{R}^3
+$$
+
+Sus componentes representan aproximadamente:
+
+```text
+error local en x
+
+error local en y
+
+error angular
+```
+
+---
+
+### 6.2.23. Residuo del prior
+
+Para un prior $z_0$ sobre $x_0$:
+
+$$
+e_0
+=
+\operatorname{Log}
+\left(
+z_0^{-1}\oplus x_0
+\right)
+$$
+
+Este factor depende de una sola variable.
+
+Su jacobiano global tendrá un bloque no nulo únicamente en las columnas de $x_0$.
+
+---
+
+### 6.2.24. Incertidumbre de una arista
+
+Cada medición tiene una covarianza:
+
+$$
+\Sigma_{ij}
+$$
+
+En 2D puede ser:
+
+$$
+\Sigma_{ij}
+\in
+\mathbb{R}^{3\times3}
+$$
+
+La diagonal puede contener incertidumbres de:
+
+```text
+traslación local en x
+
+traslación local en y
+
+orientación
+```
+
+---
+
+### 6.2.25. Matriz de información
+
+La matriz de información es:
+
+$$
+\Omega_{ij}
+=
+\Sigma_{ij}^{-1}
+$$
+
+Una medición precisa produce una información alta.
+
+Una medición incierta produce una información baja.
+
+El coste ponderado de la arista es:
+
+$$
+F_{ij}
+=
+e_{ij}^T
+\Omega_{ij}
+e_{ij}
+$$
+
+---
+
+### 6.2.26. Función de coste global
+
+El coste del pose graph es:
+
+$$
+F(X)
+=
+e_0^T\Omega_0e_0
++
+\sum_{(i,j)\in E}
+e_{ij}(X)^T
+\Omega_{ij}
+e_{ij}(X)
+$$
+
+La solución es:
+
+$$
+X^*
+=
+\arg\min_XF(X)
+$$
+
+No se optimiza una arista de forma aislada.
+
+Se busca una configuración que equilibre todas las restricciones.
+
+---
+
+### 6.2.27. Coste de odometría y coste de cierre
+
+Puede separarse:
+
+$$
+F(X)
+=
+F_{\mathrm{prior}}
++
+F_{\mathrm{odom}}
++
+F_{\mathrm{loop}}
+$$
+
+donde:
+
+$$
+F_{\mathrm{odom}}
+=
+\sum_{(i,j)\in E_{\mathrm{odom}}}
+e_{ij}^T\Omega_{ij}e_{ij}
+$$
+
+y:
+
+$$
+F_{\mathrm{loop}}
+=
+\sum_{(i,j)\in E_{\mathrm{loop}}}
+e_{ij}^T\Omega_{ij}e_{ij}
+$$
+
+---
+
+### 6.2.28. Trayectoria inicial
+
+La optimización necesita una estimación inicial:
+
+$$
+X^{(0)}
+$$
+
+Una inicialización común es integrar la odometría:
+
+$$
+x_i^{(0)}
+=
+x_{i-1}^{(0)}
+\oplus
+z_{i-1,i}^{\mathrm{odom}}
+$$
+
+Esta trayectoria puede contener deriva, pero suele conservar la continuidad local.
+
+---
+
+### 6.2.29. Importancia de la inicialización
+
+El coste es no lineal.
+
+Una mala inicialización puede producir:
+
+- convergencia lenta;
+- mínimos locales;
+- pasos inválidos;
+- asociaciones geométricamente incoherentes;
+- divergencia.
+
+La odometría suele proporcionar una inicialización útil porque mantiene poses consecutivas relativamente próximas.
+
+---
+
+### 6.2.30. Linealización
+
+En una iteración:
+
+$$
+X
+\leftarrow
+X\oplus\Delta X
+$$
+
+Cada residuo se aproxima por:
+
+$$
+e_k(X\oplus\Delta X)
+\approx
+e_k(X)
++
+J_k\Delta X
+$$
+
+donde:
+
+$$
+J_k
+=
+\frac{\partial e_k}
+{\partial\Delta X}
+$$
+
+es el jacobiano local.
+
+---
+
+### 6.2.31. Jacobianos de una arista
+
+Una arista entre $x_i$ y $x_j$ depende solo de esas dos poses.
+
+Sus bloques son:
+
+$$
+A_{ij}
+=
+\frac{\partial e_{ij}}
+{\partial\Delta x_i}
+$$
+
+$$
+B_{ij}
+=
+\frac{\partial e_{ij}}
+{\partial\Delta x_j}
+$$
+
+La fila global tiene el patrón:
+
+$$
+J_{ij}
+=
+\begin{bmatrix}
+0&\cdots&A_{ij}&\cdots&B_{ij}&\cdots&0
+\end{bmatrix}
+$$
+
+---
+
+### 6.2.32. Estructura dispersa
+
+Cada factor afecta a pocas variables.
+
+Por ello, el jacobiano contiene muchos bloques cero.
+
+La Hessiana aproximada:
+
+$$
+H
+=
+J^T\Omega J
+$$
+
+también es dispersa.
+
+La estructura no nula refleja la conectividad del pose graph.
+
+---
+
+### 6.2.33. Construcción de \(H\) y \(g\)
+
+Gauss-Newton utiliza:
+
+$$
+H
+=
+J^T\Omega J
+$$
+
+$$
+g
+=
+J^T\Omega e
+$$
+
+y resuelve:
+
+$$
+H\Delta X=-g
+$$
+
+Cada factor añade contribuciones a bloques concretos de $H$ y $g$.
+
+---
+
+### 6.2.34. Contribución de una arista
+
+Para:
+
+$$
+J_{ij}
+=
+\begin{bmatrix}
+A_{ij}&B_{ij}
+\end{bmatrix}
+$$
+
+la contribución a $H$ es:
+
+$$
+\begin{bmatrix}
+A_{ij}^T\Omega_{ij}A_{ij}
+&
+A_{ij}^T\Omega_{ij}B_{ij}\\
+B_{ij}^T\Omega_{ij}A_{ij}
+&
+B_{ij}^T\Omega_{ij}B_{ij}
+\end{bmatrix}
+$$
+
+y la contribución a $g$ es:
+
+$$
+\begin{bmatrix}
+A_{ij}^T\Omega_{ij}e_{ij}\\
+B_{ij}^T\Omega_{ij}e_{ij}
+\end{bmatrix}
+$$
+
+---
+
+### 6.2.35. Gauss-Newton
+
+Gauss-Newton repite:
+
+```text
+calcular residuos
+
+calcular jacobianos
+
+construir H y g
+
+resolver el incremento
+
+actualizar las poses
+
+recalcular el coste
+```
+
+La actualización se acepta normalmente si mejora la solución y el sistema se mantiene estable.
+
+---
+
+### 6.2.36. Levenberg-Marquardt
+
+Levenberg-Marquardt modifica el sistema:
+
+$$
+\left(
+H+\lambda D
+\right)
+\Delta X
+=
+-g
+$$
+
+donde $D$ puede ser la diagonal de $H$.
+
+Un valor alto de $\lambda$ produce pasos más conservadores.
+
+Un valor bajo aproxima Gauss-Newton.
+
+---
+
+### 6.2.37. Actualización local de una pose
+
+No se recomienda actualizar una pose mediante una suma global directa.
+
+Se utiliza un incremento local:
+
+$$
+x_i^{\mathrm{nuevo}}
+=
+x_i\oplus\Delta x_i
+$$
+
+o, según la convención:
+
+$$
+x_i^{\mathrm{nuevo}}
+=
+\Delta x_i\oplus x_i
+$$
+
+La convención debe mantenerse de forma coherente en residuos y jacobianos.
+
+---
+
+### 6.2.38. Redistribución del error
+
+Un cierre de ciclo no corrige únicamente la última pose.
+
+La optimización modifica muchas poses para repartir la inconsistencia.
+
+```text
+antes:
+toda la deriva aparece en el cierre
+
+después:
+pequeñas correcciones se distribuyen
+a lo largo de la trayectoria
+```
+
+Las aristas de odometría evitan cambios bruscos entre poses consecutivas.
+
+---
+
+### 6.2.39. Por qué no basta con mover la última pose
+
+Mover solo la última pose podría satisfacer el cierre, pero rompería la última medición de odometría.
+
+Ejemplo:
+
+```text
+x94 ─ x95 ─ x96
+```
+
+Si $x_{96}$ se desplaza mucho y $x_{95}$ no cambia, el residuo de:
+
+$$
+z_{95,96}
+$$
+
+aumentaría.
+
+La solución correcta equilibra todas las aristas.
+
+---
+
+### 6.2.40. Trayectoria antes de optimizar
+
+La trayectoria inicial puede mostrar:
+
+- deformación gradual;
+- error de escala;
+- giro acumulado;
+- separación entre inicio y final;
+- cierres de ciclo incoherentes.
+
+Aunque las poses consecutivas parezcan razonables, la forma global puede ser incorrecta.
+
+---
+
+### 6.2.41. Trayectoria después de optimizar
+
+Después de optimizar:
+
+- el cierre se satisface mejor;
+- la trayectoria se aproxima a una forma global coherente;
+- los residuos se reducen;
+- el prior conserva el marco de referencia;
+- las correcciones se distribuyen.
+
+El resultado no debe entenderse como una verdad exacta.
+
+Es la configuración más coherente según las mediciones y sus incertidumbres.
+
+---
+
+### 6.2.42. Múltiples cierres de ciclo
+
+Un pose graph puede contener varios cierres:
+
+```text
+x0 ───────── x20
+
+x5 ───────── x35
+
+x18 ──────── x50
+```
+
+Cada uno añade información de largo alcance.
+
+Los cierres compatibles refuerzan la geometría global.
+
+Los cierres incorrectos pueden deformar todo el grafo.
+
+---
+
+### 6.2.43. Cierres falsos y robustez
+
+Un falso cierre produce una medición incompatible.
+
+Sin protección, su coste cuadrático puede dominar la optimización.
+
+Se pueden utilizar:
+
+- verificación geométrica;
+- RANSAC;
+- kernels robustos;
+- switchable constraints;
+- dynamic covariance scaling;
+- rechazo de outliers;
+- consistencia entre ciclos.
+
+---
+
+### 6.2.44. Errores comunes
+
+#### Confundir pose graph con mapa completo
+
+El pose graph representa principalmente la trayectoria y sus relaciones.
+
+#### Utilizar posiciones sin orientación
+
+Las mediciones relativas dependen también del giro.
+
+#### Restar poses como vectores globales
+
+La geometría requiere composición e inversión.
+
+#### No fijar un prior
+
+El sistema conserva libertad de gauge.
+
+#### Usar un prior excesivamente fuerte sin justificarlo
+
+Puede impedir correcciones necesarias.
+
+#### Dar la misma confianza a todas las aristas
+
+Odometría y cierres pueden tener incertidumbres diferentes.
+
+#### Integrar la odometría y llamarlo optimización
+
+La integración solo produce una estimación inicial.
+
+#### Corregir únicamente la última pose
+
+Se rompen restricciones consecutivas.
+
+#### No validar los jacobianos
+
+Un signo incorrecto puede provocar divergencia.
+
+#### Mezclar actualización por la izquierda y por la derecha
+
+Residuos, jacobianos y actualización deben usar la misma convención.
+
+#### No normalizar ángulos
+
+Pueden aparecer errores cercanos a \(2\pi\).
+
+#### Construir matrices densas
+
+Se desperdicia la estructura dispersa.
+
+#### Calcular la inversa de \(H\)
+
+Debe resolverse el sistema lineal.
+
+#### No comprobar el descenso del coste
+
+Una actualización puede empeorar el resultado.
+
+#### Aceptar cierres sin verificación
+
+Un falso cierre puede corromper todo el mapa.
+
+#### Ignorar la escala de las unidades
+
+Metros y radianes deben ponderarse mediante la información.
+
+#### No diferenciar medición y predicción
+
+La medición es fija; la predicción depende de las poses.
+
+#### Comparar trayectorias en marcos diferentes
+
+Antes de evaluar puede ser necesario alinearlas.
+
+#### Interpretar un coste bajo sin revisar los factores
+
+Un modelo incorrecto puede producir conclusiones engañosas.
+
+#### No conservar la trayectoria inicial
+
+La comparación antes/después es esencial para comprender el efecto de la optimización.
+
+---
+
+### 6.2.45. Código del apartado
+
+`<29_pose_graph_slam_basico.py>: se hará más adelante cuando se cree el código del apartado.`
+
+El futuro script deberá construir un pose graph 2D sencillo con:
+
+```text
+entre 10 y 20 poses
+
+un prior sobre x0
+
+restricciones de odometría
+
+al menos un cierre de ciclo
+
+una trayectoria inicial con deriva
+
+una trayectoria optimizada
+```
+
+Una estructura adecuada será:
+
+```text
+prior ─ x0 ─ x1 ─ x2 ─ x3 ─ x4 ─ x5
+          ╲                         ╱
+           ╲_______________________╱
+                    cierre
+```
+
+También puede utilizarse una trayectoria cerrada más larga:
+
+```text
+x0 ─ x1 ─ x2 ─ ... ─ xN
+╰─────────────────────╯
+       loop closure
+```
+
+Las funciones previstas podrán ser:
+
+```python
+def normalizar_angulo():
+    ...
+
+def validar_pose():
+    ...
+
+def validar_trayectoria():
+    ...
+
+def pose_a_matriz_se2():
+    ...
+
+def matriz_a_pose_se2():
+    ...
+
+def componer_poses_se2():
+    ...
+
+def invertir_pose_se2():
+    ...
+
+def aplicar_incremento_local():
+    ...
+
+def calcular_movimiento_relativo():
+    ...
+
+def crear_trayectoria_real():
+    ...
+
+def crear_odometria_ruidosa():
+    ...
+
+def integrar_odometria():
+    ...
+
+def crear_prior():
+    ...
+
+def crear_factor_odometria():
+    ...
+
+def crear_factor_cierre_ciclo():
+    ...
+
+def crear_pose_graph():
+    ...
+
+def obtener_vector_estado():
+    ...
+
+def actualizar_desde_vector():
+    ...
+
+def calcular_prediccion_relativa():
+    ...
+
+def calcular_residuo_prior():
+    ...
+
+def calcular_residuo_relativo():
+    ...
+
+def calcular_jacobiano_prior():
+    ...
+
+def calcular_jacobianos_relativos():
+    ...
+
+def validar_jacobianos_numericamente():
+    ...
+
+def ensamblar_residuos():
+    ...
+
+def ensamblar_jacobiano_global():
+    ...
+
+def ensamblar_matriz_informacion():
+    ...
+
+def calcular_coste_total():
+    ...
+
+def construir_hessiana_gradiente():
+    ...
+
+def resolver_incremento_gauss_newton():
+    ...
+
+def resolver_incremento_levenberg_marquardt():
+    ...
+
+def aplicar_actualizacion():
+    ...
+
+def comprobar_convergencia():
+    ...
+
+def optimizar_pose_graph():
+    ...
+
+def calcular_metricas_trayectoria():
+    ...
+
+def crear_estado_animacion():
+    ...
+
+def crear_estados_animacion():
+    ...
+
+def validar_grafo():
+    ...
+
+def validar_optimizacion():
+    ...
+
+def validar_resultados():
+    ...
+```
+
+El script deberá separar claramente:
+
+```text
+poses verdaderas
+
+poses iniciales
+
+poses actuales
+
+poses finales
+```
+
+Cada factor deberá almacenar:
+
+```text
+nombre
+
+tipo
+
+variables conectadas
+
+medición
+
+covarianza
+
+matriz de información
+```
+
+#### Prior
+
+Deberá conectar una pose:
+
+```text
+prior_x0:
+x0
+```
+
+#### Odometría
+
+Deberá conectar poses consecutivas:
+
+```text
+odom_01:
+x0, x1
+
+odom_12:
+x1, x2
+```
+
+#### Cierre de ciclo
+
+Deberá conectar poses alejadas:
+
+```text
+loop_0N:
+x0, xN
+```
+
+El optimizador deberá calcular en cada iteración:
+
+```text
+residuos
+
+coste total
+
+jacobianos locales
+
+jacobiano global
+
+Hessiana aproximada
+
+gradiente
+
+incremento
+
+norma del incremento
+
+norma del gradiente
+
+número de condición
+
+coste candidato
+
+aceptación o rechazo
+
+criterio de convergencia
+```
+
+El ejemplo deberá producir, como mínimo:
+
+```text
+coste inicial
+
+coste final
+
+número de iteraciones
+
+error inicial de posición
+
+error final de posición
+
+RMSE inicial
+
+RMSE final
+
+error de cierre inicial
+
+error de cierre final
+
+error angular inicial
+
+error angular final
+
+norma de los residuos
+
+número de bloques no nulos
+
+rango con prior
+
+nulidad sin prior
+```
+
+La optimización deberá satisfacer:
+
+$$
+F(X_{\mathrm{final}})
+<
+F(X_{\mathrm{inicial}})
+$$
+
+También deberá mejorar:
+
+$$
+\operatorname{RMSE}_{\mathrm{final}}
+<
+\operatorname{RMSE}_{\mathrm{inicial}}
+$$
+
+El cierre deberá cumplir:
+
+$$
+e_{\mathrm{cierre}}^{\mathrm{final}}
+<
+e_{\mathrm{cierre}}^{\mathrm{inicial}}
+$$
+
+Las validaciones deberán comprobar:
+
+- dimensiones de todas las poses;
+- valores finitos;
+- normalización angular;
+- conectividad del grafo;
+- presencia de un prior;
+- presencia de odometría consecutiva;
+- presencia de al menos un cierre;
+- correspondencia entre factores y variables;
+- covarianzas simétricas definidas positivas;
+- matrices de información coherentes;
+- residuos de dimensión tres;
+- jacobianos locales \(3\times3\);
+- concordancia entre jacobianos analíticos y numéricos;
+- simetría de \(H\);
+- igualdad \(H=J^T\Omega J\);
+- igualdad \(g=J^T\Omega e\);
+- rango completo con prior;
+- libertad de gauge sin prior;
+- coste final inferior;
+- error de cierre menor;
+- RMSE menor;
+- actualización reproducible;
+- descenso del coste aceptado;
+- convergencia antes del máximo de iteraciones;
+- estado final con trayectorias inicial y optimizada;
+- suficientes estados para una animación completa.
+
+Hasta que se cree el código, este subapartado permanecerá como marcador.
+
+---
+
+### 6.2.46. Resultado visual
+
+`<29_pose_graph_slam_basico.png>: se hará más adelante cuando se cree el código del apartado.`
+
+La futura figura deberá utilizar dos paneles principales.
+
+#### Panel izquierdo: antes de optimizar
+
+Deberá mostrar:
+
+- trayectoria real de referencia;
+- trayectoria inicial obtenida por odometría;
+- poses numeradas;
+- orientaciones;
+- aristas de odometría;
+- prior;
+- cierre de ciclo;
+- vector de error de cierre;
+- coste inicial.
+
+El cierre deberá aparecer inconsistente:
+
+```text
+la pose final estimada
+no coincide con el lugar inicial
+
+la arista de cierre
+queda tensionada
+```
+
+#### Panel derecho: después de optimizar
+
+Deberá mostrar:
+
+- trayectoria real;
+- trayectoria optimizada;
+- poses corregidas;
+- odometría;
+- prior;
+- cierre satisfecho;
+- coste final;
+- reducción del error.
+
+Ambos paneles deberán utilizar:
+
+- los mismos límites;
+- la misma escala;
+- las mismas poses de referencia;
+- una leyenda compartida;
+- colores consistentes.
+
+Una posible leyenda será:
+
+| Elemento | Significado |
+|---|---|
+| Línea gris | Trayectoria real |
+| Línea naranja | Trayectoria inicial |
+| Línea azul | Trayectoria optimizada |
+| Aristas verdes | Odometría |
+| Arista morada discontinua | Cierre de ciclo |
+| Marcador rojo | Prior |
+| Flechas pequeñas | Orientación de poses |
+| Segmento rojo | Error de cierre |
+| Etiquetas \(x_i\) | Variables del pose graph |
+
+La imagen también podrá incluir un panel inferior o tarjetas con:
+
+```text
+coste inicial
+
+coste final
+
+RMSE inicial
+
+RMSE final
+
+error de cierre inicial
+
+error de cierre final
+
+iteraciones
+
+pasos aceptados
+```
+
+El mensaje visual deberá ser:
+
+```text
+antes:
+la odometría mantiene continuidad local
+pero acumula deriva global
+
+después:
+el cierre de ciclo y el prior
+permiten redistribuir el error
+```
+
+---
+
+### 6.2.47. Vídeo o demostración visual
+
+`<Vídeo de 29_pose_graph_slam_basico.py>: se hará más adelante cuando se cree el código y la animación del apartado.`
+
+Este vídeo será uno de los principales de la hoja porque mostrará el proceso completo de Pose Graph SLAM.
+
+Una secuencia adecuada será:
+
+1. mostrar la trayectoria real;
+2. crear la pose inicial;
+3. añadir el prior;
+4. integrar la primera medición de odometría;
+5. añadir una pose y una arista;
+6. continuar hasta completar la trayectoria;
+7. mostrar la deriva acumulada;
+8. comparar la pose final con el inicio;
+9. introducir el cierre de ciclo;
+10. mostrar el residuo grande del cierre;
+11. presentar la función de coste;
+12. calcular residuos de todos los factores;
+13. resaltar los jacobianos locales;
+14. ensamblar \(J\);
+15. construir \(H\) y \(g\);
+16. resolver el primer incremento;
+17. mover las poses ligeramente;
+18. recalcular el coste;
+19. repetir las iteraciones;
+20. mostrar la reducción progresiva del error;
+21. enseñar el cierre acercándose;
+22. presentar la convergencia;
+23. comparar antes y después;
+24. conectar el resultado con Graph SLAM completo.
+
+```text
+INSERTAR VÍDEO COMPLETO DE POSE GRAPH SLAM AQUÍ
+```
+
+Durante la optimización deberán aparecer:
+
+```text
+iteración actual
+
+coste actual
+
+coste candidato
+
+norma del incremento
+
+norma del gradiente
+
+factor activo
+
+residuo del factor
+
+pose o poses afectadas
+
+error de cierre
+
+RMSE de trayectoria
+```
+
+La animación deberá explicar:
+
+$$
+e_{ij}
+=
+\operatorname{Log}
+\left(
+z_{ij}^{-1}
+\oplus
+x_i^{-1}
+\oplus
+x_j
+\right)
+$$
+
+y:
+
+$$
+H\Delta X=-g
+$$
+
+Después de cada actualización:
+
+$$
+x_i
+\leftarrow
+x_i\oplus\Delta x_i
+$$
+
+El vídeo deberá mostrar que:
+
+```text
+el prior permanece estable
+
+las poses cercanas al inicio cambian poco
+
+las correcciones se distribuyen
+
+la última pose se acerca al cierre
+
+las aristas odométricas siguen siendo coherentes
+```
+
+La comparación final será:
+
+```text
+antes de optimizar:
+coste alto
+deriva
+cierre inconsistente
+
+después de optimizar:
+coste bajo
+trayectoria coherente
+cierre satisfecho
+```
+
+El mensaje final será:
+
+```text
+Pose Graph SLAM transforma
+una trayectoria odométrica con deriva
+
+en un problema global
+de restricciones entre poses
+
+la optimización no elimina
+el ruido de las mediciones
+
+encuentra la configuración
+más coherente con todas ellas
+```
+
+---
+
+### 6.2.48. Resumen rápido
+
+- Pose Graph SLAM estima una trayectoria mediante un grafo.
+- Los vértices representan poses.
+- Las aristas representan mediciones.
+- Una pose 2D tiene tres componentes.
+- La odometría conecta poses consecutivas.
+- Un cierre conecta poses alejadas.
+- Un prior fija el sistema de referencia.
+- Las mediciones son transformaciones relativas.
+- La predicción es \(x_i^{-1}\oplus x_j\).
+- El residuo compara medición y predicción.
+- Las poses pertenecen a \(SE(2)\) o \(SE(3)\).
+- No deben tratarse como simples puntos.
+- El mapa logarítmico produce errores locales.
+- Cada arista tiene una covarianza.
+- La información es la inversa de la covarianza.
+- El coste global suma errores ponderados.
+- La odometría proporciona una inicialización.
+- La inicialización puede contener deriva.
+- Un ciclo crea redundancia.
+- La redundancia permite detectar inconsistencias.
+- Un cierre añade una restricción de largo alcance.
+- Sin prior existe libertad de gauge.
+- En 2D el gauge tiene tres grados de libertad.
+- La optimización linealiza los residuos.
+- Cada arista produce dos bloques de jacobiano.
+- El prior produce un bloque.
+- El jacobiano global es disperso.
+- La Hessiana aproximada es \(J^T\Omega J\).
+- El gradiente es \(J^T\Omega e\).
+- Gauss-Newton resuelve un sistema lineal local.
+- Levenberg-Marquardt añade damping.
+- Las poses se actualizan mediante incrementos locales.
+- El coste debe reducirse.
+- La convergencia se comprueba iterativamente.
+- La corrección no afecta solo a la pose final.
+- El error se redistribuye por la trayectoria.
+- La odometría conserva coherencia local.
+- El cierre aporta coherencia global.
+- Varios cierres pueden reforzar la solución.
+- Un falso cierre puede corromper el grafo.
+- Los kernels robustos reducen el efecto de outliers.
+- El front-end detecta y valida restricciones.
+- El back-end optimiza las poses.
+- Los keyframes reducen el tamaño del problema.
+- Pose Graph SLAM puede ser 2D o 3D.
+- La estructura dispersa permite escalar.
+- La trayectoria inicial debe conservarse para comparar.
+- El prior, la odometría y el cierre cumplen funciones distintas.
+- Pose Graph SLAM es una forma central de Graph SLAM.
+- La comparación antes/después muestra el efecto global de la optimización.
+
+---
+
+### 6.2.49. Conexiones con otras páginas
+
+| Página o concepto | Relación |
+|---|---|
+| [6.1. Introducción a SLAM](https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos-(4)#61-introducci%C3%B3n-a-slam) | Introduce la deriva que motiva la optimización |
+| [5.1. De grafos normales a grafos de restricciones](https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos-(3)#51-de-grafos-normales-a-grafos-de-restricciones) | Explica variables y factores |
+| [5.2. Variables, mediciones, predicciones y errores](https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos-(3)#52-variables-mediciones-predicciones-y-errores) | Define el residuo de una arista |
+| [5.3. Funciones de coste y mínimos cuadrados](https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos-(3)#53-funciones-de-coste-y-mínimos-cuadrados) | Construye el objetivo global |
+| [5.4. Incertidumbre, covarianza y matriz de información](https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos-(3)#54-incertidumbre-covarianza-y-matriz-de-información) | Pondera odometría y cierres |
+| [5.5. Priors y anclaje del grafo](https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos-(3)#55-priors-y-anclaje-del-grafo) | Elimina la libertad de gauge |
+| [5.6. Optimización no lineal](https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos-(3)#56-optimizaci%C3%B3n-no-lineal) | Explica Gauss-Newton y Levenberg-Marquardt |
+| [5.7. Jacobianos y estructura dispersa](https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos-(3)#57-jacobianos-y-estructura-dispersa) | Explica el sistema disperso |
+| Graph SLAM | Generaliza el uso de grafos de restricciones |
+| Odometría | Produce la cadena inicial de poses |
+| Optimización | Ajusta conjuntamente todas las variables |
+| Priors | Definen el marco de referencia |
+| Loop closure | Introduce restricciones de largo alcance |
+| Front-end | Genera odometría y cierres |
+| Back-end | Resuelve el pose graph |
+| Keyframes | Seleccionan las poses que se convierten en nodos |
+| GTSAM | Implementa factores y optimización de grafos |
+| g2o | Implementa optimización de grafos dispersos |
+| Ceres Solver | Resuelve mínimos cuadrados no lineales por bloques |
+
+---
+
+### 6.2.50. Siguiente lectura recomendada
+
+Después de comprender Pose Graph SLAM, la continuidad natural es:
+
+```text
+odometría
+→ trayectoria inicial
+
+cierre de ciclo
+→ restricción redundante
+
+residuos y jacobianos
+→ sistema lineal disperso
+
+optimización
+→ trayectoria corregida
+```
+
+Las siguientes lecturas recomendadas son:
+
+1. **Detección de cierres de ciclo**  
+   Para comprender cómo se genera una arista entre poses alejadas.
+
+2. **Kernels robustos y rechazo de outliers**  
+   Para evitar que un cierre falso corrompa el grafo.
+
+3. **Pose Graph SLAM en \(SE(3)\)**  
+   Para extender el problema a robots y cámaras 3D.
+
+4. **Optimización incremental**  
+   Para actualizar el grafo mientras llegan nuevas poses.
+
+5. **SLAM visual**  
+   Para generar odometría y cierres a partir de imágenes.
+
+6. **Landmark SLAM**  
+   Para añadir puntos del mapa como variables explícitas.
+
+7. **Graph SLAM completo**  
+   Para combinar poses, landmarks, sensores y factores heterogéneos.
+
+> **Idea de continuidad:**  
+> Pose Graph SLAM convierte la trayectoria del robot en una red de restricciones relativas. La odometría aporta continuidad local, el prior fija el marco global y los cierres de ciclo añaden información redundante. La optimización utiliza todas esas relaciones para redistribuir la deriva y obtener una trayectoria coherente.
 
 ---
 
