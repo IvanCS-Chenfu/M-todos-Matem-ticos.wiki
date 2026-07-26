@@ -19661,11 +19661,1905 @@ Las siguientes lecturas recomendadas son:
 
 ## 5.7. Jacobianos y estructura dispersa
 
-> **Estado:** apartado preparado para su desarrollo.
+En un problema de optimización de grafos, cada restricción depende únicamente de un pequeño subconjunto de las variables.
 
-Estudiará derivadas, bloques jacobianos y la estructura dispersa que permite optimizar grafos grandes.
+Por ejemplo, una arista de odometría entre dos poses:
 
-[⬆️ Volver al índice de Grafos (3)](#indice-grafos-3)
+$$
+x_i
+\longleftrightarrow
+x_j
+$$
+
+produce un residuo:
+
+$$
+e_{ij}(x_i,x_j)
+$$
+
+que depende de \(x_i\) y \(x_j\), pero no depende directamente de todas las demás poses del mapa.
+
+Por ello, al calcular el jacobiano global:
+
+$$
+J
+=
+\frac{\partial e}{\partial x}
+$$
+
+la mayoría de sus bloques son cero.
+
+```text
+restricción local
+→ pocas variables implicadas
+→ pocos bloques no nulos
+→ matriz dispersa
+→ menor memoria
+→ resolución más eficiente
+```
+
+Esta propiedad es una de las razones por las que los métodos de optimización de grafos pueden trabajar con trayectorias formadas por miles o millones de variables.
+
+El patrón de ceros no es accidental. Refleja directamente la estructura del grafo.
+
+```mermaid
+flowchart LR
+    G["Grafo de factores"]
+    R["Dependencias locales"]
+    J["Jacobiano disperso J"]
+    H["Hessiana aproximada H = JᵀΩJ"]
+    S["Sistema lineal disperso"]
+    O["Actualización de las variables"]
+
+    G --> R
+    R --> J
+    J --> H
+    H --> S
+    S --> O
+
+    click G "https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos-(3)#51-de-grafos-normales-a-grafos-de-restricciones"
+    click J "https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos-(3)#57-jacobianos-y-estructura-dispersa"
+    click O "https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos-(3)#56-optimizaci%C3%B3n-no-lineal"
+```
+
+---
+
+### 5.7.1. Idea central
+
+En SLAM no todas las mediciones dependen de todas las variables.
+
+Una medición de odometría entre \(x_i\) y \(x_j\) solo conecta esas dos poses.
+
+Una observación de un landmark conecta:
+
+```text
+una pose
++
+un landmark
+```
+
+Un prior suele afectar a una sola variable.
+
+Por tanto, cada residuo aporta información únicamente a unos pocos bloques del sistema.
+
+---
+
+### 5.7.2. Qué aprenderás en este apartado
+
+Al finalizar este apartado deberías poder:
+
+1. definir qué es un jacobiano;
+2. interpretar una fila de un jacobiano;
+3. interpretar una columna de un jacobiano;
+4. distinguir derivadas escalares y jacobianos;
+5. reconocer dependencias locales;
+6. identificar qué variables afectan a un residuo;
+7. entender los jacobianos por bloques;
+8. construir conceptualmente un jacobiano global;
+9. reconocer bloques estructuralmente nulos;
+10. distinguir una matriz densa de una matriz dispersa;
+11. interpretar un patrón de dispersión;
+12. relacionar el patrón de \(J\) con el grafo;
+13. comprender por qué un prior produce un bloque local;
+14. comprender por qué una arista binaria produce dos bloques;
+15. interpretar la estructura de una cadena de odometría;
+16. interpretar el efecto de un cierre de ciclo;
+17. construir la Hessiana aproximada;
+18. comprender \(H=J^T\Omega J\);
+19. interpretar los bloques diagonales de \(H\);
+20. interpretar los bloques fuera de la diagonal;
+21. entender por qué \(H\) es simétrica;
+22. interpretar el vector \(g=J^T\Omega e\);
+23. reconocer un sistema normal disperso;
+24. comprender el ahorro de memoria;
+25. comprender el ahorro computacional;
+26. reconocer el fenómeno de *fill-in*;
+27. entender la importancia del orden de variables;
+28. interpretar la eliminación de variables;
+29. comprender la factorización de Cholesky dispersa;
+30. interpretar el complemento de Schur;
+31. distinguir estructura pose-pose y pose-landmark;
+32. comprender el papel de los bloques;
+33. reconocer formatos de almacenamiento disperso;
+34. distinguir COO, CSR y CSC;
+35. comprender el cálculo de jacobianos analíticos;
+36. comprender el cálculo de jacobianos numéricos;
+37. comprender la diferenciación automática;
+38. reconocer errores por dimensiones incorrectas;
+39. reconocer errores por orden inconsistente;
+40. reconocer ceros numéricos y ceros estructurales;
+41. conectar la dispersión con Gauss-Newton;
+42. conectar la dispersión con Levenberg-Marquardt;
+43. conectar la dispersión con Graph SLAM;
+44. conectar la dispersión con Bundle Adjustment;
+45. interpretar la escalabilidad;
+46. comprender la optimización incremental;
+47. reconocer la relación con GTSAM;
+48. reconocer la relación con g2o;
+49. reconocer la relación con Ceres;
+50. interpretar una figura conjunta de grafo y matriz dispersa.
+
+---
+
+### 5.7.3. De un residuo a su jacobiano
+
+Sea un residuo vectorial:
+
+$$
+e_k(x)
+\in
+\mathbb{R}^{m_k}
+$$
+
+y un vector global de variables:
+
+$$
+x
+\in
+\mathbb{R}^{n}
+$$
+
+Su jacobiano es:
+
+$$
+J_k
+=
+\frac{\partial e_k}{\partial x}
+\in
+\mathbb{R}^{m_k\times n}
+$$
+
+Cada fila indica cómo cambia una componente del residuo.
+
+Cada columna indica cómo cambia el residuo al modificar una componente de las variables.
+
+---
+
+### 5.7.4. Interpretación de una derivada parcial
+
+El elemento:
+
+$$
+[J_k]_{pq}
+=
+\frac{\partial e_{k,p}}
+{\partial x_q}
+$$
+
+mide la sensibilidad de la componente \(p\) del residuo respecto a la componente \(q\) del estado.
+
+```text
+valor grande:
+pequeños cambios en la variable
+alteran mucho el residuo
+
+valor cercano a cero:
+la influencia local es pequeña
+
+cero estructural:
+el residuo no depende de esa variable
+```
+
+---
+
+### 5.7.5. Dependencia local
+
+Supongamos un vector global de poses:
+
+$$
+X=
+\begin{bmatrix}
+x_0\\
+x_1\\
+x_2\\
+x_3
+\end{bmatrix}
+$$
+
+y una restricción:
+
+$$
+e_{12}=e_{12}(x_1,x_2)
+$$
+
+Entonces:
+
+$$
+\frac{\partial e_{12}}
+{\partial x_0}
+=
+0
+$$
+
+y:
+
+$$
+\frac{\partial e_{12}}
+{\partial x_3}
+=
+0
+$$
+
+Solo aparecen dos bloques no nulos:
+
+$$
+\frac{\partial e_{12}}
+{\partial x_1}
+$$
+
+y:
+
+$$
+\frac{\partial e_{12}}
+{\partial x_2}
+$$
+
+---
+
+### 5.7.6. Residuo de una arista de pose
+
+En un pose graph:
+
+$$
+\hat z_{ij}
+=
+x_i^{-1}\oplus x_j
+$$
+
+El residuo puede escribirse como:
+
+$$
+e_{ij}
+=
+\operatorname{Log}
+\left(
+z_{ij}^{-1}
+\oplus
+\hat z_{ij}
+\right)
+$$
+
+Este residuo depende de:
+
+```text
+pose de origen xi
+pose de destino xj
+medición zij
+```
+
+La medición es un dato fijo. Las variables optimizadas son \(x_i\) y \(x_j\).
+
+---
+
+### 5.7.7. Jacobianos locales de una arista
+
+Se definen:
+
+$$
+A_{ij}
+=
+\frac{\partial e_{ij}}
+{\partial x_i}
+$$
+
+$$
+B_{ij}
+=
+\frac{\partial e_{ij}}
+{\partial x_j}
+$$
+
+Si las poses pertenecen a \(SE(2)\), el residuo tiene normalmente tres componentes y cada pose tiene tres grados de libertad.
+
+Por tanto:
+
+$$
+A_{ij},B_{ij}
+\in
+\mathbb{R}^{3\times3}
+$$
+
+---
+
+### 5.7.8. Fila de bloques del jacobiano
+
+Para la arista \((1,2)\), la fila de bloques es:
+
+$$
+J_{12}
+=
+\begin{bmatrix}
+0
+&
+A_{12}
+&
+B_{12}
+&
+0
+\end{bmatrix}
+$$
+
+Cada símbolo representa un bloque \(3\times3\).
+
+La estructura indica:
+
+```text
+x0:
+no participa
+
+x1:
+participa mediante A12
+
+x2:
+participa mediante B12
+
+x3:
+no participa
+```
+
+---
+
+### 5.7.9. Jacobiano de un prior
+
+Un prior sobre \(x_0\) tiene un residuo:
+
+$$
+e_0=e_0(x_0)
+$$
+
+Su fila de bloques es:
+
+$$
+J_0
+=
+\begin{bmatrix}
+P_0
+&
+0
+&
+0
+&
+0
+\end{bmatrix}
+$$
+
+donde:
+
+$$
+P_0
+=
+\frac{\partial e_0}
+{\partial x_0}
+$$
+
+Un factor unario produce un único bloque no nulo.
+
+---
+
+### 5.7.10. Jacobiano de una cadena de poses
+
+Consideremos:
+
+```text
+prior ─ x0 ─ x1 ─ x2 ─ x3
+```
+
+con restricciones:
+
+```text
+prior sobre x0
+z01
+z12
+z23
+```
+
+El jacobiano por bloques tiene el patrón:
+
+$$
+J=
+\begin{bmatrix}
+P_0 & 0 & 0 & 0\\
+A_{01} & B_{01} & 0 & 0\\
+0 & A_{12} & B_{12} & 0\\
+0 & 0 & A_{23} & B_{23}
+\end{bmatrix}
+$$
+
+Los bloques alejados de la diagonal son cero.
+
+---
+
+### 5.7.11. Apilado de residuos
+
+Todos los residuos se apilan:
+
+$$
+e(X)
+=
+\begin{bmatrix}
+e_0\\
+e_{01}\\
+e_{12}\\
+e_{23}
+\end{bmatrix}
+$$
+
+El jacobiano global se obtiene apilando sus jacobianos locales:
+
+$$
+J=
+\begin{bmatrix}
+J_0\\
+J_{01}\\
+J_{12}\\
+J_{23}
+\end{bmatrix}
+$$
+
+El orden de las filas debe coincidir con el orden de los residuos.
+
+---
+
+### 5.7.12. Dimensiones del jacobiano global
+
+Si existen:
+
+- \(n\) poses 2D;
+- tres componentes por pose;
+- \(m\) restricciones de pose;
+- tres componentes por residuo;
+
+entonces:
+
+$$
+X\in\mathbb{R}^{3n}
+$$
+
+$$
+e\in\mathbb{R}^{3m}
+$$
+
+y:
+
+$$
+J\in\mathbb{R}^{3m\times3n}
+$$
+
+A pesar de su tamaño, cada fila de bloques contiene muy pocos bloques no nulos.
+
+---
+
+### 5.7.13. Matriz densa
+
+Una matriz densa almacena todos sus elementos:
+
+$$
+M=
+\begin{bmatrix}
+m_{11}&m_{12}&\cdots&m_{1n}\\
+m_{21}&m_{22}&\cdots&m_{2n}\\
+\vdots&\vdots&\ddots&\vdots\\
+m_{n1}&m_{n2}&\cdots&m_{nn}
+\end{bmatrix}
+$$
+
+Aunque muchos valores sean cero, una representación densa reserva memoria para todos ellos.
+
+Para una matriz \(N\times N\), el almacenamiento crece aproximadamente como:
+
+$$
+O(N^2)
+$$
+
+---
+
+### 5.7.14. Matriz dispersa
+
+Una matriz dispersa contiene muchos ceros y almacena principalmente:
+
+- valores no nulos;
+- índices de fila;
+- índices de columna;
+- punteros de estructura.
+
+Ejemplo:
+
+$$
+M=
+\begin{bmatrix}
+5&0&0&2\\
+0&7&0&0\\
+0&0&3&0\\
+2&0&0&6
+\end{bmatrix}
+$$
+
+Solo seis de sus dieciséis elementos son no nulos.
+
+---
+
+### 5.7.15. Densidad y dispersión
+
+La densidad puede definirse como:
+
+$$
+\operatorname{densidad}(M)
+=
+\frac{\operatorname{nnz}(M)}
+{\operatorname{filas}(M)\operatorname{columnas}(M)}
+$$
+
+donde:
+
+$$
+\operatorname{nnz}(M)
+$$
+
+es el número de elementos no nulos.
+
+La dispersión puede expresarse como:
+
+$$
+\operatorname{dispersión}(M)
+=
+1-\operatorname{densidad}(M)
+$$
+
+---
+
+### 5.7.16. Ceros estructurales
+
+Un cero estructural aparece porque una función no depende de una variable.
+
+Por ejemplo:
+
+$$
+e_{12}(x_1,x_2)
+$$
+
+no depende de \(x_5\).
+
+Por tanto:
+
+$$
+\frac{\partial e_{12}}
+{\partial x_5}
+=
+0
+$$
+
+independientemente del valor de las poses.
+
+Ese cero está determinado por la topología del grafo.
+
+---
+
+### 5.7.17. Ceros numéricos
+
+Un bloque que normalmente podría ser no nulo puede tomar accidentalmente valor cero en una configuración concreta.
+
+Ejemplo:
+
+$$
+\frac{\partial e}{\partial x}
+=
+\cos(x)
+$$
+
+Para:
+
+$$
+x=\frac{\pi}{2}
+$$
+
+la derivada vale cero.
+
+Sin embargo, la función sí depende de \(x\).
+
+Este es un cero numérico, no estructural.
+
+---
+
+### 5.7.18. Patrón de dispersión
+
+El patrón de dispersión indica qué posiciones pueden contener valores no nulos.
+
+Puede representarse mediante:
+
+```text
+■ bloque no nulo
+· bloque nulo
+```
+
+Para una cadena:
+
+```text
+       x0  x1  x2  x3
+
+prior  ■   ·   ·   ·
+z01    ■   ■   ·   ·
+z12    ·   ■   ■   ·
+z23    ·   ·   ■   ■
+```
+
+El valor exacto de cada bloque cambia durante la optimización, pero el patrón suele mantenerse.
+
+---
+
+### 5.7.19. El grafo determina el patrón
+
+Cada factor indica qué variables participan en un residuo.
+
+Por tanto:
+
+```text
+nodo variable
+→ grupo de columnas
+
+factor
+→ grupo de filas
+
+conexión factor-variable
+→ bloque potencialmente no nulo
+```
+
+La matriz dispersa es otra forma de representar la conectividad del factor graph.
+
+---
+
+### 5.7.20. Efecto de un cierre de ciclo
+
+Supongamos una cadena:
+
+```text
+x0 ─ x1 ─ x2 ─ x3 ─ x4
+```
+
+El jacobiano tiene bloques próximos a la diagonal.
+
+Si se añade:
+
+```text
+x0 ───────────── x4
+```
+
+aparece una nueva fila con bloques en columnas alejadas:
+
+```text
+       x0  x1  x2  x3  x4
+
+z40    ■   ·   ·   ·   ■
+```
+
+El cierre de ciclo añade una conexión de largo alcance.
+
+---
+
+### 5.7.21. Restricciones pose-landmark
+
+Una observación puede depender de:
+
+$$
+e_{ik}=e_{ik}(x_i,l_k)
+$$
+
+donde:
+
+- \(x_i\) es una pose;
+- \(l_k\) es un landmark.
+
+Su fila de bloques contiene:
+
+```text
+un bloque en las columnas de xi
+
+un bloque en las columnas de lk
+```
+
+No depende directamente de las demás poses ni de los demás landmarks.
+
+---
+
+### 5.7.22. Estructura bipartita en SLAM con landmarks
+
+Si el vector de estado se ordena como:
+
+$$
+X=
+\begin{bmatrix}
+x_0\\
+x_1\\
+\vdots\\
+l_0\\
+l_1\\
+\vdots
+\end{bmatrix}
+$$
+
+la Hessiana puede escribirse por bloques:
+
+$$
+H=
+\begin{bmatrix}
+H_{xx}&H_{xl}\\
+H_{lx}&H_{ll}
+\end{bmatrix}
+$$
+
+Esta estructura permite eliminar landmarks mediante el complemento de Schur.
+
+---
+
+### 5.7.23. Del jacobiano a la Hessiana aproximada
+
+En Gauss-Newton:
+
+$$
+H
+=
+J^T\Omega J
+$$
+
+y:
+
+$$
+g
+=
+J^T\Omega e
+$$
+
+El sistema lineal es:
+
+$$
+H\Delta X=-g
+$$
+
+Si \(J\) es disperso y \(\Omega\) es bloque diagonal, \(H\) también suele ser dispersa.
+
+---
+
+### 5.7.24. Contribución de una arista a \(H\)
+
+Para una restricción entre \(x_i\) y \(x_j\):
+
+$$
+J_{ij}
+=
+\begin{bmatrix}
+A_{ij}&B_{ij}
+\end{bmatrix}
+$$
+
+Su contribución local es:
+
+$$
+J_{ij}^T
+\Omega_{ij}
+J_{ij}
+=
+\begin{bmatrix}
+A_{ij}^T\Omega_{ij}A_{ij}
+&
+A_{ij}^T\Omega_{ij}B_{ij}\\
+B_{ij}^T\Omega_{ij}A_{ij}
+&
+B_{ij}^T\Omega_{ij}B_{ij}
+\end{bmatrix}
+$$
+
+Estos cuatro bloques se insertan en las posiciones correspondientes a \(x_i\) y \(x_j\).
+
+---
+
+### 5.7.25. Bloques diagonales de \(H\)
+
+El bloque:
+
+$$
+H_{ii}
+$$
+
+acumula información de todas las restricciones que afectan a \(x_i\).
+
+Si una pose está conectada con muchas mediciones, su bloque diagonal recibe varias contribuciones.
+
+Conceptualmente:
+
+$$
+H_{ii}
+=
+\sum_{k\in\mathcal{N}(i)}
+J_{k,i}^T
+\Omega_k
+J_{k,i}
+$$
+
+---
+
+### 5.7.26. Bloques fuera de la diagonal
+
+El bloque:
+
+$$
+H_{ij}
+$$
+
+aparece cuando alguna restricción depende simultáneamente de \(x_i\) y \(x_j\).
+
+Por tanto:
+
+```text
+arista entre xi y xj
+→ bloque Hij potencialmente no nulo
+```
+
+Si no existe una relación directa, el bloque puede ser estructuralmente nulo antes de la factorización.
+
+---
+
+### 5.7.27. Simetría de la Hessiana
+
+Como:
+
+$$
+H=J^T\Omega J
+$$
+
+y \(\Omega\) es simétrica:
+
+$$
+H^T=H
+$$
+
+Por bloques:
+
+$$
+H_{ji}=H_{ij}^T
+$$
+
+Solo es necesario almacenar una de las dos mitades cuando el formato y el algoritmo lo permiten.
+
+---
+
+### 5.7.28. Vector del gradiente
+
+El vector:
+
+$$
+g=J^T\Omega e
+$$
+
+tiene un bloque por variable.
+
+Cada factor añade contribuciones únicamente a las variables que conecta.
+
+Para una arista \((i,j)\):
+
+$$
+g_i
+\mathrel{+}=
+A_{ij}^T\Omega_{ij}e_{ij}
+$$
+
+$$
+g_j
+\mathrel{+}=
+B_{ij}^T\Omega_{ij}e_{ij}
+$$
+
+---
+
+### 5.7.29. Ensamblaje local
+
+No es necesario construir primero una matriz densa completa.
+
+Cada factor puede calcular localmente:
+
+```text
+residuo
+jacobianos
+información
+bloques de H
+bloques de g
+```
+
+y acumularlos en el sistema global.
+
+Esta operación se conoce como ensamblaje.
+
+---
+
+### 5.7.30. Sistema normal disperso
+
+La actualización se obtiene resolviendo:
+
+$$
+H\Delta X=-g
+$$
+
+No se recomienda calcular:
+
+$$
+\Delta X=-H^{-1}g
+$$
+
+mediante una inversa explícita.
+
+Se utilizan factorizaciones o solucionadores iterativos que aprovechan la dispersión.
+
+---
+
+### 5.7.31. Factorización de Cholesky
+
+Si \(H\) es simétrica definida positiva, puede factorizarse como:
+
+$$
+H=LL^T
+$$
+
+Después se resuelven dos sistemas triangulares:
+
+$$
+Ly=-g
+$$
+
+$$
+L^T\Delta X=y
+$$
+
+En el caso disperso, \(L\) también se almacena en un formato disperso.
+
+---
+
+### 5.7.32. Fill-in
+
+Aunque \(H\) contenga muchos ceros, durante la factorización pueden aparecer nuevos elementos no nulos.
+
+Este fenómeno se denomina:
+
+```text
+fill-in
+```
+
+Ejemplo conceptual:
+
+```text
+H original:
+pocas conexiones
+
+factor L:
+conexiones adicionales
+creadas por la eliminación
+```
+
+La cantidad de *fill-in* influye mucho en el tiempo y la memoria.
+
+---
+
+### 5.7.33. Orden de eliminación
+
+El orden de las variables afecta al *fill-in*.
+
+Dos órdenes diferentes pueden representar el mismo problema, pero producir factorizaciones con costes muy distintos.
+
+```text
+orden desfavorable
+→ muchos nuevos bloques
+→ más memoria
+→ más operaciones
+
+orden favorable
+→ menos fill-in
+→ resolución más rápida
+```
+
+---
+
+### 5.7.34. Interpretación gráfica de la eliminación
+
+Eliminar una variable conecta entre sí a sus vecinos restantes.
+
+Si un nodo tiene vecinos:
+
+```text
+a
+b
+c
+```
+
+su eliminación puede crear conexiones:
+
+```text
+a-b
+a-c
+b-c
+```
+
+Por ello, eliminar primero nodos con muchos vecinos puede densificar el sistema rápidamente.
+
+---
+
+### 5.7.35. Ordenamientos aproximados
+
+En sistemas dispersos se emplean heurísticas para reducir el *fill-in*.
+
+La idea general es:
+
+```text
+elegir primero variables
+cuya eliminación añada
+pocas conexiones nuevas
+```
+
+No siempre se busca el orden óptimo exacto, porque encontrarlo puede ser costoso.
+
+---
+
+### 5.7.36. Complemento de Schur
+
+En Bundle Adjustment o landmark SLAM:
+
+$$
+\begin{bmatrix}
+H_{xx}&H_{xl}\\
+H_{lx}&H_{ll}
+\end{bmatrix}
+\begin{bmatrix}
+\Delta x\\
+\Delta l
+\end{bmatrix}
+=
+-
+\begin{bmatrix}
+g_x\\
+g_l
+\end{bmatrix}
+$$
+
+Si \(H_{ll}\) es fácil de invertir por bloques, pueden eliminarse los landmarks.
+
+El sistema reducido es:
+
+$$
+\left(
+H_{xx}
+-
+H_{xl}H_{ll}^{-1}H_{lx}
+\right)
+\Delta x
+=
+-
+g_x
++
+H_{xl}H_{ll}^{-1}g_l
+$$
+
+---
+
+### 5.7.37. Por qué los landmarks son fáciles de eliminar
+
+Si los landmarks no están conectados directamente entre sí, \(H_{ll}\) es bloque diagonal.
+
+```text
+landmark l0:
+bloque propio
+
+landmark l1:
+bloque propio
+
+landmark l2:
+bloque propio
+```
+
+Cada bloque puede resolverse de forma independiente.
+
+Esto convierte el complemento de Schur en una herramienta muy útil.
+
+---
+
+### 5.7.38. Ahorro de memoria
+
+Supongamos una Hessiana con dimensión:
+
+$$
+N\times N
+$$
+
+Una representación densa almacena:
+
+$$
+N^2
+$$
+
+valores.
+
+Una representación dispersa almacena aproximadamente:
+
+$$
+\operatorname{nnz}(H)
+$$
+
+valores, más sus índices.
+
+Cuando:
+
+$$
+\operatorname{nnz}(H)\ll N^2
+$$
+
+el ahorro puede ser muy grande.
+
+---
+
+### 5.7.39. Escalabilidad
+
+En una trayectoria con miles de poses, cada pose suele conectarse únicamente con:
+
+- la pose anterior;
+- la pose siguiente;
+- algunos cierres de ciclo;
+- algunas observaciones.
+
+El número de conexiones crece mucho más lentamente que el número de pares posibles.
+
+```text
+pares posibles:
+crecimiento cuadrático
+
+conexiones reales:
+crecimiento próximo al lineal
+en muchos problemas
+```
+
+Esta localidad permite escalar.
+
+---
+
+### 5.7.40. Matrices por bloques
+
+En SLAM conviene pensar en bloques, no en escalares aislados.
+
+Para poses 2D:
+
+```text
+un bloque de variable:
+3 componentes
+
+un bloque de jacobiano:
+3 × 3
+
+un bloque de Hessiana:
+3 × 3
+```
+
+Para poses 3D:
+
+```text
+un bloque de variable:
+6 componentes locales
+
+un bloque pose-pose:
+6 × 6
+```
+
+Los landmarks pueden tener bloques de tamaño distinto.
+
+---
+
+### 5.7.41. Formato COO
+
+El formato de coordenadas almacena tripletas:
+
+```text
+fila
+columna
+valor
+```
+
+Ejemplo:
+
+```text
+(0, 0, 5)
+(0, 3, 2)
+(1, 1, 7)
+```
+
+Es cómodo para construir una matriz acumulando contribuciones.
+
+Después puede convertirse a otro formato más eficiente para resolver.
+
+---
+
+### 5.7.42. Formatos CSR y CSC
+
+#### CSR
+
+*Compressed Sparse Row* agrupa los elementos por filas.
+
+Es útil para:
+
+- multiplicaciones matriz-vector;
+- acceso por filas;
+- algunos solucionadores iterativos.
+
+#### CSC
+
+*Compressed Sparse Column* agrupa por columnas.
+
+Es útil para:
+
+- acceso por columnas;
+- determinadas factorizaciones;
+- interfaces con solucionadores directos dispersos.
+
+---
+
+### 5.7.43. Jacobianos analíticos, numéricos y automáticos
+
+#### Analíticos
+
+Se derivan manualmente.
+
+```text
+ventaja:
+rápidos y precisos
+
+riesgo:
+errores de derivación
+```
+
+#### Numéricos
+
+Se aproximan mediante diferencias finitas.
+
+```text
+ventaja:
+fáciles de implementar
+
+riesgo:
+más evaluaciones y sensibilidad a epsilon
+```
+
+#### Diferenciación automática
+
+El código del residuo se combina con reglas automáticas de derivación.
+
+```text
+ventaja:
+reduce trabajo manual
+
+coste:
+mayor complejidad interna
+```
+
+---
+
+### 5.7.44. Errores comunes
+
+#### Construir una matriz densa por comodidad
+
+Puede funcionar en ejemplos pequeños, pero no escala.
+
+#### Perder el orden de las variables
+
+Los bloques deben insertarse en las columnas correctas.
+
+#### Confundir bloques cero con bloques pequeños
+
+Un cero estructural expresa ausencia de dependencia.
+
+#### Añadir bloques simétricos de forma incorrecta
+
+Debe cumplirse:
+
+$$
+H_{ji}=H_{ij}^T
+$$
+
+#### Contar valores exactos en lugar del patrón
+
+La dispersión debe analizarse según la estructura esperada.
+
+#### Calcular la inversa explícita
+
+Es preferible resolver el sistema.
+
+#### Ignorar el fill-in
+
+Una Hessiana dispersa puede producir una factorización mucho más densa.
+
+#### Utilizar un orden de eliminación arbitrario
+
+Puede aumentar mucho el coste.
+
+#### Mezclar dimensiones de poses y landmarks
+
+Los bloques no tienen siempre el mismo tamaño.
+
+#### No comprobar la conectividad
+
+Una componente desconectada puede introducir singularidades.
+
+#### Olvidar el prior
+
+El sistema puede conservar libertad de gauge.
+
+#### Construir mal la matriz de información
+
+Los pesos deben tener dimensiones compatibles con el residuo.
+
+#### Duplicar contribuciones
+
+Cada factor debe acumularse una vez.
+
+#### No validar la simetría
+
+Una Hessiana no simétrica suele indicar un error de ensamblaje.
+
+#### Confundir jacobiano global y jacobiano local
+
+Cada factor calcula pequeños bloques que después se insertan globalmente.
+
+#### Dibujar solo valores y ocultar los bloques
+
+La estructura por variables es esencial para interpretar SLAM.
+
+---
+
+### 5.7.45. Código del apartado
+
+`<27_matriz_dispersa_slam.py>: se hará más adelante cuando se cree el código del apartado.`
+
+El futuro script deberá construir un pose graph 2D pequeño con:
+
+```text
+cinco o seis poses
+
+un prior sobre x0
+
+restricciones de odometría
+
+uno o dos cierres de ciclo
+```
+
+Una posible estructura será:
+
+```text
+prior ─ x0 ─ x1 ─ x2 ─ x3 ─ x4 ─ x5
+          \_____________________/
+                    cierre
+```
+
+El programa deberá crear:
+
+```text
+vector global de poses
+
+residuos de cada factor
+
+jacobianos locales
+
+jacobiano global
+
+matriz de información por bloques
+
+Hessiana aproximada
+
+vector del gradiente
+
+patrones de dispersión
+```
+
+Las funciones previstas podrán ser:
+
+```python
+def normalizar_angulo():
+    ...
+
+def validar_pose():
+    ...
+
+def crear_pose_graph():
+    ...
+
+def crear_prior():
+    ...
+
+def crear_restriccion_relativa():
+    ...
+
+def calcular_prediccion_relativa():
+    ...
+
+def calcular_residuo_prior():
+    ...
+
+def calcular_residuo_relativo():
+    ...
+
+def calcular_jacobiano_prior_analitico():
+    ...
+
+def calcular_jacobianos_relativos_analiticos():
+    ...
+
+def calcular_jacobiano_numerico():
+    ...
+
+def validar_jacobianos():
+    ...
+
+def ordenar_variables():
+    ...
+
+def calcular_indices_bloque():
+    ...
+
+def ensamblar_vector_residuos():
+    ...
+
+def ensamblar_jacobiano_global():
+    ...
+
+def ensamblar_matriz_informacion():
+    ...
+
+def construir_hessiana_aproximada():
+    ...
+
+def construir_gradiente():
+    ...
+
+def calcular_patron_dispersion():
+    ...
+
+def contar_elementos_no_nulos():
+    ...
+
+def calcular_densidad():
+    ...
+
+def extraer_bloques_no_nulos():
+    ...
+
+def construir_grafo_de_hessiana():
+    ...
+
+def simular_orden_eliminacion():
+    ...
+
+def calcular_fill_in_simbolico():
+    ...
+
+def crear_estados_animacion():
+    ...
+
+def validar_estructura_dispersa():
+    ...
+
+def validar_resultados():
+    ...
+```
+
+El script deberá distinguir:
+
+```text
+matriz escalar
+
+estructura por bloques
+```
+
+Por ejemplo, una pose 2D ocupará tres columnas:
+
+```text
+xi:
+posición x
+posición y
+orientación theta
+```
+
+Cada arista pose-pose aportará dos bloques \(3\times3\) al jacobiano.
+
+El programa deberá calcular, como mínimo:
+
+```text
+número de poses
+
+número de factores
+
+dimensión del estado
+
+dimensión del residuo
+
+forma de J
+
+forma de H
+
+nnz de J
+
+nnz de H
+
+densidad de J
+
+densidad de H
+
+bloques no nulos
+
+patrón antes de un cierre de ciclo
+
+patrón después del cierre de ciclo
+
+simetría de H
+
+rango aproximado
+
+número de condición
+
+fill-in de uno o varios órdenes
+```
+
+El ejemplo deberá mostrar cómo cada factor inserta sus bloques.
+
+#### Prior
+
+```text
+solo columnas de x0
+```
+
+#### Odometría x1-x2
+
+```text
+columnas de x1
+columnas de x2
+```
+
+#### Cierre x0-x5
+
+```text
+columnas de x0
+columnas de x5
+```
+
+Las validaciones deberán comprobar:
+
+- que el grafo sea conectado;
+- que exista un prior;
+- que las dimensiones de todas las poses sean coherentes;
+- que cada factor afecte únicamente a sus variables conectadas;
+- que los jacobianos analíticos coincidan con los numéricos;
+- que los bloques estructuralmente nulos permanezcan en cero;
+- que el jacobiano global tenga las dimensiones previstas;
+- que la matriz de información sea bloque diagonal;
+- que \(H=J^T\Omega J\);
+- que \(H\) sea simétrica;
+- que \(g=J^T\Omega e\);
+- que los bloques de \(H\) coincidan con las conexiones del grafo;
+- que un cierre de ciclo añada bloques de largo alcance;
+- que la representación dispersa use menos elementos que la densa;
+- que el conteo de `nnz` sea reproducible;
+- que la densidad esté entre cero y uno;
+- que el prior elimine el gauge;
+- que los patrones por bloques y por escalares sean coherentes;
+- que la simulación de eliminación detecte *fill-in*;
+- que existan suficientes estados para una demostración opcional.
+
+Hasta que se cree el código, este subapartado permanecerá como marcador.
+
+---
+
+### 5.7.46. Resultado visual
+
+`<27_matriz_dispersa_slam.png>: se hará más adelante cuando se cree el código del apartado.`
+
+La futura figura deberá contener dos paneles principales.
+
+#### Panel izquierdo: pose graph
+
+Deberá mostrar:
+
+- poses numeradas;
+- orientación de cada pose;
+- aristas de odometría;
+- prior sobre la primera pose;
+- cierre de ciclo;
+- colores diferentes para cada tipo de factor;
+- etiquetas que relacionen cada arista con una fila de bloques.
+
+Una estructura posible será:
+
+```text
+prior ─ x0 ─ x1 ─ x2 ─ x3 ─ x4 ─ x5
+          \_____________________/
+                  cierre
+```
+
+#### Panel derecho: matriz dispersa
+
+Deberá mostrar el patrón del jacobiano o de la Hessiana.
+
+Una representación por bloques podrá utilizar:
+
+```text
+■:
+bloque no nulo
+
+·:
+bloque nulo
+```
+
+Ejemplo conceptual del jacobiano:
+
+```text
+          x0  x1  x2  x3  x4  x5
+
+prior     ■   ·   ·   ·   ·   ·
+z01       ■   ■   ·   ·   ·   ·
+z12       ·   ■   ■   ·   ·   ·
+z23       ·   ·   ■   ■   ·   ·
+z34       ·   ·   ·   ■   ■   ·
+z45       ·   ·   ·   ·   ■   ■
+z50       ■   ·   ·   ·   ·   ■
+```
+
+La imagen deberá permitir relacionar directamente:
+
+```text
+factor del grafo
+↔
+fila del jacobiano
+
+variable conectada
+↔
+bloque no nulo
+```
+
+También podrá incluir:
+
+- matriz escalar ampliada;
+- límites de bloques;
+- número de elementos no nulos;
+- densidad;
+- tamaño de la matriz;
+- patrón de \(H\);
+- comparación antes y después del cierre de ciclo;
+- simetría de la Hessiana.
+
+Una leyenda posible será:
+
+| Elemento | Significado |
+|---|---|
+| Nodos azules | Poses |
+| Factor rojo | Prior |
+| Aristas verdes | Odometría |
+| Arista morada | Cierre de ciclo |
+| Cuadrados oscuros | Elementos no nulos |
+| Zonas blancas | Ceros estructurales |
+| Líneas gruesas | Límites entre bloques |
+| Ejes de la matriz | Variables o factores |
+
+El mensaje visual debe ser:
+
+```text
+cada arista toca pocas variables
+
+por eso cada fila contiene pocos bloques
+
+la matriz global es grande,
+pero está formada principalmente por ceros
+```
+
+---
+
+### 5.7.47. Vídeo o demostración visual
+
+`<Vídeo de 27_matriz_dispersa_slam.py>: se hará más adelante cuando se cree el código y, opcionalmente, la animación del apartado.`
+
+El vídeo es opcional porque una imagen comparativa puede explicar correctamente la estructura dispersa.
+
+Sin embargo, una animación breve puede ser útil para mostrar cómo se construye la matriz factor a factor.
+
+Una secuencia posible será:
+
+1. mostrar la primera pose;
+2. añadir el prior;
+3. resaltar las columnas de `x0`;
+4. insertar el primer bloque del jacobiano;
+5. añadir `x1`;
+6. crear la arista `x0-x1`;
+7. insertar dos bloques en la fila correspondiente;
+8. añadir progresivamente las demás poses;
+9. completar la banda principal;
+10. mostrar el número de ceros;
+11. añadir un cierre de ciclo;
+12. insertar bloques alejados de la diagonal;
+13. construir \(H=J^T\Omega J\);
+14. mostrar su simetría;
+15. comparar almacenamiento denso y disperso;
+16. ilustrar el *fill-in* durante una eliminación;
+17. comparar dos órdenes de variables;
+18. conectar el resultado con SLAM a gran escala.
+
+```text
+INSERTAR VÍDEO OPCIONAL DE JACOBIANOS Y ESTRUCTURA DISPERSA AQUÍ
+```
+
+La animación deberá reforzar:
+
+```text
+una arista de odometría
+→ dos bloques en J
+
+un prior
+→ un bloque en J
+
+un cierre de ciclo
+→ bloques alejados
+
+muchas variables no conectadas
+→ bloques cero
+```
+
+También podrá mostrar la transición:
+
+$$
+J
+\rightarrow
+H=J^T\Omega J
+\rightarrow
+H\Delta X=-g
+$$
+
+El mensaje final será:
+
+```text
+la eficiencia no aparece
+porque el problema sea pequeño
+
+aparece porque cada factor
+solo depende de unas pocas variables
+
+la topología del grafo
+se convierte en dispersión matricial
+```
+
+---
+
+### 5.7.48. Resumen rápido
+
+- El jacobiano mide cómo cambian los residuos.
+- Cada fila corresponde a componentes de un factor.
+- Cada columna corresponde a componentes de variables.
+- Una restricción local depende de pocas variables.
+- Una arista pose-pose genera dos bloques no nulos.
+- Un prior genera un único bloque.
+- Una observación pose-landmark genera dos bloques.
+- Los demás bloques son ceros estructurales.
+- El patrón de dispersión refleja el factor graph.
+- Una cadena produce una estructura próxima a la diagonal.
+- Un cierre de ciclo añade conexiones de largo alcance.
+- El jacobiano global se obtiene apilando jacobianos locales.
+- La información suele ser bloque diagonal por factores.
+- Gauss-Newton construye \(H=J^T\Omega J\).
+- El gradiente aproximado es \(g=J^T\Omega e\).
+- Cada factor aporta pequeños bloques a \(H\) y \(g\).
+- Los bloques diagonales acumulan información local.
+- Los bloques fuera de la diagonal representan acoplamientos.
+- La Hessiana aproximada es simétrica.
+- El sistema normal puede resolverse de forma dispersa.
+- No debe calcularse una inversa explícita.
+- Cholesky dispersa aprovecha la estructura.
+- La factorización puede introducir *fill-in*.
+- El orden de eliminación influye en el *fill-in*.
+- Eliminar una variable conecta a sus vecinos.
+- Los buenos ordenamientos reducen memoria y operaciones.
+- El complemento de Schur elimina landmarks eficientemente.
+- Los landmarks suelen formar un bloque fácil de resolver.
+- Una representación densa almacena muchos ceros innecesarios.
+- Una representación dispersa guarda valores e índices.
+- COO es cómodo para ensamblar.
+- CSR agrupa por filas.
+- CSC agrupa por columnas.
+- Los bloques permiten respetar las dimensiones geométricas.
+- Las poses 2D suelen producir bloques \(3\times3\).
+- Las poses 3D suelen utilizar incrementos de seis componentes.
+- Los jacobianos pueden ser analíticos, numéricos o automáticos.
+- Los jacobianos analíticos deben validarse.
+- Los ceros numéricos no deben confundirse con ceros estructurales.
+- La dispersión permite abordar SLAM a gran escala.
+- La conectividad del grafo determina la conectividad de la Hessiana.
+- El prior evita singularidades de gauge.
+- La estructura dispersa se mantiene entre iteraciones.
+- Los valores cambian, pero muchas posiciones siguen siendo cero.
+- La optimización incremental reutiliza estructura e información.
+- GTSAM trabaja con factores y eliminación.
+- g2o está orientado a optimización de grafos dispersos.
+- Ceres permite construir problemas de mínimos cuadrados por bloques.
+- El grafo y la matriz son dos vistas del mismo problema.
+- La eficiencia surge de explotar la localidad.
+
+---
+
+### 5.7.49. Conexiones con otras páginas
+
+| Página / apartado | Relación |
+|---|---|
+| [5.1. De grafos normales a grafos de restricciones](https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos-(3)#51-de-grafos-normales-a-grafos-de-restricciones) | La conectividad de factores determina los bloques no nulos |
+| [5.2. Variables, mediciones, predicciones y errores](https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos-(3)#52-variables-mediciones-predicciones-y-errores) | Cada residuo aporta filas al jacobiano |
+| [5.3. Funciones de coste y mínimos cuadrados](https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos-(3)#53-funciones-de-coste-y-mínimos-cuadrados) | El sistema disperso procede del coste global |
+| [5.4. Incertidumbre, covarianza y matriz de información](https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos-(3)#54-incertidumbre-covarianza-y-matriz-de-información) | Las matrices de información ponderan los bloques |
+| [5.5. Priors y anclaje del grafo](https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos-(3)#55-priors-y-anclaje-del-grafo) | El prior añade un bloque local y elimina el gauge |
+| [5.6. Optimización no lineal](https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos-(3)#56-optimizaci%C3%B3n-no-lineal) | Cada iteración reconstruye o actualiza el sistema lineal |
+| Gauss-Newton | Utiliza \(H=J^T\Omega J\) |
+| Levenberg-Marquardt | Añade amortiguación a una Hessiana dispersa |
+| Pose Graph SLAM | Produce bloques pose-pose |
+| Landmark SLAM | Produce bloques pose-landmark |
+| Bundle Adjustment | Utiliza el complemento de Schur |
+| Cierres de ciclo | Añaden bloques alejados de la diagonal |
+| Optimización incremental | Reutiliza factorizaciones y estructura |
+| SLAM a gran escala | Depende del almacenamiento y resolución dispersos |
+| GTSAM | Relaciona factores, eliminación y sistemas dispersos |
+| g2o | Organiza vértices, aristas y bloques de optimización |
+| Ceres Solver | Construye mínimos cuadrados no lineales mediante bloques residuales |
+| [Graph SLAM](https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos-(3)#62-graph-slam) | Combina grafo, jacobianos, Hessiana y resolución dispersa |
+
+---
+
+### 5.7.50. Siguiente lectura recomendada
+
+Después de comprender los jacobianos y la dispersión, la continuidad natural es:
+
+```text
+factor local
+→ jacobianos locales
+→ ensamblaje global
+→ Hessiana dispersa
+→ orden de eliminación
+→ factorización
+→ actualización
+```
+
+Las siguientes lecturas recomendadas son:
+
+1. **Gauss-Newton por bloques**  
+   Para construir \(H\) y \(g\) directamente desde cada factor.
+
+2. **Factorización de Cholesky dispersa**  
+   Para resolver sistemas simétricos sin almacenar ceros.
+
+3. **Ordenamiento y fill-in**  
+   Para comprender por qué el mismo problema puede tener costes de resolución muy diferentes.
+
+4. **Complemento de Schur**  
+   Para eliminar landmarks en Bundle Adjustment y Landmark SLAM.
+
+5. **Optimización incremental**  
+   Para actualizar solo las partes afectadas cuando llegan nuevas mediciones.
+
+6. [Graph SLAM](https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos-(3)#62-graph-slam)  
+   Para integrar residuos, jacobianos, información, priors y resolución dispersa.
+
+> **Idea de continuidad:**  
+> Cada factor aporta una pequeña pieza del sistema. La suma de todas esas piezas crea una matriz global grande, pero muy dispersa. Explotar esa estructura es lo que convierte la optimización de grafos en una herramienta viable para SLAM a gran escala.
 
 ---
 
