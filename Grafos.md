@@ -45,40 +45,40 @@
    - [5.4. Incertidumbre, covarianza y matriz de información](https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos-(3)#5-4-incertidumbre-covarianza-y-matriz-de-informacion)
    - [5.5. Priors y anclaje del grafo](https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos-(3)#5-5-priors-y-anclaje-del-grafo)
    - [5.6. Optimización no lineal](https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos-(3)#5-6-optimizacion-no-lineal)
-   - [5.7. Jacobianos y estructura dispersa](https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos-(3)#5-7-jacobianos-y-estructura-dispersa)
+   - [5.7. Jacobianos y estructura dispersa](https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos-(4)#5-7-jacobianos-y-estructura-dispersa)
 
-6. [Graph SLAM y SLAM basado en grafos](https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos-(3)#6-graph-slam-y-slam-basado-en-grafos)
-   - [6.1. Introducción a SLAM](https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos-(3)#6-1-introduccion-a-slam)
-   - [6.2. Pose Graph SLAM](https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos-(3)#6-2-pose-graph-slam)
-   - [6.3. Loop closure o cierre de bucle](https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos-(3)#6-3-loop-closure-o-cierre-de-bucle)
-   - [6.4. Landmarks en SLAM](https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos-(3)#6-4-landmarks-en-slam)
-   - [6.5. Error de observación pose-landmark](https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos-(3)#6-5-error-de-observacion-pose-landmark)
-   - [6.6. Asociación de datos](https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos-(3)#6-6-asociacion-de-datos)
-   - [6.7. Funciones robustas](https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos-(3)#6-7-funciones-robustas)
-   - [6.8. SLAM multi-robot](https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos-(3)#6-8-slam-multi-robot)
+6. [Graph SLAM y SLAM basado en grafos](https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos-(4)#6-graph-slam-y-slam-basado-en-grafos)
+   - [6.1. Introducción a SLAM](https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos-(4)#6-1-introduccion-a-slam)
+   - [6.2. Pose Graph SLAM](https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos-(4)#6-2-pose-graph-slam)
+   - [6.3. Loop closure o cierre de bucle](https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos-(4)#6-3-loop-closure-o-cierre-de-bucle)
+   - [6.4. Landmarks en SLAM](https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos-(4)#6-4-landmarks-en-slam)
+   - [6.5. Error de observación pose-landmark](https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos-(4)#6-5-error-de-observacion-pose-landmark)
+   - [6.6. Asociación de datos](https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos-(4)#6-6-asociacion-de-datos)
+   - [6.7. Funciones robustas](https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos-(4)#6-7-funciones-robustas)
+   - [6.8. SLAM multi-robot](https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos-(4)#6-8-slam-multi-robot)
 
-7. [Herramientas, ejercicios y proyecto final](https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos-(3)#7-herramientas-ejercicios-y-proyecto-final)
-   - [7.1. Librerías y herramientas de optimización de grafos](https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos-(3)#7-1-librerias-y-herramientas-de-optimizacion-de-grafos)
-   - [7.2. Ejemplos visuales y ejercicios básicos](https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos-(3)#7-2-ejemplos-visuales-y-ejercicios-basicos)
-   - [7.3. Proyecto final: Graph SLAM 2D guiado](https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos-(3)#7-3-proyecto-final-graph-slam-2d-guiado)
+7. [Herramientas, ejercicios y proyecto final](https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos-(4)#7-herramientas-ejercicios-y-proyecto-final)
+   - [7.1. Librerías y herramientas de optimización de grafos](https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos-(4)#7-1-librerias-y-herramientas-de-optimizacion-de-grafos)
+   - [7.2. Ejemplos visuales y ejercicios básicos](https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos-(4)#7-2-ejemplos-visuales-y-ejercicios-basicos)
+   - [7.3. Proyecto final: Graph SLAM 2D guiado](https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos-(4)#7-3-proyecto-final-graph-slam-2d-guiado)
 
-8. [Resumen, códigos y conexiones](https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos-(3)#8-resumen-codigos-y-conexiones)
-   - [8.1. Ideas principales](https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos-(3)#8-1-ideas-principales)
-   - [8.2. Tabla de códigos y demos](https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos-(3)#8-2-tabla-de-codigos-y-demos)
-   - [8.3. Conexiones con otras páginas](https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos-(3)#8-3-conexiones-con-otras-paginas)
-   - [8.4. Posibles relaciones con otras disciplinas](https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos-(3)#8-4-posibles-relaciones-con-otras-disciplinas)
+8. [Resumen, códigos y conexiones](https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos-(4)#8-resumen-codigos-y-conexiones)
+   - [8.1. Ideas principales](https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos-(4)#8-1-ideas-principales)
+   - [8.2. Tabla de códigos y demos](https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos-(4)#8-2-tabla-de-codigos-y-demos)
+   - [8.3. Conexiones con otras páginas](https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos-(4)#8-3-conexiones-con-otras-paginas)
+   - [8.4. Posibles relaciones con otras disciplinas](https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos-(4)#8-4-posibles-relaciones-con-otras-disciplinas)
 
-> **Continuación de la hoja:** los apartados **3.7 a 4.4** están en [Grafos (2)](https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos-(2)) y los apartados **4.5 a 8.4** en [Grafos (3)](https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos-(3)).
+> **Continuación de la hoja:** **3.7–4.4** están en [Grafos (2)](https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos-(2)), **4.5–5.6** en [Grafos (3)](https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos-(3)) y **5.7–8.4** en [Grafos (4)](https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos-(4)).
 
 ---
 
 ## 🧠 Mapa mental general de la hoja
 
 > Este mapa está escrito con `flowchart LR` para que se lea de izquierda a derecha.  
-> Los nodos incluyen enlaces mediante `click` usando URLs absolutas. Los apartados `1` a `3.6` permanecen aquí, `3.7` a `4.4` continúan en [Grafos (2)](https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos-(2)) y `4.5` a `8.4` en [Grafos (3)](https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos-(3)).  
+> Los nodos usan URLs absolutas: `1–3.6` están aquí, `3.7–4.4` en [Grafos (2)](https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos-(2)), `4.5–5.6` en [Grafos (3)](https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos-(3)) y `5.7–8.4` en [Grafos (4)](https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos-(4)).  
 > Las URLs absolutas evitan que GitHub resuelva los enlaces dentro del visor interno de Mermaid (`viewscreen.githubusercontent.com`).  
 > Para verlo mejor en GitHub, abre el diagrama con el botón de ampliar del visor Mermaid y usa zoom/desplazamiento.  
-> Si cambia el nombre de alguna página, actualiza las bases `https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos`, `https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos-(2)` y `https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos-(3)` en los enlaces `click`.
+> Si cambia el nombre de alguna página, actualiza las bases de `Grafos`, `Grafos-(2)`, `Grafos-(3)` y `Grafos-(4)` en los enlaces `click`.
 
 ```mermaid
 %%{init: {"flowchart": {"useMaxWidth": true, "htmlLabels": true, "curve": "basis"}, "theme": "default"}}%%
@@ -304,25 +304,25 @@ flowchart LR
     click S5_4 "https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos-(3)#5-4-incertidumbre-covarianza-y-matriz-de-informacion" "Ir a 5.4. Incertidumbre, covarianza y matriz de información"
     click S5_5 "https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos-(3)#5-5-priors-y-anclaje-del-grafo" "Ir a 5.5. Priors y anclaje del grafo"
     click S5_6 "https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos-(3)#5-6-optimizacion-no-lineal" "Ir a 5.6. Optimización no lineal"
-    click S5_7 "https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos-(3)#5-7-jacobianos-y-estructura-dispersa" "Ir a 5.7. Jacobianos y estructura dispersa"
-    click S6N "https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos-(3)#6-graph-slam-y-slam-basado-en-grafos" "Ir a 6. Graph SLAM y SLAM basado en grafos"
-    click S6_1 "https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos-(3)#6-1-introduccion-a-slam" "Ir a 6.1. Introducción a SLAM"
-    click S6_2 "https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos-(3)#6-2-pose-graph-slam" "Ir a 6.2. Pose Graph SLAM"
-    click S6_3 "https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos-(3)#6-3-loop-closure-o-cierre-de-bucle" "Ir a 6.3. Loop closure o cierre de bucle"
-    click S6_4 "https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos-(3)#6-4-landmarks-en-slam" "Ir a 6.4. Landmarks en SLAM"
-    click S6_5 "https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos-(3)#6-5-error-de-observacion-pose-landmark" "Ir a 6.5. Error de observación pose-landmark"
-    click S6_6 "https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos-(3)#6-6-asociacion-de-datos" "Ir a 6.6. Asociación de datos"
-    click S6_7 "https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos-(3)#6-7-funciones-robustas" "Ir a 6.7. Funciones robustas"
-    click S6_8 "https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos-(3)#6-8-slam-multi-robot" "Ir a 6.8. SLAM multi-robot"
-    click S7N "https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos-(3)#7-herramientas-ejercicios-y-proyecto-final" "Ir a 7. Herramientas, ejercicios y proyecto final"
-    click S7_1 "https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos-(3)#7-1-librerias-y-herramientas-de-optimizacion-de-grafos" "Ir a 7.1. Librerías y herramientas de optimización de grafos"
-    click S7_2 "https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos-(3)#7-2-ejemplos-visuales-y-ejercicios-basicos" "Ir a 7.2. Ejemplos visuales y ejercicios básicos"
-    click S7_3 "https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos-(3)#7-3-proyecto-final-graph-slam-2d-guiado" "Ir a 7.3. Proyecto final: Graph SLAM 2D guiado"
-    click S8N "https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos-(3)#8-resumen-codigos-y-conexiones" "Ir a 8. Resumen, códigos y conexiones"
-    click S8_1 "https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos-(3)#8-1-ideas-principales" "Ir a 8.1. Ideas principales"
-    click S8_2 "https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos-(3)#8-2-tabla-de-codigos-y-demos" "Ir a 8.2. Tabla de códigos y demos"
-    click S8_3 "https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos-(3)#8-3-conexiones-con-otras-paginas" "Ir a 8.3. Conexiones con otras páginas"
-    click S8_4 "https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos-(3)#8-4-posibles-relaciones-con-otras-disciplinas" "Ir a 8.4. Posibles relaciones con otras disciplinas"
+    click S5_7 "https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos-(4)#5-7-jacobianos-y-estructura-dispersa" "Ir a 5.7. Jacobianos y estructura dispersa"
+    click S6N "https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos-(4)#6-graph-slam-y-slam-basado-en-grafos" "Ir a 6. Graph SLAM y SLAM basado en grafos"
+    click S6_1 "https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos-(4)#6-1-introduccion-a-slam" "Ir a 6.1. Introducción a SLAM"
+    click S6_2 "https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos-(4)#6-2-pose-graph-slam" "Ir a 6.2. Pose Graph SLAM"
+    click S6_3 "https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos-(4)#6-3-loop-closure-o-cierre-de-bucle" "Ir a 6.3. Loop closure o cierre de bucle"
+    click S6_4 "https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos-(4)#6-4-landmarks-en-slam" "Ir a 6.4. Landmarks en SLAM"
+    click S6_5 "https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos-(4)#6-5-error-de-observacion-pose-landmark" "Ir a 6.5. Error de observación pose-landmark"
+    click S6_6 "https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos-(4)#6-6-asociacion-de-datos" "Ir a 6.6. Asociación de datos"
+    click S6_7 "https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos-(4)#6-7-funciones-robustas" "Ir a 6.7. Funciones robustas"
+    click S6_8 "https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos-(4)#6-8-slam-multi-robot" "Ir a 6.8. SLAM multi-robot"
+    click S7N "https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos-(4)#7-herramientas-ejercicios-y-proyecto-final" "Ir a 7. Herramientas, ejercicios y proyecto final"
+    click S7_1 "https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos-(4)#7-1-librerias-y-herramientas-de-optimizacion-de-grafos" "Ir a 7.1. Librerías y herramientas de optimización de grafos"
+    click S7_2 "https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos-(4)#7-2-ejemplos-visuales-y-ejercicios-basicos" "Ir a 7.2. Ejemplos visuales y ejercicios básicos"
+    click S7_3 "https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos-(4)#7-3-proyecto-final-graph-slam-2d-guiado" "Ir a 7.3. Proyecto final: Graph SLAM 2D guiado"
+    click S8N "https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos-(4)#8-resumen-codigos-y-conexiones" "Ir a 8. Resumen, códigos y conexiones"
+    click S8_1 "https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos-(4)#8-1-ideas-principales" "Ir a 8.1. Ideas principales"
+    click S8_2 "https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos-(4)#8-2-tabla-de-codigos-y-demos" "Ir a 8.2. Tabla de códigos y demos"
+    click S8_3 "https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos-(4)#8-3-conexiones-con-otras-paginas" "Ir a 8.3. Conexiones con otras páginas"
+    click S8_4 "https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos-(4)#8-4-posibles-relaciones-con-otras-disciplinas" "Ir a 8.4. Posibles relaciones con otras disciplinas"
 ```
 
 ---
@@ -395,7 +395,7 @@ flowchart LR
     click B "https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos#1-2-elementos-basicos-de-un-grafo" "Ir a 1.2"
     click E "https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos#3-algoritmos-fundamentales-en-grafos" "Ir a algoritmos"
     click F "https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos-(2)#4-grafos-aplicados-a-robotica" "Ir a grafos aplicados a robótica"
-    click H "https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos-(3)#6-graph-slam-y-slam-basado-en-grafos" "Ir a Graph SLAM"
+    click H "https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos-(4)#6-graph-slam-y-slam-basado-en-grafos" "Ir a Graph SLAM"
 ```
 
 ---
@@ -984,7 +984,7 @@ En robótica, esta idea aparece constantemente: un robot puede usar grafos para 
 | [2.1. Cómo representar un grafo en un ordenador](#2-1-como-representar-un-grafo-en-un-ordenador) | Muestra cómo guardar un grafo como estructura de datos. |
 | [3. Algoritmos fundamentales en grafos](#3-algoritmos-fundamentales-en-grafos) | Explica los algoritmos que dan utilidad práctica a los grafos. |
 | [4. Grafos aplicados a robótica](/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos-(2)#4-grafos-aplicados-a-robotica) | Conecta los grafos con problemas robóticos reales. |
-| [6. Graph SLAM y SLAM basado en grafos](/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos-(3)#6-graph-slam-y-slam-basado-en-grafos) | Aplica los grafos a optimización de trayectorias y mapas. |
+| [6. Graph SLAM y SLAM basado en grafos](/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos-(4)#6-graph-slam-y-slam-basado-en-grafos) | Aplica los grafos a optimización de trayectorias y mapas. |
 
 ---
 
@@ -1886,7 +1886,7 @@ Al pasar el ratón por encima de una arista, aparece información sobre esa cone
 | [2.1. Cómo representar un grafo en un ordenador](https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos#2-1-como-representar-un-grafo-en-un-ordenador) | Explica cómo guardar nodos y aristas en estructuras de datos. |
 | [3.1. Búsqueda en anchura: BFS](https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos#3-1-busqueda-en-anchura-bfs) | Usa vecinos y adyacencia para explorar el grafo por niveles. |
 | [3.2. Búsqueda en profundidad: DFS](https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos#3-2-busqueda-en-profundidad-dfs) | Usa caminos y adyacencia para explorar ramas en profundidad. |
-| [6.2. Pose Graph SLAM](/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos-(3)#6-2-pose-graph-slam) | Usa nodos como poses y aristas como mediciones relativas. |
+| [6.2. Pose Graph SLAM](/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos-(4)#6-2-pose-graph-slam) | Usa nodos como poses y aristas como mediciones relativas. |
 
 ---
 
@@ -2905,7 +2905,7 @@ La arista de loop closure convierte la trayectoria en un ciclo y permite que el 
 | [3.3. Caminos mínimos con Dijkstra](https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos#33-caminos-mínimos-con-dijkstra) | Dijkstra se aplica sobre grafos ponderados con pesos no negativos para encontrar rutas de coste mínimo. |
 | [3.4. Caminos mínimos con A*](https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos#34-caminos-mínimos-con-a) | A* usa grafos ponderados y una heurística para buscar caminos de forma más dirigida hacia un objetivo. |
 | [3.8. Grafos dirigidos acíclicos y ordenamiento topológico](/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos-(2)#38-grafos-dirigidos-acíclicos-y-ordenamiento-topológico) | Los DAGs son grafos dirigidos acíclicos y se usan para representar dependencias y planificación de tareas. |
-| [6.3. Loop closure o cierre de bucle](/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos-(3)#63-loop-closure-o-cierre-de-bucle) | Los ciclos en Graph SLAM pueden aparecer cuando el robot reconoce un lugar ya visitado y añade una arista de cierre de bucle. |
+| [6.3. Loop closure o cierre de bucle](/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos-(4)#63-loop-closure-o-cierre-de-bucle) | Los ciclos en Graph SLAM pueden aparecer cuando el robot reconoce un lugar ya visitado y añade una arista de cierre de bucle. |
 | [[ROS2]] | La comunicación entre nodos, la navegación y la planificación pueden interpretarse mediante grafos dirigidos o grafos de tareas. |
 | [[Gazebo]] | Los entornos simulados pueden discretizarse como grafos de navegación o mapas topológicos. |
 | [[OpenCV]] | Las correspondencias entre características visuales pueden formar grafos de relaciones entre puntos, imágenes u observaciones. |
@@ -3731,7 +3731,7 @@ La conectividad también es esencial. Si el grafo de poses tiene varias componen
 | [3.1. Búsqueda en anchura: BFS](https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos#31-búsqueda-en-anchura-bfs) | Usa caminos y niveles para recorrer el grafo |
 | [3.2. Búsqueda en profundidad: DFS](https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos#32-búsqueda-en-profundidad-dfs) | Permite detectar ciclos y explorar caminos |
 | [3.6. Árboles de expansión mínima: Prim y Kruskal](https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos#36-árboles-de-expansión-mínima-prim-y-kruskal) | Usa árboles para conectar todos los nodos con coste mínimo |
-| [6.3. Loop closure o cierre de bucle](/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos-(3)#63-loop-closure-o-cierre-de-bucle) | Relaciona ciclos con corrección de deriva en SLAM |
+| [6.3. Loop closure o cierre de bucle](/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos-(4)#63-loop-closure-o-cierre-de-bucle) | Relaciona ciclos con corrección de deriva en SLAM |
 
 ---
 
@@ -4737,7 +4737,7 @@ Por ejemplo:
 | [3.2. Búsqueda en profundidad: DFS](https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos#32-búsqueda-en-profundidad-dfs) | También depende de recorrer vecinos eficientemente |
 | [3.3. Caminos mínimos con Dijkstra](https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos#33-caminos-mínimos-con-dijkstra) | Necesita grafos ponderados y acceso a vecinos con pesos |
 | [3.4. Caminos mínimos con A*](https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos#34-caminos-mínimos-con-a) | Usa estructuras similares a Dijkstra más una heurística |
-| [6.2. Pose Graph SLAM](/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos-(3)#62-pose-graph-slam) | Necesita representar poses y restricciones eficientemente |
+| [6.2. Pose Graph SLAM](/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos-(4)#62-pose-graph-slam) | Necesita representar poses y restricciones eficientemente |
 
 ---
 
@@ -5943,7 +5943,7 @@ Ideas clave:
 | [3.3. Caminos mínimos con Dijkstra](https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos#3-3-caminos-minimos-con-dijkstra) | Dijkstra extiende la idea de búsqueda a grafos ponderados |
 | [3.4. Caminos mínimos con A*](https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos#3-4-caminos-minimos-con-a-star) | A* usa heurística para buscar hacia un objetivo |
 | [4.2. Grafos para navegación](/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos-(2)#4-2-grafos-para-navegacion) | BFS puede usarse en navegación no ponderada |
-| [6.2. Pose Graph SLAM](/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos-(3)#6-2-pose-graph-slam) | La conectividad del grafo es importante en SLAM |
+| [6.2. Pose Graph SLAM](/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos-(4)#6-2-pose-graph-slam) | La conectividad del grafo es importante en SLAM |
 
 ---
 
@@ -7568,8 +7568,8 @@ Ideas principales:
 | [3.8. Grafos dirigidos acíclicos y ordenamiento topológico](/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos-(2)#38-grafos-dirigidos-acíclicos-y-ordenamiento-topológico) | DFS permite ordenar un DAG mediante tiempos de finalización |
 | [4.2. Grafos para navegación](/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos-(2)#42-grafos-para-navegación) | DFS puede explorar mapas topológicos, aunque no garantiza rutas mínimas |
 | [4.4. Grafos para planificación de tareas](/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos-(2)#44-grafos-para-planificación-de-tareas) | DFS aparece en dependencias, DAGs y búsqueda de secuencias |
-| [6.2. Pose Graph SLAM](/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos-(3)#62-pose-graph-slam) | Puede analizar conectividad y ciclos del grafo de poses |
-| [6.3. Loop closure o cierre de bucle](/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos-(3)#63-loop-closure-o-cierre-de-bucle) | Un cierre de bucle añade una arista que crea un ciclo estructural |
+| [6.2. Pose Graph SLAM](/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos-(4)#62-pose-graph-slam) | Puede analizar conectividad y ciclos del grafo de poses |
+| [6.3. Loop closure o cierre de bucle](/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos-(4)#63-loop-closure-o-cierre-de-bucle) | Un cierre de bucle añade una arista que crea un ciclo estructural |
 
 ---
 
@@ -9638,8 +9638,8 @@ Ideas principales:
 | [3.5. Otros algoritmos de caminos mínimos](https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos#35-otros-algoritmos-de-caminos-mínimos) | Bellman-Ford y Floyd-Warshall resuelven variantes diferentes |
 | [4.2. Grafos para navegación](/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos-(2)#42-grafos-para-navegación) | Dijkstra permite planificar rutas sobre mapas topológicos o discretizados |
 | [4.3. Grafos para planificación de movimiento](/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos-(2)#43-grafos-para-planificación-de-movimiento) | Puede buscar rutas en roadmaps y grafos de configuraciones |
-| [6.1. Introducción a SLAM](/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos-(3)#61-introducción-a-slam) | Un mapa estimado mediante SLAM puede alimentar un planificador |
-| [6.2. Pose Graph SLAM](/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos-(3)#62-pose-graph-slam) | Ambos usan grafos, aunque Dijkstra busca rutas y SLAM optimiza poses |
+| [6.1. Introducción a SLAM](/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos-(4)#61-introducción-a-slam) | Un mapa estimado mediante SLAM puede alimentar un planificador |
+| [6.2. Pose Graph SLAM](/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos-(4)#62-pose-graph-slam) | Ambos usan grafos, aunque Dijkstra busca rutas y SLAM optimiza poses |
 
 ---
 
@@ -11897,8 +11897,8 @@ Ideas principales:
 | [3.5. Otros algoritmos de caminos mínimos](https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos#35-otros-algoritmos-de-caminos-mínimos) | Permite comparar A\* con Bellman-Ford y Floyd-Warshall |
 | [4.2. Grafos para navegación](/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos-(2)#42-grafos-para-navegación) | A\* puede actuar como planificador global |
 | [4.3. Grafos para planificación de movimiento](/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos-(2)#43-grafos-para-planificación-de-movimiento) | Se aplica a grids, roadmaps y espacios de configuraciones |
-| [6.1. Introducción a SLAM](/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos-(3)#61-introducción-a-slam) | El mapa estimado puede utilizarse para planificar |
-| [6.2. Pose Graph SLAM](/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos-(3)#62-pose-graph-slam) | SLAM estima poses; A\* busca rutas sobre una representación navegable |
+| [6.1. Introducción a SLAM](/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos-(4)#61-introducción-a-slam) | El mapa estimado puede utilizarse para planificar |
+| [6.2. Pose Graph SLAM](/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos-(4)#62-pose-graph-slam) | SLAM estima poses; A\* busca rutas sobre una representación navegable |
 
 Lecturas recomendadas:
 
@@ -11911,7 +11911,7 @@ Lecturas recomendadas:
 3. [4.3. Grafos para planificación de movimiento](/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos-(2)#43-grafos-para-planificación-de-movimiento)  
    Para conectar A\* con roadmaps y espacios de configuraciones.
 
-4. [6.1. Introducción a SLAM](/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos-(3)#61-introducción-a-slam)  
+4. [6.1. Introducción a SLAM](/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos-(4)#61-introducción-a-slam)  
    Para comprender de dónde puede proceder el mapa utilizado por el planificador.
 
 > **Idea de continuidad:**  
@@ -14718,8 +14718,8 @@ Ideas principales:
 | [3.4. Caminos mínimos con A*](https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos#34-caminos-mínimos-con-a) | A* utiliza heurística; Bellman-Ford y Floyd-Warshall no |
 | [4.2. Grafos para navegación](/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos-(2)#42-grafos-para-navegación) | Las distancias pueden utilizarse en planificación global |
 | [4.3. Grafos para planificación de movimiento](/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos-(2)#43-grafos-para-planificación-de-movimiento) | Los estados y transiciones pueden modelarse con costes |
-| [6.1. Introducción a SLAM](/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos-(3)#61-introducción-a-slam) | El mapa estimado puede convertirse en un grafo de navegación |
-| [6.2. Pose Graph SLAM](/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos-(3)#62-pose-graph-slam) | Contrasta optimización de poses con caminos mínimos |
+| [6.1. Introducción a SLAM](/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos-(4)#61-introducción-a-slam) | El mapa estimado puede convertirse en un grafo de navegación |
+| [6.2. Pose Graph SLAM](/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos-(4)#62-pose-graph-slam) | Contrasta optimización de poses con caminos mínimos |
 
 ---
 
@@ -17527,7 +17527,7 @@ Ideas principales:
 | [3.7. Union-Find y componentes conectadas](/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos-(2)#37-union-find-y-componentes-conectadas) | Union-Find es la estructura principal de Kruskal |
 | [4.2. Grafos para navegación](/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos-(2)#42-grafos-para-navegación) | Un MST puede actuar como esqueleto de conectividad |
 | [4.3. Grafos para planificación de movimiento](/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos-(2)#43-grafos-para-planificación-de-movimiento) | Permite comparar coste de infraestructura y coste de trayectoria |
-| [6.2. Pose Graph SLAM](/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos-(3)#62-pose-graph-slam) | Un MST puede ser auxiliar, pero no sustituye cierres de bucle |
+| [6.2. Pose Graph SLAM](/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos-(4)#62-pose-graph-slam) | Un MST puede ser auxiliar, pero no sustituye cierres de bucle |
 
 ---
 
@@ -17553,17 +17553,17 @@ La primera página termina aquí para mantener el documento dentro del tamaño a
 
 ### [Abrir Grafos (2) →](https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos-(2))
 
-La segunda página contiene:
-
-- **3.7–3.10. Algoritmos fundamentales:** Union-Find, DAG y ordenamiento topológico, flujo máximo, cortes mínimos, centralidad, PageRank y comunidades.
-- **4.1–4.4. Grafos aplicados a robótica:** importancia de los grafos, navegación, planificación de movimiento y planificación de tareas.
+- **3.7–3.10. Algoritmos fundamentales.**
+- **4.1–4.4. Grafos aplicados a robótica.**
 
 ### [Abrir Grafos (3) →](https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos-(3))
 
-La tercera página contiene:
-
 - **4.5. Grafos de conocimiento y grafos semánticos.**
-- **5. Matemáticas para optimización en grafos.**
+- **5.1–5.6. Matemáticas para optimización en grafos.**
+
+### [Abrir Grafos (4) →](https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos-(4))
+
+- **5.7. Jacobianos y estructura dispersa.**
 - **6. Graph SLAM y SLAM basado en grafos.**
 - **7. Herramientas, ejercicios y proyecto final.**
 - **8. Resumen, códigos y conexiones.**
