@@ -7918,11 +7918,2285 @@ Las siguientes lecturas recomendadas son:
 
 ## 6.7. Funciones robustas
 
-> **Estado:** apartado preparado para su desarrollo.
+Los mínimos cuadrados ordinarios funcionan bien cuando las mediciones son correctas y el ruido se aproxima al modelo previsto.
 
-Introducirá mecanismos para reducir el efecto de medidas erróneas y asociaciones incorrectas.
+El problema aparece cuando una medición es falsa, una asociación de datos es incorrecta o un cierre de bucle conecta lugares diferentes.
 
-[⬆️ Volver al índice de Grafos (5)](#indice-grafos-5)
+En mínimos cuadrados, cada factor aporta un coste proporcional al cuadrado de su error:
+
+$$
+F_i
+=
+\frac{1}{2}
+e_i^T
+\Omega_i
+e_i
+$$
+
+Si definimos:
+
+$$
+s_i
+=
+e_i^T
+\Omega_i
+e_i
+$$
+
+entonces:
+
+$$
+F_i
+=
+\frac{1}{2}s_i
+$$
+
+El crecimiento cuadrático hace que un residuo grande tenga una influencia muy elevada.
+
+```text
+error pequeño:
+coste pequeño
+
+error doble:
+coste cuatro veces mayor
+
+error diez veces mayor:
+coste cien veces mayor
+```
+
+Esta propiedad es útil cuando los residuos grandes son consecuencia de una mala estimación corregible.
+
+Sin embargo, resulta peligrosa cuando el residuo pertenece a una medición falsa.
+
+Una función robusta sustituye el coste cuadrático por:
+
+$$
+F_i
+=
+\rho(s_i)
+$$
+
+donde:
+
+$$
+\rho
+$$
+
+crece más lentamente para errores grandes.
+
+La finalidad no es eliminar automáticamente las mediciones falsas.
+
+La finalidad es:
+
+```text
+reducir su influencia
+
+evitar que dominen la solución
+
+permitir que las mediciones coherentes
+determinen la estimación
+```
+
+```mermaid
+flowchart LR
+    M["Mediciones"]
+    E["Residuos"]
+    S["Error ponderado s"]
+    Q["Coste cuadrático"]
+    R["Coste robusto"]
+    W["Peso robusto"]
+    H["Hessiana y gradiente"]
+    O["Optimización"]
+    X["Estado corregido"]
+
+    M --> E
+    E --> S
+    S --> Q
+    S --> R
+    R --> W
+    W --> H
+    H --> O
+    O --> X
+
+    click E "https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos-(3)#52-variables-mediciones-predicciones-y-errores"
+    click H "https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos-(3)#57-jacobianos-y-estructura-dispersa"
+    click O "https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos-(3)#56-optimizaci%C3%B3n-no-lineal"
+```
+
+La idea central es:
+
+```text
+mínimos cuadrados:
+todos los residuos crecen cuadráticamente
+
+función robusta:
+los residuos pequeños conservan su peso
+
+los residuos grandes reciben menos influencia
+```
+
+---
+
+### 6.7.1. Qué problema resuelven las funciones robustas
+
+En un problema ideal, todas las restricciones son correctas.
+
+En un problema real pueden aparecer:
+
+- asociaciones de datos falsas;
+- cierres de bucle incorrectos;
+- características visuales mal emparejadas;
+- retornos espurios de LiDAR;
+- objetos dinámicos;
+- errores de calibración;
+- fallos de sincronización;
+- detecciones semánticas incorrectas;
+- ruido no gaussiano;
+- mediciones saturadas.
+
+Una única arista falsa puede introducir un residuo mucho mayor que el resto.
+
+Sin robustez, el optimizador puede deformar muchas variables para reducir ese único error.
+
+---
+
+### 6.7.2. Qué aprenderás en este apartado
+
+Al finalizar este apartado deberías poder:
+
+1. explicar por qué el coste cuadrático es sensible a outliers;
+2. distinguir ruido normal y medición falsa;
+3. definir una función de pérdida robusta;
+4. definir un M-estimador;
+5. interpretar la función de influencia;
+6. interpretar una función de peso;
+7. relacionar pérdida, influencia y peso;
+8. calcular un error de Mahalanobis;
+9. distinguir residuo vectorial y norma escalar;
+10. explicar el papel del parámetro de escala;
+11. definir el kernel de Huber;
+12. derivar su peso;
+13. interpretar su región cuadrática;
+14. interpretar su región lineal;
+15. definir la pérdida de Cauchy;
+16. definir la pérdida de Tukey;
+17. definir Geman-McClure;
+18. comparar kernels convexos y no convexos;
+19. explicar IRLS;
+20. ensamblar un sistema ponderado;
+21. modificar Hessiana y gradiente;
+22. distinguir peso estadístico y robusto;
+23. explicar el blanqueado de residuos;
+24. relacionar el umbral con la incertidumbre;
+25. reconocer una elección incorrecta de escala;
+26. distinguir hard rejection y downweighting;
+27. interpretar el peso de un outlier;
+28. explicar por qué robustez no corrige asociaciones;
+29. comparar optimización normal y robusta;
+30. analizar un falso loop closure;
+31. interpretar curvas de penalización;
+32. interpretar curvas de influencia;
+33. interpretar curvas de peso;
+34. explicar DCS;
+35. explicar switchable constraints;
+36. explicar max-mixtures;
+37. relacionar robustez y asociación de datos;
+38. relacionar robustez y RANSAC;
+39. relacionar robustez y SLAM real;
+40. reconocer problemas de convergencia;
+41. explicar continuation o graduated non-convexity;
+42. interpretar la energía total;
+43. analizar costes por tipo de factor;
+44. reconocer errores comunes;
+45. preparar el código del apartado;
+46. interpretar la figura comparativa;
+47. planificar la animación;
+48. definir métricas de evaluación;
+49. conectar el tema con loop closure;
+50. preparar la siguiente fase del temario.
+
+---
+
+### 6.7.3. Mínimos cuadrados ordinarios
+
+El coste clásico es:
+
+$$
+F(Y)
+=
+\frac{1}{2}
+\sum_i
+e_i(Y)^T
+\Omega_i
+e_i(Y)
+$$
+
+donde:
+
+- $Y$ es el estado;
+- $e_i$ es el residuo del factor;
+- $\Omega_i$ es su matriz de información.
+
+Si:
+
+$$
+r_i
+=
+\sqrt{
+e_i^T\Omega_i e_i
+}
+$$
+
+el coste escalar del factor es:
+
+$$
+F_i
+=
+\frac{1}{2}r_i^2
+$$
+
+---
+
+### 6.7.4. Crecimiento cuadrático
+
+La penalización cuadrática es:
+
+$$
+\rho_{\mathrm{LS}}(r)
+=
+\frac{1}{2}r^2
+$$
+
+Ejemplo:
+
+| Residuo normalizado | Coste |
+|---:|---:|
+| \(1\) | \(0.5\) |
+| \(2\) | \(2\) |
+| \(5\) | \(12.5\) |
+| \(10\) | \(50\) |
+| \(20\) | \(200\) |
+
+Un único residuo de magnitud veinte puede superar el coste combinado de muchas mediciones correctas.
+
+---
+
+### 6.7.5. Ruido frente a outlier
+
+El ruido ordinario representa una perturbación pequeña alrededor de la medición correcta.
+
+Un outlier puede proceder de un mecanismo diferente.
+
+```text
+ruido:
+misma correspondencia física
+medición ligeramente perturbada
+
+outlier:
+correspondencia física incorrecta
+o fallo del sensor
+```
+
+Una distribución gaussiana no describe bien ambos fenómenos a la vez.
+
+---
+
+### 6.7.6. Ejemplo de una arista falsa
+
+Supongamos una trayectoria:
+
+```text
+x0 ─ x1 ─ x2 ─ x3 ─ x4
+```
+
+y una falsa restricción:
+
+```text
+x0 ───────────── x4
+```
+
+que afirma que:
+
+$$
+x_0
+$$
+
+y:
+
+$$
+x_4
+$$
+
+están próximos cuando en realidad no lo están.
+
+El optimizador cuadrático puede doblar la trayectoria para satisfacer esa arista.
+
+---
+
+### 6.7.7. Qué es una función robusta
+
+Una función robusta sustituye:
+
+$$
+\frac{1}{2}r^2
+$$
+
+por:
+
+$$
+\rho(r)
+$$
+
+o, según la implementación:
+
+$$
+\rho(s)
+$$
+
+con:
+
+$$
+s=r^2
+$$
+
+Es importante comprobar qué argumento espera cada biblioteca.
+
+---
+
+### 6.7.8. M-estimadores
+
+Un M-estimador busca:
+
+$$
+Y^*
+=
+\arg\min_Y
+\sum_i
+\rho(r_i(Y))
+$$
+
+La función:
+
+$$
+\rho
+$$
+
+determina cuánto contribuye cada residuo.
+
+Los mínimos cuadrados son un caso particular:
+
+$$
+\rho(r)
+=
+\frac{1}{2}r^2
+$$
+
+---
+
+### 6.7.9. Función de influencia
+
+La función de influencia es:
+
+$$
+\psi(r)
+=
+\frac{d\rho(r)}{dr}
+$$
+
+Indica cómo cambia el coste cuando aumenta el residuo.
+
+Para mínimos cuadrados:
+
+$$
+\psi_{\mathrm{LS}}(r)
+=
+r
+$$
+
+La influencia crece sin límite.
+
+---
+
+### 6.7.10. Función de peso
+
+El peso robusto puede definirse como:
+
+$$
+w(r)
+=
+\frac{\psi(r)}{r}
+$$
+
+para:
+
+$$
+r\neq0
+$$
+
+En el origen se utiliza el límite correspondiente.
+
+Para mínimos cuadrados:
+
+$$
+w_{\mathrm{LS}}(r)
+=
+1
+$$
+
+Todos los factores conservan su peso completo.
+
+---
+
+### 6.7.11. Relación entre pérdida, influencia y peso
+
+Las tres funciones describen aspectos diferentes.
+
+```text
+ρ(r):
+penalización acumulada
+
+ψ(r):
+influencia instantánea
+
+w(r):
+factor multiplicativo aplicado
+al sistema lineal
+```
+
+La relación es:
+
+$$
+\psi(r)
+=
+w(r)r
+$$
+
+---
+
+### 6.7.12. Residuo normalizado
+
+La robustez debe aplicarse a un residuo escalado por su incertidumbre.
+
+Para un residuo vectorial:
+
+$$
+e_i
+$$
+
+se calcula:
+
+$$
+s_i
+=
+e_i^T
+\Omega_i
+e_i
+$$
+
+y:
+
+$$
+r_i
+=
+\sqrt{s_i}
+$$
+
+El valor:
+
+$$
+r_i
+$$
+
+es adimensional si la covarianza y las unidades son coherentes.
+
+---
+
+### 6.7.13. Blanqueado del residuo
+
+Si:
+
+$$
+\Omega_i
+=
+L_i^TL_i
+$$
+
+el residuo blanqueado es:
+
+$$
+\tilde e_i
+=
+L_i e_i
+$$
+
+Entonces:
+
+$$
+s_i
+=
+\tilde e_i^T\tilde e_i
+$$
+
+y:
+
+$$
+r_i
+=
+\left\|
+\tilde e_i
+\right\|_2
+$$
+
+La función robusta debe trabajar sobre esta discrepancia normalizada.
+
+---
+
+### 6.7.14. Peso estadístico y peso robusto
+
+La matriz de información representa confianza estadística:
+
+$$
+\Omega_i
+$$
+
+El peso robusto depende del residuo actual:
+
+$$
+w_i
+$$
+
+La información efectiva puede escribirse como:
+
+$$
+\Omega_i^{\mathrm{ef}}
+=
+w_i\Omega_i
+$$
+
+Ambos conceptos no son equivalentes.
+
+---
+
+### 6.7.15. Kernel de Huber
+
+La pérdida de Huber es cuadrática cerca del origen y lineal para residuos grandes.
+
+Para un umbral:
+
+$$
+\delta>0
+$$
+
+se define:
+
+$$
+\rho_{\mathrm{Huber}}(r)
+=
+\begin{cases}
+\frac{1}{2}r^2,
+&
+|r|\le\delta
+\\
+\delta
+\left(
+|r|-\frac{1}{2}\delta
+\right),
+&
+|r|>\delta
+\end{cases}
+$$
+
+---
+
+### 6.7.16. Influencia de Huber
+
+La influencia es:
+
+$$
+\psi_{\mathrm{Huber}}(r)
+=
+\begin{cases}
+r,
+&
+|r|\le\delta
+\\
+\delta\operatorname{sign}(r),
+&
+|r|>\delta
+\end{cases}
+$$
+
+La influencia queda limitada por:
+
+$$
+\delta
+$$
+
+---
+
+### 6.7.17. Peso de Huber
+
+El peso es:
+
+$$
+w_{\mathrm{Huber}}(r)
+=
+\begin{cases}
+1,
+&
+|r|\le\delta
+\\
+\frac{\delta}{|r|},
+&
+|r|>\delta
+\end{cases}
+$$
+
+Ejemplo con:
+
+$$
+\delta=2.5
+$$
+
+| \(r\) | Peso |
+|---:|---:|
+| \(0.5\) | \(1\) |
+| \(2\) | \(1\) |
+| \(2.5\) | \(1\) |
+| \(5\) | \(0.5\) |
+| \(10\) | \(0.25\) |
+
+---
+
+### 6.7.18. Interpretación de Huber
+
+Huber conserva mínimos cuadrados para residuos compatibles.
+
+```text
+residuo pequeño:
+se considera ruido normal
+
+residuo grande:
+se considera potencialmente atípico
+```
+
+No elimina completamente el factor.
+
+Reduce su influencia progresivamente.
+
+---
+
+### 6.7.19. Huber como función convexa
+
+La pérdida de Huber es convexa.
+
+Esto ofrece ventajas:
+
+- comportamiento estable;
+- ausencia de máximos locales creados por la pérdida;
+- transición suave;
+- optimización sencilla mediante IRLS.
+
+Sin embargo, un outlier muy grande sigue teniendo influencia no nula.
+
+---
+
+### 6.7.20. Pérdida de Cauchy
+
+Una forma común es:
+
+$$
+\rho_{\mathrm{Cauchy}}(r)
+=
+\frac{c^2}{2}
+\log
+\left(
+1+\frac{r^2}{c^2}
+\right)
+$$
+
+La influencia es:
+
+$$
+\psi_{\mathrm{Cauchy}}(r)
+=
+\frac{r}
+{1+r^2/c^2}
+$$
+
+El peso es:
+
+$$
+w_{\mathrm{Cauchy}}(r)
+=
+\frac{1}
+{1+r^2/c^2}
+$$
+
+---
+
+### 6.7.21. Interpretación de Cauchy
+
+Para residuos grandes:
+
+$$
+w_{\mathrm{Cauchy}}(r)
+\rightarrow0
+$$
+
+La influencia disminuye.
+
+Cauchy es más agresiva que Huber con outliers grandes.
+
+También puede introducir mayor no linealidad.
+
+---
+
+### 6.7.22. Pérdida de Tukey
+
+La pérdida biweight de Tukey tiene influencia nula fuera de un intervalo.
+
+Para:
+
+$$
+|r|\le c
+$$
+
+su peso es:
+
+$$
+w_{\mathrm{Tukey}}(r)
+=
+\left(
+1-\frac{r^2}{c^2}
+\right)^2
+$$
+
+Para:
+
+$$
+|r|>c
+$$
+
+se cumple:
+
+$$
+w_{\mathrm{Tukey}}(r)
+=
+0
+$$
+
+---
+
+### 6.7.23. Interpretación de Tukey
+
+Tukey puede desconectar completamente un factor.
+
+Esto resulta útil para outliers claros.
+
+También puede ser peligroso:
+
+- un factor correcto puede recibir peso cero;
+- una inicialización mala puede eliminar información útil;
+- la función es no convexa;
+- aparecen más mínimos locales.
+
+---
+
+### 6.7.24. Geman-McClure
+
+Una forma habitual es:
+
+$$
+\rho_{\mathrm{GM}}(r)
+=
+\frac{r^2}
+{2\left(
+1+r^2/c^2
+\right)}
+$$
+
+Su peso disminuye rápidamente para residuos grandes.
+
+Es una función redescendente.
+
+La influencia vuelve hacia cero cuando:
+
+$$
+|r|\rightarrow\infty
+$$
+
+---
+
+### 6.7.25. Funciones redescendentes
+
+Una función es redescendente cuando:
+
+$$
+\psi(r)
+\rightarrow0
+$$
+
+para residuos muy grandes.
+
+Ejemplos:
+
+- Tukey;
+- Cauchy;
+- Geman-McClure.
+
+Estas funciones pueden ignorar prácticamente un outlier extremo.
+
+La contrapartida es una optimización más difícil.
+
+---
+
+### 6.7.26. Comparación conceptual de kernels
+
+| Kernel | Cuadrático cerca de cero | Influencia limitada | Influencia tiende a cero | Convexo |
+|---|:---:|:---:|:---:|:---:|
+| Mínimos cuadrados | Sí | No | No | Sí |
+| Huber | Sí | Sí | No | Sí |
+| Cauchy | Sí | Sí | Sí | No globalmente |
+| Tukey | Sí | Sí | Sí | No |
+| Geman-McClure | Sí | Sí | Sí | No |
+
+No existe un kernel universalmente mejor.
+
+---
+
+### 6.7.27. Parámetro de escala
+
+Cada función robusta contiene un parámetro:
+
+$$
+\delta
+$$
+
+o:
+
+$$
+c
+$$
+
+Este parámetro define cuándo un residuo deja de considerarse normal.
+
+```text
+escala grande:
+poca robustez
+
+escala pequeña:
+muchos factores pierden peso
+```
+
+---
+
+### 6.7.28. Escala y unidades
+
+El umbral debe aplicarse a residuos normalizados.
+
+No es equivalente utilizar:
+
+```text
+2.5 metros
+
+2.5 radianes
+
+2.5 desviaciones típicas
+```
+
+La opción coherente suele ser trabajar sobre:
+
+$$
+r
+=
+\sqrt{e^T\Omega e}
+$$
+
+---
+
+### 6.7.29. Elección del umbral
+
+El umbral depende de:
+
+- modelo de ruido;
+- dimensión del residuo;
+- calidad de la inicialización;
+- cantidad esperada de outliers;
+- tipo de sensor;
+- objetivo de precisión y recall;
+- kernel elegido.
+
+No debe seleccionarse únicamente para obtener una figura visualmente agradable.
+
+---
+
+### 6.7.30. IRLS
+
+IRLS significa *Iteratively Reweighted Least Squares*.
+
+La idea es convertir el problema robusto en una secuencia de mínimos cuadrados ponderados.
+
+En cada iteración:
+
+1. se calculan residuos;
+2. se calculan errores normalizados;
+3. se calculan pesos robustos;
+4. se ensambla el sistema ponderado;
+5. se resuelve el incremento;
+6. se actualiza el estado;
+7. se repite.
+
+---
+
+### 6.7.31. Sistema lineal robusto
+
+La linealización de un factor es:
+
+$$
+e_i(Y\oplus\Delta Y)
+\approx
+e_i
++
+J_i\Delta Y
+$$
+
+Con peso robusto:
+
+$$
+\tilde\Omega_i
+=
+w_i\Omega_i
+$$
+
+La Hessiana aproximada es:
+
+$$
+H
+=
+\sum_i
+J_i^T
+\tilde\Omega_i
+J_i
+$$
+
+El gradiente es:
+
+$$
+g
+=
+\sum_i
+J_i^T
+\tilde\Omega_i
+e_i
+$$
+
+---
+
+### 6.7.32. Actualización de pesos
+
+Los pesos dependen del estado actual.
+
+$$
+w_i
+=
+w
+\left(
+r_i(Y)
+\right)
+$$
+
+Después de actualizar el estado, los residuos cambian.
+
+Por tanto, los pesos deben recalcularse.
+
+No son constantes del problema.
+
+---
+
+### 6.7.33. Coste mostrado y sistema resuelto
+
+Conviene distinguir:
+
+```text
+coste cuadrático original
+
+coste robusto real
+
+coste del sistema ponderado local
+```
+
+No siempre son numéricamente idénticos.
+
+La aceptación de un paso debe evaluarse con el objetivo robusto que realmente se desea minimizar.
+
+---
+
+### 6.7.34. Hard rejection
+
+Otra estrategia es descartar factores cuando:
+
+$$
+r_i>\tau
+$$
+
+Esto equivale a un peso binario:
+
+$$
+w_i
+=
+\begin{cases}
+1,&r_i\le\tau\\
+0,&r_i>\tau
+\end{cases}
+$$
+
+Es sencillo, pero discontinuo.
+
+Un factor situado cerca del umbral puede alternar entre activo e inactivo.
+
+---
+
+### 6.7.35. Robustez frente a rechazo previo
+
+La robustez y el rechazo previo cumplen funciones diferentes.
+
+```text
+asociación de datos:
+intenta evitar factores falsos
+
+RANSAC:
+verifica correspondencias antes de optimizar
+
+kernel robusto:
+limita factores atípicos que permanecen
+```
+
+La mejor práctica suele combinar las tres capas.
+
+---
+
+### 6.7.36. Robustez no corrige la identidad
+
+Una función robusta no descubre que:
+
+$$
+z_k
+$$
+
+debería conectarse a:
+
+$$
+l_m
+$$
+
+en lugar de:
+
+$$
+l_j
+$$
+
+Solo reduce el efecto de la arista existente.
+
+```text
+factor falso:
+sigue siendo falso
+
+peso pequeño:
+solo reduce el daño
+```
+
+---
+
+### 6.7.37. Loop closure falso
+
+Un falso cierre de bucle suele tener gran alcance.
+
+Conecta regiones separadas del grafo.
+
+Aunque su peso robusto disminuya, puede alterar:
+
+- orientación global;
+- escala local;
+- forma de la trayectoria;
+- posiciones de landmarks;
+- otros residuos.
+
+Por ello, los cierres de bucle necesitan verificación geométrica fuerte.
+
+---
+
+### 6.7.38. Asociación falsa pose-landmark
+
+Una observación conectada al landmark equivocado puede producir un residuo elevado.
+
+Con Huber:
+
+$$
+w
+=
+\frac{\delta}{r}
+$$
+
+si:
+
+$$
+r>\delta
+$$
+
+El factor sigue contribuyendo, pero con menor información efectiva.
+
+---
+
+### 6.7.39. Objetos dinámicos
+
+Un objeto móvil puede generar observaciones coherentes durante varios instantes y después convertirse en outlier respecto a un mapa estático.
+
+Las funciones robustas pueden reducir su influencia.
+
+Sin embargo, un modelo explícito de objetos dinámicos suele ser preferible.
+
+---
+
+### 6.7.40. Switchable constraints
+
+Las *switchable constraints* introducen una variable adicional:
+
+$$
+s_i
+$$
+
+que controla la activación del factor.
+
+El residuo puede convertirse en:
+
+$$
+s_i e_i
+$$
+
+y se añade un prior que favorece:
+
+$$
+s_i\approx1
+$$
+
+Si el factor es incompatible, la optimización puede llevar:
+
+$$
+s_i\rightarrow0
+$$
+
+---
+
+### 6.7.41. Dynamic Covariance Scaling
+
+DCS modifica dinámicamente la información del factor según su error.
+
+La idea es:
+
+```text
+residuo pequeño:
+información casi original
+
+residuo grande:
+información reducida
+```
+
+Está especialmente relacionado con restricciones falsas en pose graph SLAM.
+
+---
+
+### 6.7.42. Max-mixtures
+
+Un modelo max-mixture representa varias hipótesis de ruido.
+
+Por ejemplo:
+
+```text
+hipótesis inlier:
+covarianza pequeña
+
+hipótesis outlier:
+covarianza grande
+```
+
+La optimización selecciona la componente que explica mejor el residuo.
+
+Es una alternativa probabilística a un único kernel.
+
+---
+
+### 6.7.43. Graduated non-convexity
+
+Las pérdidas no convexas pueden ser difíciles desde una mala inicialización.
+
+Una estrategia es comenzar con una función más suave o convexa y aumentar gradualmente la robustez.
+
+```text
+inicio:
+problema fácil
+
+iteraciones posteriores:
+penalización más selectiva
+```
+
+Esto se conoce como *graduated non-convexity* o continuación.
+
+---
+
+### 6.7.44. Errores comunes
+
+#### Aplicar robustez al residuo sin normalizar
+
+Las unidades dominan el peso.
+
+#### Confundir \(r\) con \(r^2\)
+
+Una implementación puede esperar norma y otra error cuadrático.
+
+#### Utilizar el mismo umbral para factores diferentes
+
+Odometría, reproyección y rango-rumbo tienen escalas distintas.
+
+#### Multiplicar dos veces por la información
+
+Se sobrepondera el factor.
+
+#### Aplicar el peso solo al coste
+
+También debe afectar Hessiana y gradiente.
+
+#### Aplicar el peso solo a la Hessiana
+
+El sistema deja de corresponder al objetivo.
+
+#### No recalcular pesos
+
+IRLS requiere actualizar pesos tras cambiar el estado.
+
+#### Usar el residuo crudo en lugar del Mahalanobis
+
+No se tiene en cuenta la covarianza.
+
+#### Elegir un umbral demasiado grande
+
+La solución se aproxima a mínimos cuadrados ordinarios.
+
+#### Elegir un umbral demasiado pequeño
+
+Incluso los inliers pierden peso.
+
+#### Usar una pérdida redescendente con mala inicialización
+
+Factores correctos pueden desconectarse prematuramente.
+
+#### Confiar en Huber para resolver asociaciones
+
+El kernel no cambia la identidad del factor.
+
+#### No verificar loop closures
+
+Un cierre falso puede conservar influencia suficiente para deformar el mapa.
+
+#### No separar coste por tipo de factor
+
+No se identifica qué familia domina la solución.
+
+#### Comparar únicamente el coste robusto final
+
+También deben medirse errores de trayectoria y mapa.
+
+#### No mostrar los pesos finales
+
+Se pierde información sobre qué factores fueron considerados atípicos.
+
+#### No comprobar el rango de los pesos
+
+Los pesos deben ser finitos y no negativos.
+
+#### Permitir pesos mayores que uno sin intención
+
+Algunas convenciones pueden amplificar factores.
+
+#### No validar continuidad en el umbral
+
+La pérdida y su derivada deben coincidir en la transición.
+
+#### Utilizar grados en una covarianza angular expresada en radianes
+
+La escala robusta queda distorsionada.
+
+#### No revisar la matriz de información
+
+Una covarianza irreal puede hacer que un inlier parezca outlier.
+
+#### No utilizar damping
+
+La combinación de robustez y no linealidad puede requerir Levenberg-Marquardt.
+
+#### Aceptar pasos usando el coste cuadrático
+
+La optimización robusta debe comparar el objetivo robusto.
+
+#### No conservar la solución no robusta
+
+La comparación ayuda a entender el efecto real del kernel.
+
+#### Usar una sola medición falsa demasiado obvia
+
+El ejemplo debe mostrar un caso que realmente deforme la solución no robusta.
+
+#### Ocultar el falso factor en la visualización
+
+Debe distinguirse claramente del resto.
+
+#### Dibujar únicamente la trayectoria final
+
+También conviene mostrar residuos, pesos y curvas de penalización.
+
+#### Confundir robustez con regularización
+
+La regularización limita el estado; la robustez limita la influencia de residuos.
+
+#### No comprobar simetría de la Hessiana
+
+El sistema ponderado debe conservar su estructura.
+
+#### No comprobar convergencia
+
+Una pérdida robusta no garantiza convergencia automática.
+
+---
+
+### 6.7.45. Código del apartado
+
+`<34_funciones_robustas.py>: se hará más adelante cuando se cree el código del apartado.`
+
+El futuro script deberá comparar dos optimizaciones sobre el mismo grafo:
+
+```text
+optimización cuadrática
+
+optimización robusta
+```
+
+El grafo deberá contener:
+
+```text
+una trayectoria real
+
+una trayectoria inicial con deriva
+
+restricciones de odometría correctas
+
+un prior
+
+un cierre de bucle correcto o referencias coherentes
+
+una arista falsa deliberada
+```
+
+Una estructura didáctica posible será:
+
+```text
+x0 ─ x1 ─ x2 ─ x3 ─ x4 ─ x5
+│                         │
+└──── cierre correcto ────┘
+
+x1 ───── arista falsa ─── x5
+```
+
+La arista falsa deberá ser suficientemente fuerte para deformar la solución de mínimos cuadrados.
+
+El escenario será determinista.
+
+Las funciones previstas podrán ser:
+
+```python
+def normalizar_angulo():
+    ...
+
+def validar_pose():
+    ...
+
+def validar_trayectoria():
+    ...
+
+def validar_medicion_relativa():
+    ...
+
+def crear_covarianza_diagonal():
+    ...
+
+def calcular_matriz_informacion():
+    ...
+
+def pose_a_matriz_se2():
+    ...
+
+def matriz_a_pose_se2():
+    ...
+
+def componer_poses_se2():
+    ...
+
+def invertir_pose_se2():
+    ...
+
+def calcular_movimiento_relativo():
+    ...
+
+def aplicar_incremento_pose():
+    ...
+
+def crear_trayectoria_real():
+    ...
+
+def crear_odometria():
+    ...
+
+def integrar_odometria():
+    ...
+
+def crear_cierre_correcto():
+    ...
+
+def crear_arista_falsa():
+    ...
+
+def crear_grafo_robusto():
+    ...
+
+def obtener_estado():
+    ...
+
+def copiar_estado():
+    ...
+
+def calcular_residuo_prior():
+    ...
+
+def calcular_residuo_odometria():
+    ...
+
+def calcular_residuo_loop_closure():
+    ...
+
+def calcular_residuo_factor():
+    ...
+
+def calcular_jacobianos_numericos():
+    ...
+
+def calcular_error_mahalanobis():
+    ...
+
+def calcular_coste_cuadratico():
+    ...
+
+def calcular_perdida_huber():
+    ...
+
+def calcular_influencia_huber():
+    ...
+
+def calcular_peso_huber():
+    ...
+
+def calcular_perdida_cauchy():
+    ...
+
+def calcular_peso_cauchy():
+    ...
+
+def calcular_perdida_tukey():
+    ...
+
+def calcular_peso_tukey():
+    ...
+
+def calcular_perdida_geman_mcclure():
+    ...
+
+def calcular_peso_geman_mcclure():
+    ...
+
+def evaluar_kernel():
+    ...
+
+def crear_curvas_kernels():
+    ...
+
+def ensamblar_sistema_cuadratico():
+    ...
+
+def ensamblar_sistema_robusto():
+    ...
+
+def calcular_coste_total_cuadratico():
+    ...
+
+def calcular_coste_total_robusto():
+    ...
+
+def resolver_incremento_lm():
+    ...
+
+def optimizar_grafo_cuadratico():
+    ...
+
+def optimizar_grafo_robusto():
+    ...
+
+def calcular_metricas_trayectoria():
+    ...
+
+def calcular_metricas_residuos():
+    ...
+
+def calcular_metricas_pesos():
+    ...
+
+def analizar_factor_falso():
+    ...
+
+def comparar_soluciones():
+    ...
+
+def crear_resultado_funciones_robustas():
+    ...
+
+def crear_estado_animacion():
+    ...
+
+def crear_estados_animacion():
+    ...
+
+def validar_kernel_huber():
+    ...
+
+def validar_continuidad_huber():
+    ...
+
+def validar_pesos():
+    ...
+
+def validar_grafo():
+    ...
+
+def validar_sistemas():
+    ...
+
+def validar_optimizacion_cuadratica():
+    ...
+
+def validar_optimizacion_robusta():
+    ...
+
+def validar_comparacion():
+    ...
+
+def validar_resultados():
+    ...
+```
+
+#### Trayectoria
+
+El ejemplo deberá utilizar entre ocho y quince poses.
+
+La trayectoria puede ser cerrada para que una falsa restricción tenga un efecto visual claro.
+
+Debe incluir:
+
+```text
+trayectoria real
+
+trayectoria odométrica inicial
+
+solución sin robustez
+
+solución con robustez
+```
+
+#### Aristas correctas
+
+Las restricciones correctas incluirán:
+
+- odometrías consecutivas;
+- un prior sobre la primera pose;
+- al menos un cierre de bucle correcto;
+- matrices de información coherentes.
+
+#### Arista falsa
+
+La arista falsa deberá conectar dos poses que no satisfacen la medición indicada.
+
+Debe guardar:
+
+```text
+identificador
+
+poses conectadas
+
+medición falsa
+
+covarianza
+
+Mahalanobis
+
+peso robusto
+
+coste cuadrático
+
+coste robusto
+```
+
+#### Kernel principal
+
+El kernel principal del experimento será Huber.
+
+Para:
+
+$$
+r\le\delta
+$$
+
+se utilizará:
+
+$$
+\rho(r)
+=
+\frac{1}{2}r^2
+$$
+
+Para:
+
+$$
+r>\delta
+$$
+
+se utilizará:
+
+$$
+\rho(r)
+=
+\delta
+\left(
+r-\frac{1}{2}\delta
+\right)
+$$
+
+El peso será:
+
+$$
+w(r)
+=
+\min
+\left(
+1,
+\frac{\delta}{r}
+\right)
+$$
+
+#### Comparación de kernels
+
+Aunque la optimización principal use Huber, la gráfica deberá comparar:
+
+```text
+mínimos cuadrados
+
+Huber
+
+Cauchy
+
+Tukey
+
+Geman-McClure
+```
+
+Para cada kernel se calcularán:
+
+```text
+pérdida
+
+influencia
+
+peso
+```
+
+#### IRLS
+
+En cada iteración robusta se deberá registrar:
+
+```text
+coste robusto antes
+
+coste robusto después
+
+coste cuadrático equivalente
+
+RMSE de poses
+
+Mahalanobis del falso factor
+
+peso del falso factor
+
+peso mínimo
+
+peso medio
+
+número de factores reducidos
+
+damping
+
+norma del incremento
+
+paso aceptado
+```
+
+#### Sistema cuadrático
+
+El sistema no robusto utilizará:
+
+$$
+H
+=
+\sum_i
+J_i^T\Omega_iJ_i
+$$
+
+$$
+g
+=
+\sum_i
+J_i^T\Omega_ie_i
+$$
+
+#### Sistema robusto
+
+El sistema robusto utilizará:
+
+$$
+H
+=
+\sum_i
+J_i^T
+\left(
+w_i\Omega_i
+\right)
+J_i
+$$
+
+$$
+g
+=
+\sum_i
+J_i^T
+\left(
+w_i\Omega_i
+\right)
+e_i
+$$
+
+#### Métricas mínimas
+
+El programa deberá calcular:
+
+```text
+coste inicial
+
+coste cuadrático final sin robustez
+
+coste robusto final
+
+RMSE inicial de posiciones
+
+RMSE final sin robustez
+
+RMSE final con robustez
+
+RMSE angular inicial
+
+RMSE angular sin robustez
+
+RMSE angular con robustez
+
+residuo del falso factor
+
+Mahalanobis del falso factor
+
+peso inicial del falso factor
+
+peso final del falso factor
+
+peso medio de factores correctos
+
+número de factores con peso reducido
+
+desplazamiento máximo de una pose
+
+deformación de la trayectoria
+
+error del cierre correcto
+
+iteraciones de cada método
+
+convergencia
+```
+
+#### Comparaciones didácticas
+
+El script deberá comparar:
+
+```text
+sin arista falsa
+
+con arista falsa y mínimos cuadrados
+
+con arista falsa y Huber
+
+opcionalmente:
+Cauchy, Tukey y Geman-McClure
+```
+
+La solución sin arista falsa servirá como referencia.
+
+#### Validaciones
+
+Se deberá comprobar:
+
+- poses con dimensión tres;
+- mediciones relativas válidas;
+- ángulos normalizados;
+- covarianzas simétricas;
+- covarianzas definidas positivas;
+- información igual a la inversa;
+- grafo conectado;
+- prior presente;
+- arista falsa identificable;
+- jacobianos con dimensiones correctas;
+- Hessiana simétrica;
+- gradiente finito;
+- costes no negativos;
+- pérdidas finitas;
+- pesos finitos;
+- pesos no negativos;
+- peso de Huber en \((0,1]\);
+- peso unitario bajo el umbral;
+- peso decreciente sobre el umbral;
+- continuidad de Huber;
+- continuidad de su influencia;
+- pérdida cuadrática recuperada cerca de cero;
+- IRLS actualizando pesos;
+- factores correctos conservando pesos próximos a uno;
+- falso factor recibiendo menor peso;
+- coste robusto disminuyendo;
+- optimización cuadrática convergiendo;
+- optimización robusta convergiendo;
+- RMSE robusto menor que el cuadrático;
+- trayectoria robusta más próxima a la referencia;
+- arista falsa deformando la solución no robusta;
+- resultado reproducible;
+- curvas de kernels con dominio suficiente;
+- imagen comparativa generada;
+- estados suficientes para la animación.
+
+Hasta que se cree el código, este subapartado permanecerá como marcador.
+
+---
+
+### 6.7.46. Resultado visual
+
+`<34_funciones_robustas.png>: se hará más adelante cuando se cree el código del apartado.`
+
+La futura imagen deberá contener, como mínimo, tres zonas.
+
+#### Panel izquierdo: mínimos cuadrados sin robustez
+
+Mostrará:
+
+- trayectoria real;
+- trayectoria inicial;
+- solución cuadrática;
+- aristas correctas;
+- arista falsa;
+- deformación producida por el outlier.
+
+La arista falsa deberá distinguirse claramente.
+
+#### Panel central: optimización robusta
+
+Mostrará:
+
+- misma trayectoria real;
+- misma inicialización;
+- solución robusta;
+- aristas correctas;
+- arista falsa atenuada;
+- peso final del falso factor.
+
+La comparación debe utilizar los mismos límites de ejes.
+
+#### Panel derecho: funciones de penalización
+
+Mostrará:
+
+$$
+\rho(r)
+$$
+
+para:
+
+- mínimos cuadrados;
+- Huber;
+- Cauchy;
+- Tukey;
+- Geman-McClure.
+
+También podrá incluir dos gráficas adicionales:
+
+```text
+influencia ψ(r)
+
+peso w(r)
+```
+
+Una leyenda posible será:
+
+| Elemento | Significado |
+|---|---|
+| Línea negra | Trayectoria real |
+| Línea gris discontinua | Estimación inicial |
+| Línea roja | Solución sin robustez |
+| Línea verde | Solución robusta |
+| Arista azul | Restricción correcta |
+| Arista roja gruesa | Restricción falsa |
+| Arista roja transparente | Restricción atenuada |
+| Número junto a arista | Peso robusto |
+| Curva parabólica | Mínimos cuadrados |
+| Curva linealizada | Huber |
+| Curva saturada | Kernel redescendente |
+
+La imagen deberá permitir comparar directamente:
+
+```text
+misma arista falsa
+
+mismo estado inicial
+
+dos objetivos distintos
+
+dos soluciones diferentes
+```
+
+El mensaje visual será:
+
+```text
+sin robustez:
+el falso factor domina
+
+con robustez:
+el falso factor pierde peso
+
+las restricciones coherentes
+determinan la solución
+```
+
+---
+
+### 6.7.47. Vídeo o demostración visual
+
+`<Vídeo de 34_funciones_robustas.py>: se hará más adelante cuando se cree el código y la animación del apartado.`
+
+En este apartado el vídeo es muy recomendable.
+
+La secuencia propuesta será:
+
+1. mostrar la trayectoria real;
+2. crear las poses;
+3. añadir las restricciones de odometría;
+4. añadir el prior;
+5. añadir el cierre correcto;
+6. mostrar la estimación inicial;
+7. calcular los residuos iniciales;
+8. representar la pérdida cuadrática;
+9. añadir la arista falsa;
+10. destacar su gran Mahalanobis;
+11. iniciar mínimos cuadrados;
+12. mostrar la deformación de la trayectoria;
+13. presentar el coste por factor;
+14. identificar el falso factor dominante;
+15. reiniciar desde la misma estimación;
+16. introducir Huber;
+17. mostrar el umbral;
+18. convertir Mahalanobis en norma;
+19. calcular el peso del falso factor;
+20. reensamblar Hessiana y gradiente;
+21. ejecutar una iteración IRLS;
+22. actualizar la trayectoria;
+23. recalcular residuos;
+24. recalcular pesos;
+25. repetir hasta convergencia;
+26. comparar las soluciones;
+27. mostrar el RMSE;
+28. mostrar el peso final de cada factor;
+29. dibujar la curva cuadrática;
+30. dibujar Huber;
+31. añadir Cauchy;
+32. añadir Tukey;
+33. añadir Geman-McClure;
+34. comparar funciones de influencia;
+35. comparar funciones de peso;
+36. mostrar qué ocurre con un umbral grande;
+37. mostrar qué ocurre con un umbral pequeño;
+38. recordar que la robustez no corrige asociaciones;
+39. relacionarlo con loop closures falsos;
+40. mostrar el resumen final.
+
+```text
+INSERTAR VÍDEO DE LA ANIMACIÓN COMPLETA DE FUNCIONES ROBUSTAS AQUÍ
+```
+
+Durante la optimización no robusta podrán aparecer:
+
+```text
+iteración
+
+coste cuadrático
+
+RMSE de poses
+
+residuo del falso factor
+
+contribución del falso factor
+
+norma del incremento
+```
+
+Durante IRLS podrán aparecer:
+
+```text
+coste robusto
+
+peso del falso factor
+
+peso medio de inliers
+
+factores atenuados
+
+damping
+
+paso aceptado
+```
+
+La animación deberá mostrar que el falso factor conserva peso:
+
+$$
+w=1
+$$
+
+en mínimos cuadrados.
+
+Con Huber, al superar el umbral:
+
+$$
+w
+=
+\frac{\delta}{r}
+<
+1
+$$
+
+La trayectoria no robusta se desplazará para reducir el falso cierre.
+
+La trayectoria robusta permanecerá más próxima a la referencia.
+
+El vídeo terminará mostrando simultáneamente:
+
+```text
+solución sin robustez
+
+solución con robustez
+
+arista falsa
+
+pesos finales
+
+curvas de penalización
+
+RMSE comparativo
+
+coste por factores
+```
+
+El mensaje final será:
+
+```text
+mínimos cuadrados
+confía plenamente en cada factor
+
+una medición falsa
+puede dominar el resultado
+
+las funciones robustas
+reducen su influencia
+
+pero la asociación falsa
+debe seguir siendo detectada
+y rechazada cuando sea posible
+```
+
+---
+
+### 6.7.48. Resumen rápido
+
+- Los mínimos cuadrados penalizan el error al cuadrado.
+- Un residuo grande puede dominar el coste.
+- Un outlier no es simplemente ruido gaussiano grande.
+- Una asociación falsa crea una restricción inexistente.
+- Una función robusta sustituye la pérdida cuadrática.
+- Los M-estimadores minimizan una suma de pérdidas robustas.
+- La función de influencia es la derivada de la pérdida.
+- El peso es influencia dividida por residuo.
+- En mínimos cuadrados todos los pesos son uno.
+- El residuo debe normalizarse mediante su incertidumbre.
+- Mahalanobis produce una discrepancia adimensional.
+- Huber es cuadrática cerca de cero.
+- Huber es lineal para residuos grandes.
+- La influencia de Huber está limitada.
+- Su peso decrece como \(\delta/|r|\).
+- Huber es convexa.
+- Cauchy reduce más los residuos grandes.
+- Tukey puede asignar peso cero.
+- Geman-McClure es redescendente.
+- Las pérdidas redescendentes son no convexas.
+- El parámetro de escala define el inicio de la robustez.
+- Una escala grande se parece a mínimos cuadrados.
+- Una escala pequeña reduce incluso inliers.
+- IRLS actualiza pesos en cada iteración.
+- El peso robusto multiplica la información.
+- Hessiana y gradiente deben usar el mismo peso.
+- El coste robusto debe utilizarse para aceptar pasos.
+- Hard rejection utiliza pesos cero o uno.
+- La robustez no reemplaza el gating.
+- La robustez no reemplaza RANSAC.
+- La robustez no corrige la identidad de una asociación.
+- Los loop closures falsos son especialmente peligrosos.
+- Un kernel limita su influencia.
+- Switchable constraints añaden una variable de activación.
+- DCS escala dinámicamente la covarianza.
+- Max-mixtures representan hipótesis de ruido.
+- Graduated non-convexity facilita pérdidas no convexas.
+- Los objetos dinámicos pueden producir outliers.
+- La calibración errónea puede producir residuos sistemáticos.
+- Conviene mostrar pesos por factor.
+- Conviene separar costes por tipo de arista.
+- La referencia sin outlier permite evaluar el daño.
+- La misma inicialización debe usarse en ambas comparaciones.
+- La figura debe compartir los mismos límites de ejes.
+- La curva de pérdida explica el comportamiento.
+- La curva de influencia explica la fuerza ejercida.
+- La curva de peso explica el escalado del factor.
+- El RMSE robusto debería mejorar frente al cuadrático.
+- Los inliers deben conservar peso próximo a uno.
+- La defensa principal sigue siendo evitar factores falsos.
+
+---
+
+### 6.7.49. Conexiones con otras páginas
+
+| Página o concepto | Relación |
+|---|---|
+| [6.1. Introducción a SLAM](https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos-(4)#61-introducci%C3%B3n-a-slam) | Sitúa los outliers dentro del sistema completo |
+| [6.2. Pose Graph SLAM](https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos-(4)#62-pose-graph-slam) | Aplica kernels a restricciones pose-pose |
+| [6.3. Loop closure](https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos-(4)#63-loop-closure-o-cierre-de-bucle) | Los cierres falsos motivan la robustez |
+| [6.4. Landmarks en SLAM](https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos-(4)#64-landmarks-en-slam) | Aplica kernels a factores pose-landmark |
+| [6.5. Error pose-landmark](https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos-(4)#65-error-de-observaci%C3%B3n-pose-landmark) | Proporciona el residuo que será robustificado |
+| [6.6. Asociación de datos](https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos-(5)#66-asociaci%C3%B3n-de-datos) | Evita crear factores falsos |
+| [5.1. Grafos de restricciones](https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos-(3)#51-de-grafos-normales-a-grafos-de-restricciones) | Define factores y aristas |
+| [5.2. Mediciones y errores](https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos-(3)#52-variables-mediciones-predicciones-y-errores) | Define los residuos |
+| [5.3. Funciones de coste](https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos-(3)#53-funciones-de-coste-y-m%C3%ADnimos-cuadrados) | Introduce el objetivo cuadrático |
+| [5.4. Incertidumbre](https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos-(3)#54-incertidumbre-covarianza-y-matriz-de-informaci%C3%B3n) | Normaliza los errores |
+| [5.6. Optimización no lineal](https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos-(3)#56-optimizaci%C3%B3n-no-lineal) | Resuelve el objetivo robusto |
+| [5.7. Jacobianos](https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos-(3)#57-jacobianos-y-estructura-dispersa) | Construye Hessiana y gradiente |
+| Robust kernels | Nombre general de las funciones de pérdida robusta |
+| Huber | Kernel convexo de influencia limitada |
+| Cauchy | Kernel redescendente suave |
+| Tukey | Kernel con peso cero fuera del umbral |
+| Geman-McClure | Kernel redescendente no convexo |
+| IRLS | Implementación iterativa mediante pesos |
+| RANSAC | Rechazo geométrico previo a la optimización |
+| Gating | Rechazo estadístico de candidatos |
+| Switchable constraints | Variables que activan o desactivan factores |
+| Dynamic Covariance Scaling | Escalado dinámico de información |
+| Max-mixtures | Modelo de múltiples hipótesis de ruido |
+| Graduated non-convexity | Continuación para pérdidas difíciles |
+| ORB-SLAM3 | Utiliza verificación y robustez frente a outliers |
+| OpenCV | Proporciona RANSAC y estimadores robustos |
+| ICP robusto | Reduce correspondencias incorrectas |
+| Scan matching | Necesita rechazo de correspondencias falsas |
+| Bundle adjustment robusto | Aplica kernels al error de reproyección |
+| SLAM semántico | Debe tratar detecciones incorrectas y objetos móviles |
+| Sensores dinámicos | Generan residuos no compatibles con mapa estático |
+| Estimación robusta | Marco estadístico general del apartado |
+
+---
+
+### 6.7.50. Siguiente lectura recomendada
+
+Después de comprender las funciones robustas, la continuidad natural es:
+
+```text
+medición
+→ residuo
+
+residuo e incertidumbre
+→ Mahalanobis
+
+Mahalanobis
+→ pérdida robusta
+
+pérdida
+→ influencia
+
+influencia
+→ peso
+
+peso
+→ sistema lineal robusto
+
+sistema robusto
+→ optimización
+```
+
+Las siguientes lecturas recomendadas son:
+
+1. **IRLS en detalle**  
+   Para derivar la actualización de pesos y el sistema equivalente.
+
+2. **Switchable constraints**  
+   Para modelar explícitamente la activación de restricciones.
+
+3. **Dynamic Covariance Scaling**  
+   Para estudiar pose graph SLAM con loop closures falsos.
+
+4. **Max-mixtures**  
+   Para representar modelos de ruido multimodales.
+
+5. **Graduated non-convexity**  
+   Para optimizar kernels redescendentes con mayor estabilidad.
+
+6. **RANSAC y asociación de datos**  
+   Para evitar que los outliers lleguen al back-end.
+
+7. **Bundle adjustment robusto**  
+   Para aplicar kernels al error de reproyección.
+
+8. **SLAM con objetos dinámicos**  
+   Para separar cambios reales del entorno y errores de medición.
+
+> **Idea de continuidad:**  
+> Las funciones robustas modifican la forma en que el optimizador interpreta los residuos. Los errores pequeños conservan el comportamiento de mínimos cuadrados, mientras que los errores grandes pierden influencia. Esto protege la solución frente a mediciones atípicas, pero no sustituye la detección de asociaciones falsas. En un sistema de SLAM real, la verificación geométrica evita factores incorrectos y los kernels robustos actúan como una segunda línea de defensa.
 
 ---
 
