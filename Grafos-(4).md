@@ -18635,746 +18635,2596 @@ La asociación temporal requiere identidades consistentes.
 
 ### 6.4.45. Código del apartado
 
-`<31_landmarks_slam.py>: se hará más adelante cuando se cree el código del apartado.`
+El código principal de este apartado se encuentra en:
 
-El futuro script deberá construir un ejemplo 2D con:
+[Ver `04_landmarks_slam.py` en el repositorio](https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/blob/main/Grafos/06_graph_slam/04_landmarks_slam.py)
+
+El script construye un ejemplo determinista de SLAM 2D con poses y landmarks.
 
 ```text
-trayectoria del robot
+14 poses del robot
 
-varias poses
+6 landmarks
 
-varios landmarks
+2 landmarks conocidos y fijos
 
-observaciones pose-landmark
+4 landmarks desconocidos y optimizables
 
-odometría
+13 restricciones de odometría
 
-prior
+46 observaciones pose-landmark
 
-landmarks conocidos
-
-landmarks desconocidos
+1 prior sobre x0
 ```
 
-Una configuración adecuada será:
+La estructura conceptual es:
+
+```text
+x0 ─ x1 ─ x2 ─ ... ─ x13
+│ ╲   │  ╲       ╲   │
+l0  l2  l3  ...   l4  l5
+```
+
+Los nodos se dividen en:
 
 ```text
 poses:
-x0, x1, ..., x11
+x0, x1, ..., x13
 
 landmarks conocidos:
 l0, l1
 
-landmarks a estimar:
-l2, l3, l4
+landmarks desconocidos:
+l2, l3, l4, l5
 ```
 
-El grafo podrá tener una estructura similar a:
+Los landmarks conocidos no forman parte del vector de variables porque permanecen fijos.
+
+Los landmarks desconocidos sí se estiman conjuntamente con las poses.
+
+La dimensión del estado es:
+
+$$
+14\cdot3+4\cdot2=50
+$$
+
+El programa calcula:
 
 ```text
-       l0        l1
-      ╱  ╲      ╱  ╲
-x0 ─ x1 ─ x2 ─ x3 ─ x4
-      ╲   │ ╲   │   ╱
-       l2 │  l3 │ l4
-          ╲_____╱
+trayectoria real
+
+odometría con deriva
+
+campo de visión y alcance
+
+observaciones cartesianas locales
+
+inicialización de landmarks desconocidos
+
+grafo pose-landmark
+
+residuos de prior, odometría y observaciones
+
+jacobianos locales
+
+jacobiano global J
+
+matriz de información efectiva
+
+Hessiana H
+
+gradiente g
+
+kernel robusto de Huber
+
+complemento de Schur
+
+rango y libertad de gauge
+
+optimización con Levenberg-Marquardt
+
+métricas antes y después
 ```
 
-La trayectoria deberá incluir:
-
-```text
-poses verdaderas
-
-poses iniciales
-
-poses optimizadas
-```
-
-Los landmarks deberán incluir:
-
-```text
-posición real
-
-posición inicial
-
-posición optimizada
-
-tipo conocido o desconocido
-
-identificador
-
-número de observaciones
-```
-
-Las funciones previstas podrán ser:
+Los parámetros del experimento son:
 
 ```python
-def normalizar_angulo():
-    ...
+LANDMARKS_DESCONOCIDOS = ("l2", "l3", "l4", "l5")
+CAMPO_VISION_GRADOS = 250.0
+ALCANCE_MINIMO = 0.35
+ALCANCE_MAXIMO = 5.8
+
+EPSILON_JACOBIANO = 1e-7
+MAX_ITERACIONES = 40
+TOLERANCIA_INCREMENTO = 1e-9
+TOLERANCIA_COSTE_RELATIVO = 1e-11
+LAMBDA_INICIAL = 1e-3
+DELTA_HUBER_OBSERVACION = 6.0
+
+SIGMAS_PRIOR_POSE = np.array(
+    [0.020, 0.020, np.deg2rad(0.45)], dtype=float
+)
+SIGMAS_ODOMETRIA = np.array(
+    [0.085, 0.075, np.deg2rad(1.8)], dtype=float
+)
+SIGMAS_OBSERVACION = np.array([0.075, 0.075], dtype=float)
+
+SESGO_ESCALA = 1.012
+SESGO_LATERAL = 0.008
+SESGO_ANGULAR_GRADOS = 0.24
 
-def validar_pose():
-    ...
 
-def validar_landmark():
-    ...
-
-def validar_trayectoria():
-    ...
-
-def pose_a_matriz_se2():
-    ...
-
-def matriz_a_pose_se2():
-    ...
-
-def componer_poses_se2():
-    ...
-
-def invertir_pose_se2():
-    ...
-
-def aplicar_incremento_pose():
-    ...
-
-def aplicar_incremento_landmark():
-    ...
-
-def crear_covarianza_diagonal():
-    ...
-
-def calcular_matriz_informacion():
-    ...
-
-def crear_trayectoria_real():
-    ...
-
-def crear_odometria_ruidosa():
-    ...
-
-def integrar_odometria():
-    ...
-
-def crear_landmarks_reales():
-    ...
-
-def clasificar_landmarks():
-    ...
-
-def calcular_visibilidad():
-    ...
-
-def comprobar_campo_vision():
-    ...
-
-def comprobar_alcance():
-    ...
-
-def predecir_observacion_cartesiana():
-    ...
-
-def predecir_observacion_rango_rumbo():
-    ...
-
-def crear_observaciones_landmarks():
-    ...
-
-def añadir_ruido_observacion():
-    ...
-
-def inicializar_landmark_desde_observacion():
-    ...
-
-def inicializar_landmark_desde_varias_observaciones():
-    ...
-
-def crear_pose_landmark_graph():
-    ...
-
-def crear_prior_pose():
-    ...
-
-def crear_prior_landmark():
-    ...
-
-def crear_factor_odometria():
-    ...
-
-def crear_factor_observacion():
-    ...
-
-def obtener_vector_estado():
-    ...
-
-def actualizar_estado_desde_vector():
-    ...
-
-def obtener_factor():
-    ...
-
-def calcular_residuo_prior_pose():
-    ...
-
-def calcular_residuo_prior_landmark():
-    ...
-
-def calcular_residuo_odometria():
-    ...
-
-def calcular_residuo_observacion():
-    ...
-
-def calcular_jacobiano_pose():
-    ...
-
-def calcular_jacobiano_landmark():
-    ...
-
-def calcular_jacobianos_numericos():
-    ...
-
-def validar_jacobianos():
-    ...
-
-def ensamblar_residuos():
-    ...
-
-def ensamblar_jacobiano_global():
-    ...
-
-def ensamblar_informacion():
-    ...
-
-def construir_hessiana_gradiente():
-    ...
-
-def separar_bloques_pose_landmark():
-    ...
-
-def calcular_complemento_schur():
-    ...
-
-def resolver_incremento():
-    ...
-
-def aplicar_incremento_estado():
-    ...
-
-def calcular_coste_total():
-    ...
-
-def calcular_coste_por_tipo():
-    ...
-
-def optimizar_grafo_landmarks():
-    ...
-
-def calcular_metricas_poses():
-    ...
-
-def calcular_metricas_landmarks():
-    ...
-
-def calcular_error_reproyeccion():
-    ...
-
-def calcular_incertidumbre_landmarks():
-    ...
-
-def crear_estado_animacion():
-    ...
-
-def crear_estados_animacion():
-    ...
-
-def validar_visibilidad():
-    ...
-
-def validar_grafo():
-    ...
-
-def validar_sistema():
-    ...
-
-def validar_schur():
-    ...
-
-def validar_optimizacion():
-    ...
-
-def validar_resultados():
-    ...
 ```
 
-#### Trayectoria
+No se emplean números aleatorios. La trayectoria, los errores de odometría, las observaciones y las iteraciones son reproducibles.
 
-Se recomienda una trayectoria suave con entre 10 y 16 poses.
+---
 
-El robot deberá observar landmarks desde varias posiciones.
+#### Modelo matemático de observación
 
-Cada landmark desconocido deberá tener al menos dos observaciones.
-
-#### Campo de visión
-
-Las observaciones deberán respetar:
+La posición de un landmark en el sistema local de la pose es:
 
 $$
-|\beta_{ij}|
-\le
-\frac{\alpha_{\mathrm{FOV}}}{2}
-$$
-
-También deberán cumplir:
-
-$$
-r_{\min}
-\le
-r_{ij}
-\le
-r_{\max}
-$$
-
-#### Landmarks conocidos
-
-Los landmarks conocidos podrán almacenarse como:
-
-```text
-fixed = True
-
-estimate = true_position
-```
-
-Sus observaciones restringirán directamente las poses.
-
-#### Landmarks desconocidos
-
-Los landmarks variables deberán almacenarse como:
-
-```text
-fixed = False
-
-initial_estimate
-
-estimate
-
-true_position
-```
-
-La inicialización podrá obtenerse desde una observación rango-rumbo:
-
-$$
-l_j^{(0)}
+\hat z_{ij}
 =
-p_i
+R(\theta_i)^T
+\left(
+l_j-p_i
+\right)
+$$
+
+La medición utilizada por el factor es:
+
+$$
+z_{ij}
+=
+\hat z_{ij}
 +
-R_i
+n_{ij}
+$$
+
+El residuo cartesiano es:
+
+$$
+e_{ij}
+=
+\hat z_{ij}
+-
+z_{ij}
+$$
+
+Cada factor de observación depende de:
+
+```text
+una pose xi
+
+un landmark lj
+```
+
+Cuando el landmark es conocido, solo la pose aporta columnas al jacobiano.
+
+Cuando el landmark es desconocido, el factor aporta un bloque de pose y otro de landmark.
+
+---
+
+### 6.4.45.1. Validación y geometría básica
+
+Estas funciones fijan las convenciones geométricas utilizadas en todo el ejemplo.
+
+Las poses pertenecen a:
+
+$$
+SE(2)
+$$
+
+Los landmarks son puntos euclídeos:
+
+$$
+l_j\in\mathbb{R}^2
+$$
+
+#### Normalizar angulo
+
+Normaliza un ángulo al intervalo [-pi, pi).
+
+```python
+def normalizar_angulo(angulo):
+    """Normaliza un ángulo al intervalo [-pi, pi)."""
+
+    angulo = float(angulo)
+    if not np.isfinite(angulo):
+        raise ValueError("El ángulo debe ser finito.")
+    return (angulo + np.pi) % (2.0 * np.pi) - np.pi
+```
+
+#### Validar pose
+
+Valida una pose plana (x, y, theta).
+
+```python
+def validar_pose(pose, nombre="pose"):
+    """Valida una pose plana (x, y, theta)."""
+
+    pose = np.asarray(pose, dtype=float)
+    if pose.shape != (3,):
+        raise ValueError(f"{nombre} debe contener tres componentes.")
+    if not np.all(np.isfinite(pose)):
+        raise ValueError(f"{nombre} debe contener valores finitos.")
+
+    resultado = pose.copy()
+    resultado[2] = normalizar_angulo(resultado[2])
+    return resultado
+```
+
+#### Validar landmark
+
+Valida un landmark puntual 2D.
+
+```python
+def validar_landmark(landmark, nombre="landmark"):
+    """Valida un landmark puntual 2D."""
+
+    landmark = np.asarray(landmark, dtype=float)
+    if landmark.shape != (2,):
+        raise ValueError(f"{nombre} debe contener dos componentes.")
+    if not np.all(np.isfinite(landmark)):
+        raise ValueError(f"{nombre} debe contener valores finitos.")
+    return landmark.copy()
+```
+
+#### Validar trayectoria
+
+Valida una colección de poses con forma (N, 3).
+
+```python
+def validar_trayectoria(trayectoria, nombre="trayectoria"):
+    """Valida una colección de poses con forma (N, 3)."""
+
+    trayectoria = np.asarray(trayectoria, dtype=float)
+    if trayectoria.ndim != 2 or trayectoria.shape[1] != 3:
+        raise ValueError(f"{nombre} debe tener forma (N, 3).")
+    if len(trayectoria) < 2:
+        raise ValueError(f"{nombre} debe contener al menos dos poses.")
+    if not np.all(np.isfinite(trayectoria)):
+        raise ValueError(f"{nombre} debe contener valores finitos.")
+
+    resultado = trayectoria.copy()
+    resultado[:, 2] = np.array(
+        [normalizar_angulo(valor) for valor in resultado[:, 2]],
+        dtype=float,
+    )
+    return resultado
+```
+
+#### Validar landmarks
+
+Valida un diccionario nombre -> posición 2D.
+
+```python
+def validar_landmarks(landmarks, nombre="landmarks"):
+    """Valida un diccionario nombre -> posición 2D."""
+
+    if not isinstance(landmarks, dict) or not landmarks:
+        raise ValueError(f"{nombre} debe ser un diccionario no vacío.")
+    return {
+        str(clave): validar_landmark(valor, f"{nombre}[{clave!r}]")
+        for clave, valor in landmarks.items()
+    }
+```
+
+#### Conversión de pose a matriz de SE(2)
+
+Convierte una pose 2D en una matriz homogénea de SE(2).
+
+```python
+def pose_a_matriz_se2(pose):
+    """Convierte una pose 2D en una matriz homogénea de SE(2)."""
+
+    x, y, theta = validar_pose(pose)
+    c = np.cos(theta)
+    s = np.sin(theta)
+    return np.array(
+        [
+            [c, -s, x],
+            [s, c, y],
+            [0.0, 0.0, 1.0],
+        ],
+        dtype=float,
+    )
+```
+
+#### Conversión de matriz de SE(2) a pose
+
+Convierte una matriz homogénea de SE(2) en una pose.
+
+```python
+def matriz_a_pose_se2(matriz):
+    """Convierte una matriz homogénea de SE(2) en una pose."""
+
+    matriz = np.asarray(matriz, dtype=float)
+    if matriz.shape != (3, 3):
+        raise ValueError("La matriz de SE(2) debe tener forma 3x3.")
+    if not np.all(np.isfinite(matriz)):
+        raise ValueError("La matriz debe contener valores finitos.")
+    if not np.allclose(matriz[2], [0.0, 0.0, 1.0], atol=1e-12):
+        raise ValueError("La última fila no es homogénea.")
+
+    return validar_pose(
+        np.array(
+            [
+                matriz[0, 2],
+                matriz[1, 2],
+                np.arctan2(matriz[1, 0], matriz[0, 0]),
+            ],
+            dtype=float,
+        )
+    )
+```
+
+#### Composición de poses en SE(2)
+
+Calcula pose_a ⊕ pose_b.
+
+```python
+def componer_poses_se2(pose_a, pose_b):
+    """Calcula pose_a ⊕ pose_b."""
+
+    return matriz_a_pose_se2(
+        pose_a_matriz_se2(pose_a) @ pose_a_matriz_se2(pose_b)
+    )
+```
+
+#### Inversión de una pose
+
+Calcula la transformación inversa de una pose.
+
+```python
+def invertir_pose_se2(pose):
+    """Calcula la transformación inversa de una pose."""
+
+    matriz = pose_a_matriz_se2(pose)
+    rotacion = matriz[:2, :2]
+    traslacion = matriz[:2, 2]
+
+    inversa = np.eye(3, dtype=float)
+    inversa[:2, :2] = rotacion.T
+    inversa[:2, 2] = -rotacion.T @ traslacion
+    return matriz_a_pose_se2(inversa)
+```
+
+#### Movimiento relativo entre poses
+
+Calcula pose_origen⁻¹ ⊕ pose_destino.
+
+```python
+def calcular_movimiento_relativo(pose_origen, pose_destino):
+    """Calcula pose_origen⁻¹ ⊕ pose_destino."""
+
+    return componer_poses_se2(
+        invertir_pose_se2(pose_origen),
+        pose_destino,
+    )
+```
+
+#### Aplicar incremento pose
+
+Aplica una perturbación local por la derecha a una pose.
+
+```python
+def aplicar_incremento_pose(pose, incremento):
+    """Aplica una perturbación local por la derecha a una pose."""
+
+    return componer_poses_se2(
+        validar_pose(pose),
+        validar_pose(incremento, "incremento de pose"),
+    )
+```
+
+#### Aplicar incremento landmark
+
+Aplica un incremento euclídeo a un landmark 2D.
+
+```python
+def aplicar_incremento_landmark(landmark, incremento):
+    """Aplica un incremento euclídeo a un landmark 2D."""
+
+    landmark = validar_landmark(landmark)
+    incremento = validar_landmark(incremento, "incremento de landmark")
+    return validar_landmark(landmark + incremento)
+```
+
+#### Matriz de rotación 2D
+
+Devuelve una matriz de rotación plana.
+
+```python
+def rotacion_2d(theta):
+    """Devuelve una matriz de rotación plana."""
+
+    theta = normalizar_angulo(theta)
+    c = np.cos(theta)
+    s = np.sin(theta)
+    return np.array([[c, -s], [s, c]], dtype=float)
+```
+
+#### Crear covarianza diagonal
+
+Crea una covarianza diagonal desde desviaciones estándar.
+
+```python
+def crear_covarianza_diagonal(sigmas):
+    """Crea una covarianza diagonal desde desviaciones estándar."""
+
+    sigmas = np.asarray(sigmas, dtype=float)
+    if sigmas.ndim != 1 or len(sigmas) == 0:
+        raise ValueError("Los sigmas deben formar un vector no vacío.")
+    if not np.all(np.isfinite(sigmas)) or np.any(sigmas <= 0.0):
+        raise ValueError("Los sigmas deben ser positivos y finitos.")
+    return np.diag(sigmas**2)
+```
+
+#### Calcular matriz informacion
+
+Valida e invierte una matriz de covarianza.
+
+```python
+def calcular_matriz_informacion(covarianza):
+    """Valida e invierte una matriz de covarianza."""
+
+    covarianza = np.asarray(covarianza, dtype=float)
+    if covarianza.ndim != 2 or covarianza.shape[0] != covarianza.shape[1]:
+        raise ValueError("La covarianza debe ser cuadrada.")
+    if not np.all(np.isfinite(covarianza)):
+        raise ValueError("La covarianza debe contener valores finitos.")
+    if not np.allclose(covarianza, covarianza.T, atol=1e-12):
+        raise ValueError("La covarianza debe ser simétrica.")
+    if np.min(np.linalg.eigvalsh(covarianza)) <= 0.0:
+        raise ValueError("La covarianza debe ser definida positiva.")
+    return np.linalg.inv(covarianza)
+```
+
+### 6.4.45.2. Trayectoria, odometría y landmarks
+
+Este bloque crea el escenario, simula la deriva y genera observaciones solo cuando el landmark está dentro del alcance y del campo de visión.
+
+La trayectoria real es abierta y suave:
+
+$$
+x(t)=-4.4+8.8t
+$$
+
+$$
+y(t)=0.95\sin(2\pi t)+0.28\sin(4\pi t)
+$$
+
+El campo de visión es:
+
+$$
+250^\circ
+$$
+
+y el alcance válido es:
+
+$$
+0.35\ \text{m}
+\le r
+\le
+5.8\ \text{m}
+$$
+
+#### Crear trayectoria real
+
+Crea una trayectoria suave y abierta para el robot.
+
+```python
+def crear_trayectoria_real(numero_poses=NUMERO_POSES):
+    """Crea una trayectoria suave y abierta para el robot."""
+
+    numero_poses = int(numero_poses)
+    if numero_poses < 10:
+        raise ValueError("Se requieren al menos diez poses.")
+
+    t = np.linspace(0.0, 1.0, numero_poses, dtype=float)
+    x = -4.4 + 8.8 * t
+    y = 0.95 * np.sin(2.0 * np.pi * t) + 0.28 * np.sin(4.0 * np.pi * t)
+
+    dx = np.gradient(x)
+    dy = np.gradient(y)
+    theta = np.arctan2(dy, dx)
+
+    return validar_trayectoria(
+        np.column_stack((x, y, theta)),
+        "trayectoria real",
+    )
+```
+
+#### Crear mediciones odometria
+
+Genera odometría determinista con deriva moderada.
+
+```python
+def crear_mediciones_odometria(trayectoria_real):
+    """Genera odometría determinista con deriva moderada."""
+
+    trayectoria_real = validar_trayectoria(trayectoria_real, "trayectoria real")
+    ideales = []
+    medidas = []
+
+    for indice in range(1, len(trayectoria_real)):
+        ideal = calcular_movimiento_relativo(
+            trayectoria_real[indice - 1],
+            trayectoria_real[indice],
+        )
+
+        escala = SESGO_ESCALA + 0.003 * np.sin(0.41 * indice)
+        error_longitudinal = 0.005 * np.cos(0.33 * indice)
+        error_lateral = SESGO_LATERAL + 0.004 * np.sin(0.57 * indice)
+        error_angular = np.deg2rad(
+            SESGO_ANGULAR_GRADOS
+            + 0.09 * np.sin(0.37 * indice)
+            + 0.04 * np.cos(0.23 * indice)
+        )
+
+        medida = validar_pose(
+            np.array(
+                [
+                    ideal[0] * escala + error_longitudinal,
+                    ideal[1] + error_lateral,
+                    ideal[2] + error_angular,
+                ],
+                dtype=float,
+            ),
+            f"odometría {indice - 1}-{indice}",
+        )
+        ideales.append(ideal)
+        medidas.append(medida)
+
+    return {
+        "ideal": np.asarray(ideales, dtype=float),
+        "measured": np.asarray(medidas, dtype=float),
+    }
+```
+
+#### Integrar odometria
+
+Integra una secuencia de mediciones relativas.
+
+```python
+def integrar_odometria(pose_inicial, mediciones):
+    """Integra una secuencia de mediciones relativas."""
+
+    pose_inicial = validar_pose(pose_inicial, "pose inicial")
+    mediciones = validar_trayectoria(mediciones, "mediciones")
+
+    poses = [pose_inicial.copy()]
+    for medicion in mediciones:
+        poses.append(componer_poses_se2(poses[-1], medicion))
+    return validar_trayectoria(np.asarray(poses), "trayectoria integrada")
+```
+
+#### Crear landmarks reales
+
+Crea dos referencias conocidas y cuatro landmarks desconocidos.
+
+```python
+def crear_landmarks_reales():
+    """Crea dos referencias conocidas y cuatro landmarks desconocidos."""
+
+    return validar_landmarks(
+        {
+            "l0": np.array([-3.25, 2.15], dtype=float),
+            "l1": np.array([3.05, -2.05], dtype=float),
+            "l2": np.array([-3.55, -1.75], dtype=float),
+            "l3": np.array([-0.85, 2.35], dtype=float),
+            "l4": np.array([1.35, -2.20], dtype=float),
+            "l5": np.array([3.75, 1.95], dtype=float),
+        },
+        "landmarks reales",
+    )
+```
+
+#### Predecir observacion cartesiana
+
+Predice la posición local 2D de un landmark desde una pose.
+
+```python
+def predecir_observacion_cartesiana(pose, landmark):
+    """Predice la posición local 2D de un landmark desde una pose."""
+
+    pose = validar_pose(pose)
+    landmark = validar_landmark(landmark)
+    return rotacion_2d(pose[2]).T @ (landmark - pose[:2])
+```
+
+#### Calcular rango rumbo
+
+Calcula rango y rumbo de un landmark respecto a una pose.
+
+```python
+def calcular_rango_rumbo(pose, landmark):
+    """Calcula rango y rumbo de un landmark respecto a una pose."""
+
+    local = predecir_observacion_cartesiana(pose, landmark)
+    rango = float(np.linalg.norm(local))
+    rumbo = normalizar_angulo(np.arctan2(local[1], local[0]))
+    return rango, rumbo
+```
+
+#### Landmark visible
+
+Comprueba alcance y campo de visión para una observación.
+
+```python
+def landmark_visible(
+    pose,
+    landmark,
+    campo_vision_grados=CAMPO_VISION_GRADOS,
+    alcance_minimo=ALCANCE_MINIMO,
+    alcance_maximo=ALCANCE_MAXIMO,
+):
+    """Comprueba alcance y campo de visión para una observación."""
+
+    rango, rumbo = calcular_rango_rumbo(pose, landmark)
+    semiangulo = np.deg2rad(float(campo_vision_grados)) / 2.0
+    visible = (
+        float(alcance_minimo) <= rango <= float(alcance_maximo)
+        and abs(rumbo) <= semiangulo
+    )
+    return {
+        "visible": bool(visible),
+        "range": rango,
+        "bearing": rumbo,
+        "bearing_deg": float(np.rad2deg(rumbo)),
+    }
+```
+
+#### Crear observaciones landmarks
+
+Genera observaciones cartesianas locales deterministas.
+
+```python
+def crear_observaciones_landmarks(trayectoria_real, landmarks_reales):
+    """Genera observaciones cartesianas locales deterministas."""
+
+    trayectoria_real = validar_trayectoria(trayectoria_real, "trayectoria real")
+    landmarks_reales = validar_landmarks(landmarks_reales, "landmarks reales")
+    covarianza = crear_covarianza_diagonal(SIGMAS_OBSERVACION)
+    informacion = calcular_matriz_informacion(covarianza)
+
+    observaciones = []
+    for indice_pose, pose in enumerate(trayectoria_real):
+        for nombre_landmark, landmark in landmarks_reales.items():
+            visibilidad = landmark_visible(pose, landmark)
+            if not visibilidad["visible"]:
+                continue
+
+            ideal = predecir_observacion_cartesiana(pose, landmark)
+            indice_landmark = int(nombre_landmark[1:])
+            ruido = np.array(
+                [
+                    0.018 * np.sin(0.47 * (indice_pose + 1) * (indice_landmark + 1))
+                    + 0.006 * np.cos(0.19 * (indice_pose + 2)),
+                    0.016 * np.cos(0.39 * (indice_pose + 1) * (indice_landmark + 2))
+                    - 0.005 * np.sin(0.23 * (indice_pose + 1)),
+                ],
+                dtype=float,
+            )
+            medida = validar_landmark(
+                ideal + ruido,
+                f"observación x{indice_pose}-{nombre_landmark}",
+            )
+
+            observaciones.append(
+                {
+                    "factor_name": f"obs_{indice_pose}_{nombre_landmark}",
+                    "factor_type": "landmark_observation",
+                    "pose_name": f"x{indice_pose}",
+                    "landmark_name": nombre_landmark,
+                    "variables": (f"x{indice_pose}", nombre_landmark),
+                    "measurement": medida,
+                    "true_measurement": ideal,
+                    "covariance": covarianza.copy(),
+                    "information": informacion.copy(),
+                    "range": visibilidad["range"],
+                    "bearing": visibilidad["bearing"],
+                    "robust_kernel": {
+                        "type": "huber",
+                        "delta": DELTA_HUBER_OBSERVACION,
+                    },
+                }
+            )
+
+    observaciones.sort(
+        key=lambda item: (
+            int(item["pose_name"][1:]),
+            int(item["landmark_name"][1:]),
+        )
+    )
+    return observaciones
+```
+
+#### Contar observaciones por landmark
+
+Cuenta cuántas poses observan cada landmark.
+
+```python
+def contar_observaciones_por_landmark(observaciones):
+    """Cuenta cuántas poses observan cada landmark."""
+
+    conteo = {}
+    for observacion in observaciones:
+        nombre = observacion["landmark_name"]
+        conteo[nombre] = conteo.get(nombre, 0) + 1
+    return conteo
+```
+
+#### Inicializar landmark desde observaciones
+
+Inicializa un landmark promediando observaciones transformadas al mundo.
+
+```python
+def inicializar_landmark_desde_observaciones(
+    nombre_landmark,
+    observaciones,
+    trayectoria_inicial,
+):
+    """Inicializa un landmark promediando observaciones transformadas al mundo."""
+
+    trayectoria_inicial = validar_trayectoria(
+        trayectoria_inicial,
+        "trayectoria inicial",
+    )
+    candidatas = []
+    for observacion in observaciones:
+        if observacion["landmark_name"] != nombre_landmark:
+            continue
+        indice_pose = int(observacion["pose_name"][1:])
+        pose = trayectoria_inicial[indice_pose]
+        global_estimada = (
+            pose[:2]
+            + rotacion_2d(pose[2]) @ observacion["measurement"]
+        )
+        candidatas.append(global_estimada)
+
+    if len(candidatas) < 2:
+        raise ValueError(
+            f"{nombre_landmark} necesita al menos dos observaciones para inicializarse."
+        )
+
+    estimacion = np.mean(np.asarray(candidatas, dtype=float), axis=0)
+    indice = int(nombre_landmark[1:])
+    sesgo = np.array(
+        [
+            0.18 * np.sin(0.73 * (indice + 1)),
+            -0.16 * np.cos(0.51 * (indice + 1)),
+        ],
+        dtype=float,
+    )
+    return validar_landmark(estimacion + sesgo, f"inicial {nombre_landmark}")
+```
+
+#### Crear estimaciones iniciales landmarks
+
+Mantiene fijos los conocidos e inicializa los desconocidos.
+
+```python
+def crear_estimaciones_iniciales_landmarks(
+    landmarks_reales,
+    observaciones,
+    trayectoria_inicial,
+):
+    """Mantiene fijos los conocidos e inicializa los desconocidos."""
+
+    landmarks_reales = validar_landmarks(landmarks_reales)
+    resultado = {}
+    for nombre, posicion in landmarks_reales.items():
+        if nombre in LANDMARKS_CONOCIDOS:
+            resultado[nombre] = posicion.copy()
+        else:
+            resultado[nombre] = inicializar_landmark_desde_observaciones(
+                nombre,
+                observaciones,
+                trayectoria_inicial,
+            )
+    return validar_landmarks(resultado, "landmarks iniciales")
+```
+
+### 6.4.45.3. Construcción y gestión del grafo
+
+El grafo contiene veinte nodos:
+
+```text
+14 poses
+
+6 landmarks
+```
+
+Las aristas binarias son:
+
+```text
+13 odometrías
+
+46 observaciones
+```
+
+El prior se almacena como un factor unario sobre `x0`.
+
+Los landmarks `l0` y `l1` están marcados como fijos. Los demás forman parte de `variable_order`.
+
+#### Creación del grafo pose-landmark
+
+Construye un grafo con poses, landmarks, odometría y observaciones.
+
+```python
+def crear_pose_landmark_graph(
+    trayectoria_real,
+    trayectoria_inicial,
+    landmarks_reales,
+    landmarks_iniciales,
+    odometria,
+    observaciones,
+):
+    """Construye un grafo con poses, landmarks, odometría y observaciones."""
+
+    trayectoria_real = validar_trayectoria(trayectoria_real, "trayectoria real")
+    trayectoria_inicial = validar_trayectoria(
+        trayectoria_inicial,
+        "trayectoria inicial",
+    )
+    landmarks_reales = validar_landmarks(landmarks_reales, "landmarks reales")
+    landmarks_iniciales = validar_landmarks(
+        landmarks_iniciales,
+        "landmarks iniciales",
+    )
+    if trayectoria_real.shape != trayectoria_inicial.shape:
+        raise ValueError("Las trayectorias deben tener la misma forma.")
+    if set(landmarks_reales) != set(landmarks_iniciales):
+        raise ValueError("Los diccionarios de landmarks deben coincidir.")
+
+    graph = nx.Graph()
+
+    for indice, (pose_real, pose_inicial) in enumerate(
+        zip(trayectoria_real, trayectoria_inicial)
+    ):
+        graph.add_node(
+            f"x{indice}",
+            index=indice,
+            node_type="pose",
+            dimension=3,
+            fixed=False,
+            true_pose=pose_real.copy(),
+            initial_estimate=pose_inicial.copy(),
+            estimate=pose_inicial.copy(),
+            is_prior=indice == 0,
+        )
+
+    for nombre, posicion_real in landmarks_reales.items():
+        fijo = nombre in LANDMARKS_CONOCIDOS
+        graph.add_node(
+            nombre,
+            index=int(nombre[1:]),
+            node_type="landmark",
+            dimension=2,
+            fixed=fijo,
+            landmark_kind="known" if fijo else "unknown",
+            true_position=posicion_real.copy(),
+            initial_estimate=landmarks_iniciales[nombre].copy(),
+            estimate=landmarks_iniciales[nombre].copy(),
+            observation_count=0,
+        )
+
+    cov_prior = crear_covarianza_diagonal(SIGMAS_PRIOR_POSE)
+    cov_odom = crear_covarianza_diagonal(SIGMAS_ODOMETRIA)
+
+    prior = {
+        "factor_name": "prior_x0",
+        "factor_type": "pose_prior",
+        "variables": ("x0",),
+        "measurement": trayectoria_real[0].copy(),
+        "covariance": cov_prior.copy(),
+        "information": calcular_matriz_informacion(cov_prior),
+        "robust_kernel": None,
+    }
+
+    factor_order = []
+    for indice, medicion in enumerate(odometria["measured"], start=1):
+        nombre = f"odom_{indice - 1}_{indice}"
+        graph.add_edge(
+            f"x{indice - 1}",
+            f"x{indice}",
+            factor_name=nombre,
+            factor_type="odometry",
+            variables=(f"x{indice - 1}", f"x{indice}"),
+            measurement=medicion.copy(),
+            true_measurement=odometria["ideal"][indice - 1].copy(),
+            covariance=cov_odom.copy(),
+            information=calcular_matriz_informacion(cov_odom),
+            robust_kernel=None,
+        )
+        factor_order.append(nombre)
+
+    observation_order = []
+    for observacion in observaciones:
+        datos = dict(observacion)
+        nombre = datos.pop("factor_name")
+        pose_name = datos["pose_name"]
+        landmark_name = datos["landmark_name"]
+        graph.add_edge(
+            pose_name,
+            landmark_name,
+            factor_name=nombre,
+            **datos,
+        )
+        graph.nodes[landmark_name]["observation_count"] += 1
+        factor_order.append(nombre)
+        observation_order.append(nombre)
+
+    variable_order = [f"x{i}" for i in range(len(trayectoria_real))]
+    variable_order.extend(LANDMARKS_DESCONOCIDOS)
+
+    variable_slices = {}
+    cursor = 0
+    for nombre in variable_order:
+        dimension = int(graph.nodes[nombre]["dimension"])
+        variable_slices[nombre] = slice(cursor, cursor + dimension)
+        cursor += dimension
+
+    graph.graph.update(
+        {
+            "prior": prior,
+            "variable_order": variable_order,
+            "variable_slices": variable_slices,
+            "factor_order": factor_order,
+            "observation_order": observation_order,
+            "state_dimension": cursor,
+            "pose_dimension": 3 * len(trayectoria_real),
+            "known_landmarks": list(LANDMARKS_CONOCIDOS),
+            "unknown_landmarks": list(LANDMARKS_DESCONOCIDOS),
+            "reference_frame": "x0",
+            "description": "Grafo SLAM 2D con poses y landmarks",
+        }
+    )
+    return graph
+```
+
+#### Obtener factor
+
+Recupera un factor por su nombre estable.
+
+```python
+def obtener_factor(graph, factor_name):
+    """Recupera un factor por su nombre estable."""
+
+    if factor_name == "prior_x0":
+        return dict(graph.graph["prior"])
+
+    for _, _, data in graph.edges(data=True):
+        if data.get("factor_name") == factor_name:
+            return dict(data)
+    raise KeyError(f"No existe el factor {factor_name!r}.")
+```
+
+#### Obtener estado
+
+Extrae poses y landmarks del grafo.
+
+```python
+def obtener_estado(graph, atributo_pose="estimate", atributo_landmark="estimate"):
+    """Extrae poses y landmarks del grafo."""
+
+    poses = np.asarray(
+        [
+            validar_pose(graph.nodes[f"x{i}"][atributo_pose], f"x{i}")
+            for i in range(NUMERO_POSES)
+        ],
+        dtype=float,
+    )
+    landmarks = {
+        nombre: validar_landmark(graph.nodes[nombre][atributo_landmark], nombre)
+        for nombre in sorted(
+            [n for n, d in graph.nodes(data=True) if d["node_type"] == "landmark"],
+            key=lambda item: int(item[1:]),
+        )
+    }
+    return {"poses": poses, "landmarks": landmarks}
+```
+
+#### Copiar estado
+
+Crea una copia profunda y validada del estado geométrico.
+
+```python
+def copiar_estado(estado):
+    """Crea una copia profunda y validada del estado geométrico."""
+
+    return {
+        "poses": validar_trayectoria(estado["poses"], "poses del estado"),
+        "landmarks": validar_landmarks(
+            estado["landmarks"],
+            "landmarks del estado",
+        ),
+    }
+```
+
+#### Actualizar estimaciones grafo
+
+Copia un estado optimizado a los atributos estimate del grafo.
+
+```python
+def actualizar_estimaciones_grafo(graph, estado):
+    """Copia un estado optimizado a los atributos estimate del grafo."""
+
+    estado = copiar_estado(estado)
+    for indice, pose in enumerate(estado["poses"]):
+        graph.nodes[f"x{indice}"]["estimate"] = pose.copy()
+    for nombre, landmark in estado["landmarks"].items():
+        if graph.nodes[nombre]["fixed"]:
+            if not np.allclose(
+                landmark,
+                graph.nodes[nombre]["true_position"],
+                atol=1e-12,
+            ):
+                raise ValueError("Un landmark conocido no puede desplazarse.")
+        graph.nodes[nombre]["estimate"] = landmark.copy()
+```
+
+### 6.4.45.4. Residuos, robustez y jacobianos
+
+El sistema global se construye a partir de los residuos de todos los factores.
+
+$$
+H=J^T\Omega J
+$$
+
+$$
+g=J^T\Omega e
+$$
+
+Las observaciones utilizan Huber para limitar la influencia de residuos extremos.
+
+Los jacobianos se calculan mediante diferencias centrales con:
+
+$$
+\varepsilon=10^{-7}
+$$
+
+#### Calcular residuo prior pose
+
+Calcula el residuo de un prior de pose.
+
+```python
+def calcular_residuo_prior_pose(medicion, pose):
+    """Calcula el residuo de un prior de pose."""
+
+    return calcular_movimiento_relativo(
+        validar_pose(medicion, "medición prior"),
+        validar_pose(pose, "pose prior"),
+    )
+```
+
+#### Calcular prediccion odometria
+
+Predice una medición odométrica relativa.
+
+```python
+def calcular_prediccion_odometria(pose_origen, pose_destino):
+    """Predice una medición odométrica relativa."""
+
+    return calcular_movimiento_relativo(pose_origen, pose_destino)
+```
+
+#### Calcular residuo odometria
+
+Compara una odometría medida con su predicción.
+
+```python
+def calcular_residuo_odometria(medicion, pose_origen, pose_destino):
+    """Compara una odometría medida con su predicción."""
+
+    prediccion = calcular_prediccion_odometria(pose_origen, pose_destino)
+    return calcular_movimiento_relativo(
+        validar_pose(medicion, "medición odométrica"),
+        prediccion,
+    )
+```
+
+#### Calcular residuo observacion
+
+Calcula el error cartesiano local pose-landmark.
+
+```python
+def calcular_residuo_observacion(medicion, pose, landmark):
+    """Calcula el error cartesiano local pose-landmark."""
+
+    medicion = validar_landmark(medicion, "medición de landmark")
+    prediccion = predecir_observacion_cartesiana(pose, landmark)
+    return validar_landmark(
+        prediccion - medicion,
+        "residuo pose-landmark",
+    )
+```
+
+#### Calcular residuo factor
+
+Calcula el residuo de prior, odometría u observación.
+
+```python
+def calcular_residuo_factor(graph, factor_name, estado):
+    """Calcula el residuo de prior, odometría u observación."""
+
+    estado = copiar_estado(estado)
+    factor = obtener_factor(graph, factor_name)
+    tipo = factor["factor_type"]
+
+    if tipo == "pose_prior":
+        indice = int(factor["variables"][0][1:])
+        return calcular_residuo_prior_pose(
+            factor["measurement"],
+            estado["poses"][indice],
+        )
+
+    if tipo == "odometry":
+        origen, destino = factor["variables"]
+        return calcular_residuo_odometria(
+            factor["measurement"],
+            estado["poses"][int(origen[1:])],
+            estado["poses"][int(destino[1:])],
+        )
+
+    if tipo == "landmark_observation":
+        pose_name, landmark_name = factor["variables"]
+        return calcular_residuo_observacion(
+            factor["measurement"],
+            estado["poses"][int(pose_name[1:])],
+            estado["landmarks"][landmark_name],
+        )
+
+    raise ValueError(f"Tipo de factor desconocido: {tipo!r}")
+```
+
+#### Peso robusto de Huber
+
+Calcula el peso IRLS de Huber desde una norma de Mahalanobis.
+
+```python
+def calcular_peso_huber(residuo, informacion, delta):
+    """Calcula el peso IRLS de Huber desde una norma de Mahalanobis."""
+
+    residuo = np.asarray(residuo, dtype=float)
+    informacion = np.asarray(informacion, dtype=float)
+    delta = float(delta)
+    norma = float(np.sqrt(max(residuo.T @ informacion @ residuo, 0.0)))
+    if norma <= delta or norma <= 1e-12:
+        return 1.0
+    return float(delta / norma)
+```
+
+#### Coste robusto de Huber
+
+Calcula el coste de Huber asociado a un factor.
+
+```python
+def calcular_coste_huber(residuo, informacion, delta):
+    """Calcula el coste de Huber asociado a un factor."""
+
+    residuo = np.asarray(residuo, dtype=float)
+    informacion = np.asarray(informacion, dtype=float)
+    delta = float(delta)
+    norma = float(np.sqrt(max(residuo.T @ informacion @ residuo, 0.0)))
+    if norma <= delta:
+        return 0.5 * norma**2
+    return float(delta * (norma - 0.5 * delta))
+```
+
+#### Aplicar perturbacion variable
+
+Perturba una pose o landmark variable dentro de una copia del estado.
+
+```python
+def aplicar_perturbacion_variable(graph, estado, nombre_variable, incremento):
+    """Perturba una pose o landmark variable dentro de una copia del estado."""
+
+    resultado = copiar_estado(estado)
+    datos = graph.nodes[nombre_variable]
+    if datos["node_type"] == "pose":
+        indice = int(nombre_variable[1:])
+        resultado["poses"][indice] = aplicar_incremento_pose(
+            resultado["poses"][indice],
+            incremento,
+        )
+    elif datos["node_type"] == "landmark":
+        if datos["fixed"]:
+            raise ValueError("No se puede perturbar un landmark conocido.")
+        resultado["landmarks"][nombre_variable] = aplicar_incremento_landmark(
+            resultado["landmarks"][nombre_variable],
+            incremento,
+        )
+    else:
+        raise ValueError("Tipo de variable desconocido.")
+    return resultado
+```
+
+#### Calcular jacobianos locales numericos
+
+Calcula los bloques jacobianos mediante diferencias centrales.
+
+```python
+def calcular_jacobianos_locales_numericos(
+    graph,
+    factor_name,
+    estado,
+    epsilon=EPSILON_JACOBIANO,
+):
+    """Calcula los bloques jacobianos mediante diferencias centrales."""
+
+    estado = copiar_estado(estado)
+    epsilon = float(epsilon)
+    if not np.isfinite(epsilon) or epsilon <= 0.0:
+        raise ValueError("epsilon debe ser positivo y finito.")
+
+    factor = obtener_factor(graph, factor_name)
+    dimension_residuo = len(calcular_residuo_factor(graph, factor_name, estado))
+    bloques = {}
+
+    for nombre in factor["variables"]:
+        datos = graph.nodes[nombre]
+        if datos.get("fixed", False):
+            continue
+        dimension = int(datos["dimension"])
+        bloque = np.zeros((dimension_residuo, dimension), dtype=float)
+
+        for componente in range(dimension):
+            delta = np.zeros(dimension, dtype=float)
+            delta[componente] = epsilon
+            estado_mas = aplicar_perturbacion_variable(
+                graph,
+                estado,
+                nombre,
+                delta,
+            )
+            estado_menos = aplicar_perturbacion_variable(
+                graph,
+                estado,
+                nombre,
+                -delta,
+            )
+            residuo_mas = calcular_residuo_factor(
+                graph,
+                factor_name,
+                estado_mas,
+            )
+            residuo_menos = calcular_residuo_factor(
+                graph,
+                factor_name,
+                estado_menos,
+            )
+            diferencia = residuo_mas - residuo_menos
+            if dimension_residuo == 3:
+                diferencia[2] = normalizar_angulo(diferencia[2])
+            bloque[:, componente] = diferencia / (2.0 * epsilon)
+
+        bloques[nombre] = bloque
+
+    return bloques
+```
+
+#### Seleccionar factores
+
+Selecciona factores para estudiar anclaje y libertad de gauge.
+
+```python
+def seleccionar_factores(
+    graph,
+    incluir_prior=True,
+    incluir_observaciones_conocidas=True,
+):
+    """Selecciona factores para estudiar anclaje y libertad de gauge."""
+
+    factores = list(graph.graph["factor_order"])
+    if not incluir_observaciones_conocidas:
+        filtrados = []
+        for nombre in factores:
+            factor = obtener_factor(graph, nombre)
+            if (
+                factor["factor_type"] == "landmark_observation"
+                and factor["landmark_name"] in graph.graph["known_landmarks"]
+            ):
+                continue
+            filtrados.append(nombre)
+        factores = filtrados
+    if incluir_prior:
+        factores = ["prior_x0"] + factores
+    return factores
+```
+
+#### Ensamblar sistema
+
+Ensambla residuos, J, información efectiva, H, g y costes.
+
+```python
+def ensamblar_sistema(
+    graph,
+    estado,
+    incluir_prior=True,
+    incluir_observaciones_conocidas=True,
+    usar_robustez=True,
+):
+    """Ensambla residuos, J, información efectiva, H, g y costes."""
+
+    estado = copiar_estado(estado)
+    factores = seleccionar_factores(
+        graph,
+        incluir_prior=incluir_prior,
+        incluir_observaciones_conocidas=incluir_observaciones_conocidas,
+    )
+    dimensiones = [
+        len(calcular_residuo_factor(graph, nombre, estado))
+        for nombre in factores
+    ]
+    numero_filas = int(sum(dimensiones))
+    numero_columnas = int(graph.graph["state_dimension"])
+
+    residual = np.zeros(numero_filas, dtype=float)
+    jacobiano = np.zeros((numero_filas, numero_columnas), dtype=float)
+    informacion = np.zeros((numero_filas, numero_filas), dtype=float)
+    factor_slices = {}
+    robust_weights = {}
+    cost_by_type = {
+        "pose_prior": 0.0,
+        "odometry": 0.0,
+        "landmark_observation_known": 0.0,
+        "landmark_observation_unknown": 0.0,
+    }
+
+    fila = 0
+    for factor_name, dimension in zip(factores, dimensiones):
+        filas = slice(fila, fila + dimension)
+        fila += dimension
+        factor = obtener_factor(graph, factor_name)
+        residuo = calcular_residuo_factor(graph, factor_name, estado)
+        residual[filas] = residuo
+
+        peso = 1.0
+        kernel = factor.get("robust_kernel")
+        if usar_robustez and kernel and kernel.get("type") == "huber":
+            peso = calcular_peso_huber(
+                residuo,
+                factor["information"],
+                kernel["delta"],
+            )
+            coste_factor = calcular_coste_huber(
+                residuo,
+                factor["information"],
+                kernel["delta"],
+            )
+        else:
+            coste_factor = 0.5 * float(
+                residuo.T @ factor["information"] @ residuo
+            )
+
+        informacion[filas, filas] = peso * factor["information"]
+        robust_weights[factor_name] = peso
+
+        tipo_coste = factor["factor_type"]
+        if tipo_coste == "landmark_observation":
+            tipo_coste += (
+                "_known"
+                if factor["landmark_name"] in graph.graph["known_landmarks"]
+                else "_unknown"
+            )
+        cost_by_type[tipo_coste] += coste_factor
+
+        bloques = calcular_jacobianos_locales_numericos(
+            graph,
+            factor_name,
+            estado,
+        )
+        for variable, bloque in bloques.items():
+            columnas = graph.graph["variable_slices"][variable]
+            jacobiano[filas, columnas] = bloque
+
+        factor_slices[factor_name] = filas
+
+    hessiana = jacobiano.T @ informacion @ jacobiano
+    gradiente = jacobiano.T @ informacion @ residual
+    coste = float(sum(cost_by_type.values()))
+
+    return {
+        "factor_order": factores,
+        "factor_slices": factor_slices,
+        "residual": residual,
+        "jacobian": jacobiano,
+        "information": informacion,
+        "hessian": hessiana,
+        "gradient": gradiente,
+        "cost": coste,
+        "cost_by_type": cost_by_type,
+        "robust_weights": robust_weights,
+    }
+```
+
+#### Calcular coste total
+
+Calcula el coste robusto del grafo completo.
+
+```python
+def calcular_coste_total(graph, estado):
+    """Calcula el coste robusto del grafo completo."""
+
+    return float(ensamblar_sistema(graph, estado)["cost"])
+```
+
+#### Aplicar incremento estado
+
+Aplica un vector global de incrementos locales.
+
+```python
+def aplicar_incremento_estado(graph, estado, incremento):
+    """Aplica un vector global de incrementos locales."""
+
+    estado = copiar_estado(estado)
+    incremento = np.asarray(incremento, dtype=float)
+    if incremento.shape != (graph.graph["state_dimension"],):
+        raise ValueError("La dimensión del incremento no coincide con el estado.")
+    if not np.all(np.isfinite(incremento)):
+        raise ValueError("El incremento debe ser finito.")
+
+    resultado = copiar_estado(estado)
+    for nombre in graph.graph["variable_order"]:
+        delta = incremento[graph.graph["variable_slices"][nombre]]
+        resultado = aplicar_perturbacion_variable(
+            graph,
+            resultado,
+            nombre,
+            delta,
+        )
+    return resultado
+```
+
+### 6.4.45.5. Métricas, anclaje y estructura algebraica
+
+Las métricas separan:
+
+```text
+error de poses
+
+error angular
+
+error de landmarks desconocidos
+
+error de observaciones
+```
+
+El análisis de anclaje compara tres sistemas:
+
+```text
+solo restricciones relativas
+
+restricciones con landmarks conocidos
+
+sistema completo con prior
+```
+
+El complemento de Schur elimina temporalmente los incrementos de landmarks desconocidos.
+
+#### Calcular metricas poses
+
+Calcula errores de posición y orientación de las poses.
+
+```python
+def calcular_metricas_poses(trayectoria_real, trayectoria):
+    """Calcula errores de posición y orientación de las poses."""
+
+    trayectoria_real = validar_trayectoria(trayectoria_real, "trayectoria real")
+    trayectoria = validar_trayectoria(trayectoria, "trayectoria")
+    if trayectoria_real.shape != trayectoria.shape:
+        raise ValueError("Las trayectorias deben tener la misma forma.")
+
+    errores_posicion = np.linalg.norm(
+        trayectoria[:, :2] - trayectoria_real[:, :2],
+        axis=1,
+    )
+    errores_angulo = np.array(
+        [
+            normalizar_angulo(estimada - real)
+            for real, estimada in zip(
+                trayectoria_real[:, 2],
+                trayectoria[:, 2],
+            )
+        ],
+        dtype=float,
+    )
+
+    return {
+        "position_errors": errores_posicion,
+        "orientation_errors": errores_angulo,
+        "position_rmse": float(np.sqrt(np.mean(errores_posicion**2))),
+        "position_mae": float(np.mean(errores_posicion)),
+        "position_max": float(np.max(errores_posicion)),
+        "orientation_rmse_deg": float(
+            np.rad2deg(np.sqrt(np.mean(errores_angulo**2)))
+        ),
+        "orientation_max_deg": float(
+            np.rad2deg(np.max(np.abs(errores_angulo)))
+        ),
+    }
+```
+
+#### Calcular metricas landmarks
+
+Calcula errores de posición para landmarks seleccionados.
+
+```python
+def calcular_metricas_landmarks(
+    landmarks_reales,
+    landmarks_estimados,
+    nombres=LANDMARKS_DESCONOCIDOS,
+):
+    """Calcula errores de posición para landmarks seleccionados."""
+
+    reales = validar_landmarks(landmarks_reales, "landmarks reales")
+    estimados = validar_landmarks(landmarks_estimados, "landmarks estimados")
+    errores = {
+        nombre: float(np.linalg.norm(estimados[nombre] - reales[nombre]))
+        for nombre in nombres
+    }
+    valores = np.asarray(list(errores.values()), dtype=float)
+    return {
+        "errors": errores,
+        "rmse": float(np.sqrt(np.mean(valores**2))),
+        "mae": float(np.mean(valores)),
+        "max": float(np.max(valores)),
+    }
+```
+
+#### Calcular metricas observaciones
+
+Calcula RMSE cartesiano de todos los factores pose-landmark.
+
+```python
+def calcular_metricas_observaciones(graph, estado):
+    """Calcula RMSE cartesiano de todos los factores pose-landmark."""
+
+    residuos = []
+    conocidos = []
+    desconocidos = []
+    for nombre in graph.graph["observation_order"]:
+        factor = obtener_factor(graph, nombre)
+        residuo = calcular_residuo_factor(graph, nombre, estado)
+        norma = float(np.linalg.norm(residuo))
+        residuos.append(norma)
+        if factor["landmark_name"] in graph.graph["known_landmarks"]:
+            conocidos.append(norma)
+        else:
+            desconocidos.append(norma)
+
+    def rmse(valores):
+        valores = np.asarray(valores, dtype=float)
+        return float(np.sqrt(np.mean(valores**2))) if len(valores) else 0.0
+
+    return {
+        "errors": np.asarray(residuos, dtype=float),
+        "rmse": rmse(residuos),
+        "known_rmse": rmse(conocidos),
+        "unknown_rmse": rmse(desconocidos),
+        "max": float(np.max(residuos)) if residuos else 0.0,
+    }
+```
+
+#### Analizar anclaje
+
+Compara gauge relativo, anclaje por landmarks conocidos y prior.
+
+```python
+def analizar_anclaje(graph, estado):
+    """Compara gauge relativo, anclaje por landmarks conocidos y prior."""
+
+    relativo = ensamblar_sistema(
+        graph,
+        estado,
+        incluir_prior=False,
+        incluir_observaciones_conocidas=False,
+    )["jacobian"]
+    referencias = ensamblar_sistema(
+        graph,
+        estado,
+        incluir_prior=False,
+        incluir_observaciones_conocidas=True,
+    )["jacobian"]
+    completo = ensamblar_sistema(
+        graph,
+        estado,
+        incluir_prior=True,
+        incluir_observaciones_conocidas=True,
+    )["jacobian"]
+
+    def info(matriz):
+        rango = int(np.linalg.matrix_rank(matriz, tol=1e-7))
+        dimension = matriz.shape[1]
+        return {
+            "shape": matriz.shape,
+            "rank": rango,
+            "nullity": dimension - rango,
+        }
+
+    return {
+        "relative_only": info(relativo),
+        "known_landmarks": info(referencias),
+        "full": info(completo),
+    }
+```
+
+#### Complemento de Schur
+
+Elimina los incrementos de landmarks desconocidos del sistema.
+
+```python
+def calcular_complemento_schur(graph, sistema):
+    """Elimina los incrementos de landmarks desconocidos del sistema."""
+
+    hessiana = np.asarray(sistema["hessian"], dtype=float)
+    gradiente = np.asarray(sistema["gradient"], dtype=float)
+    dimension_poses = int(graph.graph["pose_dimension"])
+
+    h_pp = hessiana[:dimension_poses, :dimension_poses]
+    h_pl = hessiana[:dimension_poses, dimension_poses:]
+    h_lp = hessiana[dimension_poses:, :dimension_poses]
+    h_ll = hessiana[dimension_poses:, dimension_poses:]
+    g_p = gradiente[:dimension_poses]
+    g_l = gradiente[dimension_poses:]
+
+    if h_ll.size == 0:
+        raise ValueError("No existen landmarks variables para eliminar.")
+
+    h_ll_regularizada = h_ll + 1e-10 * np.eye(h_ll.shape[0])
+    solucion_hlp = np.linalg.solve(h_ll_regularizada, h_lp)
+    solucion_gl = np.linalg.solve(h_ll_regularizada, g_l)
+
+    h_reducida = h_pp - h_pl @ solucion_hlp
+    g_reducido = g_p - h_pl @ solucion_gl
+    return {
+        "H_pp": h_pp,
+        "H_pl": h_pl,
+        "H_lp": h_lp,
+        "H_ll": h_ll,
+        "g_p": g_p,
+        "g_l": g_l,
+        "reduced_hessian": h_reducida,
+        "reduced_gradient": g_reducido,
+        "pose_dimension": dimension_poses,
+        "landmark_dimension": h_ll.shape[0],
+        "full_dimension": hessiana.shape[0],
+    }
+```
+
+### 6.4.45.6. Optimización y resultado
+
+La optimización resuelve iterativamente:
+
+$$
+\left(
+H+\lambda D
+\right)
+\Delta Y
+=
+-g
+$$
+
+El estado contiene incrementos de poses y landmarks desconocidos.
+
+Los landmarks conocidos no reciben incrementos.
+
+#### Resolución de Levenberg-Marquardt
+
+Resuelve el sistema amortiguado de Levenberg-Marquardt.
+
+```python
+def resolver_incremento_lm(hessiana, gradiente, damping):
+    """Resuelve el sistema amortiguado de Levenberg-Marquardt."""
+
+    hessiana = np.asarray(hessiana, dtype=float)
+    gradiente = np.asarray(gradiente, dtype=float)
+    damping = float(damping)
+    if hessiana.shape[0] != hessiana.shape[1]:
+        raise ValueError("La Hessiana debe ser cuadrada.")
+    if gradiente.shape != (hessiana.shape[0],):
+        raise ValueError("El gradiente tiene una dimensión incorrecta.")
+    if not np.isfinite(damping) or damping <= 0.0:
+        raise ValueError("El damping debe ser positivo y finito.")
+
+    diagonal = np.maximum(np.diag(hessiana), 1.0)
+    sistema = hessiana + damping * np.diag(diagonal)
+    try:
+        incremento = np.linalg.solve(sistema, -gradiente)
+    except np.linalg.LinAlgError:
+        incremento = np.linalg.lstsq(sistema, -gradiente, rcond=None)[0]
+
+    if not np.all(np.isfinite(incremento)):
+        raise ValueError("El incremento calculado no es finito.")
+    return incremento
+```
+
+#### Optimización conjunta
+
+Optimiza poses y landmarks desconocidos con Levenberg-Marquardt.
+
+```python
+def optimizar_grafo_landmarks(graph, estado_inicial, max_iteraciones=MAX_ITERACIONES):
+    """Optimiza poses y landmarks desconocidos con Levenberg-Marquardt."""
+
+    estado = copiar_estado(estado_inicial)
+    damping = LAMBDA_INICIAL
+    history = []
+    converged = False
+    estado_real = obtener_estado(graph, "true_pose", "true_position")
+
+    for iteration in range(int(max_iteraciones)):
+        sistema = ensamblar_sistema(graph, estado)
+        coste_antes = sistema["cost"]
+        gradiente_norma = float(np.linalg.norm(sistema["gradient"]))
+        aceptado = False
+        mejor_intento = None
+
+        for intento in range(12):
+            incremento = resolver_incremento_lm(
+                sistema["hessian"],
+                sistema["gradient"],
+                damping,
+            )
+            norma_incremento = float(np.linalg.norm(incremento))
+            candidato = aplicar_incremento_estado(graph, estado, incremento)
+            sistema_candidato = ensamblar_sistema(graph, candidato)
+            coste_candidato = sistema_candidato["cost"]
+
+            mejor_intento = {
+                "iteration": iteration,
+                "attempt": intento,
+                "state_before": copiar_estado(estado),
+                "state_candidate": copiar_estado(candidato),
+                "cost_before": coste_antes,
+                "cost_candidate": coste_candidato,
+                "damping": damping,
+                "step_norm": norma_incremento,
+                "gradient_norm": gradiente_norma,
+                "accepted": coste_candidato < coste_antes,
+            }
+
+            if coste_candidato < coste_antes:
+                estado = candidato
+                damping = max(damping * 0.32, 1e-10)
+                aceptado = True
+                break
+
+            damping = min(damping * 8.0, 1e12)
+
+        if mejor_intento is None:
+            raise RuntimeError("No se evaluó ningún paso de optimización.")
+
+        sistema_despues = ensamblar_sistema(graph, estado)
+        metricas_poses = calcular_metricas_poses(
+            estado_real["poses"],
+            estado["poses"],
+        )
+        metricas_landmarks = calcular_metricas_landmarks(
+            estado_real["landmarks"],
+            estado["landmarks"],
+        )
+        metricas_observaciones = calcular_metricas_observaciones(graph, estado)
+
+        mejor_intento.update(
+            {
+                "state_after": copiar_estado(estado),
+                "cost_after": sistema_despues["cost"],
+                "cost_by_type_after": dict(sistema_despues["cost_by_type"]),
+                "accepted": aceptado,
+                "damping_after": damping,
+                "pose_rmse_after": metricas_poses["position_rmse"],
+                "angle_rmse_after_deg": metricas_poses["orientation_rmse_deg"],
+                "landmark_rmse_after": metricas_landmarks["rmse"],
+                "observation_rmse_after": metricas_observaciones["rmse"],
+                "minimum_observation_weight": min(
+                    sistema_despues["robust_weights"].values()
+                ),
+            }
+        )
+        history.append(mejor_intento)
+
+        if not aceptado:
+            break
+
+        mejora_relativa = (
+            coste_antes - sistema_despues["cost"]
+        ) / max(coste_antes, 1.0)
+        if mejor_intento["step_norm"] < TOLERANCIA_INCREMENTO:
+            converged = True
+            break
+        if mejora_relativa < TOLERANCIA_COSTE_RELATIVO:
+            converged = True
+            break
+
+    return {
+        "initial_state": copiar_estado(estado_inicial),
+        "optimized_state": copiar_estado(estado),
+        "history": history,
+        "iterations": len(history),
+        "converged": converged,
+        "final_system": ensamblar_sistema(graph, estado),
+    }
+```
+
+#### Construcción del resultado completo
+
+Construye, optimiza y resume el ejemplo completo.
+
+```python
+def crear_resultado_landmarks_slam():
+    """Construye, optimiza y resume el ejemplo completo."""
+
+    trayectoria_real = crear_trayectoria_real()
+    odometria = crear_mediciones_odometria(trayectoria_real)
+    trayectoria_inicial = integrar_odometria(
+        trayectoria_real[0],
+        odometria["measured"],
+    )
+    landmarks_reales = crear_landmarks_reales()
+    observaciones = crear_observaciones_landmarks(
+        trayectoria_real,
+        landmarks_reales,
+    )
+    landmarks_iniciales = crear_estimaciones_iniciales_landmarks(
+        landmarks_reales,
+        observaciones,
+        trayectoria_inicial,
+    )
+    graph = crear_pose_landmark_graph(
+        trayectoria_real,
+        trayectoria_inicial,
+        landmarks_reales,
+        landmarks_iniciales,
+        odometria,
+        observaciones,
+    )
+
+    estado_real = obtener_estado(graph, "true_pose", "true_position")
+    estado_inicial = obtener_estado(graph, "initial_estimate", "initial_estimate")
+    sistema_inicial = ensamblar_sistema(graph, estado_inicial)
+    metricas_poses_iniciales = calcular_metricas_poses(
+        estado_real["poses"],
+        estado_inicial["poses"],
+    )
+    metricas_landmarks_iniciales = calcular_metricas_landmarks(
+        estado_real["landmarks"],
+        estado_inicial["landmarks"],
+    )
+    metricas_observaciones_iniciales = calcular_metricas_observaciones(
+        graph,
+        estado_inicial,
+    )
+
+    optimization = optimizar_grafo_landmarks(graph, estado_inicial)
+    estado_optimizado = optimization["optimized_state"]
+    actualizar_estimaciones_grafo(graph, estado_optimizado)
+    sistema_final = ensamblar_sistema(graph, estado_optimizado)
+    metricas_poses_finales = calcular_metricas_poses(
+        estado_real["poses"],
+        estado_optimizado["poses"],
+    )
+    metricas_landmarks_finales = calcular_metricas_landmarks(
+        estado_real["landmarks"],
+        estado_optimizado["landmarks"],
+    )
+    metricas_observaciones_finales = calcular_metricas_observaciones(
+        graph,
+        estado_optimizado,
+    )
+    anclaje = analizar_anclaje(graph, estado_optimizado)
+    schur = calcular_complemento_schur(graph, sistema_final)
+
+    return {
+        "graph": graph,
+        "true_state": estado_real,
+        "initial_state": estado_inicial,
+        "optimized_state": estado_optimizado,
+        "odometry": odometria,
+        "observations": observaciones,
+        "observation_counts": contar_observaciones_por_landmark(observaciones),
+        "initial_system": sistema_inicial,
+        "final_system": sistema_final,
+        "initial_pose_metrics": metricas_poses_iniciales,
+        "final_pose_metrics": metricas_poses_finales,
+        "initial_landmark_metrics": metricas_landmarks_iniciales,
+        "final_landmark_metrics": metricas_landmarks_finales,
+        "initial_observation_metrics": metricas_observaciones_iniciales,
+        "final_observation_metrics": metricas_observaciones_finales,
+        "optimization": optimization,
+        "anchoring": anclaje,
+        "schur": schur,
+    }
+```
+
+### 6.4.45.7. Validaciones finales
+
+Las validaciones comprueban la geometría, la topología, las dimensiones matriciales, el anclaje y la disminución de los errores.
+
+#### Validar visibilidad
+
+Comprueba visibilidad y redundancia de las observaciones.
+
+```python
+def validar_visibilidad(resultado):
+    """Comprueba visibilidad y redundancia de las observaciones."""
+
+    conteo = resultado["observation_counts"]
+    for nombre in resultado["true_state"]["landmarks"]:
+        if conteo.get(nombre, 0) < 2:
+            raise ValueError(f"{nombre} debe observarse al menos dos veces.")
+
+    for observacion in resultado["observations"]:
+        indice_pose = int(observacion["pose_name"][1:])
+        visibilidad = landmark_visible(
+            resultado["true_state"]["poses"][indice_pose],
+            resultado["true_state"]["landmarks"][observacion["landmark_name"]],
+        )
+        if not visibilidad["visible"]:
+            raise ValueError("Se ha almacenado una observación fuera de visibilidad.")
+```
+
+#### Validar grafo
+
+Comprueba nodos, factores, tipos y conectividad.
+
+```python
+def validar_grafo(resultado):
+    """Comprueba nodos, factores, tipos y conectividad."""
+
+    graph = resultado["graph"]
+    if graph.number_of_nodes() != NUMERO_POSES + 6:
+        raise ValueError("Debe existir un nodo por pose y landmark.")
+    if len(graph.graph["known_landmarks"]) != 2:
+        raise ValueError("Deben existir dos landmarks conocidos.")
+    if len(graph.graph["unknown_landmarks"]) != 4:
+        raise ValueError("Deben existir cuatro landmarks desconocidos.")
+    if graph.graph["state_dimension"] != 3 * NUMERO_POSES + 2 * 4:
+        raise ValueError("La dimensión global del estado es incorrecta.")
+    if not nx.is_connected(graph):
+        raise ValueError("El grafo pose-landmark debe ser conectado.")
+
+    for nombre in graph.graph["known_landmarks"]:
+        datos = graph.nodes[nombre]
+        if not datos["fixed"] or nombre in graph.graph["variable_order"]:
+            raise ValueError("Un landmark conocido debe permanecer fuera del estado.")
+    for nombre in graph.graph["unknown_landmarks"]:
+        datos = graph.nodes[nombre]
+        if datos["fixed"] or nombre not in graph.graph["variable_order"]:
+            raise ValueError("Un landmark desconocido debe ser variable.")
+
+    for factor_name in ["prior_x0"] + graph.graph["factor_order"]:
+        factor = obtener_factor(graph, factor_name)
+        cov = factor["covariance"]
+        info = factor["information"]
+        if not np.allclose(cov @ info, np.eye(len(cov)), atol=1e-9):
+            raise ValueError("Covarianza e información no son inversas.")
+        for variable in factor["variables"]:
+            if variable not in graph:
+                raise ValueError("Un factor referencia una variable inexistente.")
+```
+
+#### Validar sistema
+
+Valida dimensiones, ensamblaje, gauge y complemento de Schur.
+
+```python
+def validar_sistema(resultado):
+    """Valida dimensiones, ensamblaje, gauge y complemento de Schur."""
+
+    graph = resultado["graph"]
+    sistema = resultado["final_system"]
+    j = sistema["jacobian"]
+    h = sistema["hessian"]
+    omega = sistema["information"]
+    e = sistema["residual"]
+    g = sistema["gradient"]
+
+    expected_columns = graph.graph["state_dimension"]
+    expected_rows = 3 + 3 * (NUMERO_POSES - 1) + 2 * len(resultado["observations"])
+    if j.shape != (expected_rows, expected_columns):
+        raise ValueError("La forma del jacobiano global es incorrecta.")
+    if h.shape != (expected_columns, expected_columns):
+        raise ValueError("La forma de la Hessiana es incorrecta.")
+    if not np.allclose(h, h.T, atol=1e-8):
+        raise ValueError("La Hessiana debe ser simétrica.")
+    if not np.allclose(h, j.T @ omega @ j, atol=1e-8):
+        raise ValueError("H no coincide con JᵀΩJ.")
+    if not np.allclose(g, j.T @ omega @ e, atol=1e-8):
+        raise ValueError("g no coincide con JᵀΩe.")
+
+    anclaje = resultado["anchoring"]
+    if anclaje["relative_only"]["nullity"] != 3:
+        raise ValueError("El sistema relativo debe conservar tres grados de gauge.")
+    if anclaje["known_landmarks"]["nullity"] != 0:
+        raise ValueError("Los landmarks conocidos deben eliminar el gauge.")
+    if anclaje["full"]["nullity"] != 0:
+        raise ValueError("El sistema completo debe tener rango total.")
+
+    schur = resultado["schur"]
+    if schur["pose_dimension"] != 3 * NUMERO_POSES:
+        raise ValueError("La dimensión de poses en Schur es incorrecta.")
+    if schur["landmark_dimension"] != 2 * len(LANDMARKS_DESCONOCIDOS):
+        raise ValueError("La dimensión de landmarks en Schur es incorrecta.")
+    if schur["reduced_hessian"].shape != (
+        3 * NUMERO_POSES,
+        3 * NUMERO_POSES,
+    ):
+        raise ValueError("La Hessiana reducida tiene una forma incorrecta.")
+    if not np.allclose(
+        schur["reduced_hessian"],
+        schur["reduced_hessian"].T,
+        atol=1e-7,
+    ):
+        raise ValueError("La Hessiana reducida debe ser simétrica.")
+```
+
+#### Validar optimizacion
+
+Comprueba que el ajuste mejora trayectoria, landmarks y observaciones.
+
+```python
+def validar_optimizacion(resultado):
+    """Comprueba que el ajuste mejora trayectoria, landmarks y observaciones."""
+
+    if resultado["final_system"]["cost"] >= resultado["initial_system"]["cost"]:
+        raise ValueError("El coste final debe ser menor que el inicial.")
+    if (
+        resultado["final_pose_metrics"]["position_rmse"]
+        >= resultado["initial_pose_metrics"]["position_rmse"]
+    ):
+        raise ValueError("El RMSE de poses debe disminuir.")
+    if (
+        resultado["final_landmark_metrics"]["rmse"]
+        >= resultado["initial_landmark_metrics"]["rmse"]
+    ):
+        raise ValueError("El RMSE de landmarks debe disminuir.")
+    if (
+        resultado["final_observation_metrics"]["rmse"]
+        >= resultado["initial_observation_metrics"]["rmse"]
+    ):
+        raise ValueError("El error de observación debe disminuir.")
+
+    for nombre in LANDMARKS_CONOCIDOS:
+        if not np.allclose(
+            resultado["initial_state"]["landmarks"][nombre],
+            resultado["optimized_state"]["landmarks"][nombre],
+            atol=1e-12,
+        ):
+            raise ValueError("Los landmarks conocidos no deben moverse.")
+
+    costes = [
+        entrada["cost_after"]
+        for entrada in resultado["optimization"]["history"]
+        if entrada["accepted"]
+    ]
+    if any(b >= a for a, b in zip(costes[:-1], costes[1:])):
+        raise ValueError("Los costes aceptados deben disminuir estrictamente.")
+```
+
+#### Validar resultados
+
+Ejecuta todas las validaciones y devuelve un resumen.
+
+```python
+def validar_resultados(resultado, states):
+    """Ejecuta todas las validaciones y devuelve un resumen."""
+
+    validar_visibilidad(resultado)
+    validar_grafo(resultado)
+    validar_sistema(resultado)
+    validar_optimizacion(resultado)
+
+    if len(states) < 60:
+        raise ValueError("La demostración necesita suficientes estados didácticos.")
+    if states[-1]["phase"] != "summary":
+        raise ValueError("El último estado debe ser el resumen final.")
+    if states[-1]["current_state"] is None:
+        raise ValueError("El resumen debe contener el estado optimizado.")
+
+    graph = resultado["graph"]
+    return {
+        "pose_count": NUMERO_POSES,
+        "landmark_count": 6,
+        "known_landmark_count": len(LANDMARKS_CONOCIDOS),
+        "unknown_landmark_count": len(LANDMARKS_DESCONOCIDOS),
+        "odometry_count": NUMERO_POSES - 1,
+        "observation_count": len(resultado["observations"]),
+        "observation_counts": dict(resultado["observation_counts"]),
+        "state_dimension": graph.graph["state_dimension"],
+        "factor_count": 1 + len(graph.graph["factor_order"]),
+        "state_count": len(states),
+        "iterations": resultado["optimization"]["iterations"],
+        "converged": resultado["optimization"]["converged"],
+        "initial_cost": resultado["initial_system"]["cost"],
+        "final_cost": resultado["final_system"]["cost"],
+        "initial_pose_rmse": resultado["initial_pose_metrics"]["position_rmse"],
+        "final_pose_rmse": resultado["final_pose_metrics"]["position_rmse"],
+        "initial_angle_rmse_deg": resultado["initial_pose_metrics"]["orientation_rmse_deg"],
+        "final_angle_rmse_deg": resultado["final_pose_metrics"]["orientation_rmse_deg"],
+        "initial_landmark_rmse": resultado["initial_landmark_metrics"]["rmse"],
+        "final_landmark_rmse": resultado["final_landmark_metrics"]["rmse"],
+        "initial_observation_rmse": resultado["initial_observation_metrics"]["rmse"],
+        "final_observation_rmse": resultado["final_observation_metrics"]["rmse"],
+        "relative_rank": resultado["anchoring"]["relative_only"]["rank"],
+        "relative_nullity": resultado["anchoring"]["relative_only"]["nullity"],
+        "known_rank": resultado["anchoring"]["known_landmarks"]["rank"],
+        "known_nullity": resultado["anchoring"]["known_landmarks"]["nullity"],
+        "full_rank": resultado["anchoring"]["full"]["rank"],
+        "full_nullity": resultado["anchoring"]["full"]["nullity"],
+        "jacobian_shape": resultado["final_system"]["jacobian"].shape,
+        "hessian_shape": resultado["final_system"]["hessian"].shape,
+        "schur_shape": resultado["schur"]["reduced_hessian"].shape,
+    }
+```
+
+---
+
+### Resultados del grafo creado
+
+#### Conteo de observaciones
+
+| Landmark | Tipo | Observaciones |
+|---|---|---:|
+| `l0` | conocido y fijo | `3` |
+| `l1` | conocido y fijo | `8` |
+| `l2` | desconocido y variable | `6` |
+| `l3` | desconocido y variable | `10` |
+| `l4` | desconocido y variable | `9` |
+| `l5` | desconocido y variable | `10` |
+
+Los landmarks desconocidos tienen múltiples observaciones, lo que permite estimar su posición con redundancia.
+
+#### Posiciones de los landmarks
+
+| Landmark | Posición real | Estimación inicial | Estimación final | Se optimiza |
+|---|---|---|---|:---:|
+| `l0` | `(-3.250000, 2.150000)` | `(-3.250000, 2.150000)` | `(-3.250000, 2.150000)` | no |
+| `l1` | `(3.050000, -2.050000)` | `(3.050000, -2.050000)` | `(3.050000, -2.050000)` | no |
+| `l2` | `(-3.550000, -1.750000)` | `(-3.339977, -1.731662)` | `(-3.545144, -1.746178)` | sí |
+| `l3` | `(-0.850000, 2.350000)` | `(-0.823025, 2.497561)` | `(-0.844448, 2.353498)` | sí |
+| `l4` | `(1.350000, -2.200000)` | `(1.402983, -1.897574)` | `(1.351877, -2.194922)` | sí |
+| `l5` | `(3.750000, 1.950000)` | `(3.572501, 2.404270)` | `(3.760036, 1.948987)` | sí |
+
+Los landmarks conocidos conservan exactamente su posición.
+
+Los landmarks desconocidos se desplazan desde su inicialización hasta una posición compatible con todas sus observaciones.
+
+#### Coste por tipo de factor
+
+| Tipo de factor | Coste inicial | Coste final |
+|---|---:|---:|
+| `pose_prior` | `0.000000000000` | `0.016973543522` |
+| `odometry` | `0.000000000000` | `0.338377574412` |
+| `landmark_observation_known` | `67.236938581359` | `0.215511208521` |
+| `landmark_observation_unknown` | `94.051539581699` | `0.665890789453` |
+
+La trayectoria inicial se obtiene integrando exactamente las mediciones de odometría.
+
+Por ello, el coste odométrico inicial es prácticamente cero.
+
+La inconsistencia inicial aparece principalmente en las observaciones de landmarks.
+
+La optimización permite pequeños residuos de odometría para reducir de manera global los errores pose-landmark.
+
+#### Métricas antes y después
+
+| Métrica | Inicial | Final |
+|---|---:|---:|
+| Coste total | `161.288478163` | `1.236753116` |
+| RMSE de posición de poses | `0.220038504 m` | `0.011611172 m` |
+| RMSE angular | `2.207686093°` | `0.109460483°` |
+| RMSE de landmarks desconocidos | `0.315865259 m` | `0.007285562 m` |
+| RMSE de observaciones | `0.198609042 m` | `0.014681971 m` |
+
+```text
+reducción del coste:
+99.233204 %
+
+reducción del RMSE de poses:
+94.723118 %
+
+reducción del RMSE de landmarks:
+97.693459 %
+
+reducción del RMSE de observaciones:
+92.607602 %
+```
+
+#### Evolución de la optimización
+
+| Iteración | Coste antes | Coste después | RMSE poses | RMSE landmarks | RMSE observaciones | $\lambda$ | $\lVert\Delta Y\rVert$ | Aceptada |
+|---:|---:|---:|---:|---:|---:|---:|---:|:---:|
+| `1` | `161.288478163057` | `1.508683968452` | `0.016637877 m` | `0.016534681 m` | `0.016841023 m` | `0.001` | `1.02357222135` | `sí` |
+| `2` | `1.508683968452` | `1.236754613418` | `0.011623186 m` | `0.007307279 m` | `0.014681279 m` | `0.00032` | `0.0369515579476` | `sí` |
+| `3` | `1.236754613418` | `1.236753115926` | `0.011611208 m` | `0.007285616 m` | `0.014681970 m` | `0.0001024` | `0.000114021822744` | `sí` |
+| `4` | `1.236753115926` | `1.236753115909` | `0.011611172 m` | `0.007285562 m` | `0.014681971 m` | `3.2768e-05` | `3.27368798014e-07` | `sí` |
+| `5` | `1.236753115909` | `1.236753115909` | `0.011611172 m` | `0.007285562 m` | `0.014681971 m` | `1.048576e-05` | `1.17991223576e-09` | `sí` |
+
+La primera iteración produce la corrección principal.
+
+Las iteraciones posteriores refinan poses y landmarks hasta que la norma del incremento es prácticamente nula.
+
+#### Anclaje y libertad de gauge
+
+| Sistema | Forma de $J$ | Rango | Nulidad |
+|---|---:|---:|---:|
+| Solo restricciones relativas | `(109, 50)` | `47` | `3` |
+| Con landmarks conocidos | `(131, 50)` | `50` | `0` |
+| Sistema completo | `(134, 50)` | `50` | `0` |
+
+Sin prior y sin observaciones hacia landmarks conocidos quedan tres libertades globales:
+
+```text
+traslación en x
+
+traslación en y
+
+rotación
+```
+
+Las observaciones hacia `l0` y `l1` eliminan esa libertad porque ambos landmarks poseen posiciones globales fijas.
+
+#### Dimensiones del sistema
+
+```text
+variables de poses:
+14 × 3 = 42
+
+variables de landmarks desconocidos:
+4 × 2 = 8
+
+estado completo:
+50
+
+filas de prior:
+3
+
+filas de odometría:
+13 × 3 = 39
+
+filas de observaciones:
+46 × 2 = 92
+
+filas totales:
+134
+```
+
+Por tanto:
+
+$$
+J\in\mathbb{R}^{134\times50}
+$$
+
+$$
+H\in\mathbb{R}^{50\times50}
+$$
+
+#### Complemento de Schur
+
+La partición utilizada es:
+
+$$
+H=
 \begin{bmatrix}
-r\cos\beta\\
-r\sin\beta
+H_{pp}&H_{pl}\\
+H_{lp}&H_{ll}
 \end{bmatrix}
 $$
 
-#### Factores de observación
-
-Cada factor deberá contener:
-
-```text
-factor_name
-
-factor_type
-
-pose
-
-landmark
-
-measurement
-
-true_measurement
-
-covariance
-
-information
-
-sensor_model
-
-robust_kernel
-```
-
-#### Estado global
-
-Si existen:
-
-```text
-NP poses
-
-NL landmarks desconocidos
-```
-
-la dimensión será:
+La Hessiana reducida sobre poses es:
 
 $$
-3N_P+2N_L
+H_{\mathrm{red}}
+=
+H_{pp}
+-
+H_{pl}H_{ll}^{-1}H_{lp}
 $$
 
-Los landmarks conocidos no tendrán columnas en el estado si se mantienen fijos.
-
-#### Métricas mínimas
-
-El programa deberá calcular:
+Sus dimensiones son:
 
 ```text
-número de poses
+H completa:
+50 × 50
 
-número de landmarks
+bloque de poses:
+42 × 42
 
-landmarks conocidos
+bloque de landmarks:
+8 × 8
 
-landmarks desconocidos
-
-observaciones totales
-
-observaciones por landmark
-
-coste inicial
-
-coste final
-
-coste de odometría
-
-coste de observaciones
-
-RMSE inicial de poses
-
-RMSE final de poses
-
-RMSE inicial de landmarks
-
-RMSE final de landmarks
-
-error angular inicial
-
-error angular final
-
-error de observación inicial
-
-error de observación final
-
-iteraciones
-
-norma del incremento
-
-rango del sistema
-
-nulidad sin referencias
-
-bloques no nulos de J
-
-bloques no nulos de H
+H reducida:
+42 × 42
 ```
 
-#### Comparación de casos
+El complemento de Schur muestra cómo los landmarks pueden eliminarse temporalmente del sistema lineal sin perder su efecto sobre las poses.
 
-El código podrá comparar:
+#### Resumen de la validación
+
+| Magnitud | Resultado |
+|---|---:|
+| Poses | `14` |
+| Landmarks | `6` |
+| Landmarks conocidos | `2` |
+| Landmarks desconocidos | `4` |
+| Odometrías | `13` |
+| Observaciones | `46` |
+| Factores totales | `60` |
+| Dimensión del estado | `50` |
+| Estados didácticos | `71` |
+| Iteraciones | `5` |
+| Convergencia | `sí` |
+| Forma de J | `(134, 50)` |
+| Forma de H | `(50, 50)` |
+| Forma de Schur | `(42, 42)` |
+
+La idea central del código es:
 
 ```text
-solo odometría
+la odometría crea una trayectoria inicial con deriva
 
-odometría + landmarks desconocidos
+las observaciones conectan poses y landmarks
 
-odometría + landmarks conocidos
+los landmarks conocidos fijan referencias globales
+
+los landmarks desconocidos amplían el estado
+
+la optimización mueve poses y landmarks variables
+
+los landmarks conocidos permanecen inmóviles
+
+el complemento de Schur reduce el sistema sobre poses
 ```
-
-Esto permitirá observar que:
-
-- los landmarks desconocidos mejoran la coherencia relativa;
-- los landmarks conocidos aportan referencia global;
-- una asociación compartida conecta varias poses;
-- la redundancia reduce deriva.
-
-#### Validaciones
-
-Se deberá comprobar:
-
-- poses de dimensión tres;
-- landmarks de dimensión dos;
-- valores finitos;
-- ángulos normalizados;
-- trayectorias de igual longitud;
-- visibilidad correcta;
-- campo de visión;
-- alcance válido;
-- al menos dos observaciones por landmark desconocido;
-- identificación consistente;
-- grafo conectado;
-- prior de pose presente;
-- landmarks conocidos realmente fijos;
-- landmarks desconocidos incluidos en el estado;
-- factores con variables existentes;
-- covarianzas simétricas definidas positivas;
-- matrices de información coherentes;
-- residuos con dimensión correcta;
-- jacobianos pose correctos;
-- jacobianos landmark correctos;
-- concordancia analítica-numérica;
-- Hessiana simétrica;
-- igualdad \(H=J^T\Omega J\);
-- igualdad \(g=J^T\Omega e\);
-- rango completo con anclaje;
-- libertad de gauge sin referencias;
-- coste final inferior;
-- RMSE de poses menor;
-- RMSE de landmarks menor;
-- error de observación menor;
-- landmarks fijos sin movimiento;
-- landmarks variables corregidos;
-- observaciones reproducibles;
-- suficientes estados didácticos;
-- imagen final con poses, landmarks y líneas.
-
-Hasta que se cree el código, este subapartado permanecerá como marcador.
 
 ---
 
 ### 6.4.46. Resultado visual
 
-`<31_landmarks_slam.png>: se hará más adelante cuando se cree el código del apartado.`
+![Landmarks en SLAM: geometría real, estimación inicial y resultado optimizado](https://raw.githubusercontent.com/IvanCS-Chenfu/M-todos-Matem-ticos/main/Grafos/assets/06_graph_slam/04_landmarks_slam.png)
 
-La futura figura deberá mostrar:
-
-- trayectoria real del robot;
-- trayectoria inicial;
-- trayectoria optimizada;
-- poses numeradas;
-- orientaciones;
-- landmarks conocidos;
-- landmarks desconocidos;
-- estimaciones iniciales de landmarks;
-- estimaciones finales;
-- líneas de observación pose-landmark;
-- prior;
-- leyenda de tipos de variable.
-
-Una composición adecuada tendrá tres paneles.
+La figura resume el experimento en tres paneles.
 
 #### Panel izquierdo: geometría real
 
-Mostrará:
+Muestra:
 
-```text
-trayectoria real
+- la trayectoria real;
+- las catorce poses;
+- las orientaciones del robot;
+- los seis landmarks;
+- las líneas de observación válidas;
+- la diferencia entre landmarks conocidos y desconocidos.
 
-landmarks reales
-
-campo de visión
-
-observaciones verdaderas
-```
-
-Servirá como referencia didáctica.
+Las líneas pose-landmark solo aparecen cuando la referencia está dentro del campo de visión y del alcance del sensor.
 
 #### Panel central: estimación inicial
 
-Mostrará:
+Muestra:
 
-```text
-trayectoria con deriva
+- la trayectoria obtenida por odometría;
+- la deriva acumulada;
+- los landmarks conocidos en su posición exacta;
+- los landmarks desconocidos inicializados desde las observaciones;
+- las inconsistencias entre poses, referencias y mediciones.
 
-landmarks inicializados
+Los landmarks `l0` y `l1` ya actúan como referencias globales.
 
-líneas de observación
-
-referencias conocidas
-
-errores de posición
-```
-
-Los landmarks desconocidos podrán aparecer desplazados.
+Los landmarks `l2`, `l3`, `l4` y `l5` comienzan desplazados.
 
 #### Panel derecho: resultado optimizado
 
-Mostrará:
+Muestra:
+
+- la trayectoria corregida;
+- las poses optimizadas;
+- los landmarks desconocidos corregidos;
+- los landmarks conocidos sin movimiento;
+- las observaciones pose-landmark satisfechas de forma coherente.
+
+La optimización reduce:
 
 ```text
-trayectoria corregida
+RMSE de poses:
+0.220039 m
+→
+0.011611 m
 
-landmarks estimados
+RMSE de landmarks:
+0.315865 m
+→
+0.007286 m
 
-landmarks conocidos fijos
-
-observaciones satisfechas
-
-errores reducidos
+RMSE de observaciones:
+0.198609 m
+→
+0.014682 m
 ```
 
-Una posible leyenda será:
-
-| Elemento | Significado |
-|---|---|
-| Línea gris | Trayectoria real |
-| Línea naranja | Trayectoria inicial |
-| Línea azul | Trayectoria optimizada |
-| Círculo rojo | Landmark conocido |
-| Rombo morado | Landmark desconocido real |
-| Rombo naranja | Estimación inicial de landmark |
-| Rombo azul | Landmark optimizado |
-| Segmento verde | Observación pose-landmark |
-| Flecha pequeña | Orientación de la pose |
-| Marcador negro | Prior |
-
-La figura podrá distinguir las observaciones mediante transparencia.
-
-Las líneas más intensas podrán representar observaciones activas o seleccionadas.
-
-También podrá incluir un panel inferior con:
+La imagen deja claro que:
 
 ```text
-coste por iteración
+los landmarks conocidos
+permanecen fijos
 
-RMSE de poses
+las poses
+se corrigen
 
-RMSE de landmarks
-
-error medio de observación
+los landmarks desconocidos
+también se corrigen
 ```
 
-El mensaje visual deberá ser:
+La gráfica inferior muestra la evolución normalizada del coste y de los errores.
 
-```text
-una pose observa referencias del entorno
-
-varias poses comparten landmarks
-
-las observaciones conectan trayectoria y mapa
-
-los landmarks conocidos anclan
-
-los landmarks desconocidos se estiman
-```
+El mayor cambio se produce durante la primera iteración.
 
 ---
 
 ### 6.4.47. Vídeo o demostración visual
 
-`<Vídeo de 31_landmarks_slam.py>: se hará más adelante cuando se cree el código y, opcionalmente, la animación del apartado.`
+[04_landmarks_slam.webm](https://github.com/user-attachments/assets/892b761a-94d6-4ce1-9662-f10e93900026)
 
-El vídeo es opcional, aunque recomendable.
+El vídeo graba la demostración completa desde la aparición del entorno hasta el resultado optimizado.
 
-La imagen final puede explicar la estructura básica.
-
-La animación aportaría valor al mostrar cómo se incorporan observaciones y cómo se corrigen poses y landmarks.
-
-Una secuencia adecuada será:
-
-1. mostrar el entorno vacío;
-2. crear la pose inicial;
-3. añadir el prior;
-4. colocar landmarks reales;
-5. distinguir landmarks conocidos;
-6. distinguir landmarks desconocidos;
-7. mover el robot a la siguiente pose;
-8. mostrar el campo de visión;
-9. detectar landmarks visibles;
-10. crear líneas de observación;
-11. añadir los factores al grafo;
-12. inicializar nuevos landmarks;
-13. repetir el proceso pose a pose;
-14. mostrar landmarks compartidos;
-15. destacar una asociación correcta;
-16. mostrar una asociación ambigua rechazada;
-17. presentar la trayectoria inicial;
-18. presentar las estimaciones iniciales de landmarks;
-19. calcular residuos;
-20. mostrar bloques pose-landmark del jacobiano;
-21. ensamblar el sistema;
-22. ejecutar una iteración;
-23. mover poses y landmarks;
-24. mantener fijos los landmarks conocidos;
-25. repetir hasta convergencia;
-26. comparar antes y después;
-27. conectar el ejemplo con OpenCV;
-28. conectar el ejemplo con AprilTags;
-29. conectar el ejemplo con mapas semánticos.
+La secuencia comienza presentando:
 
 ```text
-INSERTAR VÍDEO DE LANDMARKS EN SLAM AQUÍ
+poses = estados del robot
+
+landmarks = referencias del entorno
+
+observaciones = aristas pose-landmark
 ```
 
-Durante la construcción podrán aparecer:
+Después aparecen los seis landmarks.
+
+Se distinguen:
 
 ```text
-pose actual
+l0 y l1:
+conocidos y fijos
 
-landmarks visibles
-
-distancia
-
-rumbo
-
-campo de visión
-
-alcance
-
-identificador del landmark
-
-número de observaciones
+l2, l3, l4 y l5:
+desconocidos y variables
 ```
 
-Durante la optimización podrán aparecer:
+El robot avanza pose a pose.
+
+En cada posición se muestra:
+
+- su orientación;
+- el campo de visión;
+- el alcance;
+- los landmarks visibles;
+- las nuevas líneas de observación;
+- el identificador de cada referencia.
+
+La trayectoria odométrica acumula deriva mientras se incorporan las trece mediciones consecutivas.
+
+Cuando aparece un landmark conocido, la observación relaciona la pose con una posición global fija.
+
+Cuando aparece por primera vez un landmark desconocido, se crea una estimación inicial.
+
+Las observaciones posteriores refinan esa estimación.
+
+El vídeo muestra progresivamente una estructura como:
 
 ```text
-iteración
+x2 ─ l2
 
+x3 ─ l2
+
+x4 ─ l2
+```
+
+Esto deja claro que un mismo landmark conecta varias poses.
+
+Después se presenta el grafo completo:
+
+```text
+14 poses
+
+6 landmarks
+
+13 odometrías
+
+46 observaciones
+
+1 prior
+```
+
+Comienza la optimización conjunta.
+
+En cada iteración se muestran:
+
+```text
 coste total
-
-coste de odometría
-
-coste de landmarks
 
 RMSE de poses
 
 RMSE de landmarks
 
-error de observación
+RMSE de observaciones
+
+damping
 
 norma del incremento
+
+aceptación del paso
 ```
 
-La animación deberá distinguir:
+La evolución principal es:
+
+| Iteración | Coste | RMSE poses | RMSE landmarks | RMSE observaciones |
+|---:|---:|---:|---:|---:|
+| `0` | `161.288478163` | `0.220038504 m` | `0.315865259 m` | `0.198609042 m` |
+| `1` | `1.508683968` | `0.016637877 m` | `0.016534681 m` | `0.016841023 m` |
+| `2` | `1.236754613` | `0.011623186 m` | `0.007307279 m` | `0.014681279 m` |
+| `3` | `1.236753116` | `0.011611208 m` | `0.007285616 m` | `0.014681970 m` |
+| `4` | `1.236753116` | `0.011611172 m` | `0.007285562 m` | `0.014681971 m` |
+| `5` | `1.236753116` | `0.011611172 m` | `0.007285562 m` | `0.014681971 m` |
+
+Durante la primera iteración se observa un movimiento apreciable de la trayectoria y de los landmarks desconocidos.
+
+Los landmarks conocidos permanecen inmóviles durante toda la animación.
+
+Las iteraciones restantes refinan la solución hasta alcanzar:
 
 ```text
-landmark conocido:
-no se mueve
+coste:
+1.236753
 
-landmark desconocido:
-se optimiza
+RMSE de poses:
+0.011611 m
+
+RMSE de landmarks:
+0.007286 m
+
+RMSE de observaciones:
+0.014682 m
 ```
 
-También deberá mostrar que un mismo landmark observado desde varias poses conecta partes diferentes de la trayectoria.
-
-Ejemplo:
+El vídeo termina mostrando simultáneamente:
 
 ```text
-x2 ─ l1
+trayectoria real
 
-x5 ─ l1
+trayectoria inicial
 
-x8 ─ l1
+trayectoria optimizada
+
+landmarks reales
+
+landmarks iniciales
+
+landmarks optimizados
+
+landmarks conocidos fijos
+
+líneas de observación
+
+curvas de convergencia
 ```
 
-El mensaje final será:
+El mensaje final es:
 
 ```text
-los landmarks convierten
-observaciones del entorno
+las observaciones conectan
+trayectoria y mapa
 
-en restricciones
-entre trayectoria y mapa
+los landmarks conocidos
+aportan anclaje global
 
-las referencias conocidas
-aportan anclaje
+los landmarks desconocidos
+se estiman junto con las poses
 
-las desconocidas
-se estiman junto al robot
+la optimización conjunta
+reduce la deriva y mejora el mapa
 ```
 
 ---
