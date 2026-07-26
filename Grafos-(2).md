@@ -14,6 +14,8 @@
 
 [Ir a la página 4 de Grafos](https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos-(4))
 
+[Ir a la página 5 de Grafos](https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos-(5))
+
 ---
 
 <a id="indice-grafos-2"></a>
@@ -2492,7 +2494,7 @@ Ideas principales:
 | [4.3. Grafos para planificación de movimiento](https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos-(2)#43-grafos-para-planificación-de-movimiento) | Evita planificar entre estados desconectados |
 | [6.1. Introducción a SLAM](https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos-(4)#61-introducción-a-slam) | Un mapa puede contener regiones todavía no relacionadas |
 | [6.2. Pose Graph SLAM](https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos-(4)#62-pose-graph-slam) | Union-Find puede mantener conectividad entre subgrafos |
-| [6.8. SLAM multi-robot](https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos-(4)#68-slam-multi-robot) | Las correspondencias pueden fusionar componentes de mapas |
+| [6.8. SLAM multi-robot](https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos-(5)#68-slam-multi-robot) | Las correspondencias pueden fusionar componentes de mapas |
 
 ---
 
@@ -2509,7 +2511,7 @@ Después de estudiar Union-Find y componentes conectadas, las siguientes lectura
 3. [4.2. Grafos para navegación](https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos-(2)#42-grafos-para-navegación)  
    Para aplicar componentes a regiones alcanzables.
 
-4. [6.8. SLAM multi-robot](https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos-(4)#68-slam-multi-robot)  
+4. [6.8. SLAM multi-robot](https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos-(5)#68-slam-multi-robot)  
    Para analizar la fusión de submapas y grafos de distintos robots.
 
 > **Idea de continuidad:**  
@@ -9050,7 +9052,7 @@ Ideas principales:
 | [3.10. Centralidad, PageRank y comunidades](https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos-(2)#310-centralidad-pagerank-y-comunidades) | Cambia de optimización de transporte a análisis estructural |
 | [4.2. Grafos para navegación](https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos-(2)#42-grafos-para-navegación) | Las capacidades pueden representar congestión o límites |
 | [4.3. Grafos para planificación de movimiento](https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos-(2)#43-grafos-para-planificación-de-movimiento) | El flujo puede actuar como capa de asignación |
-| [6.5. SLAM multi-robot](https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos-(4)#65-slam-multi-robot) | Puede modelar comunicación y distribución de tareas |
+| [6.5. SLAM multi-robot](https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos-(5)#65-slam-multi-robot) | Puede modelar comunicación y distribución de tareas |
 
 ---
 
@@ -9067,7 +9069,7 @@ Después de estudiar flujo máximo y cortes mínimos, las siguientes lecturas re
 3. [4.3. Grafos para planificación de movimiento](https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos-(2)#43-grafos-para-planificación-de-movimiento)  
    Para distinguir flujo agregado y trayectorias individuales.
 
-4. [6.5. SLAM multi-robot](https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos-(4)#65-slam-multi-robot)  
+4. [6.5. SLAM multi-robot](https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos-(5)#65-slam-multi-robot)  
    Para analizar asignación, comunicación y coordinación entre robots.
 
 > **Idea de continuidad:**  
@@ -12411,7 +12413,7 @@ Ideas principales:
 | [4.3. Grafos para planificación de movimiento](https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos-(2)#43-grafos-para-planificación-de-movimiento) | La centralidad puede orientar prioridades |
 | [5.1. Máquinas de estados y grafos](https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos-(3)#51-máquinas-de-estados-y-grafos) | PageRank puede analizar transiciones dirigidas |
 | [6.2. Pose Graph SLAM](https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos-(4)#62-pose-graph-slam) | Las métricas pueden analizar la estructura del grafo de poses |
-| [6.5. SLAM multi-robot](https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos-(4)#65-slam-multi-robot) | Permite estudiar submapas, enlaces y comunicación |
+| [6.5. SLAM multi-robot](https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos-(5)#65-slam-multi-robot) | Permite estudiar submapas, enlaces y comunicación |
 
 ---
 
@@ -12431,7 +12433,7 @@ Después de estudiar centralidad, PageRank y comunidades, las siguientes lectura
 4. [6.2. Pose Graph SLAM](https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos-(4)#62-pose-graph-slam)  
    Para distinguir análisis estructural y optimización geométrica.
 
-5. [6.5. SLAM multi-robot](https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos-(4)#65-slam-multi-robot)  
+5. [6.5. SLAM multi-robot](https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos-(5)#65-slam-multi-robot)  
    Para estudiar comunidades, enlaces entre submapas y redes de comunicación.
 
 > **Idea de continuidad:**  
@@ -14091,7 +14093,7 @@ Ideas principales:
 | [4.3. Grafos para planificación de movimiento](https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos-(2)#43-grafos-para-planificación-de-movimiento) | Desarrolla estados y transiciones |
 | [5.1. Máquinas de estados y grafos](https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos-(3)#51-máquinas-de-estados-y-grafos) | Profundiza en comportamiento robótico |
 | [6.2. Pose Graph SLAM](https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos-(4)#62-pose-graph-slam) | Desarrolla la optimización de poses |
-| [6.5. SLAM multi-robot](https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos-(4)#65-slam-multi-robot) | Combina submapas, robots y comunicación |
+| [6.5. SLAM multi-robot](https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos-(5)#65-slam-multi-robot) | Combina submapas, robots y comunicación |
 
 ---
 
@@ -19101,7 +19103,7 @@ Después de estudiar cómo representar acciones, dependencias, precondiciones y 
 3. [6.1. Introducción a SLAM](https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos-(4)#61-introducción-a-slam)  
    Para estudiar cómo el robot obtiene el mapa y la pose que necesitan muchas tareas de navegación y manipulación.
 
-4. [7.1. Librerías y herramientas de optimización de grafos](https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos-(4)#71-librerías-y-herramientas-de-optimización-de-grafos)  
+4. [7.1. Librerías y herramientas de optimización de grafos](https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos-(5)#71-librerías-y-herramientas-de-optimización-de-grafos)  
    Para conocer herramientas que permiten implementar, visualizar y analizar estructuras de grafos dentro de sistemas robóticos.
 
 > **Idea de continuidad:**  
@@ -19111,23 +19113,18 @@ Después de estudiar cómo representar acciones, dependencias, precondiciones y 
 
 <a id="continuacion-en-grafos-3"></a>
 
-## ➡️ Continuación de la hoja en Grafos (3) y Grafos (4)
+## ➡️ Continuación de la hoja
 
-La segunda página termina aquí para mantener el documento dentro del tamaño admitido por la wiki.
-
-### [Abrir Grafos (3) →](https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos-(3))
-
-En la tercera página se desarrollan:
-
+### [Grafos (3) →](https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos-(3))
 - **4.5. Grafos de conocimiento y grafos semánticos.**
 - **5.1–5.6. Matemáticas para optimización en grafos.**
 
-### [Abrir Grafos (4) →](https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos-(4))
-
-En la cuarta página se desarrollan:
-
+### [Grafos (4) →](https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos-(4))
 - **5.7. Jacobianos y estructura dispersa.**
-- **6. Graph SLAM y SLAM basado en grafos.**
+- **6.1–6.4. Introducción a SLAM, Pose Graph SLAM, loop closure y landmarks.**
+
+### [Grafos (5) →](https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos-(5))
+- **6.5–6.8. Error pose-landmark, asociación de datos, funciones robustas y SLAM multi-robot.**
 - **7. Herramientas, ejercicios y proyecto final.**
 - **8. Resumen, códigos y conexiones.**
 
