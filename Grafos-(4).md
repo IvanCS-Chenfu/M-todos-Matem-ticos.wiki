@@ -12252,11 +12252,2007 @@ Las siguientes lecturas recomendadas son:
 
 ## 6.3. Loop closure o cierre de bucle
 
-> **Estado:** apartado preparado para su desarrollo.
+Un cierre de bucle aparece cuando el robot reconoce que ha regresado a un lugar visitado anteriormente.
 
-Explicará cómo reconocer lugares revisitados y corregir la deriva acumulada.
+En ese momento se añade una nueva restricción entre dos poses alejadas en el tiempo:
 
-[⬆️ Volver al índice de Grafos (4)](#indice-grafos-4)
+$$
+x_i
+\longleftrightarrow
+x_j
+$$
+
+con:
+
+$$
+|i-j|\gg1
+$$
+
+Aunque ambas poses estén separadas por muchos pasos de odometría, pueden corresponder a posiciones cercanas en el espacio.
+
+```text
+separación temporal grande
+
+proximidad espacial pequeña
+```
+
+La nueva arista permite detectar que la trayectoria odométrica acumuló deriva.
+
+Antes del cierre:
+
+```text
+x0 ─ x1 ─ x2 ─ ... ─ xN
+```
+
+Después del cierre:
+
+```text
+x0 ─ x1 ─ x2 ─ ... ─ xN
+╰─────────────────────╯
+       loop closure
+```
+
+La optimización utiliza esa nueva información para redistribuir el error por toda la trayectoria.
+
+$$
+X^*
+=
+\arg\min_X
+\left[
+\sum_{(i,j)\in E_{\mathrm{odom}}}
+e_{ij}^T\Omega_{ij}e_{ij}
++
+\sum_{(i,j)\in E_{\mathrm{loop}}}
+e_{ij}^T\Omega_{ij}e_{ij}
++
+e_0^T\Omega_0e_0
+\right]
+$$
+
+```mermaid
+flowchart LR
+    A["Observación actual"]
+    B["Base de lugares anteriores"]
+    C["Candidato de cierre"]
+    D["Verificación geométrica"]
+    E["Transformación relativa"]
+    F["Arista de loop closure"]
+    G["Optimización del pose graph"]
+    H["Trayectoria corregida"]
+
+    A --> B
+    B --> C
+    C --> D
+    D --> E
+    E --> F
+    F --> G
+    G --> H
+
+    click G "https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos-(4)#62-pose-graph-slam"
+    click H "https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos-(4)#61-introducci%C3%B3n-a-slam"
+```
+
+El cierre de bucle tiene dos partes claramente diferenciadas:
+
+```text
+detección:
+¿hemos estado aquí antes?
+
+estimación geométrica:
+¿qué transformación relaciona ambas poses?
+```
+
+Reconocer visualmente un lugar no es suficiente.
+
+También es necesario comprobar que las observaciones son geométricamente compatibles antes de añadir la nueva arista al grafo.
+
+---
+
+### 6.3.1. Idea central
+
+La odometría proporciona información local entre instantes consecutivos.
+
+El cierre de bucle añade información global entre instantes alejados.
+
+```text
+odometría:
+continuidad local
+
+loop closure:
+coherencia global
+```
+
+La nueva restricción no elimina el ruido de las mediciones.
+
+Permite que el optimizador encuentre una trayectoria más coherente con todas ellas.
+
+---
+
+### 6.3.2. Qué aprenderás en este apartado
+
+Al finalizar este apartado deberías poder:
+
+1. definir un cierre de bucle;
+2. distinguir cierre de bucle y cierre de trayectoria;
+3. explicar por qué la odometría acumula deriva;
+4. identificar poses alejadas temporalmente;
+5. identificar poses próximas espacialmente;
+6. explicar el reconocimiento de lugares;
+7. distinguir detección y verificación;
+8. comprender la generación de candidatos;
+9. interpretar una base de datos de lugares;
+10. reconocer descriptores globales;
+11. reconocer descriptores locales;
+12. comprender un vocabulario visual;
+13. explicar el papel de las características ORB;
+14. interpretar correspondencias entre imágenes;
+15. explicar la asociación de datos;
+16. reconocer el aliasing perceptual;
+17. definir un falso positivo;
+18. definir un falso negativo;
+19. explicar la consistencia temporal;
+20. explicar la verificación geométrica;
+21. estimar conceptualmente una transformación relativa;
+22. interpretar un cierre en \(SE(2)\);
+23. interpretar un cierre en \(SE(3)\);
+24. construir un factor de loop closure;
+25. definir su residuo;
+26. interpretar su covarianza;
+27. interpretar su matriz de información;
+28. explicar cómo cambia la topología del grafo;
+29. comprender la redundancia creada por el ciclo;
+30. explicar la inconsistencia del ciclo;
+31. comprender la redistribución del error;
+32. explicar por qué no se corrige una sola pose;
+33. interpretar múltiples cierres;
+34. detectar cierres incompatibles;
+35. comprender las funciones robustas;
+36. reconocer kernels robustos;
+37. comprender switchable constraints;
+38. comprender dynamic covariance scaling;
+39. distinguir front-end y back-end;
+40. comprender cierres online;
+41. relacionar cierres con keyframes;
+42. conectar el concepto con ORB-SLAM3;
+43. interpretar métricas de detección;
+44. reconocer errores comunes;
+45. preparar la implementación del ejemplo;
+46. interpretar una figura antes/después;
+47. planificar una animación completa;
+48. conectar loop closure con Pose Graph SLAM;
+49. conectar loop closure con asociación de datos;
+50. conectar loop closure con robustez.
+
+---
+
+### 6.3.3. Qué es un cierre de bucle
+
+Un cierre de bucle es una medición que relaciona la pose actual con una pose anterior correspondiente a un lugar ya visitado.
+
+La arista puede escribirse como:
+
+$$
+z_{ij}^{\mathrm{loop}}
+$$
+
+y su predicción es:
+
+$$
+\hat z_{ij}
+=
+x_i^{-1}\oplus x_j
+$$
+
+El residuo compara ambas transformaciones.
+
+---
+
+### 6.3.4. Cierre de bucle y cierre de trayectoria
+
+No son exactamente lo mismo.
+
+#### Cierre de trayectoria
+
+El robot termina físicamente cerca del punto inicial.
+
+#### Cierre de bucle
+
+El sistema detecta esa revisita y añade una restricción.
+
+Puede existir cierre físico sin que el sistema lo reconozca.
+
+También puede existir una detección falsa entre lugares distintos.
+
+---
+
+### 6.3.5. Por qué es necesario
+
+La trayectoria construida solo con odometría puede terminar desplazada:
+
+$$
+\hat x_N
+\neq
+x_N^{\mathrm{real}}
+$$
+
+Si el robot vuelve al inicio:
+
+$$
+x_N^{\mathrm{real}}
+\approx
+x_0^{\mathrm{real}}
+$$
+
+pero la odometría produce:
+
+$$
+\hat x_N
+\neq
+\hat x_0
+$$
+
+la diferencia representa deriva acumulada.
+
+---
+
+### 6.3.6. Distancia temporal y distancia espacial
+
+Dos poses consecutivas tienen poca separación temporal:
+
+$$
+|i-j|\approx1
+$$
+
+Un cierre de bucle conecta poses con:
+
+$$
+|i-j|\gg1
+$$
+
+pero cuya distancia espacial puede ser pequeña:
+
+$$
+\left\|
+p_i-p_j
+\right\|_2
+\approx0
+$$
+
+Esta combinación permite crear una restricción de largo alcance.
+
+---
+
+### 6.3.7. Reconocimiento de lugares
+
+El reconocimiento de lugares intenta responder:
+
+```text
+¿la observación actual corresponde
+a un lugar que ya aparece
+en la base de datos?
+```
+
+La entrada puede ser:
+
+- una imagen;
+- un conjunto de imágenes;
+- un escaneo LiDAR;
+- una nube de puntos;
+- landmarks;
+- una descripción semántica;
+- una combinación de sensores.
+
+---
+
+### 6.3.8. Revisita
+
+Una revisita ocurre cuando el robot observa de nuevo una región del entorno.
+
+La apariencia puede haber cambiado por:
+
+- iluminación;
+- punto de vista;
+- estación;
+- clima;
+- objetos móviles;
+- personas;
+- oclusiones;
+- cambios estructurales.
+
+El sistema debe reconocer el lugar pese a estas variaciones.
+
+---
+
+### 6.3.9. Base de datos de lugares
+
+Los keyframes anteriores pueden almacenarse en una base de datos.
+
+Cada entrada puede contener:
+
+```text
+identificador de keyframe
+
+descriptor global
+
+descriptores locales
+
+landmarks observados
+
+pose estimada
+
+conexiones de covisibilidad
+
+marca temporal
+```
+
+La observación actual se compara con esta base para recuperar candidatos.
+
+---
+
+### 6.3.10. Generación de candidatos
+
+La detección completa no debería comparar exhaustivamente todas las observaciones con todas las anteriores cuando el mapa es grande.
+
+Primero se genera un conjunto pequeño de candidatos:
+
+$$
+\mathcal{C}_t
+=
+\left\{
+k_1,k_2,\ldots,k_m
+\right\}
+$$
+
+Después se verifica cada candidato con pruebas más costosas.
+
+---
+
+### 6.3.11. Descriptor global
+
+Un descriptor global resume una observación completa mediante un vector:
+
+$$
+d_t\in\mathbb{R}^D
+$$
+
+Dos observaciones se comparan mediante una distancia o similitud:
+
+$$
+s(d_t,d_k)
+$$
+
+Una similitud alta indica un posible cierre, pero no demuestra por sí sola que la geometría sea correcta.
+
+---
+
+### 6.3.12. Descriptores locales
+
+Los descriptores locales representan regiones concretas de una imagen o nube de puntos.
+
+Cada característica puede incluir:
+
+```text
+posición en la observación
+
+orientación
+
+escala
+
+descriptor
+
+respuesta
+
+identificador de landmark
+```
+
+Las correspondencias locales permiten verificar la transformación entre dos lugares.
+
+---
+
+### 6.3.13. Características ORB
+
+ORB combina:
+
+```text
+detección de puntos FAST
+
+orientación
+
+descriptor binario BRIEF orientado
+```
+
+Los descriptores binarios pueden compararse mediante distancia de Hamming.
+
+En un sistema visual, las coincidencias ORB pueden utilizarse para:
+
+- reconocimiento de lugares;
+- asociación de landmarks;
+- estimación de pose;
+- verificación geométrica;
+- relocalización.
+
+---
+
+### 6.3.14. Vocabulario visual
+
+Un vocabulario visual agrupa descriptores locales en palabras visuales.
+
+Cada imagen puede representarse mediante un histograma:
+
+$$
+h_t=
+\begin{bmatrix}
+w_1&w_2&\cdots&w_M
+\end{bmatrix}
+$$
+
+Las imágenes con palabras similares se recuperan como candidatos.
+
+La etapa se conoce habitualmente como:
+
+```text
+Bag of Visual Words
+```
+
+---
+
+### 6.3.15. Puntuación de similitud
+
+Para cada candidato se calcula una puntuación:
+
+$$
+s_{t,k}
+$$
+
+Se puede exigir:
+
+$$
+s_{t,k}>\tau_s
+$$
+
+donde:
+
+$$
+\tau_s
+$$
+
+es un umbral.
+
+Un umbral bajo aumenta la sensibilidad, pero también puede aumentar los falsos positivos.
+
+---
+
+### 6.3.16. Asociación de datos
+
+La asociación de datos determina qué elementos de la observación actual corresponden a elementos anteriores.
+
+Por ejemplo:
+
+$$
+f_a^{(t)}
+\longleftrightarrow
+f_b^{(k)}
+$$
+
+La asociación puede realizarse entre:
+
+- puntos visuales;
+- líneas;
+- planos;
+- landmarks;
+- segmentos LiDAR;
+- objetos;
+- lugares completos.
+
+---
+
+### 6.3.17. Alising perceptual
+
+El aliasing perceptual aparece cuando lugares diferentes tienen apariencias similares.
+
+Ejemplos:
+
+- pasillos repetidos;
+- puertas idénticas;
+- fachadas similares;
+- estanterías;
+- aparcamientos;
+- zonas industriales;
+- habitaciones simétricas.
+
+El sistema puede confundir dos lugares y proponer un cierre falso.
+
+---
+
+### 6.3.18. Falso positivo
+
+Un falso positivo ocurre cuando el sistema acepta un cierre entre lugares distintos.
+
+```text
+lugar A
+se interpreta como
+lugar B
+```
+
+Este error es especialmente peligroso porque introduce una restricción global incorrecta.
+
+Una sola arista falsa puede deformar gran parte del mapa.
+
+---
+
+### 6.3.19. Falso negativo
+
+Un falso negativo ocurre cuando el robot revisita un lugar, pero el sistema no detecta el cierre.
+
+La trayectoria conserva deriva, aunque el grafo no queda necesariamente corrompido.
+
+En muchos sistemas es preferible perder algún cierre antes que aceptar uno incorrecto.
+
+---
+
+### 6.3.20. Consistencia temporal
+
+Una detección aislada puede ser débil.
+
+Puede exigirse que varios keyframes consecutivos recuperen candidatos coherentes:
+
+```text
+frame t:
+candidato k
+
+frame t+1:
+candidato k+1
+
+frame t+2:
+candidato k+2
+```
+
+La coherencia temporal reduce coincidencias accidentales.
+
+---
+
+### 6.3.21. Consistencia de covisibilidad
+
+En SLAM visual, los keyframes y landmarks forman una red de covisibilidad.
+
+Un buen candidato de cierre suele estar respaldado por keyframes vecinos que observan landmarks relacionados.
+
+La detección puede reforzarse utilizando:
+
+- vecinos de covisibilidad;
+- grupos de keyframes;
+- landmarks compartidos;
+- consistencia local del mapa.
+
+---
+
+### 6.3.22. Verificación geométrica
+
+Después de recuperar un candidato se comprueba si las correspondencias admiten una transformación geométrica consistente.
+
+El proceso puede incluir:
+
+```text
+establecer correspondencias
+
+estimar una transformación
+
+contar inliers
+
+rechazar outliers
+
+refinar la transformación
+
+comprobar el error
+```
+
+Solo después se añade la arista al grafo.
+
+---
+
+### 6.3.23. RANSAC
+
+RANSAC estima un modelo a partir de subconjuntos pequeños y cuenta cuántas correspondencias son compatibles.
+
+El resultado separa:
+
+```text
+inliers:
+correspondencias coherentes
+
+outliers:
+correspondencias incompatibles
+```
+
+Se puede exigir:
+
+$$
+N_{\mathrm{inliers}}
+\ge
+N_{\min}
+$$
+
+y:
+
+$$
+\frac{N_{\mathrm{inliers}}}{N_{\mathrm{matches}}}
+\ge
+\rho_{\min}
+$$
+
+---
+
+### 6.3.24. Estimación de pose relativa en 2D
+
+En un pose graph 2D, el cierre proporciona:
+
+$$
+z_{ij}^{\mathrm{loop}}
+=
+\begin{bmatrix}
+\Delta x_{ij}\\
+\Delta y_{ij}\\
+\Delta\theta_{ij}
+\end{bmatrix}
+$$
+
+La transformación puede obtenerse mediante:
+
+- alineamiento de escaneos;
+- landmarks 2D;
+- balizas;
+- correspondencias geométricas;
+- información externa.
+
+---
+
+### 6.3.25. Estimación de pose relativa en 3D
+
+En 3D, la medición pertenece a:
+
+$$
+SE(3)
+$$
+
+y contiene:
+
+- tres componentes de traslación;
+- tres grados de libertad de rotación.
+
+La transformación puede estimarse mediante:
+
+- PnP;
+- matriz esencial;
+- alineamiento de nubes;
+- ICP;
+- correspondencias 3D-3D;
+- fusión visual-inercial.
+
+---
+
+### 6.3.26. PnP
+
+Cuando existen puntos 3D conocidos y observaciones 2D actuales, PnP estima la pose de la cámara.
+
+Las correspondencias son:
+
+$$
+P_j^{3D}
+\longleftrightarrow
+p_j^{2D}
+$$
+
+La pose se acepta si existe un número suficiente de inliers y un error de reproyección pequeño.
+
+---
+
+### 6.3.27. Matriz esencial
+
+Con dos cámaras calibradas y correspondencias 2D-2D puede estimarse una matriz esencial:
+
+$$
+E
+$$
+
+que satisface:
+
+$$
+p_j'^TEp_j\approx0
+$$
+
+A partir de ella se recuperan una rotación y una dirección de traslación.
+
+En sistemas monoculares, la escala puede requerir información adicional.
+
+---
+
+### 6.3.28. Alineamiento de escaneos
+
+En SLAM LiDAR, dos observaciones pueden alinearse buscando una transformación:
+
+$$
+T_{ij}
+$$
+
+que minimice la distancia entre puntos o superficies correspondientes.
+
+Un cierre puede verificarse mediante:
+
+- ICP;
+- Generalized ICP;
+- NDT;
+- correspondencias de características;
+- registro sobre submapas.
+
+---
+
+### 6.3.29. Medición de loop closure
+
+Una vez verificada la geometría se obtiene:
+
+$$
+z_{ij}^{\mathrm{loop}}
+$$
+
+La medición debe almacenarse con:
+
+```text
+pose origen
+
+pose destino
+
+transformación relativa
+
+covarianza
+
+matriz de información
+
+calidad
+
+número de inliers
+
+método de verificación
+```
+
+---
+
+### 6.3.30. Factor de cierre de bucle
+
+El factor conecta dos variables:
+
+$$
+x_i
+$$
+
+y:
+
+$$
+x_j
+$$
+
+Su predicción es:
+
+$$
+\hat z_{ij}
+=
+x_i^{-1}\oplus x_j
+$$
+
+El residuo geométrico puede escribirse como:
+
+$$
+e_{ij}^{\mathrm{loop}}
+=
+\operatorname{Log}
+\left[
+\left(
+z_{ij}^{\mathrm{loop}}
+\right)^{-1}
+\oplus
+x_i^{-1}
+\oplus
+x_j
+\right]
+$$
+
+---
+
+### 6.3.31. Incertidumbre del cierre
+
+La medición no debe considerarse exacta.
+
+Se asocia una covarianza:
+
+$$
+\Sigma_{ij}^{\mathrm{loop}}
+$$
+
+La incertidumbre puede depender de:
+
+- número de correspondencias;
+- distribución espacial;
+- error de reproyección;
+- geometría observada;
+- solapamiento de escaneos;
+- degeneración;
+- calidad de calibración.
+
+---
+
+### 6.3.32. Matriz de información del cierre
+
+La información es:
+
+$$
+\Omega_{ij}^{\mathrm{loop}}
+=
+\left(
+\Sigma_{ij}^{\mathrm{loop}}
+\right)^{-1}
+$$
+
+Una información demasiado alta obliga al optimizador a satisfacer el cierre casi exactamente.
+
+Si la medición es incorrecta, esto puede deformar gravemente el grafo.
+
+---
+
+### 6.3.33. Coste del cierre
+
+La contribución cuadrática es:
+
+$$
+F_{ij}^{\mathrm{loop}}
+=
+e_{ij}^T
+\Omega_{ij}
+e_{ij}
+$$
+
+El coste total combina:
+
+$$
+F(X)
+=
+F_{\mathrm{prior}}
++
+F_{\mathrm{odom}}
++
+F_{\mathrm{loop}}
+$$
+
+La solución equilibra todas las restricciones según sus incertidumbres.
+
+---
+
+### 6.3.34. Cambio topológico del grafo
+
+Antes del cierre, una trayectoria odométrica suele formar un árbol.
+
+En una cadena:
+
+$$
+|E|=|V|-1
+$$
+
+Al añadir una arista de cierre:
+
+$$
+|E|=|V|
+$$
+
+aparece al menos un ciclo.
+
+La nueva redundancia permite comparar caminos alternativos entre poses.
+
+---
+
+### 6.3.35. Inconsistencia del ciclo
+
+En un ciclo ideal, la composición de mediciones debería aproximar la identidad:
+
+$$
+z_{01}
+\oplus
+z_{12}
+\oplus
+\cdots
+\oplus
+z_{N0}
+\approx
+I
+$$
+
+La deriva produce:
+
+$$
+z_{01}
+\oplus
+z_{12}
+\oplus
+\cdots
+\oplus
+z_{N0}
+\neq
+I
+$$
+
+La optimización intenta repartir esa inconsistencia.
+
+---
+
+### 6.3.36. Redistribución del error
+
+El cierre no indica qué pose individual es la responsable.
+
+La deriva procede de muchas mediciones.
+
+Por ello, la corrección debe distribuirse.
+
+```text
+antes:
+error concentrado visualmente
+entre final e inicio
+
+después:
+pequeñas modificaciones
+a lo largo de la trayectoria
+```
+
+---
+
+### 6.3.37. Por qué no se mueve solo la última pose
+
+Supongamos:
+
+```text
+xN-2 ─ xN-1 ─ xN
+```
+
+Si únicamente se desplaza $x_N$, la última odometría deja de cumplirse:
+
+$$
+e_{N-1,N}^{\mathrm{odom}}
+$$
+
+aumenta.
+
+Al mover varias poses gradualmente, los residuos odométricos permanecen pequeños y el cierre se satisface mejor.
+
+---
+
+### 6.3.38. Múltiples cierres
+
+Un recorrido largo puede producir:
+
+$$
+E_{\mathrm{loop}}
+=
+\left\{
+(i_1,j_1),
+(i_2,j_2),
+\ldots
+\right\}
+$$
+
+Los cierres compatibles refuerzan la geometría global.
+
+También pueden:
+
+- conectar submapas;
+- reducir incertidumbre;
+- estabilizar orientación;
+- recuperar escala;
+- mejorar relocalización.
+
+---
+
+### 6.3.39. Consistencia entre cierres
+
+Dos cierres pueden ser individualmente plausibles, pero mutuamente incompatibles.
+
+Se pueden comprobar ciclos formados por varias aristas:
+
+$$
+z_{ab}
+\oplus
+z_{bc}
+\oplus
+z_{ca}
+\approx
+I
+$$
+
+Una inconsistencia grande sugiere:
+
+- asociación incorrecta;
+- transformación mal estimada;
+- covarianza inadecuada;
+- calibración incorrecta.
+
+---
+
+### 6.3.40. Funciones de coste robustas
+
+El coste cuadrático crece como:
+
+$$
+s
+=
+e^T\Omega e
+$$
+
+Un outlier grande puede dominar la optimización.
+
+Una función robusta sustituye:
+
+$$
+s
+$$
+
+por:
+
+$$
+\rho(s)
+$$
+
+de modo que los residuos extremos tengan menos influencia.
+
+---
+
+### 6.3.41. Kernels robustos
+
+Algunos kernels habituales son:
+
+- Huber;
+- Cauchy;
+- Tukey;
+- Geman-McClure;
+- DCS.
+
+Con Huber:
+
+$$
+\rho(s)
+=
+\begin{cases}
+s,& \sqrt{s}\le\delta\\
+2\delta\sqrt{s}-\delta^2,& \sqrt{s}>\delta
+\end{cases}
+$$
+
+Los residuos pequeños siguen siendo casi cuadráticos.
+
+Los residuos grandes se penalizan con menor crecimiento.
+
+---
+
+### 6.3.42. Switchable constraints
+
+Una restricción conmutable introduce una variable:
+
+$$
+s_{ij}\in[0,1]
+$$
+
+que controla la influencia del cierre.
+
+El residuo puede escribirse como:
+
+$$
+s_{ij}e_{ij}
+$$
+
+Si el cierre es coherente:
+
+$$
+s_{ij}\approx1
+$$
+
+Si resulta incompatible:
+
+$$
+s_{ij}\approx0
+$$
+
+---
+
+### 6.3.43. Dynamic Covariance Scaling
+
+Dynamic Covariance Scaling reduce dinámicamente el peso de una restricción cuando su residuo es demasiado grande.
+
+Conceptualmente:
+
+$$
+\Omega_{ij}^{\mathrm{efectiva}}
+=
+w_{ij}\Omega_{ij}
+$$
+
+con:
+
+$$
+0\le w_{ij}\le1
+$$
+
+Un cierre coherente mantiene un peso alto.
+
+Un posible outlier recibe un peso menor.
+
+---
+
+### 6.3.44. Errores comunes
+
+#### Añadir una arista solo por similitud visual
+
+La similitud genera candidatos, no una prueba geométrica.
+
+#### No comprobar inliers
+
+Un conjunto pequeño de coincidencias puede ser accidental.
+
+#### Utilizar una covarianza arbitrariamente pequeña
+
+El cierre dominará toda la optimización.
+
+#### No diferenciar detección y estimación
+
+Reconocer el lugar y calcular la transformación son tareas distintas.
+
+#### Aceptar lugares repetitivos
+
+El aliasing perceptual puede producir falsos positivos.
+
+#### No usar separación temporal mínima
+
+Keyframes consecutivos pueden parecerse sin constituir un cierre útil.
+
+#### No comprobar consistencia temporal
+
+Una detección aislada puede ser inestable.
+
+#### No comprobar consistencia de covisibilidad
+
+Los vecinos del candidato también deberían ser razonables.
+
+#### Añadir la arista con el sentido invertido
+
+Debe respetarse la convención origen-destino.
+
+#### Mezclar sistemas de referencia
+
+La medición relativa debe expresarse en el marco esperado.
+
+#### No normalizar ángulos
+
+Pueden aparecer residuos cercanos a \(2\pi\).
+
+#### Optimizar sin prior
+
+El sistema conserva libertad de gauge.
+
+#### Corregir solo la última pose
+
+Se rompen las restricciones de odometría.
+
+#### No utilizar robustez
+
+Un único cierre falso puede corromper el mapa.
+
+#### Evaluar únicamente el coste total
+
+También deben revisarse residuos por tipo de factor.
+
+#### No conservar la trayectoria anterior
+
+La comparación antes/después es necesaria.
+
+#### Confundir cierre real con cierre detectado
+
+El robot puede regresar sin que el sistema lo reconozca.
+
+#### Confiar únicamente en el ground truth
+
+El ground truth sirve para evaluar, no para crear el cierre en una ejecución real.
+
+#### No revisar degeneraciones geométricas
+
+Algunas configuraciones no permiten estimar bien todos los grados de libertad.
+
+#### Aceptar una mejora de cierre que empeore todo el mapa
+
+Deben comprobarse coste, RMSE, odometría y consistencia global.
+
+---
+
+### 6.3.45. Código del apartado
+
+`<30_loop_closure.py>: se hará más adelante cuando se cree el código del apartado.`
+
+El futuro script deberá simular explícitamente tres fases:
+
+```text
+1. trayectoria real cerrada
+
+2. trayectoria odométrica con deriva
+
+3. trayectoria optimizada después de añadir el loop closure
+```
+
+Se recomienda utilizar una trayectoria:
+
+```text
+cuadrada con esquinas suavizadas
+
+o
+
+circular con poses distribuidas regularmente
+```
+
+La trayectoria deberá contener suficientes poses para observar cómo la corrección se reparte.
+
+Una estructura posible será:
+
+```text
+x0 ─ x1 ─ x2 ─ ... ─ xN
+╰─────────────────────╯
+       loop closure
+```
+
+El ejemplo deberá separar:
+
+```text
+ground truth
+
+odometría ideal
+
+odometría medida
+
+estimación inicial
+
+candidato de cierre
+
+cierre verificado
+
+estimación optimizada
+```
+
+Las funciones previstas podrán ser:
+
+```python
+def normalizar_angulo():
+    ...
+
+def validar_pose():
+    ...
+
+def validar_trayectoria():
+    ...
+
+def pose_a_matriz_se2():
+    ...
+
+def matriz_a_pose_se2():
+    ...
+
+def componer_poses_se2():
+    ...
+
+def invertir_pose_se2():
+    ...
+
+def aplicar_incremento_local():
+    ...
+
+def calcular_movimiento_relativo():
+    ...
+
+def crear_trayectoria_real():
+    ...
+
+def crear_mediciones_odometria():
+    ...
+
+def integrar_odometria():
+    ...
+
+def crear_descriptor_lugar():
+    ...
+
+def calcular_similitud_lugares():
+    ...
+
+def generar_candidatos_loop():
+    ...
+
+def comprobar_separacion_temporal():
+    ...
+
+def crear_correspondencias_sinteticas():
+    ...
+
+def verificar_candidato_geometricamente():
+    ...
+
+def contar_inliers():
+    ...
+
+def estimar_medicion_loop_closure():
+    ...
+
+def calcular_calidad_cierre():
+    ...
+
+def crear_prior():
+    ...
+
+def crear_factor_odometria():
+    ...
+
+def crear_factor_loop_closure():
+    ...
+
+def crear_pose_graph_sin_loop():
+    ...
+
+def añadir_loop_closure():
+    ...
+
+def obtener_factor():
+    ...
+
+def calcular_prediccion_relativa():
+    ...
+
+def calcular_residuo_prior():
+    ...
+
+def calcular_residuo_relativo():
+    ...
+
+def calcular_residuo_factor():
+    ...
+
+def calcular_error_ciclo():
+    ...
+
+def calcular_jacobianos_locales():
+    ...
+
+def ensamblar_sistema():
+    ...
+
+def calcular_coste_por_tipo():
+    ...
+
+def calcular_peso_robusto():
+    ...
+
+def aplicar_kernel_huber():
+    ...
+
+def construir_hessiana_gradiente():
+    ...
+
+def resolver_incremento_lm():
+    ...
+
+def aplicar_incremento_estado():
+    ...
+
+def optimizar_sin_loop():
+    ...
+
+def optimizar_con_loop():
+    ...
+
+def calcular_metricas_trayectoria():
+    ...
+
+def comparar_antes_despues():
+    ...
+
+def crear_estado_animacion():
+    ...
+
+def crear_estados_animacion():
+    ...
+
+def validar_deteccion_loop():
+    ...
+
+def validar_grafo():
+    ...
+
+def validar_sistema():
+    ...
+
+def validar_robustez():
+    ...
+
+def validar_optimizacion():
+    ...
+
+def validar_resultados():
+    ...
+```
+
+#### Simulación de reconocimiento de lugar
+
+El script podrá asignar a cada pose un descriptor determinista:
+
+$$
+d_i
+$$
+
+La pose final deberá producir una similitud alta con la inicial:
+
+$$
+s(d_N,d_0)>\tau_s
+$$
+
+Otros pares deberán tener similitudes inferiores.
+
+Esto permitirá mostrar conceptualmente:
+
+```text
+observación actual
+
+búsqueda en la base
+
+candidato x0
+
+verificación geométrica
+
+aceptación del cierre
+```
+
+#### Verificación geométrica simulada
+
+El candidato deberá validarse mediante correspondencias sintéticas con:
+
+```text
+inliers
+
+outliers
+
+error geométrico
+
+transformación estimada
+
+umbral de aceptación
+```
+
+Se podrá exigir:
+
+$$
+N_{\mathrm{inliers}}\ge N_{\min}
+$$
+
+y:
+
+$$
+e_{\mathrm{geom}}\le\tau_g
+$$
+
+#### Pose graph
+
+Antes de añadir el cierre:
+
+```text
+nodos:
+poses
+
+aristas:
+prior y odometría
+```
+
+Después:
+
+```text
+nodos:
+las mismas poses
+
+aristas:
+prior, odometría y loop closure
+```
+
+#### Optimización
+
+El script deberá comparar:
+
+```text
+sin loop closure
+
+con loop closure
+```
+
+La optimización final deberá satisfacer:
+
+$$
+F_{\mathrm{con\ loop}}(X^*)
+<
+F_{\mathrm{inicial}}(X^{(0)})
+$$
+
+y:
+
+$$
+e_{\mathrm{cierre}}^{\mathrm{final}}
+<
+e_{\mathrm{cierre}}^{\mathrm{inicial}}
+$$
+
+También deberá comprobar:
+
+$$
+\operatorname{RMSE}_{\mathrm{final}}
+<
+\operatorname{RMSE}_{\mathrm{inicial}}
+$$
+
+#### Función robusta
+
+El ejemplo podrá incluir un segundo candidato falso para mostrar que:
+
+```text
+candidato visual plausible
+
+verificación geométrica fallida
+
+arista no añadida
+```
+
+También podrá calcular el peso que recibiría mediante un kernel robusto.
+
+#### Métricas mínimas
+
+El futuro programa deberá calcular:
+
+```text
+poses
+
+restricciones de odometría
+
+candidatos de loop
+
+candidatos verificados
+
+inliers
+
+outliers
+
+similitud del candidato
+
+error geométrico
+
+coste inicial
+
+coste final
+
+RMSE inicial
+
+RMSE final
+
+error angular inicial
+
+error angular final
+
+error de cierre inicial
+
+error de cierre final
+
+número de iteraciones
+
+reducción porcentual del coste
+
+reducción porcentual del cierre
+
+rango con prior
+
+nulidad sin prior
+
+residuos de odometría
+
+residuo del loop
+
+peso robusto del cierre
+```
+
+#### Validaciones
+
+Se deberá comprobar:
+
+- dimensiones de poses;
+- valores finitos;
+- ángulos normalizados;
+- trayectoria real cerrada;
+- trayectoria inicial con deriva;
+- mismo número de poses;
+- odometría consecutiva completa;
+- grafo conectado;
+- ausencia de loop antes de detectarlo;
+- presencia de un único loop después de aceptarlo;
+- separación temporal suficiente;
+- similitud superior al umbral;
+- número suficiente de inliers;
+- error geométrico bajo;
+- rechazo del candidato falso;
+- covarianzas definidas positivas;
+- matrices de información coherentes;
+- residuo de dimensión tres;
+- jacobianos locales correctos;
+- Hessiana simétrica;
+- igualdad \(H=J^T\Omega J\);
+- igualdad \(g=J^T\Omega e\);
+- rango completo con prior;
+- tres libertades de gauge sin prior;
+- coste final inferior;
+- cierre final claramente menor;
+- RMSE final menor;
+- costes aceptados decrecientes;
+- optimización reproducible;
+- kernel robusto con peso en \([0,1]\);
+- secuencia didáctica completa;
+- imagen final con deriva, arista de loop y corrección.
+
+Hasta que se cree el código, este subapartado permanecerá como marcador.
+
+---
+
+### 6.3.46. Resultado visual
+
+`<30_loop_closure.png>: se hará más adelante cuando se cree el código del apartado.`
+
+La futura imagen deberá mostrar con claridad tres estados.
+
+#### Panel izquierdo: trayectoria con deriva
+
+Deberá contener:
+
+- trayectoria real;
+- trayectoria odométrica;
+- poses y orientaciones;
+- punto inicial;
+- punto final estimado;
+- error de cierre;
+- aristas de odometría.
+
+El final estimado deberá quedar separado del inicio.
+
+#### Panel central: detección del loop closure
+
+Deberá mostrar:
+
+- pose actual;
+- pose candidata anterior;
+- arista de loop closure;
+- similitud del lugar;
+- número de inliers;
+- transformación relativa;
+- estado de aceptación.
+
+La arista deberá destacar visualmente sobre la odometría.
+
+#### Panel derecho: trayectoria corregida
+
+Deberá contener:
+
+- trayectoria real;
+- trayectoria inicial atenuada;
+- trayectoria optimizada;
+- prior;
+- arista de loop closure;
+- error de cierre final;
+- poses redistribuidas.
+
+Una posible leyenda será:
+
+| Elemento | Significado |
+|---|---|
+| Línea gris | Ground truth |
+| Línea naranja | Odometría con deriva |
+| Línea azul | Trayectoria corregida |
+| Aristas verdes | Odometría |
+| Arista morada discontinua | Loop closure |
+| Marcador rojo | Prior |
+| Segmento rojo | Error de cierre inicial |
+| Segmento azul | Error de cierre final |
+| Flechas | Orientación de poses |
+
+La imagen podrá añadir una gráfica inferior con:
+
+```text
+coste por iteración
+
+RMSE por iteración
+
+error de cierre por iteración
+
+peso robusto del loop
+```
+
+El mensaje visual deberá ser:
+
+```text
+la trayectoria no se corrige
+porque el robot cierre físicamente
+
+se corrige cuando el sistema
+reconoce el lugar
+
+verifica la geometría
+
+añade una nueva arista
+
+y optimiza el grafo
+```
+
+---
+
+### 6.3.47. Vídeo o demostración visual
+
+`<Vídeo de 30_loop_closure.py>: se hará más adelante cuando se cree el código y la animación del apartado.`
+
+El vídeo es imprescindible porque el proceso de loop closure contiene varias fases distintas.
+
+La secuencia recomendada será:
+
+1. mostrar la trayectoria real;
+2. crear la pose inicial;
+3. añadir el prior;
+4. integrar la odometría pose a pose;
+5. mostrar el crecimiento de la deriva;
+6. completar físicamente el recorrido;
+7. mostrar que la odometría no cierra;
+8. presentar la observación actual;
+9. consultar la base de lugares;
+10. mostrar varios candidatos;
+11. descartar candidatos cercanos temporalmente;
+12. seleccionar el candidato inicial;
+13. mostrar la similitud visual;
+14. advertir que la similitud no es suficiente;
+15. crear correspondencias;
+16. separar inliers y outliers;
+17. estimar la transformación relativa;
+18. comprobar el error geométrico;
+19. aceptar el loop closure;
+20. añadir la nueva arista;
+21. mostrar el residuo inicial del loop;
+22. construir el sistema de optimización;
+23. ejecutar la primera iteración;
+24. mover todas las poses;
+25. actualizar coste, RMSE y cierre;
+26. repetir hasta convergencia;
+27. comparar antes y después;
+28. mostrar un candidato falso rechazado;
+29. introducir las funciones robustas;
+30. conectar el ejemplo con ORB-SLAM3.
+
+```text
+INSERTAR VÍDEO COMPLETO DE LOOP CLOSURE AQUÍ
+```
+
+Durante la detección podrán aparecer:
+
+```text
+pose actual
+
+keyframe candidato
+
+separación temporal
+
+puntuación de similitud
+
+correspondencias
+
+inliers
+
+outliers
+
+error geométrico
+
+decisión
+```
+
+Durante la optimización podrán aparecer:
+
+```text
+iteración
+
+coste total
+
+coste de odometría
+
+coste del loop
+
+RMSE
+
+error de cierre
+
+damping
+
+norma del incremento
+
+peso robusto
+```
+
+La animación deberá dejar clara la diferencia entre:
+
+```text
+reconocer un lugar
+
+y
+
+añadir una restricción geométricamente válida
+```
+
+También deberá mostrar que la arista:
+
+$$
+x_N
+\longleftrightarrow
+x_0
+$$
+
+no desplaza únicamente $x_N$.
+
+La corrección se reparte por:
+
+$$
+x_1,x_2,\ldots,x_N
+$$
+
+El mensaje final será:
+
+```text
+el reconocimiento de lugares
+propone candidatos
+
+la verificación geométrica
+protege el grafo
+
+el loop closure
+añade redundancia global
+
+la optimización
+redistribuye la deriva
+```
+
+---
+
+### 6.3.48. Resumen rápido
+
+- Un loop closure conecta dos poses alejadas temporalmente.
+- Ambas poses corresponden a un lugar revisitado.
+- El cierre físico y el cierre detectado no son lo mismo.
+- La odometría acumula deriva.
+- La trayectoria puede no cerrar aunque el robot regrese.
+- El reconocimiento de lugares genera candidatos.
+- Una base de datos almacena keyframes anteriores.
+- Los descriptores globales permiten recuperar lugares.
+- Los descriptores locales permiten verificar geometría.
+- ORB es útil para características visuales binarias.
+- Un vocabulario visual resume observaciones.
+- La similitud visual no prueba una transformación correcta.
+- La asociación de datos establece correspondencias.
+- El aliasing perceptual produce lugares ambiguos.
+- Un falso positivo introduce una restricción incorrecta.
+- Un falso negativo pierde una oportunidad de corrección.
+- La consistencia temporal reduce detecciones accidentales.
+- La covisibilidad puede reforzar candidatos.
+- RANSAC separa inliers y outliers.
+- PnP estima una pose a partir de correspondencias 3D-2D.
+- La matriz esencial relaciona vistas calibradas.
+- ICP puede verificar cierres LiDAR.
+- El cierre produce una transformación relativa.
+- La medición tiene incertidumbre.
+- La información es la inversa de la covarianza.
+- El factor depende de dos poses.
+- El residuo compara medición y predicción.
+- Añadir la arista crea un ciclo.
+- El ciclo introduce redundancia.
+- La inconsistencia revela deriva.
+- La optimización redistribuye el error.
+- No se corrige únicamente la última pose.
+- Las odometrías limitan cambios bruscos.
+- Varios cierres pueden reforzar el mapa.
+- Los cierres deben ser mutuamente compatibles.
+- Un coste cuadrático es sensible a outliers.
+- Los kernels robustos reducen su influencia.
+- Huber conserva comportamiento cuadrático cerca de cero.
+- Switchable constraints pueden desactivar cierres.
+- DCS reduce dinámicamente la información.
+- El front-end detecta y verifica.
+- El back-end optimiza.
+- Los keyframes reducen el número de comparaciones.
+- Un cierre puede ejecutarse online.
+- El ground truth se utiliza para evaluar.
+- La separación temporal mínima evita cierres triviales.
+- La transformación debe respetar el sentido de la arista.
+- La covarianza debe reflejar la calidad geométrica.
+- ORB-SLAM3 es una conexión con reconocimiento y cierre visual.
+- Loop closure es una pieza central de Graph SLAM.
+
+---
+
+### 6.3.49. Conexiones con otras páginas
+
+| Página o concepto | Relación |
+|---|---|
+| [6.1. Introducción a SLAM](https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos-(4)#61-introducci%C3%B3n-a-slam) | Introduce la deriva de odometría |
+| [6.2. Pose Graph SLAM](https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos-(4)#62-pose-graph-slam) | Explica cómo se optimizan las poses |
+| [5.1. Grafos de restricciones](https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos-(3)#51-de-grafos-normales-a-grafos-de-restricciones) | Interpreta el loop como un factor |
+| [5.2. Mediciones, predicciones y errores](https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos-(3)#52-variables-mediciones-predicciones-y-errores) | Define el residuo de la nueva arista |
+| [5.3. Funciones de coste](https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos-(3)#53-funciones-de-coste-y-mínimos-cuadrados) | Integra el cierre en el objetivo global |
+| [5.4. Incertidumbre](https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos-(3)#54-incertidumbre-covarianza-y-matriz-de-información) | Define el peso del cierre |
+| [5.5. Priors](https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos-(3)#55-priors-y-anclaje-del-grafo) | Fija el sistema de referencia |
+| [5.6. Optimización no lineal](https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos-(3)#56-optimizaci%C3%B3n-no-lineal) | Redistribuye la inconsistencia |
+| [5.7. Jacobianos y estructura dispersa](https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos-(3)#57-jacobianos-y-estructura-dispersa) | Muestra los bloques creados por la arista |
+| ORB-SLAM3 | Conexión con reconocimiento visual, keyframes y cierres |
+| Reconocimiento de lugares | Recupera candidatos anteriores |
+| Asociación de datos | Establece correspondencias |
+| Verificación geométrica | Decide si el candidato es válido |
+| RANSAC | Rechaza correspondencias incompatibles |
+| Bag of Visual Words | Recupera imágenes similares |
+| Covisibilidad | Refuerza la consistencia local |
+| PnP | Estima pose mediante puntos 3D-2D |
+| Matriz esencial | Estima geometría entre dos vistas |
+| ICP | Alinea nubes de puntos |
+| Kernels robustos | Limitan el efecto de cierres falsos |
+| Switchable constraints | Permiten desactivar restricciones |
+| Dynamic Covariance Scaling | Reduce dinámicamente el peso de outliers |
+| Front-end | Detecta y verifica el loop |
+| Back-end | Optimiza el grafo con la nueva arista |
+
+---
+
+### 6.3.50. Siguiente lectura recomendada
+
+Después de comprender el cierre de bucle, la continuidad natural es:
+
+```text
+observación actual
+→ reconocimiento de lugar
+
+candidato
+→ verificación geométrica
+
+transformación relativa
+→ arista de loop closure
+
+nueva arista
+→ optimización global
+
+optimización
+→ trayectoria corregida
+```
+
+Las siguientes lecturas recomendadas son:
+
+1. **Asociación de datos en SLAM**  
+   Para comprender cómo se relacionan observaciones actuales y anteriores.
+
+2. **Reconocimiento de lugares visual**  
+   Para estudiar vocabularios visuales, descriptores y recuperación de keyframes.
+
+3. **Verificación geométrica**  
+   Para estudiar RANSAC, PnP, matriz esencial e ICP.
+
+4. **Funciones robustas**  
+   Para limitar el efecto de cierres incorrectos.
+
+5. **Switchable constraints y DCS**  
+   Para tratar outliers dentro de la optimización.
+
+6. **Relocalización**  
+   Para recuperar la pose cuando se pierde el seguimiento.
+
+7. **SLAM visual con ORB-SLAM3**  
+   Para conectar keyframes, mapa, reconocimiento y optimización.
+
+> **Idea de continuidad:**  
+> El loop closure transforma una revisita en una restricción global. El reconocimiento de lugares propone la correspondencia, la verificación geométrica estima y valida la transformación, y la optimización utiliza la nueva arista para redistribuir la deriva acumulada por toda la trayectoria.
 
 ---
 
