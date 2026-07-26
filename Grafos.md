@@ -52,33 +52,33 @@
    - [6.2. Pose Graph SLAM](https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos-(4)#6-2-pose-graph-slam)
    - [6.3. Loop closure o cierre de bucle](https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos-(4)#6-3-loop-closure-o-cierre-de-bucle)
    - [6.4. Landmarks en SLAM](https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos-(4)#6-4-landmarks-en-slam)
-   - [6.5. Error de observación pose-landmark](https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos-(4)#6-5-error-de-observacion-pose-landmark)
-   - [6.6. Asociación de datos](https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos-(4)#6-6-asociacion-de-datos)
-   - [6.7. Funciones robustas](https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos-(4)#6-7-funciones-robustas)
-   - [6.8. SLAM multi-robot](https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos-(4)#6-8-slam-multi-robot)
+   - [6.5. Error de observación pose-landmark](https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos-(5)#6-5-error-de-observacion-pose-landmark)
+   - [6.6. Asociación de datos](https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos-(5)#6-6-asociacion-de-datos)
+   - [6.7. Funciones robustas](https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos-(5)#6-7-funciones-robustas)
+   - [6.8. SLAM multi-robot](https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos-(5)#6-8-slam-multi-robot)
 
-7. [Herramientas, ejercicios y proyecto final](https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos-(4)#7-herramientas-ejercicios-y-proyecto-final)
-   - [7.1. Librerías y herramientas de optimización de grafos](https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos-(4)#7-1-librerias-y-herramientas-de-optimizacion-de-grafos)
-   - [7.2. Ejemplos visuales y ejercicios básicos](https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos-(4)#7-2-ejemplos-visuales-y-ejercicios-basicos)
-   - [7.3. Proyecto final: Graph SLAM 2D guiado](https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos-(4)#7-3-proyecto-final-graph-slam-2d-guiado)
+7. [Herramientas, ejercicios y proyecto final](https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos-(5)#7-herramientas-ejercicios-y-proyecto-final)
+   - [7.1. Librerías y herramientas de optimización de grafos](https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos-(5)#7-1-librerias-y-herramientas-de-optimizacion-de-grafos)
+   - [7.2. Ejemplos visuales y ejercicios básicos](https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos-(5)#7-2-ejemplos-visuales-y-ejercicios-basicos)
+   - [7.3. Proyecto final: Graph SLAM 2D guiado](https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos-(5)#7-3-proyecto-final-graph-slam-2d-guiado)
 
-8. [Resumen, códigos y conexiones](https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos-(4)#8-resumen-codigos-y-conexiones)
-   - [8.1. Ideas principales](https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos-(4)#8-1-ideas-principales)
-   - [8.2. Tabla de códigos y demos](https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos-(4)#8-2-tabla-de-codigos-y-demos)
-   - [8.3. Conexiones con otras páginas](https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos-(4)#8-3-conexiones-con-otras-paginas)
-   - [8.4. Posibles relaciones con otras disciplinas](https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos-(4)#8-4-posibles-relaciones-con-otras-disciplinas)
+8. [Resumen, códigos y conexiones](https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos-(5)#8-resumen-codigos-y-conexiones)
+   - [8.1. Ideas principales](https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos-(5)#8-1-ideas-principales)
+   - [8.2. Tabla de códigos y demos](https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos-(5)#8-2-tabla-de-codigos-y-demos)
+   - [8.3. Conexiones con otras páginas](https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos-(5)#8-3-conexiones-con-otras-paginas)
+   - [8.4. Posibles relaciones con otras disciplinas](https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos-(5)#8-4-posibles-relaciones-con-otras-disciplinas)
 
-> **Continuación de la hoja:** **3.7–4.4** están en [Grafos (2)](https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos-(2)), **4.5–5.6** en [Grafos (3)](https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos-(3)) y **5.7–8.4** en [Grafos (4)](https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos-(4)).
+> **Continuación:** **3.7–4.4** en [Grafos (2)](https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos-(2)), **4.5–5.6** en [Grafos (3)](https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos-(3)), **5.7–6.4** en [Grafos (4)](https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos-(4)) y **6.5–8.4** en [Grafos (5)](https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos-(5)).
 
 ---
 
 ## 🧠 Mapa mental general de la hoja
 
 > Este mapa está escrito con `flowchart LR` para que se lea de izquierda a derecha.  
-> Los nodos usan URLs absolutas: `1–3.6` están aquí, `3.7–4.4` en [Grafos (2)](https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos-(2)), `4.5–5.6` en [Grafos (3)](https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos-(3)) y `5.7–8.4` en [Grafos (4)](https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos-(4)).  
+> Los nodos usan URLs absolutas: `1–3.6` aquí, `3.7–4.4` en [Grafos (2)](https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos-(2)), `4.5–5.6` en [Grafos (3)](https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos-(3)), `5.7–6.4` en [Grafos (4)](https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos-(4)) y `6.5–8.4` en [Grafos (5)](https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos-(5)).  
 > Las URLs absolutas evitan que GitHub resuelva los enlaces dentro del visor interno de Mermaid (`viewscreen.githubusercontent.com`).  
 > Para verlo mejor en GitHub, abre el diagrama con el botón de ampliar del visor Mermaid y usa zoom/desplazamiento.  
-> Si cambia el nombre de alguna página, actualiza las bases de `Grafos`, `Grafos-(2)`, `Grafos-(3)` y `Grafos-(4)` en los enlaces `click`.
+> Si cambia algún nombre, actualiza las bases de `Grafos` y `Grafos-(2)` a `Grafos-(5)` en los enlaces `click`.
 
 ```mermaid
 %%{init: {"flowchart": {"useMaxWidth": true, "htmlLabels": true, "curve": "basis"}, "theme": "default"}}%%
@@ -310,19 +310,19 @@ flowchart LR
     click S6_2 "https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos-(4)#6-2-pose-graph-slam" "Ir a 6.2. Pose Graph SLAM"
     click S6_3 "https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos-(4)#6-3-loop-closure-o-cierre-de-bucle" "Ir a 6.3. Loop closure o cierre de bucle"
     click S6_4 "https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos-(4)#6-4-landmarks-en-slam" "Ir a 6.4. Landmarks en SLAM"
-    click S6_5 "https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos-(4)#6-5-error-de-observacion-pose-landmark" "Ir a 6.5. Error de observación pose-landmark"
-    click S6_6 "https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos-(4)#6-6-asociacion-de-datos" "Ir a 6.6. Asociación de datos"
-    click S6_7 "https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos-(4)#6-7-funciones-robustas" "Ir a 6.7. Funciones robustas"
-    click S6_8 "https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos-(4)#6-8-slam-multi-robot" "Ir a 6.8. SLAM multi-robot"
-    click S7N "https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos-(4)#7-herramientas-ejercicios-y-proyecto-final" "Ir a 7. Herramientas, ejercicios y proyecto final"
-    click S7_1 "https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos-(4)#7-1-librerias-y-herramientas-de-optimizacion-de-grafos" "Ir a 7.1. Librerías y herramientas de optimización de grafos"
-    click S7_2 "https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos-(4)#7-2-ejemplos-visuales-y-ejercicios-basicos" "Ir a 7.2. Ejemplos visuales y ejercicios básicos"
-    click S7_3 "https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos-(4)#7-3-proyecto-final-graph-slam-2d-guiado" "Ir a 7.3. Proyecto final: Graph SLAM 2D guiado"
-    click S8N "https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos-(4)#8-resumen-codigos-y-conexiones" "Ir a 8. Resumen, códigos y conexiones"
-    click S8_1 "https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos-(4)#8-1-ideas-principales" "Ir a 8.1. Ideas principales"
-    click S8_2 "https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos-(4)#8-2-tabla-de-codigos-y-demos" "Ir a 8.2. Tabla de códigos y demos"
-    click S8_3 "https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos-(4)#8-3-conexiones-con-otras-paginas" "Ir a 8.3. Conexiones con otras páginas"
-    click S8_4 "https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos-(4)#8-4-posibles-relaciones-con-otras-disciplinas" "Ir a 8.4. Posibles relaciones con otras disciplinas"
+    click S6_5 "https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos-(5)#6-5-error-de-observacion-pose-landmark" "Ir a 6.5. Error de observación pose-landmark"
+    click S6_6 "https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos-(5)#6-6-asociacion-de-datos" "Ir a 6.6. Asociación de datos"
+    click S6_7 "https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos-(5)#6-7-funciones-robustas" "Ir a 6.7. Funciones robustas"
+    click S6_8 "https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos-(5)#6-8-slam-multi-robot" "Ir a 6.8. SLAM multi-robot"
+    click S7N "https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos-(5)#7-herramientas-ejercicios-y-proyecto-final" "Ir a 7. Herramientas, ejercicios y proyecto final"
+    click S7_1 "https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos-(5)#7-1-librerias-y-herramientas-de-optimizacion-de-grafos" "Ir a 7.1. Librerías y herramientas de optimización de grafos"
+    click S7_2 "https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos-(5)#7-2-ejemplos-visuales-y-ejercicios-basicos" "Ir a 7.2. Ejemplos visuales y ejercicios básicos"
+    click S7_3 "https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos-(5)#7-3-proyecto-final-graph-slam-2d-guiado" "Ir a 7.3. Proyecto final: Graph SLAM 2D guiado"
+    click S8N "https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos-(5)#8-resumen-codigos-y-conexiones" "Ir a 8. Resumen, códigos y conexiones"
+    click S8_1 "https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos-(5)#8-1-ideas-principales" "Ir a 8.1. Ideas principales"
+    click S8_2 "https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos-(5)#8-2-tabla-de-codigos-y-demos" "Ir a 8.2. Tabla de códigos y demos"
+    click S8_3 "https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos-(5)#8-3-conexiones-con-otras-paginas" "Ir a 8.3. Conexiones con otras páginas"
+    click S8_4 "https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos-(5)#8-4-posibles-relaciones-con-otras-disciplinas" "Ir a 8.4. Posibles relaciones con otras disciplinas"
 ```
 
 ---
@@ -17549,22 +17549,20 @@ Después de estudiar Prim y Kruskal, la lectura más directa es:
 
 ## ➡️ Continuación de la hoja
 
-La primera página termina aquí para mantener el documento dentro del tamaño admitido por la wiki.
-
-### [Abrir Grafos (2) →](https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos-(2))
-
+### [Grafos (2) →](https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos-(2))
 - **3.7–3.10. Algoritmos fundamentales.**
 - **4.1–4.4. Grafos aplicados a robótica.**
 
-### [Abrir Grafos (3) →](https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos-(3))
-
+### [Grafos (3) →](https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos-(3))
 - **4.5. Grafos de conocimiento y grafos semánticos.**
 - **5.1–5.6. Matemáticas para optimización en grafos.**
 
-### [Abrir Grafos (4) →](https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos-(4))
-
+### [Grafos (4) →](https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos-(4))
 - **5.7. Jacobianos y estructura dispersa.**
-- **6. Graph SLAM y SLAM basado en grafos.**
+- **6.1–6.4. Introducción a SLAM, Pose Graph SLAM, loop closure y landmarks.**
+
+### [Grafos (5) →](https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos-(5))
+- **6.5–6.8. Error pose-landmark, asociación de datos, funciones robustas y SLAM multi-robot.**
 - **7. Herramientas, ejercicios y proyecto final.**
 - **8. Resumen, códigos y conexiones.**
 
