@@ -11857,11 +11857,2417 @@ Las siguientes lecturas recomendadas son:
 
 ## 6.8. SLAM multi-robot
 
-> **Estado:** apartado preparado para su desarrollo.
+El SLAM multi-robot estudia cómo varios robots pueden construir mapas de forma cooperativa.
 
-Tratará la relación y fusión de trayectorias, mapas y restricciones procedentes de varios robots.
+Cada robot puede comenzar en un sistema de coordenadas diferente.
 
-[⬆️ Volver al índice de Grafos (5)](#indice-grafos-5)
+Por ejemplo:
+
+```text
+robot A:
+construye un mapa en el marco WA
+
+robot B:
+construye un mapa en el marco WB
+```
+
+Mientras no exista una relación entre ambos marcos, los dos mapas permanecen separados.
+
+Cada robot puede optimizar correctamente su propio grafo, pero todavía no se conoce cómo colocar un mapa respecto al otro.
+
+La fusión comienza cuando los robots detectan:
+
+- un lugar común;
+- un landmark compartido;
+- una observación relativa entre robots;
+- una pose reconocida por ambos;
+- una transformación estimada mediante matching;
+- una comunicación directa con medición relativa.
+
+La restricción inter-robot permite estimar:
+
+$$
+T_{W_AW_B}
+$$
+
+o, equivalentemente:
+
+$$
+T_{W_BW_A}
+$$
+
+Esta transformación conecta los dos sistemas de coordenadas.
+
+Una vez añadida al grafo, la optimización puede alinear ambas trayectorias y construir un mapa común.
+
+```mermaid
+flowchart LR
+    A["Robot A<br/>grafo GA"]
+    B["Robot B<br/>grafo GB"]
+    CA["Candidatos de lugares A"]
+    CB["Candidatos de lugares B"]
+    M["Matching inter-robot"]
+    V["Verificación geométrica"]
+    E["Restricción inter-robot"]
+    G["Grafo global"]
+    O["Optimización conjunta"]
+    F["Mapa fusionado"]
+
+    A --> CA
+    B --> CB
+    CA --> M
+    CB --> M
+    M --> V
+    V --> E
+    E --> G
+    A --> G
+    B --> G
+    G --> O
+    O --> F
+```
+
+La idea central es:
+
+```text
+cada robot construye un grafo local
+
+los grafos viven en marcos distintos
+
+una observación compartida
+estima la transformación entre marcos
+
+la restricción inter-robot
+conecta ambos grafos
+
+la optimización conjunta
+produce un mapa común
+```
+
+---
+
+### 6.8.1. Idea general
+
+En SLAM de un único robot, todas las poses pertenecen normalmente al mismo sistema global.
+
+En SLAM multi-robot pueden existir varios sistemas locales:
+
+$$
+W_0,
+W_1,
+\ldots,
+W_R
+$$
+
+Cada robot:
+
+$$
+r
+$$
+
+mantiene una trayectoria:
+
+$$
+X^{(r)}
+=
+\left\{
+x_0^{(r)},
+x_1^{(r)},
+\ldots,
+x_{N_r}^{(r)}
+\right\}
+$$
+
+y un conjunto de factores locales:
+
+$$
+\mathcal{F}^{(r)}
+$$
+
+La fusión requiere factores que conecten variables de robots diferentes.
+
+---
+
+### 6.8.2. Qué aprenderás en este apartado
+
+Al finalizar este apartado deberías poder:
+
+1. definir SLAM multi-robot;
+2. distinguir mapa local y mapa global;
+3. distinguir marco de robot y marco compartido;
+4. representar dos grafos separados;
+5. identificar variables pertenecientes a robots distintos;
+6. definir una restricción inter-robot;
+7. estimar una transformación entre mapas;
+8. invertir una transformación entre marcos;
+9. componer transformaciones;
+10. interpretar una observación pose-pose inter-robot;
+11. interpretar un landmark compartido;
+12. comprender el problema de gauge;
+13. decidir qué marco se fija;
+14. entender la alineación rígida 2D;
+15. entender la alineación rígida 3D;
+16. distinguir alineación y optimización conjunta;
+17. comprender el efecto de una única restricción inter-robot;
+18. comprender el efecto de varias restricciones;
+19. reconocer configuraciones degeneradas;
+20. detectar restricciones inter-robot falsas;
+21. aplicar funciones robustas;
+22. relacionar asociación de datos y fusión;
+23. relacionar loop closure y encuentro de robots;
+24. interpretar la covarianza de una transformación;
+25. propagar incertidumbre entre mapas;
+26. construir un grafo global;
+27. distinguir arquitectura centralizada;
+28. distinguir arquitectura descentralizada;
+29. distinguir arquitectura distribuida;
+30. comprender el papel de la comunicación;
+31. reconocer problemas de latencia;
+32. reconocer problemas de ancho de banda;
+33. entender la consistencia de identificadores;
+34. entender la sincronización temporal;
+35. interpretar submapas;
+36. comprender el intercambio de keyframes;
+37. comprender el intercambio de descriptores;
+38. comprender la privacidad de mapas;
+39. relacionar el tema con ROS2;
+40. reconocer errores comunes;
+41. comparar fusión temprana y tardía;
+42. interpretar métricas de alineación;
+43. interpretar métricas de trayectoria;
+44. interpretar conectividad del grafo;
+45. preparar el código del apartado;
+46. interpretar la figura antes/después;
+47. planificar la animación;
+48. resumir la fusión paso a paso;
+49. conectar con otras páginas;
+50. preparar la siguiente lectura.
+
+---
+
+### 6.8.3. Dos robots, dos grafos
+
+Supongamos dos robots:
+
+```text
+robot A
+
+robot B
+```
+
+El robot A construye:
+
+$$
+G_A
+=
+\left(
+V_A,
+E_A
+\right)
+$$
+
+El robot B construye:
+
+$$
+G_B
+=
+\left(
+V_B,
+E_B
+\right)
+$$
+
+Inicialmente:
+
+$$
+V_A\cap V_B
+=
+\varnothing
+$$
+
+y no existe ninguna arista entre ambos conjuntos.
+
+El grafo global es simplemente una unión desconectada:
+
+$$
+G
+=
+G_A
+\cup
+G_B
+$$
+
+---
+
+### 6.8.4. Grafo desconectado
+
+Antes de detectar una relación común:
+
+```text
+x0A ─ x1A ─ x2A ─ x3A
+
+x0B ─ x1B ─ x2B ─ x3B
+```
+
+Los dos componentes son independientes.
+
+Cada uno puede tener su propio prior.
+
+Sin una restricción inter-robot, no existe información para determinar la posición relativa de un mapa respecto al otro.
+
+---
+
+### 6.8.5. Sistemas de referencia locales
+
+El robot A puede utilizar:
+
+$$
+W_A
+$$
+
+El robot B puede utilizar:
+
+$$
+W_B
+$$
+
+Una pose de A se representa como:
+
+$$
+T_{W_AA_i}
+$$
+
+Una pose de B se representa como:
+
+$$
+T_{W_BB_j}
+$$
+
+Las dos matrices no pueden compararse directamente porque están expresadas en marcos diferentes.
+
+---
+
+### 6.8.6. Transformación entre mapas
+
+Para expresar el mapa B en el marco de A se necesita:
+
+$$
+T_{W_AW_B}
+$$
+
+Entonces:
+
+$$
+T_{W_AB_j}
+=
+T_{W_AW_B}
+T_{W_BB_j}
+$$
+
+Esta ecuación transforma cada pose del robot B al sistema del robot A.
+
+---
+
+### 6.8.7. Transformación inversa
+
+La transformación contraria es:
+
+$$
+T_{W_BW_A}
+=
+T_{W_AW_B}^{-1}
+$$
+
+Por tanto:
+
+$$
+T_{W_BA_i}
+=
+T_{W_BW_A}
+T_{W_AA_i}
+$$
+
+La dirección elegida debe mantenerse coherente.
+
+---
+
+### 6.8.8. Restricción inter-robot
+
+Una restricción inter-robot conecta una pose de A con una pose de B.
+
+$$
+z_{ij}^{AB}
+$$
+
+puede representar:
+
+$$
+T_{A_iB_j}
+$$
+
+El factor conecta:
+
+$$
+x_i^{(A)}
+\longleftrightarrow
+x_j^{(B)}
+$$
+
+y su residuo compara la medición con la predicción del estado actual.
+
+---
+
+### 6.8.9. Predicción inter-robot
+
+Si todas las poses se expresan en un marco global común:
+
+$$
+T_{WA_i}
+$$
+
+y:
+
+$$
+T_{WB_j}
+$$
+
+la predicción relativa es:
+
+$$
+\hat T_{A_iB_j}
+=
+T_{WA_i}^{-1}
+T_{WB_j}
+$$
+
+El residuo puede definirse mediante:
+
+$$
+E_{ij}
+=
+\left(
+Z_{ij}^{AB}
+\right)^{-1}
+\hat T_{A_iB_j}
+$$
+
+En 2D se transforma posteriormente en un vector de error:
+
+$$
+e_{ij}
+=
+\operatorname{Log}
+\left(
+E_{ij}
+\right)
+$$
+
+---
+
+### 6.8.10. Restricción mediante lugar común
+
+Los robots no necesitan verse físicamente.
+
+Pueden reconocer el mismo lugar en momentos diferentes.
+
+```text
+robot A:
+observa una plaza
+
+robot B:
+observa la misma plaza más tarde
+```
+
+El reconocimiento produce un candidato.
+
+La verificación geométrica estima una transformación relativa.
+
+Esa transformación se convierte en una arista inter-robot.
+
+---
+
+### 6.8.11. Encuentro directo entre robots
+
+Otra posibilidad es un encuentro directo.
+
+Los robots pueden estimar su pose relativa mediante:
+
+- visión;
+- LiDAR;
+- UWB;
+- marcadores;
+- AprilTags;
+- odometría visual compartida;
+- sensores de rango;
+- detección mutua.
+
+La medición puede ser:
+
+$$
+z_{ij}^{AB}
+=
+\begin{bmatrix}
+\Delta x\\
+\Delta y\\
+\Delta\theta
+\end{bmatrix}
+$$
+
+---
+
+### 6.8.12. Landmark compartido
+
+Los robots también pueden observar un mismo landmark.
+
+```text
+robot A:
+x_i^A ─ l_k
+
+robot B:
+x_j^B ─ l_k
+```
+
+El landmark compartido conecta indirectamente los dos subgrafos.
+
+En un grafo conjunto:
+
+$$
+x_i^A
+\longleftrightarrow
+l_k
+\longleftrightarrow
+x_j^B
+$$
+
+---
+
+### 6.8.13. Identificadores de landmarks
+
+El problema principal es saber si dos observaciones corresponden al mismo landmark físico.
+
+Los robots pueden utilizar:
+
+- identificadores explícitos;
+- descriptores visuales;
+- geometría;
+- semántica;
+- posición aproximada;
+- historial compartido.
+
+Una identidad incorrecta produce una restricción falsa entre mapas.
+
+---
+
+### 6.8.14. Asociación de datos inter-robot
+
+La asociación inter-robot compara elementos generados por sistemas diferentes.
+
+Puede operar sobre:
+
+```text
+keypoints
+
+keyframes
+
+submapas
+
+landmarks
+
+nubes de puntos
+
+lugares completos
+
+objetos semánticos
+```
+
+La asociación debe considerar que los marcos iniciales no están alineados.
+
+---
+
+### 6.8.15. Descriptores invariantes
+
+Antes de conocer la transformación entre mapas conviene utilizar descriptores que no dependan fuertemente del marco global.
+
+Ejemplos conceptuales:
+
+- descriptores visuales locales;
+- bag of words;
+- descriptores globales de imagen;
+- histogramas de scan;
+- descriptores de submapa;
+- relaciones internas entre landmarks.
+
+Después se realiza la verificación geométrica.
+
+---
+
+### 6.8.16. Alineación rígida 2D
+
+En un entorno plano, la transformación entre mapas puede representarse mediante:
+
+$$
+T_{W_AW_B}
+=
+\begin{bmatrix}
+R(\phi)&t\\
+0&1
+\end{bmatrix}
+$$
+
+donde:
+
+$$
+R(\phi)
+=
+\begin{bmatrix}
+\cos\phi&-\sin\phi\\
+\sin\phi&\cos\phi
+\end{bmatrix}
+$$
+
+y:
+
+$$
+t
+=
+\begin{bmatrix}
+t_x\\
+t_y
+\end{bmatrix}
+$$
+
+---
+
+### 6.8.17. Correspondencias de puntos
+
+Supongamos correspondencias:
+
+$$
+p_k^{A}
+\longleftrightarrow
+p_k^{B}
+$$
+
+Se busca:
+
+$$
+R,
+t
+$$
+
+que minimicen:
+
+$$
+F(R,t)
+=
+\sum_k
+\left\|
+p_k^A
+-
+\left(
+Rp_k^B+t
+\right)
+\right\|_2^2
+$$
+
+Con suficientes puntos no degenerados, la transformación puede estimarse mediante SVD.
+
+---
+
+### 6.8.18. Centroides
+
+Los centroides son:
+
+$$
+\bar p^A
+=
+\frac{1}{N}
+\sum_k p_k^A
+$$
+
+$$
+\bar p^B
+=
+\frac{1}{N}
+\sum_k p_k^B
+$$
+
+Los puntos centrados son:
+
+$$
+q_k^A
+=
+p_k^A-\bar p^A
+$$
+
+$$
+q_k^B
+=
+p_k^B-\bar p^B
+$$
+
+---
+
+### 6.8.19. Matriz de correlación
+
+La matriz de correlación puede construirse como:
+
+$$
+H
+=
+\sum_k
+q_k^B
+\left(
+q_k^A
+\right)^T
+$$
+
+Su descomposición es:
+
+$$
+H
+=
+U\Sigma V^T
+$$
+
+La rotación estimada es:
+
+$$
+R
+=
+VU^T
+$$
+
+con corrección de reflexión cuando sea necesario.
+
+---
+
+### 6.8.20. Traslación estimada
+
+Una vez obtenida la rotación:
+
+$$
+t
+=
+\bar p^A
+-
+R\bar p^B
+$$
+
+La transformación inicial queda determinada.
+
+Esta alineación puede utilizarse para inicializar la optimización conjunta.
+
+---
+
+### 6.8.21. Alineación a partir de poses
+
+Si se conocen poses correspondientes:
+
+$$
+x_i^A
+\longleftrightarrow
+x_j^B
+$$
+
+cada par proporciona una estimación de la transformación entre mapas.
+
+En matrices:
+
+$$
+T_{W_AW_B}^{(ij)}
+=
+T_{W_AA_i}
+T_{A_iB_j}
+T_{W_BB_j}^{-1}
+$$
+
+Varias estimaciones pueden combinarse de forma robusta.
+
+---
+
+### 6.8.22. Una sola restricción
+
+En 2D, una medición pose-pose completa puede determinar una transformación rígida entre dos mapas.
+
+Sin embargo, una única restricción es frágil.
+
+Puede contener:
+
+- ruido;
+- ambigüedad;
+- error de calibración;
+- asociación falsa;
+- geometría degenerada.
+
+Por ello se prefieren varias restricciones consistentes.
+
+---
+
+### 6.8.23. Varias restricciones inter-robot
+
+Con varias aristas:
+
+$$
+\mathcal{E}_{AB}
+=
+\left\{
+e_0^{AB},
+e_1^{AB},
+\ldots,
+e_K^{AB}
+\right\}
+$$
+
+la transformación se estima de forma redundante.
+
+La optimización distribuye el error entre:
+
+- poses de A;
+- poses de B;
+- transformación entre mapas;
+- posibles landmarks compartidos.
+
+---
+
+### 6.8.24. Consistencia conjunta
+
+Dos restricciones inter-robot pueden ser individualmente plausibles pero mutuamente incompatibles.
+
+La composición alrededor de un ciclo debe aproximarse a la identidad.
+
+Por ejemplo:
+
+$$
+T_{A_iB_j}
+T_{B_jB_m}
+T_{B_mA_n}
+T_{A_nA_i}
+\approx
+I
+$$
+
+Una discrepancia elevada indica inconsistencia.
+
+---
+
+### 6.8.25. Gauge freedom
+
+Si no se fija ningún marco global, el grafo completo puede trasladarse y rotarse sin cambiar los residuos relativos.
+
+En 2D existen tres grados de libertad globales:
+
+$$
+x
+$$
+
+$$
+y
+$$
+
+$$
+\theta
+$$
+
+Debe fijarse un marco de referencia.
+
+---
+
+### 6.8.26. Elección del marco global
+
+Una opción habitual es adoptar el marco del robot A:
+
+$$
+W=W_A
+$$
+
+Entonces:
+
+$$
+T_{WW_A}
+=
+I
+$$
+
+El mapa B se transforma hacia A.
+
+Otra opción es utilizar un marco externo compartido.
+
+---
+
+### 6.8.27. Prior global
+
+Puede fijarse la primera pose del robot A:
+
+$$
+x_0^A
+$$
+
+mediante un prior fuerte.
+
+Esto elimina la libertad de gauge global.
+
+El robot B no necesita un prior absoluto independiente una vez conectado con A.
+
+---
+
+### 6.8.28. Dos priors incompatibles
+
+Si ambos robots tienen priors absolutos incompatibles, la fusión puede quedar sobre-restringida.
+
+Ejemplo:
+
+```text
+robot A:
+cree comenzar en el origen
+
+robot B:
+también cree comenzar en el mismo origen
+
+realidad:
+sus orígenes físicos son distintos
+```
+
+Los priors deben interpretarse en sus marcos correctos.
+
+---
+
+### 6.8.29. Fusión de grafos
+
+El grafo global puede escribirse como:
+
+$$
+G
+=
+\left(
+V_A\cup V_B,
+E_A\cup E_B\cup E_{AB}
+\right)
+$$
+
+donde:
+
+$$
+E_{AB}
+$$
+
+contiene las restricciones inter-robot.
+
+Antes de añadir:
+
+$$
+E_{AB}
+$$
+
+el grafo tiene dos componentes conexas.
+
+Después puede convertirse en un único componente.
+
+---
+
+### 6.8.30. Optimización conjunta
+
+La solución global es:
+
+$$
+Y^*
+=
+\arg\min_Y
+\left[
+\sum_{i\in E_A}
+F_i
++
+\sum_{j\in E_B}
+F_j
++
+\sum_{k\in E_{AB}}
+F_k
+\right]
+$$
+
+El estado incluye poses de ambos robots.
+
+Opcionalmente incluye:
+
+- landmarks;
+- transformaciones de submapas;
+- extrínsecas;
+- escalas;
+- relojes;
+- variables de activación.
+
+---
+
+### 6.8.31. Alineación inicial y refinamiento
+
+La fusión suele realizarse en dos fases.
+
+#### Inicialización
+
+Se estima una transformación aproximada:
+
+$$
+\hat T_{W_AW_B}
+$$
+
+#### Refinamiento
+
+Se añade la restricción al grafo y se optimizan las poses.
+
+```text
+alineación:
+coloca aproximadamente los mapas
+
+optimización:
+reparte los errores y mejora la consistencia
+```
+
+---
+
+### 6.8.32. Fusión de submapas
+
+En lugar de intercambiar todas las poses, cada robot puede construir submapas.
+
+Cada submapa tiene una pose:
+
+$$
+S_k^{(r)}
+$$
+
+Las restricciones pueden conectar submapas completos.
+
+Ventajas:
+
+- menos variables;
+- menor ancho de banda;
+- optimización más compacta;
+- intercambio incremental.
+
+---
+
+### 6.8.33. Fusión temprana
+
+En una fusión temprana, los robots comparten información durante la exploración.
+
+Ventajas:
+
+- correcciones rápidas;
+- coordinación;
+- reducción temprana de deriva;
+- planificación cooperativa.
+
+Inconvenientes:
+
+- dependencia de comunicación;
+- mayor tráfico;
+- sincronización más compleja.
+
+---
+
+### 6.8.34. Fusión tardía
+
+En una fusión tardía, cada robot construye su mapa local y la unión se realiza después.
+
+Ventajas:
+
+- autonomía local;
+- tolerancia a pérdida de comunicación;
+- menor dependencia temporal.
+
+Inconvenientes:
+
+- mayor deriva acumulada;
+- búsqueda global más difícil;
+- posible inconsistencia entre mapas.
+
+---
+
+### 6.8.35. Arquitectura centralizada
+
+Todos los robots envían información a un servidor.
+
+El servidor:
+
+- recibe keyframes;
+- recibe restricciones;
+- mantiene el grafo global;
+- optimiza;
+- devuelve correcciones.
+
+Ventajas:
+
+- visión completa;
+- implementación clara;
+- optimización global directa.
+
+Inconvenientes:
+
+- punto único de fallo;
+- cuello de botella;
+- consumo de ancho de banda.
+
+---
+
+### 6.8.36. Arquitectura descentralizada
+
+Cada robot conserva su propio estado.
+
+Los robots intercambian información con sus vecinos.
+
+No existe un servidor central obligatorio.
+
+El consenso puede requerir múltiples rondas de comunicación.
+
+---
+
+### 6.8.37. Arquitectura distribuida
+
+En una arquitectura distribuida, la optimización se divide entre robots.
+
+Cada robot actualiza variables locales y comparte información de frontera.
+
+Pueden intercambiarse:
+
+- estimaciones;
+- gradientes;
+- bloques de Hessiana;
+- variables separadoras;
+- transformaciones de submapa.
+
+La implementación es más compleja.
+
+---
+
+### 6.8.38. Comunicación
+
+La cooperación depende de qué se transmite.
+
+Puede compartirse:
+
+```text
+trayectorias completas
+
+keyframes
+
+descriptores
+
+landmarks
+
+nubes de puntos
+
+submapas
+
+factores
+
+matrices de información
+
+solo candidatos de loop closure
+```
+
+El diseño debe equilibrar precisión y ancho de banda.
+
+---
+
+### 6.8.39. Latencia y mensajes fuera de orden
+
+Una restricción inter-robot puede llegar tarde.
+
+En ese momento:
+
+- las poses ya han cambiado;
+- el submapa puede haber sido marginalizado;
+- los identificadores pueden haber sido renumerados;
+- la covarianza puede haberse actualizado.
+
+El sistema debe conservar referencias estables.
+
+---
+
+### 6.8.40. Sincronización temporal
+
+Los robots pueden tener relojes diferentes.
+
+Una medición directa entre robots requiere conocer:
+
+$$
+t_A
+$$
+
+y:
+
+$$
+t_B
+$$
+
+Si existe un desfase:
+
+$$
+\Delta t
+$$
+
+la pose relativa puede asociarse a estados incorrectos.
+
+La sincronización es especialmente importante cuando los robots se mueven rápidamente.
+
+---
+
+### 6.8.41. Incertidumbre de la transformación
+
+La estimación:
+
+$$
+\hat T_{W_AW_B}
+$$
+
+tiene covarianza.
+
+Una restricción precisa debe tener mayor información.
+
+Una coincidencia débil debe introducir una matriz de información menor.
+
+No conviene tratar todas las fusiones como igualmente fiables.
+
+---
+
+### 6.8.42. Restricciones inter-robot falsas
+
+Un falso lugar común puede conectar mapas incorrectamente.
+
+Consecuencias:
+
+- alineación errónea;
+- rotación global incorrecta;
+- deformación de ambos mapas;
+- colapso de trayectorias;
+- falsa proximidad entre regiones.
+
+Se requieren:
+
+- asociación de datos;
+- verificación geométrica;
+- RANSAC;
+- consistencia de ciclos;
+- kernels robustos.
+
+---
+
+### 6.8.43. Métricas de evaluación
+
+La fusión puede evaluarse mediante:
+
+- error de transformación entre mapas;
+- RMSE de posición;
+- RMSE angular;
+- error de trayectoria absoluta;
+- error relativo;
+- error de landmarks;
+- número de restricciones inter-robot;
+- precision de asociaciones;
+- recall de encuentros;
+- tiempo hasta la fusión;
+- ancho de banda;
+- tamaño del grafo;
+- tiempo de optimización.
+
+---
+
+### 6.8.44. Errores comunes
+
+#### Comparar coordenadas de mapas distintos directamente
+
+Las poses no pertenecen al mismo marco.
+
+#### Sumar traslaciones sin rotarlas
+
+La composición de transformaciones no es una suma vectorial simple.
+
+#### Utilizar la transformación en sentido inverso
+
+Se aplica:
+
+$$
+T_{W_BW_A}
+$$
+
+cuando se necesitaba:
+
+$$
+T_{W_AW_B}
+$$
+
+#### No fijar el gauge global
+
+La Hessiana conserva direcciones nulas.
+
+#### Mantener dos priors absolutos incompatibles
+
+Los mapas quedan artificialmente forzados.
+
+#### Confundir pose del robot y transformación entre mapas
+
+Son variables con significados diferentes.
+
+#### Alinear solo los puntos y olvidar las orientaciones
+
+Las poses requieren consistencia angular.
+
+#### No normalizar ángulos
+
+Los residuos cercanos a $\pm\pi$ se calculan mal.
+
+#### Utilizar una única correspondencia débil
+
+La fusión queda expuesta a un falso positivo.
+
+#### No verificar la transformación
+
+El descriptor solo genera una hipótesis.
+
+#### No utilizar RANSAC
+
+Los outliers dominan la estimación inicial.
+
+#### No comprobar consistencia de ciclos
+
+Varias restricciones incompatibles pasan al grafo.
+
+#### Aceptar todas las restricciones inter-robot con la misma información
+
+Se ignora su calidad.
+
+#### No aplicar robustez
+
+Una arista falsa puede deformar ambos mapas.
+
+#### Confiar solo en robustez
+
+Un kernel no corrige la identidad falsa.
+
+#### No distinguir marcos en los nombres
+
+Variables de robots distintos se confunden.
+
+#### Reutilizar identificadores de pose
+
+`x3` puede referirse a dos robots diferentes.
+
+#### No incluir el identificador del robot
+
+Conviene utilizar nombres como:
+
+```text
+A_x3
+
+B_x3
+```
+
+#### Fusionar mapas antes de tener una inicialización razonable
+
+La optimización puede converger a un mínimo incorrecto.
+
+#### No transformar covarianzas
+
+La incertidumbre debe expresarse en el marco correspondiente.
+
+#### Ignorar la correlación
+
+Las estimaciones compartidas pueden no ser independientes.
+
+#### Contar información dos veces
+
+Compartir un submapa y además todos sus factores puede duplicar evidencia.
+
+#### No controlar versiones
+
+Un robot puede optimizar usando una copia antigua del mapa remoto.
+
+#### No registrar la procedencia de cada factor
+
+La depuración distribuida se vuelve difícil.
+
+#### No conservar marcas temporales
+
+Las mediciones directas se asocian a poses incorrectas.
+
+#### No manejar mensajes duplicados
+
+La misma arista se añade varias veces.
+
+#### No detectar desconexiones de red
+
+La arquitectura supone comunicación continua.
+
+#### No permitir funcionamiento autónomo
+
+Un robot queda bloqueado cuando pierde conexión.
+
+#### No limitar el ancho de banda
+
+Las nubes de puntos saturan la red.
+
+#### Compartir datos densos innecesarios
+
+Puede ser suficiente transmitir descriptores o submapas.
+
+#### No proteger identificadores globales
+
+Se crean colisiones entre robots.
+
+#### No revisar calibraciones entre sensores
+
+La restricción inter-robot incluye sesgos sistemáticos.
+
+#### No revisar escalas en SLAM monocular
+
+Dos mapas pueden tener escalas diferentes.
+
+#### Aplicar solo una transformación rígida cuando existe escala desconocida
+
+Puede ser necesaria una similitud:
+
+$$
+Sim(3)
+$$
+
+#### No detectar degeneración geométrica
+
+Puntos colineales pueden no determinar bien la rotación.
+
+#### No medir el solapamiento
+
+Una alineación con poca región común es inestable.
+
+#### No comparar antes y después
+
+La calidad de la fusión no queda cuantificada.
+
+#### Evaluar solo el coste final
+
+Un coste bajo puede corresponder a una fusión global incorrecta.
+
+#### No mostrar el marco seleccionado
+
+La interpretación visual queda ambigua.
+
+#### No separar detección y optimización
+
+La propuesta de encuentro se confunde con la fusión aceptada.
+
+#### No marcar restricciones inter-robot
+
+Deben distinguirse de la odometría local.
+
+#### No comprobar conectividad
+
+Puede seguir existiendo más de un componente.
+
+#### No verificar que todos los robots quedan anclados
+
+Un subgrafo puede permanecer libre.
+
+#### No comprobar reproducibilidad
+
+El ejemplo didáctico debe producir siempre la misma fusión.
+
+---
+
+### 6.8.45. Código del apartado
+
+`<35_multi_robot_slam.py>: se hará más adelante cuando se cree el código del apartado.`
+
+El futuro script deberá simular dos robots:
+
+```text
+robot A
+
+robot B
+```
+
+Cada robot tendrá:
+
+```text
+trayectoria real
+
+trayectoria local estimada
+
+odometría con deriva
+
+prior local o convención de marco
+
+grafo pose-pose propio
+```
+
+La demostración deberá incluir tres fases:
+
+```text
+fase 1:
+mapas separados
+
+fase 2:
+detección de lugares comunes
+
+fase 3:
+alineación y optimización conjunta
+```
+
+Una estructura didáctica posible será:
+
+```text
+Robot A:
+A_x0 ─ A_x1 ─ A_x2 ─ ... ─ A_x9
+
+Robot B:
+B_x0 ─ B_x1 ─ B_x2 ─ ... ─ B_x9
+```
+
+Después se añadirán restricciones como:
+
+```text
+A_x3 ───── B_x1
+
+A_x7 ───── B_x5
+
+A_x9 ───── B_x7
+```
+
+Al menos dos restricciones serán correctas.
+
+Puede añadirse una tercera restricción dudosa o falsa para estudiar verificación y robustez.
+
+El escenario será completamente determinista.
+
+Las funciones previstas podrán ser:
+
+```python
+def normalizar_angulo():
+    ...
+
+def validar_pose():
+    ...
+
+def validar_trayectoria():
+    ...
+
+def pose_a_matriz_se2():
+    ...
+
+def matriz_a_pose_se2():
+    ...
+
+def componer_poses_se2():
+    ...
+
+def invertir_pose_se2():
+    ...
+
+def calcular_movimiento_relativo():
+    ...
+
+def aplicar_incremento_local():
+    ...
+
+def transformar_pose_entre_marcos():
+    ...
+
+def transformar_trayectoria():
+    ...
+
+def crear_covarianza_diagonal():
+    ...
+
+def calcular_matriz_informacion():
+    ...
+
+def crear_trayectoria_global_robot_a():
+    ...
+
+def crear_trayectoria_global_robot_b():
+    ...
+
+def crear_marco_local_robot_a():
+    ...
+
+def crear_marco_local_robot_b():
+    ...
+
+def expresar_trayectoria_en_marco_local():
+    ...
+
+def crear_odometria_robot():
+    ...
+
+def integrar_odometria():
+    ...
+
+def crear_grafo_robot():
+    ...
+
+def crear_grafos_separados():
+    ...
+
+def crear_lugares_compartidos():
+    ...
+
+def crear_descriptores_lugares():
+    ...
+
+def generar_candidatos_inter_robot():
+    ...
+
+def calcular_distancia_descriptor():
+    ...
+
+def crear_correspondencias_geometricas():
+    ...
+
+def estimar_transformacion_rigida_2d():
+    ...
+
+def aplicar_transformacion_rigida_2d():
+    ...
+
+def calcular_error_alineacion():
+    ...
+
+def verificar_transformacion_ransac():
+    ...
+
+def calcular_inliers_inter_robot():
+    ...
+
+def crear_restriccion_inter_robot():
+    ...
+
+def crear_restricciones_inter_robot():
+    ...
+
+def calcular_residuo_prior():
+    ...
+
+def calcular_residuo_relativo():
+    ...
+
+def calcular_residuo_inter_robot():
+    ...
+
+def calcular_jacobianos_numericos():
+    ...
+
+def calcular_norma_mahalanobis():
+    ...
+
+def calcular_peso_huber():
+    ...
+
+def calcular_coste_factor():
+    ...
+
+def fusionar_grafos():
+    ...
+
+def comprobar_conectividad():
+    ...
+
+def obtener_componentes_conexas():
+    ...
+
+def ensamblar_sistema_global():
+    ...
+
+def resolver_incremento_lm():
+    ...
+
+def aplicar_incremento_global():
+    ...
+
+def optimizar_grafo_multi_robot():
+    ...
+
+def calcular_transformacion_estimada_entre_mapas():
+    ...
+
+def calcular_metricas_alineacion():
+    ...
+
+def calcular_metricas_trayectorias():
+    ...
+
+def calcular_metricas_inter_robot():
+    ...
+
+def analizar_restricciones_inter_robot():
+    ...
+
+def crear_resultado_multi_robot_slam():
+    ...
+
+def crear_estado_animacion():
+    ...
+
+def crear_estados_animacion():
+    ...
+
+def validar_marcos():
+    ...
+
+def validar_transformaciones():
+    ...
+
+def validar_grafos_locales():
+    ...
+
+def validar_restricciones_inter_robot():
+    ...
+
+def validar_ransac():
+    ...
+
+def validar_grafo_global():
+    ...
+
+def validar_sistema_global():
+    ...
+
+def validar_optimizacion():
+    ...
+
+def validar_metricas():
+    ...
+
+def validar_resultados():
+    ...
+```
+
+#### Escenario real
+
+El script deberá definir una trayectoria común en un marco global oculto:
+
+$$
+W
+$$
+
+El robot A observará una región.
+
+El robot B observará otra región parcialmente solapada.
+
+El solapamiento permitirá detectar lugares comunes.
+
+#### Marcos locales
+
+Cada robot tendrá un marco local distinto.
+
+```text
+WA:
+marco inicial de A
+
+WB:
+marco inicial de B
+```
+
+La transformación real entre ambos se almacenará únicamente para evaluación.
+
+El algoritmo no deberá utilizarla directamente durante la estimación.
+
+#### Trayectorias locales
+
+Las trayectorias iniciales se construirán mediante odometría con deriva.
+
+El robot B aparecerá rotado y trasladado respecto al robot A.
+
+Antes de la fusión, ambos mapas deberán ser correctos localmente pero incompatibles globalmente.
+
+#### Lugares comunes
+
+Se crearán entre tres y seis lugares comunes.
+
+Cada lugar podrá guardar:
+
+```text
+identificador interno
+
+posición en el mapa A
+
+posición en el mapa B
+
+descriptor
+
+incertidumbre
+
+correspondencia real
+```
+
+#### Candidatos inter-robot
+
+El programa deberá mostrar:
+
+```text
+matches correctos
+
+un match dudoso
+
+opcionalmente:
+un falso match
+```
+
+La apariencia propondrá candidatos.
+
+La geometría verificará la transformación.
+
+#### Estimación inicial de transformación
+
+La transformación entre mapas se estimará mediante correspondencias 2D.
+
+Se calcularán:
+
+$$
+\hat R
+$$
+
+$$
+\hat t
+$$
+
+y:
+
+$$
+\hat T_{W_AW_B}
+$$
+
+Se comparará con la transformación real.
+
+#### RANSAC
+
+RANSAC deberá estimar la transformación usando muestras mínimas.
+
+Se registrarán:
+
+```text
+hipótesis
+
+inliers
+
+outliers
+
+RMSE
+
+transformación estimada
+
+fracción de inliers
+
+hipótesis aceptada
+```
+
+#### Restricciones inter-robot
+
+Cada restricción deberá guardar:
+
+```text
+robot origen
+
+pose origen
+
+robot destino
+
+pose destino
+
+medición relativa
+
+covarianza
+
+información
+
+Mahalanobis
+
+peso robusto
+
+estado de verificación
+```
+
+#### Grafo global
+
+Antes de añadir las restricciones:
+
+```text
+componentes conexas:
+2
+```
+
+Después de añadir al menos una restricción correcta:
+
+```text
+componentes conexas:
+1
+```
+
+El grafo deberá conservar nombres inequívocos:
+
+```text
+A_x0
+
+A_x1
+
+B_x0
+
+B_x1
+```
+
+#### Gauge
+
+El marco global se fijará mediante un prior sobre:
+
+$$
+A_{x0}
+$$
+
+El robot B no tendrá un prior absoluto incompatible.
+
+#### Optimización
+
+La optimización global deberá actualizar:
+
+- poses de A;
+- poses de B;
+- transformación implícita entre mapas.
+
+Puede utilizar Levenberg-Marquardt.
+
+Las restricciones inter-robot podrán usar Huber.
+
+#### Comparaciones mínimas
+
+El programa deberá comparar:
+
+```text
+mapas separados
+
+alineación rígida inicial
+
+grafo fusionado antes de optimizar
+
+grafo global optimizado
+```
+
+Opcionalmente:
+
+```text
+fusión con una restricción falsa
+
+fusión robusta
+```
+
+#### Métricas mínimas
+
+El programa deberá calcular:
+
+```text
+número de robots
+
+poses de A
+
+poses de B
+
+factores locales de A
+
+factores locales de B
+
+restricciones inter-robot candidatas
+
+restricciones inter-robot aceptadas
+
+inliers
+
+outliers
+
+componentes antes de fusionar
+
+componentes después de fusionar
+
+error de traslación entre mapas
+
+error angular entre mapas
+
+RMSE local de A
+
+RMSE local de B
+
+RMSE global antes de alinear
+
+RMSE después de la alineación inicial
+
+RMSE después de optimizar
+
+error máximo de pose
+
+coste inicial
+
+coste final
+
+iteraciones
+
+convergencia
+
+peso de cada restricción inter-robot
+
+tiempo o número de pasos de la demostración
+```
+
+#### Validaciones
+
+Se deberá comprobar:
+
+- poses con dimensión tres;
+- ángulos normalizados;
+- trayectorias con forma correcta;
+- matrices homogéneas válidas;
+- transformaciones invertibles;
+- composición coherente;
+- transformación ida-vuelta aproximando identidad;
+- covarianzas simétricas;
+- covarianzas definidas positivas;
+- información igual a la inversa;
+- identificadores únicos;
+- nombres con prefijo de robot;
+- cada grafo local conectado;
+- dos componentes antes de la fusión;
+- una componente después de la fusión;
+- prior global presente;
+- ausencia de priors incompatibles;
+- correspondencias suficientes;
+- geometría no degenerada;
+- RANSAC con muestra mínima válida;
+- inliers y outliers disjuntos;
+- transformación estimada finita;
+- error de alineación reducido;
+- restricciones inter-robot conectando robots distintos;
+- ninguna arista inter-robot duplicada;
+- jacobianos con dimensiones correctas;
+- Hessiana simétrica;
+- gradiente finito;
+- sistema global con dimensión correcta;
+- coste no negativo;
+- pasos aceptados disminuyendo el objetivo;
+- optimización convergente;
+- RMSE global final inferior al inicial;
+- transformación estimada próxima a la real;
+- pesos robustos dentro de intervalo válido;
+- restricciones correctas conservando peso alto;
+- restricción falsa atenuada o rechazada;
+- resultados deterministas;
+- imagen generada;
+- estados suficientes para la animación.
+
+Hasta que se cree el código, este subapartado permanecerá como marcador.
+
+---
+
+### 6.8.46. Resultado visual
+
+`<35_multi_robot_slam.png>: se hará más adelante cuando se cree el código del apartado.`
+
+La futura figura deberá mostrar tres fases principales.
+
+#### Panel izquierdo: mapas separados
+
+Se representarán:
+
+- trayectoria local del robot A;
+- trayectoria local del robot B;
+- marcos $W_A$ y $W_B$;
+- odometrías locales;
+- lugares observados;
+- dos componentes conexas.
+
+El robot B aparecerá desplazado y rotado respecto al robot A.
+
+#### Panel central: lugares comunes
+
+Se mostrarán:
+
+- candidatos de asociación;
+- correspondencias correctas;
+- correspondencia dudosa;
+- posible outlier;
+- transformación inicial;
+- inliers y outliers de RANSAC;
+- restricciones inter-robot seleccionadas.
+
+#### Panel derecho: mapas alineados
+
+Se mostrarán:
+
+- ambas trayectorias en un marco común;
+- alineación rígida inicial;
+- resultado optimizado;
+- restricciones inter-robot;
+- lugares compartidos superpuestos;
+- error de transformación;
+- RMSE antes y después.
+
+Una leyenda posible será:
+
+| Elemento | Significado |
+|---|---|
+| Línea azul | Trayectoria del robot A |
+| Línea naranja | Trayectoria del robot B |
+| Línea azul discontinua | Estimación local de A |
+| Línea naranja discontinua | Estimación local de B |
+| Punto verde | Lugar común aceptado |
+| Punto amarillo | Lugar dudoso |
+| Cruz roja | Correspondencia falsa |
+| Línea morada | Restricción inter-robot |
+| Línea gris | Candidato rechazado |
+| Marco azul | $W_A$ |
+| Marco naranja | $W_B$ |
+| Línea negra | Referencia global |
+| Elipse | Incertidumbre de alineación |
+
+Los tres paneles deberán utilizar escalas comparables.
+
+El mensaje visual será:
+
+```text
+antes:
+dos mapas localmente coherentes
+pero globalmente separados
+
+detección:
+lugares comunes estiman
+la relación entre marcos
+
+después:
+las restricciones inter-robot
+conectan y alinean los grafos
+```
+
+---
+
+### 6.8.47. Vídeo o demostración visual
+
+`<Vídeo de 35_multi_robot_slam.py>: se hará más adelante cuando se cree el código y la animación del apartado.`
+
+En este apartado el vídeo es muy recomendable.
+
+La fusión de mapas contiene varias transformaciones que se comprenden mejor de forma temporal.
+
+La secuencia propuesta será:
+
+1. mostrar el marco global real oculto;
+2. presentar el robot A;
+3. construir progresivamente su trayectoria;
+4. añadir su odometría;
+5. mostrar su deriva;
+6. presentar el robot B;
+7. mostrar su marco local diferente;
+8. construir su trayectoria;
+9. añadir su odometría;
+10. mostrar los dos grafos separados;
+11. contar dos componentes conexas;
+12. mostrar los lugares observados por A;
+13. mostrar los lugares observados por B;
+14. generar candidatos de apariencia;
+15. destacar los lugares comunes;
+16. mostrar una asociación dudosa;
+17. mostrar un falso candidato;
+18. construir correspondencias geométricas;
+19. iniciar RANSAC;
+20. probar hipótesis;
+21. marcar inliers;
+22. marcar outliers;
+23. estimar la rotación entre mapas;
+24. estimar la traslación;
+25. dibujar la transformación $T_{W_AW_B}$;
+26. transformar provisionalmente el mapa B;
+27. comparar lugares comunes;
+28. crear la primera restricción inter-robot;
+29. convertir el grafo en conexo;
+30. añadir restricciones adicionales;
+31. ensamblar el sistema global;
+32. mostrar la Hessiana por bloques;
+33. iniciar Levenberg-Marquardt;
+34. actualizar poses de A;
+35. actualizar poses de B;
+36. recalcular residuos inter-robot;
+37. recalcular pesos robustos;
+38. repetir hasta convergencia;
+39. mostrar el mapa fusionado;
+40. comparar transformación real y estimada;
+41. mostrar RMSE antes y después;
+42. comparar una y varias restricciones;
+43. simular una restricción falsa;
+44. mostrar su peso robusto;
+45. retirarla o atenuarla;
+46. mostrar la solución final;
+47. relacionar la fusión con ROS2;
+48. resumir centralizado y distribuido;
+49. mostrar el grafo completo;
+50. presentar el mensaje final.
+
+```text
+INSERTAR VÍDEO DE LA ANIMACIÓN COMPLETA DE SLAM MULTI-ROBOT AQUÍ
+```
+
+Durante la fase separada podrán aparecer:
+
+```text
+robot A:
+poses, odometría y marco WA
+
+robot B:
+poses, odometría y marco WB
+
+componentes conexas:
+2
+```
+
+Durante RANSAC podrán aparecer:
+
+```text
+hipótesis actual
+
+rotación
+
+traslación
+
+inliers
+
+outliers
+
+RMSE
+
+transformación aceptada
+```
+
+Durante la fusión podrán aparecer:
+
+```text
+restricción inter-robot activa
+
+residuo
+
+Mahalanobis
+
+peso robusto
+
+coste global
+
+RMSE de A
+
+RMSE de B
+
+error entre mapas
+```
+
+La animación deberá mostrar claramente que el robot B no se mueve físicamente de golpe.
+
+Lo que cambia es la representación de su mapa al estimar el marco común.
+
+```text
+antes:
+B está expresado en WB
+
+después:
+B está expresado en WA
+```
+
+El vídeo terminará mostrando simultáneamente:
+
+```text
+mapas separados
+
+lugares comunes
+
+transformación estimada
+
+restricciones inter-robot
+
+grafo global conectado
+
+trayectorias optimizadas
+
+RMSE antes y después
+```
+
+El mensaje final será:
+
+```text
+cada robot puede construir
+un mapa local independiente
+
+los lugares comunes
+relacionan sus sistemas de coordenadas
+
+las restricciones inter-robot
+conectan los grafos
+
+la optimización conjunta
+produce un mapa común
+```
+
+---
+
+### 6.8.48. Resumen rápido
+
+- SLAM multi-robot combina mapas de varios agentes.
+- Cada robot puede comenzar en un marco distinto.
+- Dos mapas locales no son comparables directamente.
+- Se necesita una transformación entre sistemas de coordenadas.
+- Una restricción inter-robot conecta poses de robots diferentes.
+- Los robots pueden encontrarse directamente.
+- También pueden reconocer el mismo lugar en tiempos distintos.
+- Un landmark compartido conecta indirectamente dos grafos.
+- La asociación inter-robot debe verificarse geométricamente.
+- Los descriptores generan candidatos.
+- RANSAC estima una transformación robusta.
+- En 2D la transformación tiene traslación y rotación.
+- En 3D pertenece a $SE(3)$.
+- En SLAM monocular puede requerirse $Sim(3)$.
+- Una sola restricción completa puede alinear dos mapas.
+- Varias restricciones aportan redundancia.
+- La consistencia conjunta detecta contradicciones.
+- Antes de fusionar existen dos componentes conexas.
+- Después de una restricción válida puede existir una sola.
+- Debe fijarse el gauge global.
+- Puede utilizarse el marco del robot A.
+- El robot B se transforma hacia el marco común.
+- La alineación proporciona una inicialización.
+- La optimización conjunta refina las trayectorias.
+- Los priors locales deben interpretarse correctamente.
+- Dos priors absolutos incompatibles causan conflicto.
+- Las covarianzas deben acompañar a las restricciones.
+- Una asociación falsa puede deformar ambos mapas.
+- Los kernels robustos limitan su influencia.
+- La robustez no sustituye la verificación.
+- Los submapas reducen variables y comunicación.
+- La fusión temprana corrige durante la exploración.
+- La fusión tardía permite mayor autonomía.
+- Una arquitectura centralizada usa un servidor.
+- Una arquitectura descentralizada reparte el estado.
+- Una arquitectura distribuida reparte la optimización.
+- El ancho de banda condiciona qué datos se comparten.
+- Los descriptores son más ligeros que las nubes densas.
+- La latencia puede invalidar referencias antiguas.
+- Los identificadores deben ser globalmente únicos.
+- Las marcas temporales deben conservarse.
+- La sincronización afecta a encuentros directos.
+- Los mensajes duplicados no deben crear factores repetidos.
+- La transformación debe aplicarse en el sentido correcto.
+- La composición no es una suma simple.
+- Deben medirse error de alineación y RMSE.
+- El coste final no basta para validar la fusión.
+- ROS2 puede transportar poses, mapas y restricciones.
+- La visualización antes/después es esencial.
+- El objetivo final es un grafo global coherente.
+
+---
+
+### 6.8.49. Conexiones con otras páginas
+
+| Página o concepto | Relación |
+|---|---|
+| [6.1. Introducción a SLAM](https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos-(4)#61-introducci%C3%B3n-a-slam) | Extiende SLAM de un robot a varios agentes |
+| [6.2. Pose Graph SLAM](https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos-(4)#62-pose-graph-slam) | Cada robot construye un pose graph local |
+| [6.3. Loop closure](https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos-(4)#63-loop-closure-o-cierre-de-bucle) | Un encuentro inter-robot actúa como cierre entre grafos |
+| [6.4. Landmarks en SLAM](https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos-(4)#64-landmarks-en-slam) | Los landmarks compartidos conectan mapas |
+| [6.5. Error pose-landmark](https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos-(4)#65-error-de-observaci%C3%B3n-pose-landmark) | Permite crear factores compartidos mediante landmarks |
+| [6.6. Asociación de datos](https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos-(5)#66-asociaci%C3%B3n-de-datos) | Identifica lugares comunes entre robots |
+| [6.7. Funciones robustas](https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos-(5)#67-funciones-robustas) | Atenúa restricciones inter-robot falsas |
+| [5.1. Grafos de restricciones](https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos-(3)#51-de-grafos-normales-a-grafos-de-restricciones) | Define nodos y factores del grafo global |
+| [5.2. Mediciones y errores](https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos-(3)#52-variables-mediciones-predicciones-y-errores) | Define residuos inter-robot |
+| [5.4. Incertidumbre](https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos-(3)#54-incertidumbre-covarianza-y-matriz-de-informaci%C3%B3n) | Pondera transformaciones compartidas |
+| [5.6. Optimización no lineal](https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos-(3)#56-optimizaci%C3%B3n-no-lineal) | Refina el grafo multi-robot |
+| [5.7. Jacobianos](https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos-(3)#57-jacobianos-y-estructura-dispersa) | Construye el sistema global por bloques |
+| Fusión de mapas | Alinea representaciones creadas por agentes diferentes |
+| Transformación entre marcos | Relaciona $W_A$ y $W_B$ |
+| $SE(2)$ | Modelo de transformación rígida plana |
+| $SE(3)$ | Modelo de transformación rígida espacial |
+| $Sim(3)$ | Añade una escala para mapas monoculares |
+| RANSAC | Verifica correspondencias entre mapas |
+| ICP | Alinea nubes o submapas |
+| Scan matching | Estima transformaciones entre escaneos |
+| Place recognition | Genera candidatos de lugares comunes |
+| Loop closure inter-robot | Conecta poses de robots distintos |
+| Landmarks compartidos | Crean factores comunes |
+| Submapas | Reducen el tamaño del problema |
+| Arquitectura centralizada | Un servidor mantiene el grafo global |
+| Arquitectura descentralizada | Los robots comparten información entre pares |
+| Optimización distribuida | Reparte el cálculo entre agentes |
+| Consenso | Hace converger estimaciones locales |
+| ROS2 | Transporta mensajes y coordina nodos robóticos |
+| DDS | Capa de comunicación utilizada habitualmente por ROS2 |
+| TF2 | Gestiona transformaciones entre marcos |
+| Nav2 | Puede consumir mapas y poses compartidas |
+| Map merge | Combina mapas de ocupación |
+| Keyframes | Resumen observaciones útiles |
+| Bag of words | Recupera lugares visualmente similares |
+| Descriptores globales | Proponen coincidencias entre submapas |
+| UWB | Puede proporcionar rangos inter-robot |
+| AprilTags | Facilitan detección mutua |
+| GNSS | Puede aportar un marco externo común |
+| Privacy-aware SLAM | Limita la información compartida |
+| Comunicación oportunista | Fusiona cuando existe enlace |
+| Sistemas de enjambre | Extienden la cooperación a muchos agentes |
+| Exploración cooperativa | Usa el mapa fusionado para repartir objetivos |
+| Resolución de conflictos | Evita duplicidades e inconsistencias |
+| Identificadores globales | Impiden colisiones entre variables |
+| Sincronización temporal | Asocia mediciones a poses correctas |
+| Robust kernels | Protegen frente a restricciones falsas |
+| Switchable constraints | Permiten desactivar encuentros incorrectos |
+| DCS | Escala dinámicamente restricciones dudosas |
+| Métricas ATE y RPE | Evalúan trayectorias fusionadas |
+
+---
+
+### 6.8.50. Siguiente lectura recomendada
+
+Después de comprender SLAM multi-robot, la continuidad natural es:
+
+```text
+grafo local A
+
+grafo local B
+
+detección de lugar común
+
+estimación de transformación
+
+verificación geométrica
+
+restricción inter-robot
+
+grafo global conectado
+
+optimización conjunta
+
+mapa fusionado
+```
+
+Las siguientes lecturas recomendadas son:
+
+1. **Alineación rígida mediante SVD**  
+   Para estimar rotación y traslación entre mapas.
+
+2. **RANSAC para fusión de mapas**  
+   Para rechazar correspondencias inter-robot falsas.
+
+3. **SLAM en $SE(3)$**  
+   Para extender el problema a robots aéreos y entornos tridimensionales.
+
+4. **$Sim(3)$ y escala monocular**  
+   Para fusionar mapas con escala desconocida.
+
+5. **Optimización distribuida**  
+   Para repartir el cálculo entre robots.
+
+6. **Submapas y variables separadoras**  
+   Para reducir comunicación y complejidad.
+
+7. **ROS2, TF2 y comunicación DDS**  
+   Para implementar intercambio de marcos y restricciones.
+
+8. **Exploración cooperativa**  
+   Para utilizar el mapa fusionado en planificación multi-robot.
+
+> **Idea de continuidad:**  
+> Cada robot puede construir un mapa local coherente sin conocer la posición de los demás. Cuando dos robots detectan un lugar común, estiman una transformación entre sus sistemas de coordenadas. Esa transformación se convierte en una restricción inter-robot que conecta los dos grafos. La optimización conjunta alinea las trayectorias, distribuye el error y produce un mapa común. La calidad de la fusión depende tanto de la geometría como de la asociación de datos, la incertidumbre, la robustez y la comunicación.
 
 ---
 
