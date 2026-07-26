@@ -9201,526 +9201,1439 @@ La comparación antes/después es esencial para comprender el efecto de la optim
 
 ### 6.2.45. Código del apartado
 
-`<29_pose_graph_slam_basico.py>: se hará más adelante cuando se cree el código del apartado.`
+El código principal de este apartado se encuentra en:
 
-El futuro script deberá construir un pose graph 2D sencillo con:
+[Ver `02_pose_graph_slam_basico.py` en el repositorio](https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/blob/main/Grafos/06_graph_slam/02_pose_graph_slam_basico.py)
 
-```text
-entre 10 y 20 poses
-
-un prior sobre x0
-
-restricciones de odometría
-
-al menos un cierre de ciclo
-
-una trayectoria inicial con deriva
-
-una trayectoria optimizada
-```
-
-Una estructura adecuada será:
+El programa construye y optimiza un Pose Graph SLAM 2D formado por:
 
 ```text
-prior ─ x0 ─ x1 ─ x2 ─ x3 ─ x4 ─ x5
-          ╲                         ╱
-           ╲_______________________╱
-                    cierre
+16 poses
+
+1 prior sobre x0
+
+15 restricciones de odometría
+
+1 cierre de ciclo entre x15 y x0
 ```
 
-También puede utilizarse una trayectoria cerrada más larga:
+La estructura del grafo es:
 
 ```text
-x0 ─ x1 ─ x2 ─ ... ─ xN
-╰─────────────────────╯
-       loop closure
+prior ─ x0 ─ x1 ─ x2 ─ ... ─ x14 ─ x15
+          ╲___________________________╱
+                     cierre
 ```
 
-Las funciones previstas podrán ser:
-
-```python
-def normalizar_angulo():
-    ...
-
-def validar_pose():
-    ...
-
-def validar_trayectoria():
-    ...
-
-def pose_a_matriz_se2():
-    ...
-
-def matriz_a_pose_se2():
-    ...
-
-def componer_poses_se2():
-    ...
-
-def invertir_pose_se2():
-    ...
-
-def aplicar_incremento_local():
-    ...
-
-def calcular_movimiento_relativo():
-    ...
-
-def crear_trayectoria_real():
-    ...
-
-def crear_odometria_ruidosa():
-    ...
-
-def integrar_odometria():
-    ...
-
-def crear_prior():
-    ...
-
-def crear_factor_odometria():
-    ...
-
-def crear_factor_cierre_ciclo():
-    ...
-
-def crear_pose_graph():
-    ...
-
-def obtener_vector_estado():
-    ...
-
-def actualizar_desde_vector():
-    ...
-
-def calcular_prediccion_relativa():
-    ...
-
-def calcular_residuo_prior():
-    ...
-
-def calcular_residuo_relativo():
-    ...
-
-def calcular_jacobiano_prior():
-    ...
-
-def calcular_jacobianos_relativos():
-    ...
-
-def validar_jacobianos_numericamente():
-    ...
-
-def ensamblar_residuos():
-    ...
-
-def ensamblar_jacobiano_global():
-    ...
-
-def ensamblar_matriz_informacion():
-    ...
-
-def calcular_coste_total():
-    ...
-
-def construir_hessiana_gradiente():
-    ...
-
-def resolver_incremento_gauss_newton():
-    ...
-
-def resolver_incremento_levenberg_marquardt():
-    ...
-
-def aplicar_actualizacion():
-    ...
-
-def comprobar_convergencia():
-    ...
-
-def optimizar_pose_graph():
-    ...
-
-def calcular_metricas_trayectoria():
-    ...
-
-def crear_estado_animacion():
-    ...
-
-def crear_estados_animacion():
-    ...
-
-def validar_grafo():
-    ...
-
-def validar_optimizacion():
-    ...
-
-def validar_resultados():
-    ...
-```
-
-El script deberá separar claramente:
+El ejemplo calcula:
 
 ```text
-poses verdaderas
+trayectoria real cerrada
 
-poses iniciales
+odometría sesgada
 
-poses actuales
+trayectoria inicial con deriva
 
-poses finales
-```
-
-Cada factor deberá almacenar:
-
-```text
-nombre
-
-tipo
-
-variables conectadas
-
-medición
-
-covarianza
-
-matriz de información
-```
-
-#### Prior
-
-Deberá conectar una pose:
-
-```text
-prior_x0:
-x0
-```
-
-#### Odometría
-
-Deberá conectar poses consecutivas:
-
-```text
-odom_01:
-x0, x1
-
-odom_12:
-x1, x2
-```
-
-#### Cierre de ciclo
-
-Deberá conectar poses alejadas:
-
-```text
-loop_0N:
-x0, xN
-```
-
-El optimizador deberá calcular en cada iteración:
-
-```text
-residuos
-
-coste total
+residuos de prior, odometría y cierre
 
 jacobianos locales
 
-jacobiano global
+jacobiano global J
 
-Hessiana aproximada
+matriz de información Ω
 
-gradiente
+Hessiana aproximada H
 
-incremento
+gradiente g
 
-norma del incremento
+coste total
 
-norma del gradiente
+incrementos de Levenberg-Marquardt
 
-número de condición
+trayectoria optimizada
 
-coste candidato
+RMSE antes y después
 
-aceptación o rechazo
+error de cierre antes y después
 
-criterio de convergencia
+rango y libertad de gauge
 ```
 
-El ejemplo deberá producir, como mínimo:
-
-```text
-coste inicial
-
-coste final
-
-número de iteraciones
-
-error inicial de posición
-
-error final de posición
-
-RMSE inicial
-
-RMSE final
-
-error de cierre inicial
-
-error de cierre final
-
-error angular inicial
-
-error angular final
-
-norma de los residuos
-
-número de bloques no nulos
-
-rango con prior
-
-nulidad sin prior
-```
-
-La optimización deberá satisfacer:
+La optimización resuelve iterativamente:
 
 $$
-F(X_{\mathrm{final}})
-<
-F(X_{\mathrm{inicial}})
-$$
-
-También deberá mejorar:
-
-$$
-\operatorname{RMSE}_{\mathrm{final}}
-<
-\operatorname{RMSE}_{\mathrm{inicial}}
-$$
-
-El cierre deberá cumplir:
-
-$$
-e_{\mathrm{cierre}}^{\mathrm{final}}
-<
-e_{\mathrm{cierre}}^{\mathrm{inicial}}
-$$
-
-Las validaciones deberán comprobar:
-
-- dimensiones de todas las poses;
-- valores finitos;
-- normalización angular;
-- conectividad del grafo;
-- presencia de un prior;
-- presencia de odometría consecutiva;
-- presencia de al menos un cierre;
-- correspondencia entre factores y variables;
-- covarianzas simétricas definidas positivas;
-- matrices de información coherentes;
-- residuos de dimensión tres;
-- jacobianos locales \(3\times3\);
-- concordancia entre jacobianos analíticos y numéricos;
-- simetría de \(H\);
-- igualdad \(H=J^T\Omega J\);
-- igualdad \(g=J^T\Omega e\);
-- rango completo con prior;
-- libertad de gauge sin prior;
-- coste final inferior;
-- error de cierre menor;
-- RMSE menor;
-- actualización reproducible;
-- descenso del coste aceptado;
-- convergencia antes del máximo de iteraciones;
-- estado final con trayectorias inicial y optimizada;
-- suficientes estados para una animación completa.
-
-Hasta que se cree el código, este subapartado permanecerá como marcador.
-
----
-
-### 6.2.46. Resultado visual
-
-`<29_pose_graph_slam_basico.png>: se hará más adelante cuando se cree el código del apartado.`
-
-La futura figura deberá utilizar dos paneles principales.
-
-#### Panel izquierdo: antes de optimizar
-
-Deberá mostrar:
-
-- trayectoria real de referencia;
-- trayectoria inicial obtenida por odometría;
-- poses numeradas;
-- orientaciones;
-- aristas de odometría;
-- prior;
-- cierre de ciclo;
-- vector de error de cierre;
-- coste inicial.
-
-El cierre deberá aparecer inconsistente:
-
-```text
-la pose final estimada
-no coincide con el lugar inicial
-
-la arista de cierre
-queda tensionada
-```
-
-#### Panel derecho: después de optimizar
-
-Deberá mostrar:
-
-- trayectoria real;
-- trayectoria optimizada;
-- poses corregidas;
-- odometría;
-- prior;
-- cierre satisfecho;
-- coste final;
-- reducción del error.
-
-Ambos paneles deberán utilizar:
-
-- los mismos límites;
-- la misma escala;
-- las mismas poses de referencia;
-- una leyenda compartida;
-- colores consistentes.
-
-Una posible leyenda será:
-
-| Elemento | Significado |
-|---|---|
-| Línea gris | Trayectoria real |
-| Línea naranja | Trayectoria inicial |
-| Línea azul | Trayectoria optimizada |
-| Aristas verdes | Odometría |
-| Arista morada discontinua | Cierre de ciclo |
-| Marcador rojo | Prior |
-| Flechas pequeñas | Orientación de poses |
-| Segmento rojo | Error de cierre |
-| Etiquetas \(x_i\) | Variables del pose graph |
-
-La imagen también podrá incluir un panel inferior o tarjetas con:
-
-```text
-coste inicial
-
-coste final
-
-RMSE inicial
-
-RMSE final
-
-error de cierre inicial
-
-error de cierre final
-
-iteraciones
-
-pasos aceptados
-```
-
-El mensaje visual deberá ser:
-
-```text
-antes:
-la odometría mantiene continuidad local
-pero acumula deriva global
-
-después:
-el cierre de ciclo y el prior
-permiten redistribuir el error
-```
-
----
-
-### 6.2.47. Vídeo o demostración visual
-
-`<Vídeo de 29_pose_graph_slam_basico.py>: se hará más adelante cuando se cree el código y la animación del apartado.`
-
-Este vídeo será uno de los principales de la hoja porque mostrará el proceso completo de Pose Graph SLAM.
-
-Una secuencia adecuada será:
-
-1. mostrar la trayectoria real;
-2. crear la pose inicial;
-3. añadir el prior;
-4. integrar la primera medición de odometría;
-5. añadir una pose y una arista;
-6. continuar hasta completar la trayectoria;
-7. mostrar la deriva acumulada;
-8. comparar la pose final con el inicio;
-9. introducir el cierre de ciclo;
-10. mostrar el residuo grande del cierre;
-11. presentar la función de coste;
-12. calcular residuos de todos los factores;
-13. resaltar los jacobianos locales;
-14. ensamblar \(J\);
-15. construir \(H\) y \(g\);
-16. resolver el primer incremento;
-17. mover las poses ligeramente;
-18. recalcular el coste;
-19. repetir las iteraciones;
-20. mostrar la reducción progresiva del error;
-21. enseñar el cierre acercándose;
-22. presentar la convergencia;
-23. comparar antes y después;
-24. conectar el resultado con Graph SLAM completo.
-
-```text
-INSERTAR VÍDEO COMPLETO DE POSE GRAPH SLAM AQUÍ
-```
-
-Durante la optimización deberán aparecer:
-
-```text
-iteración actual
-
-coste actual
-
-coste candidato
-
-norma del incremento
-
-norma del gradiente
-
-factor activo
-
-residuo del factor
-
-pose o poses afectadas
-
-error de cierre
-
-RMSE de trayectoria
-```
-
-La animación deberá explicar:
-
-$$
-e_{ij}
-=
-\operatorname{Log}
 \left(
-z_{ij}^{-1}
-\oplus
-x_i^{-1}
-\oplus
-x_j
+H+\lambda D
 \right)
+\Delta X
+=
+-g
+$$
+
+con:
+
+$$
+H=J^T\Omega J
 $$
 
 y:
 
 $$
-H\Delta X=-g
+g=J^T\Omega e
 $$
 
-Después de cada actualización:
+Los parámetros deterministas del ejemplo son:
+
+```python
+# ---------------------------------------------------------------------------
+
+NUMERO_POSES = 16
+EPSILON_JACOBIANO = 1e-7
+MAX_ITERACIONES = 30
+TOLERANCIA_INCREMENTO = 1e-9
+TOLERANCIA_COSTE_RELATIVO = 1e-11
+LAMBDA_INICIAL = 1e-3
+
+SIGMAS_PRIOR = np.array([0.015, 0.015, np.deg2rad(0.35)], dtype=float)
+SIGMAS_ODOMETRIA = np.array([0.085, 0.070, np.deg2rad(2.0)], dtype=float)
+SIGMAS_CIERRE = np.array([0.035, 0.035, np.deg2rad(0.8)], dtype=float)
+
+SESGO_ESCALA = 1.012
+SESGO_LATERAL = 0.010
+SESGO_ANGULAR_GRADOS = 0.38
+
+
+```
+
+No se utilizan números aleatorios. La trayectoria, las mediciones, la optimización y los resultados son reproducibles.
+
+---
+
+#### Normalización angular
+
+```python
+def normalizar_angulo(angulo):
+    """Normaliza un ángulo al intervalo [-pi, pi)."""
+
+    angulo = float(angulo)
+    if not np.isfinite(angulo):
+        raise ValueError("El ángulo debe ser finito.")
+    return (angulo + np.pi) % (2.0 * np.pi) - np.pi
+```
+
+La función transforma cualquier orientación al intervalo:
+
+$$
+[-\pi,\pi)
+$$
+
+Esto evita comparar como diferentes dos orientaciones equivalentes separadas por $2\pi$.
+
+---
+
+#### Validación de una pose
+
+```python
+def validar_pose(pose, nombre="pose"):
+    """Valida una pose plana (x, y, theta)."""
+
+    pose = np.asarray(pose, dtype=float)
+    if pose.shape != (3,):
+        raise ValueError(f"{nombre} debe contener tres componentes.")
+    if not np.all(np.isfinite(pose)):
+        raise ValueError(f"{nombre} debe contener valores finitos.")
+
+    resultado = pose.copy()
+    resultado[2] = normalizar_angulo(resultado[2])
+    return resultado
+```
+
+Cada pose se representa como:
+
+$$
+x_i=
+\begin{bmatrix}
+p_{x_i}\\
+p_{y_i}\\
+\theta_i
+\end{bmatrix}
+$$
+
+La función comprueba que:
+
+- tenga tres componentes;
+- todos los valores sean finitos;
+- la orientación quede normalizada.
+
+---
+
+#### Validación de una trayectoria
+
+```python
+def validar_trayectoria(trayectoria, nombre="trayectoria"):
+    """Valida una colección de poses con forma (N, 3)."""
+
+    trayectoria = np.asarray(trayectoria, dtype=float)
+    if trayectoria.ndim != 2 or trayectoria.shape[1] != 3:
+        raise ValueError(f"{nombre} debe tener forma (N, 3).")
+    if len(trayectoria) < 2:
+        raise ValueError(f"{nombre} debe contener al menos dos poses.")
+    if not np.all(np.isfinite(trayectoria)):
+        raise ValueError(f"{nombre} debe contener valores finitos.")
+
+    resultado = trayectoria.copy()
+    resultado[:, 2] = np.array(
+        [normalizar_angulo(valor) for valor in resultado[:, 2]],
+        dtype=float,
+    )
+    return resultado
+```
+
+Una trayectoria con $N$ poses debe tener forma:
+
+$$
+X\in\mathbb{R}^{N\times3}
+$$
+
+Cada fila contiene una pose completa.
+
+---
+
+#### Conversión de pose a matriz de $SE(2)$
+
+```python
+def pose_a_matriz_se2(pose):
+    """Convierte una pose 2D en una matriz homogénea de SE(2)."""
+
+    x, y, theta = validar_pose(pose)
+    c = np.cos(theta)
+    s = np.sin(theta)
+    return np.array(
+        [
+            [c, -s, x],
+            [s, c, y],
+            [0.0, 0.0, 1.0],
+        ],
+        dtype=float,
+    )
+```
+
+La representación homogénea es:
+
+$$
+T(x)=
+\begin{bmatrix}
+\cos\theta&-\sin\theta&p_x\\
+\sin\theta&\cos\theta&p_y\\
+0&0&1
+\end{bmatrix}
+$$
+
+Esta matriz permite componer movimientos relativos de forma geométricamente coherente.
+
+---
+
+#### Conversión de matriz de $SE(2)$ a pose
+
+```python
+def matriz_a_pose_se2(matriz):
+    """Convierte una matriz homogénea de SE(2) en una pose."""
+
+    matriz = np.asarray(matriz, dtype=float)
+    if matriz.shape != (3, 3):
+        raise ValueError("La matriz de SE(2) debe tener forma 3x3.")
+    if not np.all(np.isfinite(matriz)):
+        raise ValueError("La matriz debe contener valores finitos.")
+    if not np.allclose(matriz[2], [0.0, 0.0, 1.0], atol=1e-12):
+        raise ValueError("La última fila no es homogénea.")
+
+    return validar_pose(
+        np.array(
+            [
+                matriz[0, 2],
+                matriz[1, 2],
+                np.arctan2(matriz[1, 0], matriz[0, 0]),
+            ],
+            dtype=float,
+        )
+    )
+```
+
+La posición se obtiene de la última columna y la orientación mediante:
+
+$$
+\theta=
+\operatorname{atan2}(T_{21},T_{11})
+$$
+
+La función también valida que la última fila sea:
+
+$$
+\begin{bmatrix}
+0&0&1
+\end{bmatrix}
+$$
+
+---
+
+#### Composición de poses
+
+```python
+def componer_poses_se2(pose_a, pose_b):
+    """Calcula pose_a ⊕ pose_b."""
+
+    return matriz_a_pose_se2(
+        pose_a_matriz_se2(pose_a) @ pose_a_matriz_se2(pose_b)
+    )
+```
+
+La composición:
+
+$$
+x_a\oplus x_b
+$$
+
+se calcula como:
+
+$$
+T(x_a\oplus x_b)
+=
+T(x_a)T(x_b)
+$$
+
+---
+
+#### Inversión de una pose
+
+```python
+def invertir_pose_se2(pose):
+    """Calcula la transformación inversa de una pose."""
+
+    matriz = pose_a_matriz_se2(pose)
+    rotacion = matriz[:2, :2]
+    traslacion = matriz[:2, 2]
+
+    inversa = np.eye(3, dtype=float)
+    inversa[:2, :2] = rotacion.T
+    inversa[:2, 2] = -rotacion.T @ traslacion
+    return matriz_a_pose_se2(inversa)
+```
+
+Para:
+
+$$
+T=
+\begin{bmatrix}
+R&t\\
+0&1
+\end{bmatrix}
+$$
+
+se utiliza:
+
+$$
+T^{-1}
+=
+\begin{bmatrix}
+R^T&-R^Tt\\
+0&1
+\end{bmatrix}
+$$
+
+---
+
+#### Movimiento relativo
+
+```python
+def calcular_movimiento_relativo(pose_origen, pose_destino):
+    """Calcula pose_origen⁻¹ ⊕ pose_destino."""
+
+    return componer_poses_se2(
+        invertir_pose_se2(pose_origen),
+        pose_destino,
+    )
+```
+
+La transformación relativa entre dos poses es:
+
+$$
+z_{ij}
+=
+x_i^{-1}\oplus x_j
+$$
+
+Esta operación expresa la pose $x_j$ en el sistema de referencia de $x_i$.
+
+---
+
+#### Aplicación de un incremento local
+
+```python
+def aplicar_incremento_local(pose, incremento):
+    """Aplica una perturbación local por la derecha."""
+
+    return componer_poses_se2(
+        validar_pose(pose),
+        validar_pose(incremento, "incremento"),
+    )
+```
+
+La actualización utilizada por el optimizador es por la derecha:
+
+$$
+x_i^{\mathrm{nuevo}}
+=
+x_i\oplus\Delta x_i
+$$
+
+La misma convención se utiliza al calcular los jacobianos numéricos.
+
+---
+
+#### Covarianza diagonal
+
+```python
+def crear_covarianza_diagonal(sigmas):
+    """Crea una covarianza diagonal a partir de desviaciones estándar."""
+
+    sigmas = np.asarray(sigmas, dtype=float)
+    if sigmas.shape != (3,):
+        raise ValueError("Se requieren tres desviaciones estándar.")
+    if not np.all(np.isfinite(sigmas)) or np.any(sigmas <= 0.0):
+        raise ValueError("Los sigmas deben ser positivos y finitos.")
+    return np.diag(sigmas**2)
+```
+
+A partir de las desviaciones estándar:
+
+$$
+\sigma=
+\begin{bmatrix}
+\sigma_x\\
+\sigma_y\\
+\sigma_\theta
+\end{bmatrix}
+$$
+
+se construye:
+
+$$
+\Sigma=
+\operatorname{diag}
+\left(
+\sigma_x^2,
+\sigma_y^2,
+\sigma_\theta^2
+\right)
+$$
+
+El ejemplo utiliza incertidumbres diferentes para:
+
+```text
+prior
+
+odometría
+
+cierre de ciclo
+```
+
+---
+
+#### Matriz de información
+
+```python
+def calcular_matriz_informacion(covarianza):
+    """Valida e invierte una covarianza 3x3."""
+
+    covarianza = np.asarray(covarianza, dtype=float)
+    if covarianza.shape != (3, 3):
+        raise ValueError("La covarianza debe tener forma 3x3.")
+    if not np.all(np.isfinite(covarianza)):
+        raise ValueError("La covarianza debe contener valores finitos.")
+    if not np.allclose(covarianza, covarianza.T, atol=1e-12):
+        raise ValueError("La covarianza debe ser simétrica.")
+    if np.min(np.linalg.eigvalsh(covarianza)) <= 0.0:
+        raise ValueError("La covarianza debe ser definida positiva.")
+    return np.linalg.inv(covarianza)
+```
+
+La matriz de información es:
+
+$$
+\Omega=\Sigma^{-1}
+$$
+
+Antes de invertir se comprueba que la covarianza sea:
+
+- cuadrada;
+- simétrica;
+- finita;
+- definida positiva.
+
+---
+
+#### Creación de la trayectoria real
+
+```python
+def crear_trayectoria_real(numero_poses=NUMERO_POSES):
+    """Crea una trayectoria cerrada suave con poses en SE(2)."""
+
+    numero_poses = int(numero_poses)
+    if numero_poses < 10:
+        raise ValueError("Se requieren al menos diez poses.")
+
+    parametro = np.linspace(0.0, 2.0 * np.pi, numero_poses, dtype=float)
+    x = 4.6 * np.cos(parametro) + 0.55 * np.cos(2.0 * parametro)
+    y = 3.4 * np.sin(parametro) + 0.35 * np.sin(3.0 * parametro)
+
+    derivada_x = -4.6 * np.sin(parametro) - 1.10 * np.sin(2.0 * parametro)
+    derivada_y = 3.4 * np.cos(parametro) + 1.05 * np.cos(3.0 * parametro)
+    theta = np.arctan2(derivada_y, derivada_x)
+
+    x -= x[0]
+    y -= y[0]
+
+    trayectoria = np.column_stack((x, y, theta))
+    trayectoria[-1] = trayectoria[0]
+    return validar_trayectoria(trayectoria, "trayectoria real")
+```
+
+La trayectoria real se genera mediante:
+
+$$
+x(s)
+=
+4.6\cos(s)
++
+0.55\cos(2s)
+$$
+
+$$
+y(s)
+=
+3.4\sin(s)
++
+0.35\sin(3s)
+$$
+
+con:
+
+$$
+s\in[0,2\pi]
+$$
+
+La orientación sigue la tangente de la curva:
+
+$$
+\theta(s)
+=
+\operatorname{atan2}
+\left(
+\frac{dy}{ds},
+\frac{dx}{ds}
+\right)
+$$
+
+La curva se traslada para que la primera posición sea el origen.
+
+La última pose se iguala exactamente con la primera:
+
+$$
+x_{15}^{\mathrm{real}}
+=
+x_0^{\mathrm{real}}
+$$
+
+Por ello, el robot regresa físicamente al lugar inicial.
+
+---
+
+#### Creación de las mediciones de odometría
+
+```python
+def crear_mediciones_odometria(trayectoria_real):
+    """Genera odometría sesgada y determinista entre poses consecutivas."""
+
+    trayectoria_real = validar_trayectoria(trayectoria_real, "trayectoria real")
+    mediciones = []
+    mediciones_ideales = []
+
+    for indice in range(1, len(trayectoria_real)):
+        ideal = calcular_movimiento_relativo(
+            trayectoria_real[indice - 1],
+            trayectoria_real[indice],
+        )
+
+        escala = SESGO_ESCALA + 0.004 * np.sin(0.47 * indice)
+        error_longitudinal = 0.006 * np.cos(0.31 * indice)
+        error_lateral = SESGO_LATERAL + 0.005 * np.sin(0.63 * indice)
+        error_angular = np.deg2rad(
+            SESGO_ANGULAR_GRADOS
+            + 0.12 * np.sin(0.37 * indice)
+            + 0.05 * np.cos(0.19 * indice)
+        )
+
+        medida = validar_pose(
+            np.array(
+                [
+                    ideal[0] * escala + error_longitudinal,
+                    ideal[1] + error_lateral,
+                    ideal[2] + error_angular,
+                ],
+                dtype=float,
+            ),
+            f"odometría {indice - 1}-{indice}",
+        )
+
+        mediciones_ideales.append(ideal)
+        mediciones.append(medida)
+
+    return {
+        "ideal": np.asarray(mediciones_ideales, dtype=float),
+        "measured": np.asarray(mediciones, dtype=float),
+    }
+```
+
+Primero se calcula la medición ideal:
+
+$$
+z_{i-1,i}^{\mathrm{ideal}}
+=
+\left(
+x_{i-1}^{\mathrm{real}}
+\right)^{-1}
+\oplus
+x_i^{\mathrm{real}}
+$$
+
+Después se añaden errores deterministas.
+
+El factor de escala es:
+
+$$
+s_i
+=
+1.012
++
+0.004\sin(0.47i)
+$$
+
+El error longitudinal es:
+
+$$
+e_{x,i}
+=
+0.006\cos(0.31i)
+$$
+
+El error lateral es:
+
+$$
+e_{y,i}
+=
+0.010
++
+0.005\sin(0.63i)
+$$
+
+El error angular es:
+
+$$
+e_{\theta,i}
+=
+\operatorname{rad}
+\left(
+0.38
++
+0.12\sin(0.37i)
++
+0.05\cos(0.19i)
+\right)
+$$
+
+La medición resultante es:
+
+$$
+\tilde z_{i-1,i}
+=
+\begin{bmatrix}
+s_i\Delta x_i+e_{x,i}\\
+\Delta y_i+e_{y,i}\\
+\Delta\theta_i+e_{\theta,i}
+\end{bmatrix}
+$$
+
+La función conserva tanto las mediciones ideales como las medidas.
+
+---
+
+#### Integración de la odometría
+
+```python
+def integrar_odometria(pose_inicial, mediciones):
+    """Integra una secuencia de mediciones relativas."""
+
+    pose_inicial = validar_pose(pose_inicial, "pose inicial")
+    mediciones = validar_trayectoria(mediciones, "mediciones")
+
+    poses = [pose_inicial.copy()]
+    for medicion in mediciones:
+        poses.append(componer_poses_se2(poses[-1], medicion))
+    return validar_trayectoria(np.asarray(poses), "trayectoria integrada")
+```
+
+La trayectoria inicial se obtiene mediante:
+
+$$
+x_i^{(0)}
+=
+x_{i-1}^{(0)}
+\oplus
+\tilde z_{i-1,i}
+$$
+
+La primera pose se fija a la pose real inicial:
+
+$$
+x_0^{(0)}
+=
+x_0^{\mathrm{real}}
+$$
+
+Aunque cada medición contiene un error pequeño, la composición sucesiva produce deriva.
+
+---
+
+#### Creación del Pose Graph SLAM
+
+```python
+def crear_pose_graph():
+    """Crea un pose graph 2D con prior, odometría y cierre de ciclo."""
+
+    trayectoria_real = crear_trayectoria_real()
+    odometria = crear_mediciones_odometria(trayectoria_real)
+    estimacion_inicial = integrar_odometria(
+        trayectoria_real[0],
+        odometria["measured"],
+    )
+
+    cov_prior = crear_covarianza_diagonal(SIGMAS_PRIOR)
+    cov_odom = crear_covarianza_diagonal(SIGMAS_ODOMETRIA)
+    cov_loop = crear_covarianza_diagonal(SIGMAS_CIERRE)
+
+    graph = nx.Graph()
+
+    for indice, (pose_real, pose_inicial) in enumerate(
+        zip(trayectoria_real, estimacion_inicial)
+    ):
+        graph.add_node(
+            f"x{indice}",
+            index=indice,
+            node_type="pose",
+            dimension=3,
+            true_pose=pose_real.copy(),
+            initial_estimate=pose_inicial.copy(),
+            estimate=pose_inicial.copy(),
+            is_prior=indice == 0,
+        )
+
+    factor_order = []
+
+    for indice, medicion in enumerate(odometria["measured"], start=1):
+        nombre = f"odom_{indice - 1}_{indice}"
+        graph.add_edge(
+            f"x{indice - 1}",
+            f"x{indice}",
+            factor_name=nombre,
+            factor_type="odometry",
+            variables=(f"x{indice - 1}", f"x{indice}"),
+            measurement=medicion.copy(),
+            true_measurement=odometria["ideal"][indice - 1].copy(),
+            covariance=cov_odom.copy(),
+            information=calcular_matriz_informacion(cov_odom),
+        )
+        factor_order.append(nombre)
+
+    # Las poses x15 y x0 corresponden al mismo lugar físico.
+    loop_measurement = validar_pose(
+        np.array([0.018, -0.012, np.deg2rad(0.18)], dtype=float),
+        "medición de cierre",
+    )
+    graph.add_edge(
+        "x15",
+        "x0",
+        factor_name="loop_15_0",
+        factor_type="loop_closure",
+        variables=("x15", "x0"),
+        measurement=loop_measurement,
+        true_measurement=np.zeros(3, dtype=float),
+        covariance=cov_loop.copy(),
+        information=calcular_matriz_informacion(cov_loop),
+    )
+    factor_order.append("loop_15_0")
+
+    prior = {
+        "factor_name": "prior_x0",
+        "factor_type": "prior",
+        "variables": ("x0",),
+        "measurement": trayectoria_real[0].copy(),
+        "covariance": cov_prior.copy(),
+        "information": calcular_matriz_informacion(cov_prior),
+    }
+
+    graph.graph.update(
+        {
+            "prior": prior,
+            "variable_order": [f"x{i}" for i in range(len(trayectoria_real))],
+            "factor_order": factor_order,
+            "state_dimension": 3 * len(trayectoria_real),
+            "residual_dimension": 3 * (1 + len(factor_order)),
+            "reference_frame": "x0",
+            "description": "Pose Graph SLAM 2D con prior, odometría y cierre",
+        }
+    )
+
+    return graph
+```
+
+Esta es la función que construye el grafo completo.
+
+#### Nodos
+
+Cada nodo almacena:
+
+```text
+index
+
+node_type = pose
+
+dimension = 3
+
+true_pose
+
+initial_estimate
+
+estimate
+
+is_prior
+```
+
+Los nombres son:
+
+```text
+x0
+x1
+x2
+...
+x15
+```
+
+#### Restricciones de odometría
+
+Se crean quince aristas consecutivas:
+
+```text
+odom_0_1
+odom_1_2
+...
+odom_14_15
+```
+
+Cada una almacena:
+
+```text
+factor_name
+
+factor_type = odometry
+
+variables
+
+measurement
+
+true_measurement
+
+covariance
+
+information
+```
+
+#### Cierre de ciclo
+
+Las poses `x15` y `x0` corresponden al mismo lugar físico.
+
+La medición del cierre es:
+
+$$
+z_{15,0}
+=
+\begin{bmatrix}
+0.018\\
+-0.012\\
+0.18^\circ
+\end{bmatrix}
+$$
+
+La arista se almacena como:
+
+```text
+loop_15_0:
+x15, x0
+```
+
+#### Prior
+
+El prior se aplica sobre:
+
+```text
+x0
+```
+
+Su medición es la primera pose real.
+
+#### Dimensiones globales
+
+Con dieciséis poses:
+
+$$
+\dim(X)
+=
+16\cdot3
+=
+48
+$$
+
+Existen diecisiete factores:
+
+```text
+1 prior
+
+15 odometrías
+
+1 cierre
+```
+
+Por tanto:
+
+$$
+\dim(e)
+=
+17\cdot3
+=
+51
+$$
+
+---
+
+#### Extracción de estimaciones
+
+```python
+def obtener_estimaciones(graph, atributo="estimate"):
+    """Extrae las poses en el orden global del estado."""
+
+    poses = []
+    for nombre in graph.graph["variable_order"]:
+        poses.append(validar_pose(graph.nodes[nombre][atributo], nombre))
+    return np.asarray(poses, dtype=float)
+```
+
+La función recorre las variables en el orden global:
+
+```text
+x0, x1, ..., x15
+```
+
+Puede extraer:
+
+```text
+true_pose
+
+initial_estimate
+
+estimate
+```
+
+---
+
+#### Actualización de las estimaciones del grafo
+
+```python
+def actualizar_estimaciones_grafo(graph, poses):
+    """Copia una trayectoria al atributo estimate de cada nodo."""
+
+    poses = validar_trayectoria(poses, "poses")
+    if len(poses) != len(graph.graph["variable_order"]):
+        raise ValueError("El número de poses no coincide con el grafo.")
+
+    for nombre, pose in zip(graph.graph["variable_order"], poses):
+        graph.nodes[nombre]["estimate"] = pose.copy()
+```
+
+Después de la optimización, cada pose final se copia al atributo:
+
+```text
+estimate
+```
+
+El grafo conserva simultáneamente:
+
+```text
+trayectoria real
+
+trayectoria inicial
+
+trayectoria optimizada
+```
+
+---
+
+#### Recuperación de un factor
+
+```python
+def obtener_factor(graph, factor_name):
+    """Recupera un factor por su nombre estable."""
+
+    if factor_name == "prior_x0":
+        return dict(graph.graph["prior"])
+
+    for origen, destino, datos in graph.edges(data=True):
+        if datos.get("factor_name") == factor_name:
+            factor = dict(datos)
+            factor["origin"] = origen
+            factor["target"] = destino
+            return factor
+
+    raise KeyError(f"No existe el factor {factor_name!r}.")
+```
+
+Los factores se recuperan mediante nombres estables.
+
+El prior se almacena en los metadatos del grafo.
+
+Las restricciones binarias se recuperan recorriendo las aristas y comparando:
+
+```text
+factor_name
+```
+
+---
+
+#### Residuo del prior
+
+```python
+def calcular_residuo_prior(pose, medicion):
+    """Calcula el error geométrico de un prior."""
+
+    return calcular_movimiento_relativo(medicion, pose)
+```
+
+El error del prior es:
+
+$$
+e_0
+=
+z_0^{-1}\oplus x_0
+$$
+
+Depende únicamente de la primera pose.
+
+---
+
+#### Predicción relativa
+
+```python
+def calcular_prediccion_relativa(pose_origen, pose_destino):
+    """Predice la medición relativa entre dos poses."""
+
+    return calcular_movimiento_relativo(pose_origen, pose_destino)
+```
+
+La medición predicha entre dos poses actuales es:
+
+$$
+\hat z_{ij}
+=
+x_i^{-1}\oplus x_j
+$$
+
+---
+
+#### Residuo relativo
+
+```python
+def calcular_residuo_relativo(pose_origen, pose_destino, medicion):
+    """Calcula z⁻¹ ⊕ (x_i⁻¹ ⊕ x_j)."""
+
+    prediccion = calcular_prediccion_relativa(pose_origen, pose_destino)
+    return calcular_movimiento_relativo(medicion, prediccion)
+```
+
+La medición se compara con la predicción:
+
+$$
+e_{ij}
+=
+z_{ij}^{-1}
+\oplus
+\left(
+x_i^{-1}\oplus x_j
+\right)
+$$
+
+Si la restricción se satisface:
+
+$$
+e_{ij}\approx0
+$$
+
+---
+
+#### Residuo de cualquier factor
+
+```python
+def calcular_residuo_factor(graph, factor_name, poses):
+    """Calcula el residuo de un prior, odometría o cierre de ciclo."""
+
+    poses = validar_trayectoria(poses, "poses")
+    indices = {
+        nombre: indice
+        for indice, nombre in enumerate(graph.graph["variable_order"])
+    }
+    factor = obtener_factor(graph, factor_name)
+
+    if factor["factor_type"] == "prior":
+        nombre = factor["variables"][0]
+        return calcular_residuo_prior(
+            poses[indices[nombre]],
+            factor["measurement"],
+        )
+
+    origen, destino = factor["variables"]
+    return calcular_residuo_relativo(
+        poses[indices[origen]],
+        poses[indices[destino]],
+        factor["measurement"],
+    )
+```
+
+La función distingue:
+
+```text
+prior:
+una variable
+
+odometría:
+dos poses consecutivas
+
+cierre de ciclo:
+dos poses alejadas temporalmente
+```
+
+Los residuos iniciales de las odometrías son prácticamente cero porque la trayectoria inicial se construye integrando exactamente esas mediciones.
+
+La gran inconsistencia inicial aparece en el cierre de ciclo.
+
+| Factor | Tipo | Variables | Traslación inicial | Ángulo inicial | Traslación final | Ángulo final |
+|---|---|---|---:|---:|---:|---:|
+| `prior_x0` | `prior` | `x0` | `0.000000000 m` | `0.000000000°` | `0.000000000 m` | `0.000000001°` |
+| `odom_0_1` | `odometry` | `x0`, `x1` | `0.000000000 m` | `0.000000000°` | `0.002249254 m` | `0.284055145°` |
+| `odom_1_2` | `odometry` | `x1`, `x2` | `0.000000000 m` | `0.000000000°` | `0.001863548 m` | `0.330801580°` |
+| `odom_2_3` | `odometry` | `x2`, `x3` | `0.000000000 m` | `0.000000000°` | `0.001895557 m` | `0.386260442°` |
+| `odom_3_4` | `odometry` | `x3`, `x4` | `0.000000000 m` | `0.000000000°` | `0.001917627 m` | `0.438663763°` |
+| `odom_4_5` | `odometry` | `x4`, `x5` | `0.000000000 m` | `0.000000000°` | `0.002049677 m` | `0.478719843°` |
+| `odom_5_6` | `odometry` | `x5`, `x6` | `0.000000000 m` | `0.000000000°` | `0.002642358 m` | `0.500484448°` |
+| `odom_6_7` | `odometry` | `x6`, `x7` | `0.000000000 m` | `0.000000000°` | `0.002728432 m` | `0.503537676°` |
+| `odom_7_8` | `odometry` | `x7`, `x8` | `0.000000000 m` | `0.000000000°` | `0.002647572 m` | `0.492557750°` |
+| `odom_8_9` | `odometry` | `x8`, `x9` | `0.000000000 m` | `0.000000000°` | `0.002300760 m` | `0.472479993°` |
+| `odom_9_10` | `odometry` | `x9`, `x10` | `0.000000000 m` | `0.000000000°` | `0.001857087 m` | `0.443480803°` |
+| `odom_10_11` | `odometry` | `x10`, `x11` | `0.000000000 m` | `0.000000000°` | `0.001906572 m` | `0.402516791°` |
+| `odom_11_12` | `odometry` | `x11`, `x12` | `0.000000000 m` | `0.000000000°` | `0.001928010 m` | `0.350805654°` |
+| `odom_12_13` | `odometry` | `x12`, `x13` | `0.000000000 m` | `0.000000000°` | `0.002112694 m` | `0.299250532°` |
+| `odom_13_14` | `odometry` | `x13`, `x14` | `0.000000000 m` | `0.000000000°` | `0.002595867 m` | `0.264565346°` |
+| `odom_14_15` | `odometry` | `x14`, `x15` | `0.000000000 m` | `0.000000000°` | `0.002703302 m` | `0.259105602°` |
+| `loop_15_0` | `loop_closure` | `x15`, `x0` | `0.639933439 m` | `5.948708697°` | `0.000464203 m` | `0.041423329°` |
+
+La optimización sacrifica ligeramente la satisfacción exacta de algunas odometrías para reducir de forma drástica el cierre y el coste global.
+
+---
+
+#### Jacobianos locales numéricos
+
+```python
+def calcular_jacobianos_locales_numericos(
+    graph,
+    factor_name,
+    poses,
+    epsilon=EPSILON_JACOBIANO,
+):
+    """Calcula bloques jacobianos con diferencias centrales."""
+
+    poses = validar_trayectoria(poses, "poses")
+    epsilon = float(epsilon)
+    if not np.isfinite(epsilon) or epsilon <= 0.0:
+        raise ValueError("epsilon debe ser positivo y finito.")
+
+    factor = obtener_factor(graph, factor_name)
+    indices = {
+        nombre: indice
+        for indice, nombre in enumerate(graph.graph["variable_order"])
+    }
+    bloques = {}
+
+    for nombre in factor["variables"]:
+        indice_pose = indices[nombre]
+        bloque = np.zeros((3, 3), dtype=float)
+
+        for componente in range(3):
+            delta = np.zeros(3, dtype=float)
+            delta[componente] = epsilon
+
+            poses_mas = poses.copy()
+            poses_menos = poses.copy()
+            poses_mas[indice_pose] = aplicar_incremento_local(
+                poses[indice_pose], delta
+            )
+            poses_menos[indice_pose] = aplicar_incremento_local(
+                poses[indice_pose], -delta
+            )
+
+            residuo_mas = calcular_residuo_factor(
+                graph, factor_name, poses_mas
+            )
+            residuo_menos = calcular_residuo_factor(
+                graph, factor_name, poses_menos
+            )
+
+            diferencia = residuo_mas - residuo_menos
+            diferencia[2] = normalizar_angulo(diferencia[2])
+            bloque[:, componente] = diferencia / (2.0 * epsilon)
+
+        bloques[nombre] = bloque
+
+    return bloques
+```
+
+Los bloques se calculan mediante diferencias centrales:
+
+$$
+\frac{\partial e}{\partial\Delta x_{i,k}}
+\approx
+\frac{
+e(x_i\oplus\varepsilon_k)
+-
+e(x_i\oplus(-\varepsilon_k))
+}{
+2\varepsilon
+}
+$$
+
+con:
+
+$$
+\varepsilon=10^{-7}
+$$
+
+Para un prior se obtiene un bloque:
+
+$$
+J_0
+\in
+\mathbb{R}^{3\times3}
+$$
+
+Para una arista binaria se obtienen dos:
+
+$$
+A_{ij}
+=
+\frac{\partial e_{ij}}
+{\partial\Delta x_i}
+$$
+
+$$
+B_{ij}
+=
+\frac{\partial e_{ij}}
+{\partial\Delta x_j}
+$$
+
+---
+
+#### Ensamblaje del sistema global
+
+```python
+def ensamblar_sistema(graph, poses, incluir_prior=True):
+    """Ensambla e, J, Omega, H, g y el coste global."""
+
+    poses = validar_trayectoria(poses, "poses")
+    orden_variables = graph.graph["variable_order"]
+    factores = list(graph.graph["factor_order"])
+    if incluir_prior:
+        factores = ["prior_x0"] + factores
+
+    numero_filas = 3 * len(factores)
+    numero_columnas = 3 * len(orden_variables)
+
+    residual = np.zeros(numero_filas, dtype=float)
+    jacobiano = np.zeros((numero_filas, numero_columnas), dtype=float)
+    informacion = np.zeros((numero_filas, numero_filas), dtype=float)
+
+    indices = {
+        nombre: indice
+        for indice, nombre in enumerate(orden_variables)
+    }
+    factor_slices = {}
+
+    for indice_factor, factor_name in enumerate(factores):
+        filas = slice(3 * indice_factor, 3 * indice_factor + 3)
+        factor = obtener_factor(graph, factor_name)
+        residual[filas] = calcular_residuo_factor(graph, factor_name, poses)
+        informacion[filas, filas] = factor["information"]
+
+        bloques = calcular_jacobianos_locales_numericos(
+            graph, factor_name, poses
+        )
+        for variable, bloque in bloques.items():
+            columna = 3 * indices[variable]
+            jacobiano[filas, columna : columna + 3] = bloque
+
+        factor_slices[factor_name] = filas
+
+    hessiana = jacobiano.T @ informacion @ jacobiano
+    gradiente = jacobiano.T @ informacion @ residual
+    coste = 0.5 * float(residual.T @ informacion @ residual)
+
+    return {
+        "factor_order": factores,
+        "factor_slices": factor_slices,
+        "residual": residual,
+        "jacobian": jacobiano,
+        "information": informacion,
+        "hessian": hessiana,
+        "gradient": gradiente,
+        "cost": coste,
+    }
+```
+
+La función construye:
+
+$$
+e\in\mathbb{R}^{51}
+$$
+
+$$
+J\in\mathbb{R}^{51\times48}
+$$
+
+$$
+\Omega\in\mathbb{R}^{51\times51}
+$$
+
+$$
+H\in\mathbb{R}^{48\times48}
+$$
+
+$$
+g\in\mathbb{R}^{48}
+$$
+
+Cada factor ocupa tres filas.
+
+Cada pose ocupa tres columnas.
+
+El prior introduce un bloque no nulo.
+
+Cada odometría o cierre introduce dos bloques no nulos.
+
+Después se calculan:
+
+$$
+H=J^T\Omega J
+$$
+
+$$
+g=J^T\Omega e
+$$
+
+y:
+
+$$
+F(X)
+=
+\frac{1}{2}
+e^T\Omega e
+$$
+
+El coste inicial es:
+
+
+$$
+F(X^{(0)})
+=
+194.795099744932
+$$
+
+El coste final es:
+
+
+$$
+F(X^*)
+=
+0.312613755810
+$$
+
+---
+
+#### Cálculo directo del coste
+
+```python
+def calcular_coste_total(graph, poses):
+    """Calcula el coste ponderado del pose graph."""
+
+    return float(ensamblar_sistema(graph, poses)["cost"])
+```
+
+Esta función vuelve a ensamblar el sistema para una trayectoria candidata y devuelve únicamente su coste.
+
+Se utiliza para decidir si un paso de Levenberg-Marquardt debe aceptarse.
+
+---
+
+#### Aplicación del incremento global
+
+```python
+def aplicar_incremento_estado(poses, incremento):
+    """Aplica un vector de incrementos locales a todas las poses."""
+
+    poses = validar_trayectoria(poses, "poses")
+    incremento = np.asarray(incremento, dtype=float)
+    if incremento.shape != (3 * len(poses),):
+        raise ValueError("La dimensión del incremento no coincide con el estado.")
+    if not np.all(np.isfinite(incremento)):
+        raise ValueError("El incremento debe ser finito.")
+
+    resultado = []
+    for indice, pose in enumerate(poses):
+        delta = incremento[3 * indice : 3 * indice + 3]
+        resultado.append(aplicar_incremento_local(pose, delta))
+    return validar_trayectoria(np.asarray(resultado), "poses actualizadas")
+```
+
+El vector global se divide en bloques:
+
+$$
+\Delta X
+=
+\begin{bmatrix}
+\Delta x_0\\
+\Delta x_1\\
+\vdots\\
+\Delta x_{15}
+\end{bmatrix}
+$$
+
+Cada bloque tiene tres componentes.
+
+La actualización se aplica pose a pose:
 
 $$
 x_i
@@ -9728,48 +10641,1482 @@ x_i
 x_i\oplus\Delta x_i
 $$
 
-El vídeo deberá mostrar que:
+---
 
-```text
-el prior permanece estable
+#### Error del cierre de ciclo
 
-las poses cercanas al inicio cambian poco
+```python
+def calcular_error_cierre(graph, poses):
+    """Calcula el residuo y las magnitudes del cierre de ciclo."""
 
-las correcciones se distribuyen
-
-la última pose se acerca al cierre
-
-las aristas odométricas siguen siendo coherentes
+    residuo = calcular_residuo_factor(graph, "loop_15_0", poses)
+    return {
+        "residual": residuo,
+        "translation": float(np.linalg.norm(residuo[:2])),
+        "orientation_deg": float(np.rad2deg(abs(residuo[2]))),
+    }
 ```
 
-La comparación final será:
+El cierre se evalúa mediante el residuo de:
 
 ```text
-antes de optimizar:
+loop_15_0
+```
+
+La magnitud traslacional es:
+
+$$
+e_{\mathrm{loop}}^{\mathrm{trans}}
+=
+\left\|
+e_{\mathrm{loop},xy}
+\right\|_2
+$$
+
+La magnitud angular se expresa en grados.
+
+Inicialmente:
+
+
+```text
+error traslacional:
+0.639933439 m
+
+error angular:
+5.948708697°
+```
+
+Después de optimizar:
+
+
+```text
+error traslacional:
+0.000464203 m
+
+error angular:
+0.041423329°
+```
+
+---
+
+#### Métricas de trayectoria
+
+```python
+def calcular_metricas_trayectoria(trayectoria_real, trayectoria):
+    """Calcula errores de posición y orientación respecto a ground truth."""
+
+    trayectoria_real = validar_trayectoria(trayectoria_real, "trayectoria real")
+    trayectoria = validar_trayectoria(trayectoria, "trayectoria")
+    if trayectoria_real.shape != trayectoria.shape:
+        raise ValueError("Las trayectorias deben tener la misma forma.")
+
+    errores_posicion = np.linalg.norm(
+        trayectoria[:, :2] - trayectoria_real[:, :2], axis=1
+    )
+    errores_angulo = np.array(
+        [
+            normalizar_angulo(estimada - real)
+            for real, estimada in zip(
+                trayectoria_real[:, 2], trayectoria[:, 2]
+            )
+        ],
+        dtype=float,
+    )
+
+    return {
+        "position_errors": errores_posicion,
+        "orientation_errors": errores_angulo,
+        "position_rmse": float(np.sqrt(np.mean(errores_posicion**2))),
+        "position_mae": float(np.mean(errores_posicion)),
+        "position_max": float(np.max(errores_posicion)),
+        "orientation_rmse_deg": float(
+            np.rad2deg(np.sqrt(np.mean(errores_angulo**2)))
+        ),
+        "orientation_max_deg": float(
+            np.rad2deg(np.max(np.abs(errores_angulo)))
+        ),
+    }
+```
+
+El error de posición de cada pose es:
+
+$$
+e_{p,i}
+=
+\left\|
+p_i-p_i^{\mathrm{real}}
+\right\|_2
+$$
+
+El RMSE de posición es:
+
+$$
+\operatorname{RMSE}_p
+=
+\sqrt{
+\frac{1}{N}
+\sum_i
+e_{p,i}^2
+}
+$$
+
+El MAE es:
+
+$$
+\operatorname{MAE}_p
+=
+\frac{1}{N}
+\sum_i
+e_{p,i}
+$$
+
+El error angular es:
+
+$$
+e_{\theta,i}
+=
+\operatorname{wrap}
+\left(
+\theta_i-\theta_i^{\mathrm{real}}
+\right)
+$$
+
+La comparación es:
+
+| Métrica | Antes | Después |
+|---|---:|---:|
+| RMSE de posición | `0.298279615 m` | `0.109646409 m` |
+| MAE de posición | `0.245569969 m` | `0.096297543 m` |
+| Error máximo de posición | `0.621245578 m` | `0.164573612 m` |
+| RMSE angular | `3.802989299°` | `0.396951040°` |
+| Error angular máximo | `5.768708697°` | `0.651104644°` |
+
+---
+
+#### Evolución de algunas poses
+
+| Pose | Posición real | Posición inicial | Posición optimizada | Error inicial | Error final |
+|---:|---|---|---|---:|---:|
+| `0` | `(0.0000, 0.0000)` | `(0.0000, 0.0000)` | `(0.0000, -0.0000)` | `0.000000 m` | `0.000000 m` |
+| `3` | `(-4.1735, 3.0279)` | `(-4.2696, 3.0211)` | `(-4.2626, 3.0455)` | `0.096319 m` | `0.090810 m` |
+| `6` | `(-8.7015, 2.3313)` | `(-8.8312, 2.1400)` | `(-8.8524, 2.2657)` | `0.231122 m` | `0.164574 m` |
+| `9` | `(-8.7015, -2.3313)` | `(-8.5360, -2.5392)` | `(-8.7966, -2.4381)` | `0.265770 m` | `0.142914 m` |
+| `12` | `(-4.1735, -3.0279)` | `(-3.9392, -2.8365)` | `(-4.2320, -3.0936)` | `0.302482 m` | `0.087968 m` |
+| `15` | `(0.0000, 0.0000)` | `(-0.0306, 0.6205)` | `(-0.0119, -0.0175)` | `0.621246 m` | `0.021202 m` |
+
+La corrección no se concentra únicamente en `x15`.
+
+Todas las poses pueden cambiar para equilibrar:
+
+```text
+prior
+
+odometría
+
+cierre de ciclo
+```
+
+---
+
+#### Rango y libertad de gauge
+
+```python
+def analizar_rango_y_gauge(graph, poses):
+    """Compara el rango del jacobiano con y sin prior."""
+
+    con_prior = ensamblar_sistema(graph, poses, incluir_prior=True)["jacobian"]
+    sin_prior = ensamblar_sistema(graph, poses, incluir_prior=False)["jacobian"]
+
+    rango_con = int(np.linalg.matrix_rank(con_prior, tol=1e-7))
+    rango_sin = int(np.linalg.matrix_rank(sin_prior, tol=1e-7))
+    dimension = con_prior.shape[1]
+
+    return {
+        "with_prior": {
+            "rank": rango_con,
+            "nullity": dimension - rango_con,
+            "shape": con_prior.shape,
+        },
+        "without_prior": {
+            "rank": rango_sin,
+            "nullity": dimension - rango_sin,
+            "shape": sin_prior.shape,
+        },
+    }
+```
+
+Sin prior, el pose graph contiene únicamente relaciones relativas.
+
+En 2D permanecen tres libertades globales:
+
+```text
+traslación en x
+
+traslación en y
+
+rotación
+```
+
+Los resultados son:
+
+| Sistema | Forma de $J$ | Rango | Nulidad |
+|---|---:|---:|---:|
+| Sin prior | `(48, 48)` | `45` | `3` |
+| Con prior | `(51, 48)` | `48` | `0` |
+
+El prior elimina la indeterminación y permite resolver un sistema de rango completo.
+
+---
+
+#### Resolución del incremento de Levenberg-Marquardt
+
+```python
+def resolver_incremento_lm(hessiana, gradiente, damping):
+    """Resuelve el sistema amortiguado de Levenberg-Marquardt."""
+
+    hessiana = np.asarray(hessiana, dtype=float)
+    gradiente = np.asarray(gradiente, dtype=float)
+    damping = float(damping)
+
+    if hessiana.shape[0] != hessiana.shape[1]:
+        raise ValueError("La Hessiana debe ser cuadrada.")
+    if gradiente.shape != (hessiana.shape[0],):
+        raise ValueError("El gradiente tiene una dimensión incorrecta.")
+    if not np.isfinite(damping) or damping <= 0.0:
+        raise ValueError("El damping debe ser positivo y finito.")
+
+    diagonal = np.maximum(np.diag(hessiana), 1.0)
+    sistema = hessiana + damping * np.diag(diagonal)
+
+    try:
+        incremento = np.linalg.solve(sistema, -gradiente)
+    except np.linalg.LinAlgError:
+        incremento = np.linalg.lstsq(sistema, -gradiente, rcond=None)[0]
+
+    if not np.all(np.isfinite(incremento)):
+        raise ValueError("El incremento calculado no es finito.")
+    return incremento
+```
+
+El sistema amortiguado es:
+
+$$
+\left(
+H+\lambda D
+\right)
+\Delta X
+=
+-g
+$$
+
+La diagonal se construye como:
+
+$$
+D=
+\operatorname{diag}
+\left(
+\max(H_{11},1),
+\ldots,
+\max(H_{nn},1)
+\right)
+$$
+
+Primero se intenta una resolución directa.
+
+Si falla, se utiliza mínimos cuadrados.
+
+No se calcula explícitamente la inversa de la Hessiana.
+
+---
+
+#### Optimización del pose graph
+
+```python
+def optimizar_pose_graph(
+    graph,
+    poses_iniciales,
+    max_iteraciones=MAX_ITERACIONES,
+):
+    """Optimiza el pose graph con Levenberg-Marquardt determinista."""
+
+    poses = validar_trayectoria(poses_iniciales, "poses iniciales")
+    damping = LAMBDA_INICIAL
+    history = []
+    converged = False
+
+    for iteration in range(int(max_iteraciones)):
+        sistema = ensamblar_sistema(graph, poses)
+        coste_antes = sistema["cost"]
+        gradiente_norma = float(np.linalg.norm(sistema["gradient"]))
+
+        aceptado = False
+        mejor_intento = None
+
+        for intento in range(10):
+            incremento = resolver_incremento_lm(
+                sistema["hessian"],
+                sistema["gradient"],
+                damping,
+            )
+            norma_incremento = float(np.linalg.norm(incremento))
+            candidato = aplicar_incremento_estado(poses, incremento)
+            coste_candidato = calcular_coste_total(graph, candidato)
+
+            mejor_intento = {
+                "iteration": iteration,
+                "attempt": intento,
+                "poses_before": poses.copy(),
+                "poses_candidate": candidato.copy(),
+                "cost_before": coste_antes,
+                "cost_candidate": coste_candidato,
+                "damping": damping,
+                "step_norm": norma_incremento,
+                "gradient_norm": gradiente_norma,
+                "accepted": coste_candidato < coste_antes,
+            }
+
+            if coste_candidato < coste_antes:
+                poses = candidato
+                damping = max(damping * 0.32, 1e-10)
+                aceptado = True
+                break
+
+            damping = min(damping * 8.0, 1e12)
+
+        if mejor_intento is None:
+            raise RuntimeError("No se llegó a evaluar ningún paso de optimización.")
+
+        coste_despues = calcular_coste_total(graph, poses)
+        metricas_actuales = calcular_metricas_trayectoria(
+            obtener_estimaciones(graph, "true_pose"), poses
+        )
+        cierre_actual = calcular_error_cierre(graph, poses)
+
+        mejor_intento.update(
+            {
+                "poses_after": poses.copy(),
+                "cost_after": coste_despues,
+                "accepted": aceptado,
+                "damping_after": damping,
+                "rmse_after": metricas_actuales["position_rmse"],
+                "closure_after": cierre_actual["translation"],
+                "closure_angle_after_deg": cierre_actual["orientation_deg"],
+            }
+        )
+        history.append(mejor_intento)
+
+        if not aceptado:
+            break
+
+        mejora_relativa = (coste_antes - coste_despues) / max(coste_antes, 1.0)
+        if mejor_intento["step_norm"] < TOLERANCIA_INCREMENTO:
+            converged = True
+            break
+        if mejora_relativa < TOLERANCIA_COSTE_RELATIVO:
+            converged = True
+            break
+
+    sistema_final = ensamblar_sistema(graph, poses)
+    return {
+        "initial_poses": validar_trayectoria(poses_iniciales),
+        "optimized_poses": poses,
+        "history": history,
+        "iterations": len(history),
+        "converged": converged,
+        "final_system": sistema_final,
+    }
+```
+
+El optimizador sigue este proceso:
+
+```text
+1. ensamblar e, J, Ω, H y g
+
+2. resolver un incremento amortiguado
+
+3. aplicar el incremento a todas las poses
+
+4. calcular el coste candidato
+
+5. aceptar si el coste disminuye
+
+6. reducir λ después de aceptar
+
+7. aumentar λ después de rechazar
+
+8. comprobar convergencia
+```
+
+Cuando un paso es aceptado:
+
+$$
+\lambda
+\leftarrow
+\max(0.32\lambda,10^{-10})
+$$
+
+Cuando se rechaza:
+
+$$
+\lambda
+\leftarrow
+\min(8\lambda,10^{12})
+$$
+
+La optimización converge en:
+
+
+```text
+5 iteraciones
+```
+
+La historia completa es:
+
+| Iteración | Coste antes | Coste después | RMSE después | Cierre después | $\lambda$ | $\lVert\Delta X\rVert$ | Aceptada |
+|---:|---:|---:|---:|---:|---:|---:|:---:|
+| `1` | `194.795099744932` | `2.101338917831` | `0.118170528 m` | `0.065967556 m` | `0.001` | `1.19330551243` | `sí` |
+| `2` | `2.101338917831` | `0.312714506778` | `0.110697842 m` | `0.000448585 m` | `0.00032` | `0.193718882466` | `sí` |
+| `3` | `0.312714506778` | `0.312613836296` | `0.109683725 m` | `0.000463821 m` | `0.0001024` | `0.0117670247449` | `sí` |
+| `4` | `0.312613836296` | `0.312613755818` | `0.109646792 m` | `0.000464199 m` | `3.2768e-05` | `0.00035305318281` | `sí` |
+| `5` | `0.312613755818` | `0.312613755810` | `0.109646409 m` | `0.000464203 m` | `1.048576e-05` | `3.61081675186e-06` | `sí` |
+
+La primera iteración produce la mayor corrección.
+
+Las iteraciones posteriores refinan la solución hasta que la mejora relativa o la norma del incremento se vuelven muy pequeñas.
+
+---
+
+#### Construcción del resultado completo
+
+```python
+def crear_resultado_pose_graph_slam():
+    """Construye, optimiza y analiza el ejemplo completo."""
+
+    graph = crear_pose_graph()
+    poses_reales = obtener_estimaciones(graph, "true_pose")
+    poses_iniciales = obtener_estimaciones(graph, "initial_estimate")
+
+    sistema_inicial = ensamblar_sistema(graph, poses_iniciales)
+    metricas_iniciales = calcular_metricas_trayectoria(
+        poses_reales, poses_iniciales
+    )
+    cierre_inicial = calcular_error_cierre(graph, poses_iniciales)
+
+    optimizacion = optimizar_pose_graph(graph, poses_iniciales)
+    poses_optimizadas = optimizacion["optimized_poses"]
+    actualizar_estimaciones_grafo(graph, poses_optimizadas)
+
+    sistema_final = optimizacion["final_system"]
+    metricas_finales = calcular_metricas_trayectoria(
+        poses_reales, poses_optimizadas
+    )
+    cierre_final = calcular_error_cierre(graph, poses_optimizadas)
+    gauge = analizar_rango_y_gauge(graph, poses_optimizadas)
+
+    return {
+        "graph": graph,
+        "true_trajectory": poses_reales,
+        "initial_trajectory": poses_iniciales,
+        "optimized_trajectory": poses_optimizadas,
+        "initial_system": sistema_inicial,
+        "final_system": sistema_final,
+        "initial_metrics": metricas_iniciales,
+        "final_metrics": metricas_finales,
+        "initial_closure": cierre_inicial,
+        "final_closure": cierre_final,
+        "optimization": optimizacion,
+        "gauge": gauge,
+    }
+```
+
+Esta función coordina todo el apartado:
+
+```text
+crear el pose graph
+
+extraer trayectoria real
+
+extraer trayectoria inicial
+
+calcular sistema y métricas iniciales
+
+optimizar
+
+actualizar el grafo
+
+calcular sistema y métricas finales
+
+analizar gauge
+```
+
+El resultado conserva todos los datos necesarios para estudiar y reproducir la optimización.
+
+---
+
+#### Creación de un estado didáctico
+
+```python
+def crear_estado_animacion(
+    *,
+    phase,
+    message,
+    visible_pose_count=0,
+    visible_odometry_count=0,
+    show_prior=False,
+    show_loop=False,
+    show_true=True,
+    show_initial=False,
+    show_current=False,
+    current_poses=None,
+    iteration=None,
+    cost=None,
+    rmse=None,
+    closure_error=None,
+    damping=None,
+    step_norm=None,
+    accepted=None,
+    show_cost_history=False,
+    show_connections=False,
+):
+    """Crea un estado autocontenido para el visualizador."""
+
+    return {
+        "phase": str(phase),
+        "message": str(message),
+        "visible_pose_count": int(visible_pose_count),
+        "visible_odometry_count": int(visible_odometry_count),
+        "show_prior": bool(show_prior),
+        "show_loop": bool(show_loop),
+        "show_true": bool(show_true),
+        "show_initial": bool(show_initial),
+        "show_current": bool(show_current),
+        "current_poses": (
+            None
+            if current_poses is None
+            else np.asarray(current_poses, dtype=float).copy()
+        ),
+        "iteration": None if iteration is None else int(iteration),
+        "cost": None if cost is None else float(cost),
+        "rmse": None if rmse is None else float(rmse),
+        "closure_error": (
+            None if closure_error is None else float(closure_error)
+        ),
+        "damping": None if damping is None else float(damping),
+        "step_norm": None if step_norm is None else float(step_norm),
+        "accepted": accepted,
+        "show_cost_history": bool(show_cost_history),
+        "show_connections": bool(show_connections),
+    }
+```
+
+Cada estado almacena:
+
+```text
+fase
+
+mensaje
+
+poses visibles
+
+odometrías visibles
+
+prior visible
+
+cierre visible
+
+trayectoria real
+
+trayectoria inicial
+
+trayectoria actual
+
+iteración
+
+coste
+
+RMSE
+
+error de cierre
+
+damping
+
+norma del paso
+
+aceptación
+
+historial de coste
+```
+
+La función prepara los datos, pero no realiza el dibujo.
+
+---
+
+#### Interpolación de trayectorias
+
+```python
+def interpolar_trayectorias(origen, destino, alpha):
+    """Interpola posiciones y orientaciones por el camino angular corto."""
+
+    origen = validar_trayectoria(origen, "origen")
+    destino = validar_trayectoria(destino, "destino")
+    alpha = float(alpha)
+    if origen.shape != destino.shape:
+        raise ValueError("Las trayectorias deben tener la misma forma.")
+    if not 0.0 <= alpha <= 1.0:
+        raise ValueError("alpha debe pertenecer a [0, 1].")
+
+    resultado = (1.0 - alpha) * origen + alpha * destino
+    for indice in range(len(resultado)):
+        diferencia = normalizar_angulo(destino[indice, 2] - origen[indice, 2])
+        resultado[indice, 2] = normalizar_angulo(
+            origen[indice, 2] + alpha * diferencia
+        )
+    return resultado
+```
+
+Entre dos iteraciones se generan estados intermedios.
+
+Las posiciones se interpolan linealmente.
+
+Las orientaciones siguen el camino angular más corto:
+
+$$
+\theta(\alpha)
+=
+\operatorname{wrap}
+\left(
+\theta_a
++
+\alpha
+\operatorname{wrap}
+(
+\theta_b-\theta_a
+)
+\right)
+$$
+
+con:
+
+$$
+\alpha\in[0,1]
+$$
+
+Esto permite observar el movimiento progresivo de todas las poses.
+
+---
+
+#### Secuencia completa de estados
+
+```python
+def crear_estados_animacion(resultado):
+    """Crea una secuencia completa de Pose Graph SLAM."""
+
+    graph = resultado["graph"]
+    inicial = resultado["initial_trajectory"]
+    optimizada = resultado["optimized_trajectory"]
+    numero_poses = len(inicial)
+    numero_odometrias = numero_poses - 1
+    states = []
+
+    def add(phase, message, repeat=1, **kwargs):
+        for _ in range(repeat):
+            states.append(
+                crear_estado_animacion(
+                    phase=phase,
+                    message=message,
+                    **kwargs,
+                )
+            )
+
+    add(
+        "introduction",
+        "Pose Graph SLAM representa poses como vértices y mediciones como aristas.",
+        repeat=3,
+        show_true=True,
+    )
+
+    for count in range(1, numero_poses + 1):
+        add(
+            "build_poses",
+            "Se crean las poses que formarán el estado del problema.",
+            visible_pose_count=count,
+            show_true=True,
+            show_initial=True,
+        )
+
+    add(
+        "prior",
+        "El prior fija x0 y elimina la libertad global de gauge.",
+        repeat=4,
+        visible_pose_count=numero_poses,
+        show_true=True,
+        show_initial=True,
+        show_prior=True,
+    )
+
+    for count in range(1, numero_odometrias + 1):
+        add(
+            "odometry",
+            "La odometría añade restricciones entre poses consecutivas.",
+            visible_pose_count=numero_poses,
+            visible_odometry_count=count,
+            show_true=True,
+            show_initial=True,
+            show_prior=True,
+        )
+
+    add(
+        "drift",
+        "La cadena es localmente coherente, pero la trayectoria acumula deriva.",
+        repeat=4,
+        visible_pose_count=numero_poses,
+        visible_odometry_count=numero_odometrias,
+        show_true=True,
+        show_initial=True,
+        show_prior=True,
+        current_poses=inicial,
+        cost=resultado["initial_system"]["cost"],
+        rmse=resultado["initial_metrics"]["position_rmse"],
+        closure_error=resultado["initial_closure"]["translation"],
+    )
+
+    add(
+        "loop_closure",
+        "El cierre de ciclo conecta la última pose con el lugar inicial.",
+        repeat=5,
+        visible_pose_count=numero_poses,
+        visible_odometry_count=numero_odometrias,
+        show_true=True,
+        show_initial=True,
+        show_prior=True,
+        show_loop=True,
+        current_poses=inicial,
+        cost=resultado["initial_system"]["cost"],
+        rmse=resultado["initial_metrics"]["position_rmse"],
+        closure_error=resultado["initial_closure"]["translation"],
+    )
+
+    cost_history = [resultado["initial_system"]["cost"]]
+
+    for entry in resultado["optimization"]["history"]:
+        antes = entry["poses_before"]
+        despues = entry["poses_after"]
+        for alpha in (0.0, 0.25, 0.50, 0.75, 1.0):
+            poses_interpoladas = interpolar_trayectorias(antes, despues, alpha)
+            coste_interp = calcular_coste_total(graph, poses_interpoladas)
+            metricas_interp = calcular_metricas_trayectoria(
+                resultado["true_trajectory"], poses_interpoladas
+            )
+            cierre_interp = calcular_error_cierre(graph, poses_interpoladas)
+
+            add(
+                "optimization",
+                "Todas las poses se corrigen conjuntamente para reducir el coste.",
+                visible_pose_count=numero_poses,
+                visible_odometry_count=numero_odometrias,
+                show_true=True,
+                show_initial=True,
+                show_current=True,
+                show_prior=True,
+                show_loop=True,
+                current_poses=poses_interpoladas,
+                iteration=entry["iteration"] + 1,
+                cost=coste_interp,
+                rmse=metricas_interp["position_rmse"],
+                closure_error=cierre_interp["translation"],
+                damping=entry["damping"],
+                step_norm=entry["step_norm"],
+                accepted=entry["accepted"],
+                show_cost_history=True,
+            )
+
+        cost_history.append(entry["cost_after"])
+
+    add(
+        "comparison",
+        "La optimización reduce el coste, el RMSE y el error de cierre.",
+        repeat=5,
+        visible_pose_count=numero_poses,
+        visible_odometry_count=numero_odometrias,
+        show_true=True,
+        show_initial=True,
+        show_current=True,
+        show_prior=True,
+        show_loop=True,
+        current_poses=optimizada,
+        iteration=resultado["optimization"]["iterations"],
+        cost=resultado["final_system"]["cost"],
+        rmse=resultado["final_metrics"]["position_rmse"],
+        closure_error=resultado["final_closure"]["translation"],
+        show_cost_history=True,
+    )
+
+    add(
+        "summary",
+        "La odometría aporta continuidad local; el cierre y el prior permiten coherencia global.",
+        repeat=5,
+        visible_pose_count=numero_poses,
+        visible_odometry_count=numero_odometrias,
+        show_true=True,
+        show_initial=True,
+        show_current=True,
+        show_prior=True,
+        show_loop=True,
+        current_poses=optimizada,
+        iteration=resultado["optimization"]["iterations"],
+        cost=resultado["final_system"]["cost"],
+        rmse=resultado["final_metrics"]["position_rmse"],
+        closure_error=resultado["final_closure"]["translation"],
+        show_cost_history=True,
+        show_connections=True,
+    )
+
+    for step, state in enumerate(states, start=1):
+        state["step"] = step
+        state["total_steps"] = len(states)
+        state["cost_history"] = list(cost_history)
+
+    return states
+```
+
+La secuencia muestra:
+
+1. el concepto de Pose Graph SLAM;
+2. la aparición de las dieciséis poses;
+3. el prior sobre `x0`;
+4. las quince aristas de odometría;
+5. la trayectoria inicial con deriva;
+6. la incorporación del cierre;
+7. las cinco iteraciones de optimización;
+8. estados interpolados dentro de cada iteración;
+9. la comparación antes y después;
+10. el resumen final.
+
+La demostración contiene:
+
+
+```text
+82 estados
+```
+
+El vídeo puede mostrar de forma continua que la optimización mueve el conjunto de poses y no solo el último vértice.
+
+---
+
+#### Validación de la estructura del grafo
+
+```python
+def validar_grafo(graph):
+    """Comprueba la estructura del pose graph."""
+
+    if graph.number_of_nodes() != NUMERO_POSES:
+        raise ValueError("Debe existir un nodo por pose.")
+    if graph.number_of_edges() != NUMERO_POSES:
+        raise ValueError("Deben existir 15 odometrías y un cierre de ciclo.")
+    if not nx.is_connected(graph):
+        raise ValueError("El pose graph debe ser conectado.")
+    if "prior" not in graph.graph:
+        raise ValueError("Debe existir un prior.")
+
+    odometrias = 0
+    cierres = 0
+    for _, _, datos in graph.edges(data=True):
+        if datos["factor_type"] == "odometry":
+            odometrias += 1
+        elif datos["factor_type"] == "loop_closure":
+            cierres += 1
+
+        covarianza = datos["covariance"]
+        informacion = datos["information"]
+        if not np.allclose(covarianza @ informacion, np.eye(3), atol=1e-10):
+            raise ValueError("Covarianza e información no son inversas.")
+
+    if odometrias != NUMERO_POSES - 1:
+        raise ValueError("Falta alguna restricción de odometría.")
+    if cierres != 1:
+        raise ValueError("Debe existir exactamente un cierre de ciclo.")
+```
+
+La validación exige:
+
+```text
+16 nodos
+
+16 aristas binarias
+
+15 odometrías
+
+1 cierre de ciclo
+
+1 prior
+
+grafo conectado
+```
+
+También comprueba:
+
+$$
+\Sigma_k\Omega_k
+\approx
+I
+$$
+
+para todas las restricciones binarias.
+
+---
+
+#### Validación del sistema
+
+```python
+def validar_sistema(graph, poses):
+    """Valida dimensiones, simetría, ensamblaje y gauge."""
+
+    sistema = ensamblar_sistema(graph, poses)
+    dimension_estado = 3 * NUMERO_POSES
+    dimension_residuo = 3 * (1 + graph.number_of_edges())
+
+    if sistema["jacobian"].shape != (dimension_residuo, dimension_estado):
+        raise ValueError("El jacobiano tiene una dimensión incorrecta.")
+    if sistema["hessian"].shape != (dimension_estado, dimension_estado):
+        raise ValueError("La Hessiana tiene una dimensión incorrecta.")
+    if not np.allclose(sistema["hessian"], sistema["hessian"].T, atol=1e-8):
+        raise ValueError("La Hessiana debe ser simétrica.")
+    if not np.allclose(
+        sistema["hessian"],
+        sistema["jacobian"].T
+        @ sistema["information"]
+        @ sistema["jacobian"],
+        atol=1e-8,
+    ):
+        raise ValueError("H no coincide con JᵀΩJ.")
+    if not np.allclose(
+        sistema["gradient"],
+        sistema["jacobian"].T
+        @ sistema["information"]
+        @ sistema["residual"],
+        atol=1e-8,
+    ):
+        raise ValueError("g no coincide con JᵀΩe.")
+
+    gauge = analizar_rango_y_gauge(graph, poses)
+    if gauge["without_prior"]["nullity"] != 3:
+        raise ValueError("Sin prior deben quedar tres libertades de gauge.")
+    if gauge["with_prior"]["nullity"] != 0:
+        raise ValueError("Con prior el sistema debe tener rango completo.")
+```
+
+Las dimensiones comprobadas son:
+
+$$
+J\in\mathbb{R}^{51\times48}
+$$
+
+$$
+H\in\mathbb{R}^{48\times48}
+$$
+
+También se valida:
+
+$$
+H=H^T
+$$
+
+$$
+H=J^T\Omega J
+$$
+
+$$
+g=J^T\Omega e
+$$
+
+y:
+
+```text
+sin prior:
+nulidad = 3
+
+con prior:
+nulidad = 0
+```
+
+---
+
+#### Validación de la optimización
+
+```python
+def validar_optimizacion(resultado):
+    """Comprueba que la optimización mejora el pose graph."""
+
+    coste_inicial = resultado["initial_system"]["cost"]
+    coste_final = resultado["final_system"]["cost"]
+    rmse_inicial = resultado["initial_metrics"]["position_rmse"]
+    rmse_final = resultado["final_metrics"]["position_rmse"]
+    cierre_inicial = resultado["initial_closure"]["translation"]
+    cierre_final = resultado["final_closure"]["translation"]
+
+    if not coste_final < coste_inicial:
+        raise ValueError("El coste final debe ser menor que el inicial.")
+    if not rmse_final < rmse_inicial:
+        raise ValueError("El RMSE final debe ser menor que el inicial.")
+    if not cierre_final < cierre_inicial:
+        raise ValueError("El error de cierre debe reducirse.")
+    if coste_final > 0.25 * coste_inicial:
+        raise ValueError("La reducción de coste debe ser claramente visible.")
+    if cierre_final > 0.25 * cierre_inicial:
+        raise ValueError("El cierre final debe mejorar de forma clara.")
+
+    history = resultado["optimization"]["history"]
+    if not history:
+        raise ValueError("La optimización debe realizar al menos una iteración.")
+    accepted_costs = [entry["cost_after"] for entry in history if entry["accepted"]]
+    if any(b >= a for a, b in zip(accepted_costs, accepted_costs[1:])):
+        raise ValueError("Los costes aceptados deben disminuir estrictamente.")
+```
+
+La optimización debe satisfacer:
+
+$$
+F_{\mathrm{final}}
+<
+F_{\mathrm{inicial}}
+$$
+
+$$
+\operatorname{RMSE}_{\mathrm{final}}
+<
+\operatorname{RMSE}_{\mathrm{inicial}}
+$$
+
+$$
+e_{\mathrm{cierre}}^{\mathrm{final}}
+<
+e_{\mathrm{cierre}}^{\mathrm{inicial}}
+$$
+
+Además, los costes de todos los pasos aceptados deben disminuir estrictamente.
+
+---
+
+#### Validación completa
+
+```python
+def validar_resultados(resultado, states):
+    """Ejecuta todas las validaciones matemáticas y didácticas."""
+
+    validar_grafo(resultado["graph"])
+    validar_sistema(resultado["graph"], resultado["optimized_trajectory"])
+    validar_optimizacion(resultado)
+
+    if len(states) < 60:
+        raise ValueError("La animación debe contener al menos sesenta estados.")
+    if states[-1]["phase"] != "summary":
+        raise ValueError("El último estado debe ser el resumen.")
+    if not states[-1]["show_initial"] or not states[-1]["show_current"]:
+        raise ValueError("El estado final debe comparar antes y después.")
+    if not states[-1]["show_loop"] or not states[-1]["show_prior"]:
+        raise ValueError("El estado final debe mostrar prior y cierre.")
+
+    inicial = resultado["initial_metrics"]
+    final = resultado["final_metrics"]
+    gauge = resultado["gauge"]
+
+    return {
+        "pose_count": resultado["graph"].number_of_nodes(),
+        "odometry_count": NUMERO_POSES - 1,
+        "loop_count": 1,
+        "factor_count": 1 + resultado["graph"].number_of_edges(),
+        "state_count": len(states),
+        "iterations": resultado["optimization"]["iterations"],
+        "converged": resultado["optimization"]["converged"],
+        "initial_cost": resultado["initial_system"]["cost"],
+        "final_cost": resultado["final_system"]["cost"],
+        "initial_rmse": inicial["position_rmse"],
+        "final_rmse": final["position_rmse"],
+        "initial_closure": resultado["initial_closure"]["translation"],
+        "final_closure": resultado["final_closure"]["translation"],
+        "initial_angle_rmse_deg": inicial["orientation_rmse_deg"],
+        "final_angle_rmse_deg": final["orientation_rmse_deg"],
+        "rank_without_prior": gauge["without_prior"]["rank"],
+        "nullity_without_prior": gauge["without_prior"]["nullity"],
+        "rank_with_prior": gauge["with_prior"]["rank"],
+        "nullity_with_prior": gauge["with_prior"]["nullity"],
+        "jacobian_shape": resultado["final_system"]["jacobian"].shape,
+        "hessian_shape": resultado["final_system"]["hessian"].shape,
+    }
+```
+
+La validación final comprueba simultáneamente:
+
+- estructura del grafo;
+- dimensiones del sistema;
+- ensamblaje matricial;
+- gauge;
+- reducción del coste;
+- reducción del RMSE;
+- reducción del cierre;
+- historia de iteraciones;
+- número suficiente de estados;
+- comparación final antes/después;
+- presencia del prior;
+- presencia del cierre.
+
+El resumen validado es:
+
+| Magnitud | Resultado |
+|---|---:|
+| Poses | `16` |
+| Restricciones de odometría | `15` |
+| Cierres de ciclo | `1` |
+| Factores totales | `17` |
+| Estados | `82` |
+| Iteraciones | `5` |
+| Convergencia detectada | `sí` |
+| Coste inicial | `194.795099744932` |
+| Coste final | `0.312613755810` |
+| RMSE inicial | `0.298279615 m` |
+| RMSE final | `0.109646409 m` |
+| Cierre inicial | `0.639933439 m` |
+| Cierre final | `0.000464203 m` |
+| RMSE angular inicial | `3.802989299°` |
+| RMSE angular final | `0.396951040°` |
+| Rango sin prior | `45` |
+| Nulidad sin prior | `3` |
+| Rango con prior | `48` |
+| Nulidad con prior | `0` |
+| Forma de J | `(51, 48)` |
+| Forma de H | `(48, 48)` |
+
+Las reducciones relativas son:
+
+
+```text
+coste:
+99.839517 %
+
+RMSE de posición:
+63.240395 %
+
+error de cierre:
+99.927461 %
+```
+
+La idea central del código es:
+
+```text
+la odometría produce
+una trayectoria localmente coherente
+
+el cierre revela
+una inconsistencia global
+
+el prior fija
+el sistema de referencia
+
+la optimización modifica
+todas las poses
+
+el coste y el error de cierre
+disminuyen conjuntamente
+```
+
+---
+
+### 6.2.46. Resultado visual
+
+![Pose Graph SLAM 2D: antes y después de optimizar](https://raw.githubusercontent.com/IvanCS-Chenfu/M-todos-Matem-ticos/main/Grafos/assets/06_graph_slam/02_pose_graph_slam_basico.png)
+
+La figura final presenta una comparación directa entre la estimación inicial y el resultado optimizado.
+
+#### Panel izquierdo: antes de optimizar
+
+Muestra:
+
+- la trayectoria real de referencia;
+- la trayectoria inicial obtenida mediante odometría;
+- las dieciséis poses;
+- las restricciones consecutivas;
+- el prior sobre `x0`;
+- el cierre `x15 → x0`;
+- la separación entre la última pose estimada y el origen.
+
+La odometría conserva una forma local razonable, pero la trayectoria estimada no cierra.
+
+Las métricas iniciales son:
+
+
+```text
+coste:
+194.795100
+
+RMSE:
+0.298280 m
+
+error de cierre:
+0.639933 m
+```
+
+#### Panel derecho: después de optimizar
+
+Muestra:
+
+- la misma trayectoria real;
+- la trayectoria corregida;
+- las poses optimizadas;
+- el prior;
+- el cierre prácticamente satisfecho;
+- la redistribución de las correcciones.
+
+Las métricas finales son:
+
+
+```text
+coste:
+0.312614
+
+RMSE:
+0.109646 m
+
+error de cierre:
+0.000464 m
+```
+
+El prior mantiene `x0` fijada al marco global.
+
+Las demás poses cambian de forma gradual para conservar la coherencia de la odometría y satisfacer el cierre.
+
+#### Panel inferior: convergencia
+
+La gráfica inferior normaliza:
+
+```text
+coste
+
+RMSE
+
+error de cierre
+```
+
+dividiendo cada magnitud por su valor inicial.
+
+Así, las tres curvas comienzan en:
+
+$$
+1
+$$
+
+y muestran su reducción a lo largo de las iteraciones.
+
+El coste y el error de cierre caen de forma muy pronunciada en las dos primeras iteraciones.
+
+El RMSE también disminuye, aunque la solución final no coincide exactamente con el ground truth porque el optimizador intenta satisfacer mediciones ruidosas, no copiar la trayectoria real.
+
+El mensaje visual principal es:
+
+```text
+antes:
+la cadena odométrica contiene deriva
+
+después:
+el prior y el cierre permiten
+una solución globalmente coherente
+```
+
+---
+
+### 6.2.47. Vídeo o demostración visual
+
+[02_pose_graph_slam_basico.webm](https://github.com/user-attachments/assets/1b079c4a-62bd-49e7-aaa8-17f8f88d0817)
+
+El vídeo graba la demostración completa desde la creación del grafo hasta la comparación final.
+
+La secuencia comienza explicando:
+
+```text
+poses = vértices
+
+mediciones = aristas
+```
+
+Después aparecen progresivamente:
+
+```text
+x0
+x1
+x2
+...
+x15
+```
+
+A continuación se añade el prior:
+
+```text
+prior_x0:
+fija x0
+```
+
+El vídeo incorpora después las restricciones de odometría:
+
+```text
+odom_0_1
+odom_1_2
+...
+odom_14_15
+```
+
+La trayectoria inicial se obtiene integrando estas mediciones.
+
+Aunque las aristas consecutivas se satisfacen, aparece deriva global.
+
+Después se incorpora el cierre de ciclo:
+
+$$
+x_{15}
+\longleftrightarrow
+x_0
+$$
+
+La medición del cierre entra en conflicto con la trayectoria inicial.
+
+La animación muestra entonces:
+
+```text
 coste alto
-deriva
-cierre inconsistente
 
-después de optimizar:
-coste bajo
-trayectoria coherente
-cierre satisfecho
+RMSE inicial
+
+error de cierre grande
+
+pose final separada del origen
 ```
 
-El mensaje final será:
+Comienza la optimización de Levenberg-Marquardt.
+
+En cada iteración se calculan:
+
+$$
+e
+$$
+
+$$
+J
+$$
+
+$$
+H=J^T\Omega J
+$$
+
+$$
+g=J^T\Omega e
+$$
+
+y se resuelve:
+
+$$
+\left(
+H+\lambda D
+\right)
+\Delta X
+=
+-g
+$$
+
+Las poses se actualizan mediante:
+
+$$
+x_i
+\leftarrow
+x_i\oplus\Delta x_i
+$$
+
+El vídeo muestra estados interpolados entre dos iteraciones para que el movimiento de la trayectoria sea continuo.
+
+Durante la optimización aparecen:
 
 ```text
-Pose Graph SLAM transforma
-una trayectoria odométrica con deriva
+iteración
 
-en un problema global
-de restricciones entre poses
+coste
 
-la optimización no elimina
-el ruido de las mediciones
+RMSE
 
-encuentra la configuración
-más coherente con todas ellas
+error de cierre
+
+damping
+
+norma del incremento
+
+aceptación del paso
+```
+
+La evolución principal es:
+
+| Iteración | Coste | RMSE | Error de cierre |
+|---:|---:|---:|---:|
+| `0` | `194.795099745` | `0.298279615 m` | `0.639933439 m` |
+| `1` | `2.101338918` | `0.118170528 m` | `0.065967556 m` |
+| `2` | `0.312714507` | `0.110697842 m` | `0.000448585 m` |
+| `3` | `0.312613836` | `0.109683725 m` | `0.000463821 m` |
+| `4` | `0.312613756` | `0.109646792 m` | `0.000464199 m` |
+| `5` | `0.312613756` | `0.109646409 m` | `0.000464203 m` |
+
+La primera iteración mueve todas las poses de forma apreciable.
+
+La segunda reduce el cierre hasta una magnitud inferior al milímetro.
+
+Las iteraciones restantes refinan la trayectoria y estabilizan el coste.
+
+El vídeo termina mostrando simultáneamente:
+
+```text
+trayectoria real
+
+trayectoria inicial
+
+trayectoria optimizada
+
+prior
+
+odometría
+
+cierre de ciclo
+
+curvas de convergencia
+```
+
+La comparación final es:
+
+
+```text
+coste:
+194.795100
+→
+0.312614
+
+RMSE:
+0.298280 m
+→
+0.109646 m
+
+cierre:
+0.639933 m
+→
+0.000464 m
+```
+
+El mensaje final es:
+
+```text
+el cierre de ciclo no corrige
+únicamente la última pose
+
+la inconsistencia se distribuye
+por todo el pose graph
+
+la odometría aporta
+continuidad local
+
+el prior y el cierre aportan
+coherencia global
 ```
 
 ---
