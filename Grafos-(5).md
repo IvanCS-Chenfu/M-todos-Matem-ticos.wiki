@@ -59,13 +59,13 @@ La predicción indica cómo debería percibirse ese mismo landmark según las es
 
 El error de observación compara ambas cantidades:
 
-$$
+```math
 e_{ij}
 =
 \hat z_{ij}
 -
 z_{ij}
-$$
+```
 
 donde:
 
@@ -89,18 +89,18 @@ diferencia entre ambas
 
 En un sensor de rango y rumbo:
 
-$$
+```math
 z_{ij}
 =
 \begin{bmatrix}
 r_{ij}\\
 \beta_{ij}
 \end{bmatrix}
-$$
+```
 
 La predicción se calcula a partir de la geometría entre la pose y el landmark:
 
-$$
+```math
 \hat r_{ij}
 =
 \sqrt{
@@ -108,9 +108,9 @@ $$
 +
 (l_{y_j}-p_{y_i})^2
 }
-$$
+```
 
-$$
+```math
 \hat\beta_{ij}
 =
 \operatorname{wrap}
@@ -123,11 +123,11 @@ l_{x_j}-p_{x_i}
 -
 \theta_i
 \right]
-$$
+```
 
 El residuo es:
 
-$$
+```math
 e_{ij}
 =
 \begin{bmatrix}
@@ -137,7 +137,7 @@ e_{ij}
 \hat\beta_{ij}-\beta_{ij}
 \right)
 \end{bmatrix}
-$$
+```
 
 La normalización angular es imprescindible.
 
@@ -204,9 +204,9 @@ en ese mismo sistema
 
 La condición más importante es:
 
-$$
+```math
 \text{medición y predicción}
-$$
+```
 
 deben representar la misma magnitud, con:
 
@@ -279,7 +279,7 @@ Al finalizar este apartado deberías poder:
 
 En 2D, la pose del robot es:
 
-$$
+```math
 x_i
 =
 \begin{bmatrix}
@@ -287,34 +287,34 @@ p_{x_i}\\
 p_{y_i}\\
 \theta_i
 \end{bmatrix}
-$$
+```
 
 El landmark puntual es:
 
-$$
+```math
 l_j
 =
 \begin{bmatrix}
 l_{x_j}\\
 l_{y_j}
 \end{bmatrix}
-$$
+```
 
 La observación depende de ambas variables:
 
-$$
+```math
 z_{ij}
 =
 h(x_i,l_j)
 +
 n_{ij}
-$$
+```
 
 donde:
 
-$$
+```math
 n_{ij}
-$$
+```
 
 representa el ruido de medición.
 
@@ -350,25 +350,25 @@ Procede de datos sensoriales.
 
 La predicción se calcula a partir del estado estimado.
 
-$$
+```math
 \hat z_{ij}
 =
 h(x_i,l_j)
-$$
+```
 
 Si cambia la pose:
 
-$$
+```math
 x_i
-$$
+```
 
 cambia la predicción.
 
 Si el landmark es variable y cambia:
 
-$$
+```math
 l_j
-$$
+```
 
 también cambia la predicción.
 
@@ -378,23 +378,23 @@ también cambia la predicción.
 
 En este apartado se utilizará la convención:
 
-$$
+```math
 e_{ij}
 =
 \hat z_{ij}
 -
 z_{ij}
-$$
+```
 
 También es posible encontrar:
 
-$$
+```math
 e_{ij}
 =
 z_{ij}
 -
 \hat z_{ij}
-$$
+```
 
 Ambas convenciones son válidas si se mantienen de forma coherente en:
 
@@ -412,36 +412,36 @@ Cambiar únicamente el signo del residuo sin actualizar el resto produce errores
 
 La diferencia en el marco global es:
 
-$$
+```math
 d_{ij}
 =
 l_j-p_i
-$$
+```
 
 con:
 
-$$
+```math
 p_i
 =
 \begin{bmatrix}
 p_{x_i}\\
 p_{y_i}
 \end{bmatrix}
-$$
+```
 
 Por componentes:
 
-$$
+```math
 \Delta x_{ij}
 =
 l_{x_j}-p_{x_i}
-$$
+```
 
-$$
+```math
 \Delta y_{ij}
 =
 l_{y_j}-p_{y_i}
-$$
+```
 
 ---
 
@@ -449,17 +449,17 @@ $$
 
 La distancia geométrica es:
 
-$$
+```math
 \hat r_{ij}
 =
 \left\|
 d_{ij}
 \right\|_2
-$$
+```
 
 Por tanto:
 
-$$
+```math
 \hat r_{ij}
 =
 \sqrt{
@@ -467,7 +467,7 @@ $$
 +
 \Delta y_{ij}^2
 }
-$$
+```
 
 La distancia no depende directamente de la orientación del robot.
 
@@ -477,7 +477,7 @@ La distancia no depende directamente de la orientación del robot.
 
 La dirección global es:
 
-$$
+```math
 \alpha_{ij}
 =
 \operatorname{atan2}
@@ -485,7 +485,7 @@ $$
 \Delta y_{ij},
 \Delta x_{ij}
 \right)
-$$
+```
 
 Este ángulo se mide respecto al eje global.
 
@@ -497,18 +497,18 @@ Todavía no es el rumbo observado por el robot.
 
 El rumbo relativo se obtiene restando la orientación del robot:
 
-$$
+```math
 \hat\beta_{ij}
 =
 \operatorname{wrap}
 \left(
 \alpha_{ij}-\theta_i
 \right)
-$$
+```
 
 Por tanto:
 
-$$
+```math
 \hat\beta_{ij}
 =
 \operatorname{wrap}
@@ -521,7 +521,7 @@ $$
 -
 \theta_i
 \right]
-$$
+```
 
 ---
 
@@ -529,53 +529,53 @@ $$
 
 La predicción completa es:
 
-$$
+```math
 \hat z_{ij}
 =
 \begin{bmatrix}
 \hat r_{ij}\\
 \hat\beta_{ij}
 \end{bmatrix}
-$$
+```
 
 La medición es:
 
-$$
+```math
 z_{ij}
 =
 \begin{bmatrix}
 r_{ij}\\
 \beta_{ij}
 \end{bmatrix}
-$$
+```
 
 El residuo es:
 
-$$
+```math
 e_{ij}
 =
 \begin{bmatrix}
 e_r\\
 e_\beta
 \end{bmatrix}
-$$
+```
 
 con:
 
-$$
+```math
 e_r
 =
 \hat r_{ij}-r_{ij}
-$$
+```
 
-$$
+```math
 e_\beta
 =
 \operatorname{wrap}
 \left(
 \hat\beta_{ij}-\beta_{ij}
 \right)
-$$
+```
 
 ---
 
@@ -583,9 +583,9 @@ $$
 
 Si:
 
-$$
+```math
 e_r>0
-$$
+```
 
 la distancia predicha es mayor que la medida.
 
@@ -599,9 +599,9 @@ landmark más cerca
 
 Si:
 
-$$
+```math
 e_r<0
-$$
+```
 
 la predicción sitúa el landmark demasiado cerca.
 
@@ -611,17 +611,17 @@ la predicción sitúa el landmark demasiado cerca.
 
 Si:
 
-$$
+```math
 e_\beta>0
-$$
+```
 
 la dirección predicha queda girada en sentido positivo respecto a la medición.
 
 Si:
 
-$$
+```math
 e_\beta<0
-$$
+```
 
 queda girada en sentido negativo.
 
@@ -633,19 +633,19 @@ La interpretación exacta depende de la convención de signos del sistema de coo
 
 La función:
 
-$$
+```math
 \operatorname{wrap}(\phi)
-$$
+```
 
 transforma el ángulo al intervalo:
 
-$$
+```math
 [-\pi,\pi)
-$$
+```
 
 Una forma habitual es:
 
-$$
+```math
 \operatorname{wrap}(\phi)
 =
 (\phi+\pi)
@@ -653,29 +653,29 @@ $$
 2\pi
 -
 \pi
-$$
+```
 
 Ejemplo:
 
-$$
+```math
 \hat\beta=179^\circ
-$$
+```
 
-$$
+```math
 \beta=-179^\circ
-$$
+```
 
 La resta directa produce:
 
-$$
+```math
 358^\circ
-$$
+```
 
 pero el error correcto es:
 
-$$
+```math
 -2^\circ
-$$
+```
 
 ---
 
@@ -683,7 +683,7 @@ $$
 
 Supongamos:
 
-$$
+```math
 x_i
 =
 \begin{bmatrix}
@@ -691,59 +691,59 @@ x_i
 2\\
 30^\circ
 \end{bmatrix}
-$$
+```
 
 y:
 
-$$
+```math
 l_j
 =
 \begin{bmatrix}
 5\\
 5
 \end{bmatrix}
-$$
+```
 
 La diferencia global es:
 
-$$
+```math
 d_{ij}
 =
 \begin{bmatrix}
 4\\
 3
 \end{bmatrix}
-$$
+```
 
 La distancia predicha es:
 
-$$
+```math
 \hat r_{ij}
 =
 \sqrt{4^2+3^2}
 =
 5\ \text{m}
-$$
+```
 
 La dirección global es:
 
-$$
+```math
 \alpha_{ij}
 =
 \operatorname{atan2}(3,4)
 \approx
 36.87^\circ
-$$
+```
 
 El rumbo predicho es:
 
-$$
+```math
 \hat\beta_{ij}
 =
 36.87^\circ-30^\circ
 =
 6.87^\circ
-$$
+```
 
 ---
 
@@ -751,54 +751,54 @@ $$
 
 Supongamos que el sensor mide:
 
-$$
+```math
 z_{ij}
 =
 \begin{bmatrix}
 4.80\ \text{m}\\
 8.50^\circ
 \end{bmatrix}
-$$
+```
 
 La predicción anterior era:
 
-$$
+```math
 \hat z_{ij}
 =
 \begin{bmatrix}
 5.00\ \text{m}\\
 6.87^\circ
 \end{bmatrix}
-$$
+```
 
 Entonces:
 
-$$
+```math
 e_r
 =
 5.00-4.80
 =
 0.20\ \text{m}
-$$
+```
 
-$$
+```math
 e_\beta
 =
 6.87^\circ-8.50^\circ
 =
 -1.63^\circ
-$$
+```
 
 El residuo es:
 
-$$
+```math
 e_{ij}
 =
 \begin{bmatrix}
 0.20\ \text{m}\\
 -1.63^\circ
 \end{bmatrix}
-$$
+```
 
 ---
 
@@ -816,15 +816,15 @@ No debe calcularse una norma euclídea directa sin ponderación.
 
 No tendría sentido comparar:
 
-$$
+```math
 0.20\ \text{m}
-$$
+```
 
 con:
 
-$$
+```math
 0.0284\ \text{rad}
-$$
+```
 
 como si fueran la misma magnitud.
 
@@ -836,14 +836,14 @@ La covarianza resuelve este problema.
 
 Para rango-rumbo:
 
-$$
+```math
 \Sigma_{ij}
 =
 \begin{bmatrix}
 \sigma_r^2&0\\
 0&\sigma_\beta^2
 \end{bmatrix}
-$$
+```
 
 donde:
 
@@ -858,22 +858,22 @@ La covarianza expresa la incertidumbre del sensor.
 
 La matriz de información es:
 
-$$
+```math
 \Omega_{ij}
 =
 \Sigma_{ij}^{-1}
-$$
+```
 
 Si la covarianza es diagonal:
 
-$$
+```math
 \Omega_{ij}
 =
 \begin{bmatrix}
 1/\sigma_r^2&0\\
 0&1/\sigma_\beta^2
 \end{bmatrix}
-$$
+```
 
 Una componente precisa recibe mayor peso.
 
@@ -885,23 +885,23 @@ Una componente incierta recibe menor peso.
 
 El error ponderado es:
 
-$$
+```math
 s_{ij}
 =
 e_{ij}^T
 \Omega_{ij}
 e_{ij}
-$$
+```
 
 Con covarianza diagonal:
 
-$$
+```math
 s_{ij}
 =
 \frac{e_r^2}{\sigma_r^2}
 +
 \frac{e_\beta^2}{\sigma_\beta^2}
-$$
+```
 
 Esta expresión compara cada componente con su propia escala de incertidumbre.
 
@@ -911,23 +911,23 @@ Esta expresión compara cada componente con su propia escala de incertidumbre.
 
 La contribución cuadrática puede definirse como:
 
-$$
+```math
 F_{ij}
 =
 \frac{1}{2}
 e_{ij}^T
 \Omega_{ij}
 e_{ij}
-$$
+```
 
 El coste total incluye todas las observaciones:
 
-$$
+```math
 F_{\mathrm{landmarks}}
 =
 \sum_{(i,j)\in E_{\mathrm{obs}}}
 F_{ij}
-$$
+```
 
 ---
 
@@ -935,35 +935,35 @@ $$
 
 Un sensor también puede proporcionar:
 
-$$
+```math
 z_{ij}^{\mathrm{cart}}
 =
 \begin{bmatrix}
 z_x\\
 z_y
 \end{bmatrix}
-$$
+```
 
 La predicción es:
 
-$$
+```math
 \hat z_{ij}^{\mathrm{cart}}
 =
 R(\theta_i)^T
 \left(
 l_j-p_i
 \right)
-$$
+```
 
 El residuo es:
 
-$$
+```math
 e_{ij}^{\mathrm{cart}}
 =
 \hat z_{ij}^{\mathrm{cart}}
 -
 z_{ij}^{\mathrm{cart}}
-$$
+```
 
 ---
 
@@ -971,24 +971,24 @@ $$
 
 La matriz global del robot es:
 
-$$
+```math
 R(\theta_i)
 =
 \begin{bmatrix}
 \cos\theta_i&-\sin\theta_i\\
 \sin\theta_i&\cos\theta_i
 \end{bmatrix}
-$$
+```
 
 Para transformar un vector global al marco del robot se utiliza:
 
-$$
+```math
 R(\theta_i)^T
-$$
+```
 
 Por tanto:
 
-$$
+```math
 \begin{bmatrix}
 \hat z_x\\
 \hat z_y
@@ -999,7 +999,7 @@ R(\theta_i)^T
 \Delta x\\
 \Delta y
 \end{bmatrix}
-$$
+```
 
 ---
 
@@ -1007,43 +1007,43 @@ $$
 
 Desde coordenadas locales:
 
-$$
+```math
 z_x
-$$
+```
 
 y:
 
-$$
+```math
 z_y
-$$
+```
 
 se obtiene:
 
-$$
+```math
 r
 =
 \sqrt{z_x^2+z_y^2}
-$$
+```
 
-$$
+```math
 \beta
 =
 \operatorname{atan2}(z_y,z_x)
-$$
+```
 
 En sentido inverso:
 
-$$
+```math
 z_x
 =
 r\cos\beta
-$$
+```
 
-$$
+```math
 z_y
 =
 r\sin\beta
-$$
+```
 
 ---
 
@@ -1068,9 +1068,9 @@ El sensor puede no coincidir con el origen del robot.
 
 Se necesita una transformación extrínseca:
 
-$$
+```math
 T_{RS}
-$$
+```
 
 donde:
 
@@ -1085,31 +1085,31 @@ La predicción correcta debe incluir esa transformación.
 
 Si la pose global del robot es:
 
-$$
+```math
 T_{WR}
-$$
+```
 
 y la transformación robot-sensor es:
 
-$$
+```math
 T_{RS}
-$$
+```
 
 la pose global del sensor es:
 
-$$
+```math
 T_{WS}
 =
 T_{WR}T_{RS}
-$$
+```
 
 El landmark debe transformarse al marco del sensor mediante:
 
-$$
+```math
 p_S
 =
 T_{SW}p_W
-$$
+```
 
 Ignorar la extrínseca introduce un error sistemático.
 
@@ -1135,7 +1135,7 @@ En algunos problemas, los parámetros de calibración también pueden optimizars
 
 El estado puede ampliarse:
 
-$$
+```math
 Y
 =
 \begin{bmatrix}
@@ -1143,23 +1143,23 @@ X\\
 L\\
 C
 \end{bmatrix}
-$$
+```
 
 donde:
 
-$$
+```math
 C
-$$
+```
 
 contiene parámetros intrínsecos o extrínsecos.
 
 La observación pasa a ser:
 
-$$
+```math
 \hat z_{ij}
 =
 h(x_i,l_j,C)
-$$
+```
 
 ---
 
@@ -1167,7 +1167,7 @@ $$
 
 La linealización es:
 
-$$
+```math
 e_{ij}
 \left(
 x_i\oplus\Delta x_i,
@@ -1179,23 +1179,23 @@ e_{ij}
 A_{ij}\Delta x_i
 +
 B_{ij}\Delta l_j
-$$
+```
 
 donde:
 
-$$
+```math
 A_{ij}
 =
 \frac{\partial e_{ij}}
 {\partial\Delta x_i}
-$$
+```
 
-$$
+```math
 B_{ij}
 =
 \frac{\partial e_{ij}}
 {\partial\Delta l_j}
-$$
+```
 
 ---
 
@@ -1203,35 +1203,35 @@ $$
 
 Sea:
 
-$$
+```math
 q
 =
 \Delta x^2+\Delta y^2
-$$
+```
 
 y:
 
-$$
+```math
 \hat r
 =
 \sqrt q
-$$
+```
 
 Las derivadas respecto al landmark son:
 
-$$
+```math
 \frac{\partial\hat r}
 {\partial l_x}
 =
 \frac{\Delta x}{\hat r}
-$$
+```
 
-$$
+```math
 \frac{\partial\hat r}
 {\partial l_y}
 =
 \frac{\Delta y}{\hat r}
-$$
+```
 
 Respecto a la posición de la pose cambian de signo.
 
@@ -1241,44 +1241,44 @@ Respecto a la posición de la pose cambian de signo.
 
 La dirección global es:
 
-$$
+```math
 \alpha
 =
 \operatorname{atan2}(\Delta y,\Delta x)
-$$
+```
 
 Sus derivadas son:
 
-$$
+```math
 \frac{\partial\alpha}
 {\partial\Delta x}
 =
 -\frac{\Delta y}{q}
-$$
+```
 
-$$
+```math
 \frac{\partial\alpha}
 {\partial\Delta y}
 =
 \frac{\Delta x}{q}
-$$
+```
 
 Como:
 
-$$
+```math
 \hat\beta
 =
 \alpha-\theta
-$$
+```
 
 se cumple:
 
-$$
+```math
 \frac{\partial\hat\beta}
 {\partial\theta}
 =
 -1
-$$
+```
 
 ---
 
@@ -1286,16 +1286,16 @@ $$
 
 Con el orden:
 
-$$
+```math
 x_i=
 \begin{bmatrix}
 p_x&p_y&\theta
 \end{bmatrix}^T
-$$
+```
 
 el jacobiano de la predicción respecto a la pose es:
 
-$$
+```math
 \frac{\partial h}{\partial x_i}
 =
 \begin{bmatrix}
@@ -1307,11 +1307,11 @@ $$
 -\Delta x/q&
 -1
 \end{bmatrix}
-$$
+```
 
 Respecto al landmark:
 
-$$
+```math
 \frac{\partial h}{\partial l_j}
 =
 \begin{bmatrix}
@@ -1321,7 +1321,7 @@ $$
 -\Delta y/q&
 \Delta x/q
 \end{bmatrix}
-$$
+```
 
 El signo final depende de la convención utilizada para el residuo.
 
@@ -1331,21 +1331,21 @@ El signo final depende de la convención utilizada para el residuo.
 
 Cuando:
 
-$$
+```math
 \hat r\rightarrow0
-$$
+```
 
 aparecen divisiones por:
 
-$$
+```math
 \hat r
-$$
+```
 
 y:
 
-$$
+```math
 q
-$$
+```
 
 El rumbo deja de estar bien definido si el landmark coincide con la pose.
 
@@ -1359,30 +1359,30 @@ Un pequeño error angular puede desplazar mucho la predicción cartesiana de un 
 
 Aproximadamente:
 
-$$
+```math
 \Delta s
 \approx
 r\Delta\theta
-$$
+```
 
 Con:
 
-$$
+```math
 r=10\ \text{m}
-$$
+```
 
 y:
 
-$$
+```math
 \Delta\theta=1^\circ
 \approx0.01745\ \text{rad}
-$$
+```
 
 el desplazamiento lateral aproximado es:
 
-$$
+```math
 0.1745\ \text{m}
-$$
+```
 
 ---
 
@@ -1390,25 +1390,25 @@ $$
 
 Si el landmark es conocido:
 
-$$
+```math
 l_j
 =
 l_j^{\mathrm{fijo}}
-$$
+```
 
 el factor solo optimiza la pose.
 
 El jacobiano global contiene un bloque asociado a:
 
-$$
+```math
 x_i
-$$
+```
 
 pero no columnas para:
 
-$$
+```math
 l_j
-$$
+```
 
 La observación aporta información absoluta sobre la pose.
 
@@ -1467,17 +1467,17 @@ Busca un equilibrio según:
 
 Si una observación se conecta al landmark equivocado:
 
-$$
+```math
 z_{ij}
 \rightarrow
 l_k
-$$
+```
 
 con:
 
-$$
+```math
 k\neq j
-$$
+```
 
 el residuo puede ser muy grande.
 
@@ -1494,23 +1494,23 @@ Una asociación falsa puede mover:
 
 Una pérdida robusta sustituye el coste cuadrático:
 
-$$
+```math
 \frac{1}{2}s
-$$
+```
 
 por:
 
-$$
+```math
 \rho(s)
-$$
+```
 
 donde:
 
-$$
+```math
 s
 =
 e^T\Omega e
-$$
+```
 
 El objetivo es reducir la influencia de residuos extremos sin ignorar las observaciones coherentes.
 
@@ -1520,13 +1520,13 @@ El objetivo es reducir la influencia de residuos extremos sin ignorar las observ
 
 Para un umbral:
 
-$$
+```math
 \delta
-$$
+```
 
 el coste de Huber puede escribirse como:
 
-$$
+```math
 \rho(s)
 =
 \begin{cases}
@@ -1540,7 +1540,7 @@ $$
 &
 \sqrt{s}>\delta
 \end{cases}
-$$
+```
 
 Los residuos pequeños conservan comportamiento cuadrático.
 
@@ -1552,35 +1552,35 @@ Los grandes crecen de forma aproximadamente lineal.
 
 En una cámara, el landmark 3D se proyecta a píxel:
 
-$$
+```math
 \hat z_{ij}
 =
 \pi
 \left(
 T_{CW_i}l_j
 \right)
-$$
+```
 
 La medición es:
 
-$$
+```math
 z_{ij}
 =
 \begin{bmatrix}
 u_{ij}\\
 v_{ij}
 \end{bmatrix}
-$$
+```
 
 El residuo es:
 
-$$
+```math
 e_{ij}^{\mathrm{repr}}
 =
 \hat z_{ij}
 -
 z_{ij}
-$$
+```
 
 La idea es la misma:
 
@@ -1608,14 +1608,14 @@ a veces calibración
 
 El coste principal es la suma de errores de reproyección:
 
-$$
+```math
 F
 =
 \sum_{i,j}
 e_{ij}^{T}
 \Omega_{ij}
 e_{ij}
-$$
+```
 
 Por tanto, el error pose-landmark es una pieza fundamental del SLAM visual.
 
@@ -1761,46 +1761,46 @@ El ejemplo contiene:
 
 La pose es:
 
-$$
+```math
 x_0=
 \begin{bmatrix}
 p_x\\
 p_y\\
 \theta
 \end{bmatrix}
-$$
+```
 
 El landmark es:
 
-$$
+```math
 l_0=
 \begin{bmatrix}
 l_x\\
 l_y
 \end{bmatrix}
-$$
+```
 
 La observación es:
 
-$$
+```math
 z=
 \begin{bmatrix}
 r\\
 \beta
 \end{bmatrix}
-$$
+```
 
 La predicción se calcula mediante:
 
-$$
+```math
 \hat z=h(x_0,l_0)
-$$
+```
 
 y el residuo utiliza:
 
-$$
+```math
 e=\hat z-z
-$$
+```
 
 Los parámetros deterministas son:
 
@@ -1845,41 +1845,41 @@ No se utilizan números aleatorios.
 
 La pose global del sensor es:
 
-$$
+```math
 T_{WS}=T_{WR}T_{RS}
-$$
+```
 
 El landmark se expresa en el marco del sensor:
 
-$$
+```math
 p_S=R_S^T(l-p_S^W)
-$$
+```
 
 Si:
 
-$$
+```math
 p_S=
 \begin{bmatrix}
 x_S\\
 y_S
 \end{bmatrix}
-$$
+```
 
 la predicción es:
 
-$$
+```math
 \hat r=\sqrt{x_S^2+y_S^2}
-$$
+```
 
-$$
+```math
 \hat\beta=\operatorname{atan2}(y_S,x_S)
-$$
+```
 
 El residuo angular se normaliza al intervalo:
 
-$$
+```math
 [-\pi,\pi)
-$$
+```
 
 ---
 
@@ -2282,21 +2282,21 @@ def evaluar_observacion(
 
 La incertidumbre permite combinar metros y radianes mediante:
 
-$$
+```math
 \Sigma=
 \begin{bmatrix}
 \sigma_r^2&0\\
 0&\sigma_\beta^2
 \end{bmatrix}
-$$
+```
 
-$$
+```math
 \Omega=\Sigma^{-1}
-$$
+```
 
-$$
+```math
 s=e^T\Omega e
-$$
+```
 
 #### Covarianza de la observación
 
@@ -2447,13 +2447,13 @@ def completar_costes(evaluacion, informacion):
 
 La observación depende de cinco variables cuando se consideran simultáneamente pose y landmark:
 
-$$
+```math
 J=
 \begin{bmatrix}
 J_x&J_l
 \end{bmatrix}
 \in\mathbb{R}^{2\times5}
-$$
+```
 
 #### Jacobiano analítico respecto a la pose
 
@@ -3407,21 +3407,21 @@ norma cartesiana:
 #### Covarianza, información y coste
 
 
-$$
+```math
 \Sigma=
 \begin{bmatrix}
 0.014400000000&0\\
 0&0.001474348312
 \end{bmatrix}
-$$
+```
 
-$$
+```math
 \Omega=
 \begin{bmatrix}
 69.444444444&0\\
 0&678.265774796
 \end{bmatrix}
-$$
+```
 
 | Componente | Contribución de Mahalanobis |
 |---|---:|
@@ -3445,21 +3445,21 @@ El residuo inicial se encuentra dentro de la región cuadrática de Huber.
 #### Jacobianos
 
 
-$$
+```math
 J_x=
 \begin{bmatrix}
 -0.712813063&-0.701354074&-0.002203964\\
 0.149934947&-0.152384641&-1.061215248
 \end{bmatrix}
-$$
+```
 
-$$
+```math
 J_l=
 \begin{bmatrix}
 0.712813063&0.701354074\\
 -0.149934947&0.152384641
 \end{bmatrix}
-$$
+```
 
 ```text
 error máximo pose analítico-numérico:
@@ -3721,27 +3721,27 @@ El error radial y el error angular se resaltan por separado.
 
 Después se forma:
 
-$$
+```math
 e=
 \begin{bmatrix}
 e_r\\
 e_\beta
 \end{bmatrix}
-$$
+```
 
 La covarianza explica cómo se combinan metros y radianes.
 
 La animación calcula:
 
-$$
+```math
 s=e^T\Omega e
-$$
+```
 
 y:
 
-$$
+```math
 F=\frac{1}{2}s
-$$
+```
 
 También muestra el límite angular:
 
@@ -3996,46 +3996,46 @@ o a una detección falsa?
 
 Si una observación actual es:
 
-$$
+```math
 z_k
-$$
+```
 
 y los landmarks almacenados son:
 
-$$
+```math
 L=
 \left\{
 l_0,l_1,\ldots,l_M
 \right\}
-$$
+```
 
 la asociación busca una correspondencia:
 
-$$
+```math
 c_k
 \in
 \left\{
 0,1,\ldots,M,\varnothing
 \right\}
-$$
+```
 
 donde:
 
-$$
+```math
 c_k=j
-$$
+```
 
 significa que la observación procede del landmark:
 
-$$
+```math
 l_j
-$$
+```
 
 y:
 
-$$
+```math
 c_k=\varnothing
-$$
+```
 
 significa que no se ha asociado con ningún landmark existente.
 
@@ -4183,33 +4183,33 @@ Al finalizar este apartado deberías poder:
 
 Una asociación es una hipótesis que relaciona una observación actual con una entidad almacenada.
 
-$$
+```math
 z_k
 \longleftrightarrow
 l_j
-$$
+```
 
 Puede representarse mediante:
 
-$$
+```math
 c_k=j
-$$
+```
 
 También puede asociar dos observaciones de instantes distintos:
 
-$$
+```math
 z_k^{(t)}
 \longleftrightarrow
 z_m^{(t-1)}
-$$
+```
 
 o dos lugares:
 
-$$
+```math
 \mathcal{I}_t
 \longleftrightarrow
 \mathcal{I}_r
-$$
+```
 
 La escala de la asociación depende del sistema.
 
@@ -4297,11 +4297,11 @@ Una observación puede producir cuatro resultados principales.
 
 #### Asociación correcta
 
-$$
+```math
 z_k
 \rightarrow
 l_j
-$$
+```
 
 y ambos representan el mismo elemento físico.
 
@@ -4315,11 +4315,11 @@ La observación se conecta a un landmark diferente del que la produjo.
 
 #### Observación nueva o no asociada
 
-$$
+```math
 z_k
 \rightarrow
 \varnothing
-$$
+```
 
 Puede crear un nuevo landmark, permanecer pendiente o descartarse.
 
@@ -4329,13 +4329,13 @@ Puede crear un nuevo landmark, permanecer pendiente o descartarse.
 
 Para una observación:
 
-$$
+```math
 z_k
-$$
+```
 
 puede construirse un conjunto de hipótesis:
 
-$$
+```math
 \mathcal{H}_k
 =
 \left\{
@@ -4345,7 +4345,7 @@ h_{k1},
 h_{kM},
 h_{k\varnothing}
 \right\}
-$$
+```
 
 Cada hipótesis puede tener:
 
@@ -4402,11 +4402,11 @@ Ejemplos:
 
 En estos casos, la asociación puede comenzar con:
 
-$$
+```math
 \operatorname{id}(z_k)
 =
 \operatorname{id}(l_j)
-$$
+```
 
 Aun así, conviene verificar la geometría y la consistencia temporal.
 
@@ -4445,23 +4445,23 @@ contexto
 
 Una observación visual puede tener descriptor:
 
-$$
+```math
 d_k
-$$
+```
 
 El landmark almacenado puede tener:
 
-$$
+```math
 d_j
-$$
+```
 
 Se calcula una distancia:
 
-$$
+```math
 D_{kj}
 =
 D(d_k,d_j)
-$$
+```
 
 Cuanto menor sea la distancia, mayor es el parecido.
 
@@ -4500,37 +4500,37 @@ geometría
 
 Para una pose estimada:
 
-$$
+```math
 x_i
-$$
+```
 
 y un landmark:
 
-$$
+```math
 l_j
-$$
+```
 
 la observación predicha es:
 
-$$
+```math
 \hat z_{ij}
 =
 h(x_i,l_j)
-$$
+```
 
 La medición actual es:
 
-$$
+```math
 z_k
-$$
+```
 
 La innovación o residuo candidato puede escribirse como:
 
-$$
+```math
 \nu_{kj}
 =
 z_k-\hat z_{ij}
-$$
+```
 
 La convención de signo puede invertirse si se utiliza coherentemente.
 
@@ -4542,7 +4542,7 @@ Una asociación es geométricamente plausible si la medición es compatible con 
 
 En rango-rumbo:
 
-$$
+```math
 \nu_{kj}
 =
 \begin{bmatrix}
@@ -4552,7 +4552,7 @@ r_k-\hat r_{ij}\\
 \beta_k-\hat\beta_{ij}
 \right)
 \end{bmatrix}
-$$
+```
 
 Una diferencia pequeña en distancia y ángulo favorece la asociación.
 
@@ -4564,7 +4564,7 @@ La innovación no debe evaluarse sin considerar incertidumbre.
 
 Una aproximación lineal es:
 
-$$
+```math
 S_{kj}
 =
 H_x\Sigma_xH_x^T
@@ -4572,7 +4572,7 @@ H_x\Sigma_xH_x^T
 H_l\Sigma_lH_l^T
 +
 R_k
-$$
+```
 
 donde:
 
@@ -4589,13 +4589,13 @@ Una predicción incierta admite una región de compatibilidad mayor.
 
 La compatibilidad normalizada se calcula mediante:
 
-$$
+```math
 d_{kj}^2
 =
 \nu_{kj}^T
 S_{kj}^{-1}
 \nu_{kj}
-$$
+```
 
 Esta distancia:
 
@@ -4612,17 +4612,17 @@ El *gating* elimina candidatos claramente incompatibles.
 
 Una asociación pasa el gate si:
 
-$$
+```math
 d_{kj}^2
 \le
 \gamma
-$$
+```
 
 El umbral:
 
-$$
+```math
 \gamma
-$$
+```
 
 depende de:
 
@@ -4639,13 +4639,13 @@ Los candidatos fuera del gate no continúan a fases más costosas.
 
 Para una observación 2D con incertidumbre gaussiana, el gate puede representarse como una elipse.
 
-$$
+```math
 \nu^T
 S^{-1}
 \nu
 =
 \gamma
-$$
+```
 
 Landmarks dentro de la elipse son candidatos geométricos.
 
@@ -4667,14 +4667,14 @@ más riesgo de confusión
 
 El criterio más sencillo selecciona:
 
-$$
+```math
 j^*
 =
 \arg\min_j
 \left\|
 z_k-\hat z_{ij}
 \right\|_2
-$$
+```
 
 Es fácil de implementar.
 
@@ -4692,20 +4692,20 @@ Sin embargo, puede fallar cuando:
 
 Un criterio más adecuado selecciona:
 
-$$
+```math
 j^*
 =
 \arg\min_j
 d_{kj}^2
-$$
+```
 
 sujeto a:
 
-$$
+```math
 d_{kj^*}^2
 \le
 \gamma
-$$
+```
 
 La asociación se acepta únicamente si el mejor candidato también es compatible.
 
@@ -4715,7 +4715,7 @@ La asociación se acepta únicamente si el mejor candidato también es compatibl
 
 Puede combinarse información descriptiva y geométrica:
 
-$$
+```math
 C_{kj}
 =
 \lambda_d
@@ -4729,7 +4729,7 @@ C_{kj}^{\mathrm{sem}}
 +
 \lambda_t
 C_{kj}^{\mathrm{temp}}
-$$
+```
 
 donde las cantidades con tilde están normalizadas.
 
@@ -4755,7 +4755,7 @@ Los pesos deben elegirse con cuidado.
 
 Con varias observaciones y landmarks se construye:
 
-$$
+```math
 C=
 \begin{bmatrix}
 C_{00}&C_{01}&\cdots&C_{0M}\\
@@ -4763,7 +4763,7 @@ C_{10}&C_{11}&\cdots&C_{1M}\\
 \vdots&\vdots&\ddots&\vdots\\
 C_{K0}&C_{K1}&\cdots&C_{KM}
 \end{bmatrix}
-$$
+```
 
 Cada fila representa una observación.
 
@@ -4771,9 +4771,9 @@ Cada columna representa un landmark.
 
 Los candidatos fuera del gate pueden asignarse a:
 
-$$
+```math
 +\infty
-$$
+```
 
 o a un coste muy grande.
 
@@ -4807,19 +4807,19 @@ También puede exigirse que un landmark genere como máximo una observación en 
 
 Con variables binarias:
 
-$$
+```math
 a_{kj}\in\{0,1\}
-$$
+```
 
 se imponen:
 
-$$
+```math
 \sum_j a_{kj}\le1
-$$
+```
 
-$$
+```math
 \sum_k a_{kj}\le1
-$$
+```
 
 Estas restricciones evitan duplicidades locales.
 
@@ -4829,11 +4829,11 @@ Estas restricciones evitan duplicidades locales.
 
 El matching global puede formularse como:
 
-$$
+```math
 \min_A
 \sum_k\sum_j
 a_{kj}C_{kj}
-$$
+```
 
 sujeto a las restricciones uno-a-uno.
 
@@ -4880,29 +4880,29 @@ El coste de la asignación nula controla cuándo es preferible no asociar.
 
 Supongamos que las dos mejores distancias descriptivas son:
 
-$$
+```math
 D_1
-$$
+```
 
 y:
 
-$$
+```math
 D_2
-$$
+```
 
 con:
 
-$$
+```math
 D_1\le D_2
-$$
+```
 
 Puede exigirse:
 
-$$
+```math
 \frac{D_1}{D_2}
 <
 \tau
-$$
+```
 
 Si ambos candidatos son casi igual de buenos, la asociación se considera ambigua.
 
@@ -4924,19 +4924,19 @@ l_j elige a z_k
 
 Formalmente:
 
-$$
+```math
 j
 =
 \arg\min_m C_{km}
-$$
+```
 
 y:
 
-$$
+```math
 k
 =
 \arg\min_n C_{nj}
-$$
+```
 
 La comprobación mutua reduce correspondencias unidireccionales débiles.
 
@@ -5018,11 +5018,11 @@ El modelo puede ser:
 
 Una correspondencia es inlier si su error respecto al modelo está por debajo de un umbral.
 
-$$
+```math
 e_k
 \le
 \tau_{\mathrm{geom}}
-$$
+```
 
 Las correspondencias incompatibles se consideran outliers.
 
@@ -5040,19 +5040,19 @@ Una buena hipótesis suele requerir:
 
 Entre dos cámaras, una correspondencia correcta debe satisfacer aproximadamente:
 
-$$
+```math
 p_2^T F p_1
 =
 0
-$$
+```
 
 o, con cámaras calibradas:
 
-$$
+```math
 \tilde p_2^T E\tilde p_1
 =
 0
-$$
+```
 
 La distancia a la línea epipolar permite rechazar matches visuales incompatibles.
 
@@ -5066,22 +5066,22 @@ Si se conocen landmarks 3D y observaciones 2D, una hipótesis de pose puede esti
 
 La asociación se verifica proyectando:
 
-$$
+```math
 \hat z_{ij}
 =
 \pi
 \left(
 T_{CW_i}l_j
 \right)
-$$
+```
 
 y calculando:
 
-$$
+```math
 e_{ij}^{\mathrm{repr}}
 =
 z_{ij}-\hat z_{ij}
-$$
+```
 
 RANSAC-PnP permite separar inliers y outliers.
 
@@ -5101,20 +5101,20 @@ Se calcula la transformación que minimiza el error.
 
 En el caso punto a punto:
 
-$$
+```math
 F(T)
 =
 \sum_k
 \left\|
 q_{c(k)}-Tp_k
 \right\|_2^2
-$$
+```
 
 La asociación:
 
-$$
+```math
 c(k)
-$$
+```
 
 se actualiza iterativamente.
 
@@ -5124,7 +5124,7 @@ se actualiza iterativamente.
 
 En punto a plano se minimiza:
 
-$$
+```math
 F(T)
 =
 \sum_k
@@ -5134,7 +5134,7 @@ n_{c(k)}^T
 Tp_k-q_{c(k)}
 \right)
 \right]^2
-$$
+```
 
 La normal del punto de referencia aporta información sobre la superficie.
 
@@ -5173,15 +5173,15 @@ En loop closure no siempre se asocian landmarks individuales.
 
 Puede asociarse una observación global:
 
-$$
+```math
 \mathcal{O}_t
-$$
+```
 
 con un lugar anterior:
 
-$$
+```math
 \mathcal{L}_r
-$$
+```
 
 La secuencia habitual es:
 
@@ -5224,19 +5224,19 @@ La geometría, la temporalidad y el contexto deben rechazarlos.
 
 Una asociación falsa añade una restricción inexistente:
 
-$$
+```math
 x_i
 \longleftrightarrow
 l_j^{\mathrm{incorrecto}}
-$$
+```
 
 o:
 
-$$
+```math
 x_i
 \longleftrightarrow
 x_r^{\mathrm{incorrecto}}
-$$
+```
 
 El optimizador intenta satisfacerla.
 
@@ -5281,9 +5281,9 @@ no perder matches verdaderos
 
 En lugar de elegir inmediatamente un único landmark, puede estimarse:
 
-$$
+```math
 P(c_k=j\mid z_k)
-$$
+```
 
 La probabilidad puede depender de:
 
@@ -5571,17 +5571,17 @@ No se utilizan números aleatorios.
 
 Para una observación $z_k$ y un landmark candidato $l_j$:
 
-$$
+```math
 \hat z_j=h(x,l_j)
-$$
+```
 
-$$
+```math
 \nu_{kj}=z_k-\hat z_j
-$$
+```
 
 La covarianza de innovación es:
 
-$$
+```math
 S_{kj}
 =
 H_x\Sigma_xH_x^T
@@ -5589,31 +5589,31 @@ H_x\Sigma_xH_x^T
 H_l\Sigma_lH_l^T
 +
 R
-$$
+```
 
 La distancia de Mahalanobis es:
 
-$$
+```math
 d_{kj}^2
 =
 \nu_{kj}^TS_{kj}^{-1}\nu_{kj}
-$$
+```
 
 El candidato supera el gate cuando:
 
-$$
+```math
 d_{kj}^2\le 9.21
-$$
+```
 
 El coste combinado utiliza apariencia y geometría:
 
-$$
+```math
 C_{kj}
 =
 0.48\,C_{kj}^{\mathrm{descriptor}}
 +
 0.52\,C_{kj}^{\mathrm{geometría}}
-$$
+```
 
 ---
 
@@ -7924,32 +7924,32 @@ El problema aparece cuando una medición es falsa, una asociación de datos es i
 
 En mínimos cuadrados, cada factor aporta un coste proporcional al cuadrado de su error:
 
-$$
+```math
 F_i
 =
 \frac{1}{2}
 e_i^T
 \Omega_i
 e_i
-$$
+```
 
 Si definimos:
 
-$$
+```math
 s_i
 =
 e_i^T
 \Omega_i
 e_i
-$$
+```
 
 entonces:
 
-$$
+```math
 F_i
 =
 \frac{1}{2}s_i
-$$
+```
 
 El crecimiento cuadrático hace que un residuo grande tenga una influencia muy elevada.
 
@@ -7970,17 +7970,17 @@ Sin embargo, resulta peligrosa cuando el residuo pertenece a una medición falsa
 
 Una función robusta sustituye el coste cuadrático por:
 
-$$
+```math
 F_i
 =
 \rho(s_i)
-$$
+```
 
 donde:
 
-$$
+```math
 \rho
-$$
+```
 
 crece más lentamente para errores grandes.
 
@@ -8121,7 +8121,7 @@ Al finalizar este apartado deberías poder:
 
 El coste clásico es:
 
-$$
+```math
 F(Y)
 =
 \frac{1}{2}
@@ -8129,7 +8129,7 @@ F(Y)
 e_i(Y)^T
 \Omega_i
 e_i(Y)
-$$
+```
 
 donde:
 
@@ -8139,21 +8139,21 @@ donde:
 
 Si:
 
-$$
+```math
 r_i
 =
 \sqrt{
 e_i^T\Omega_i e_i
 }
-$$
+```
 
 el coste escalar del factor es:
 
-$$
+```math
 F_i
 =
 \frac{1}{2}r_i^2
-$$
+```
 
 ---
 
@@ -8161,11 +8161,11 @@ $$
 
 La penalización cuadrática es:
 
-$$
+```math
 \rho_{\mathrm{LS}}(r)
 =
 \frac{1}{2}r^2
-$$
+```
 
 Ejemplo:
 
@@ -8217,15 +8217,15 @@ x0 ───────────── x4
 
 que afirma que:
 
-$$
+```math
 x_0
-$$
+```
 
 y:
 
-$$
+```math
 x_4
-$$
+```
 
 están próximos cuando en realidad no lo están.
 
@@ -8237,27 +8237,27 @@ El optimizador cuadrático puede doblar la trayectoria para satisfacer esa arist
 
 Una función robusta sustituye:
 
-$$
+```math
 \frac{1}{2}r^2
-$$
+```
 
 por:
 
-$$
+```math
 \rho(r)
-$$
+```
 
 o, según la implementación:
 
-$$
+```math
 \rho(s)
-$$
+```
 
 con:
 
-$$
+```math
 s=r^2
-$$
+```
 
 Es importante comprobar qué argumento espera cada biblioteca.
 
@@ -8267,29 +8267,29 @@ Es importante comprobar qué argumento espera cada biblioteca.
 
 Un M-estimador busca:
 
-$$
+```math
 Y^*
 =
 \arg\min_Y
 \sum_i
 \rho(r_i(Y))
-$$
+```
 
 La función:
 
-$$
+```math
 \rho
-$$
+```
 
 determina cuánto contribuye cada residuo.
 
 Los mínimos cuadrados son un caso particular:
 
-$$
+```math
 \rho(r)
 =
 \frac{1}{2}r^2
-$$
+```
 
 ---
 
@@ -8297,21 +8297,21 @@ $$
 
 La función de influencia es:
 
-$$
+```math
 \psi(r)
 =
 \frac{d\rho(r)}{dr}
-$$
+```
 
 Indica cómo cambia el coste cuando aumenta el residuo.
 
 Para mínimos cuadrados:
 
-$$
+```math
 \psi_{\mathrm{LS}}(r)
 =
 r
-$$
+```
 
 La influencia crece sin límite.
 
@@ -8321,27 +8321,27 @@ La influencia crece sin límite.
 
 El peso robusto puede definirse como:
 
-$$
+```math
 w(r)
 =
 \frac{\psi(r)}{r}
-$$
+```
 
 para:
 
-$$
+```math
 r\neq0
-$$
+```
 
 En el origen se utiliza el límite correspondiente.
 
 Para mínimos cuadrados:
 
-$$
+```math
 w_{\mathrm{LS}}(r)
 =
 1
-$$
+```
 
 Todos los factores conservan su peso completo.
 
@@ -8365,11 +8365,11 @@ al sistema lineal
 
 La relación es:
 
-$$
+```math
 \psi(r)
 =
 w(r)r
-$$
+```
 
 ---
 
@@ -8379,33 +8379,33 @@ La robustez debe aplicarse a un residuo escalado por su incertidumbre.
 
 Para un residuo vectorial:
 
-$$
+```math
 e_i
-$$
+```
 
 se calcula:
 
-$$
+```math
 s_i
 =
 e_i^T
 \Omega_i
 e_i
-$$
+```
 
 y:
 
-$$
+```math
 r_i
 =
 \sqrt{s_i}
-$$
+```
 
 El valor:
 
-$$
+```math
 r_i
-$$
+```
 
 es adimensional si la covarianza y las unidades son coherentes.
 
@@ -8415,37 +8415,37 @@ es adimensional si la covarianza y las unidades son coherentes.
 
 Si:
 
-$$
+```math
 \Omega_i
 =
 L_i^TL_i
-$$
+```
 
 el residuo blanqueado es:
 
-$$
+```math
 \tilde e_i
 =
 L_i e_i
-$$
+```
 
 Entonces:
 
-$$
+```math
 s_i
 =
 \tilde e_i^T\tilde e_i
-$$
+```
 
 y:
 
-$$
+```math
 r_i
 =
 \left\|
 \tilde e_i
 \right\|_2
-$$
+```
 
 La función robusta debe trabajar sobre esta discrepancia normalizada.
 
@@ -8455,23 +8455,23 @@ La función robusta debe trabajar sobre esta discrepancia normalizada.
 
 La matriz de información representa confianza estadística:
 
-$$
+```math
 \Omega_i
-$$
+```
 
 El peso robusto depende del residuo actual:
 
-$$
+```math
 w_i
-$$
+```
 
 La información efectiva puede escribirse como:
 
-$$
+```math
 \Omega_i^{\mathrm{ef}}
 =
 w_i\Omega_i
-$$
+```
 
 Ambos conceptos no son equivalentes.
 
@@ -8483,13 +8483,13 @@ La pérdida de Huber es cuadrática cerca del origen y lineal para residuos gran
 
 Para un umbral:
 
-$$
+```math
 \delta>0
-$$
+```
 
 se define:
 
-$$
+```math
 \rho_{\mathrm{Huber}}(r)
 =
 \begin{cases}
@@ -8504,7 +8504,7 @@ $$
 &
 |r|>\delta
 \end{cases}
-$$
+```
 
 ---
 
@@ -8512,7 +8512,7 @@ $$
 
 La influencia es:
 
-$$
+```math
 \psi_{\mathrm{Huber}}(r)
 =
 \begin{cases}
@@ -8524,13 +8524,13 @@ r,
 &
 |r|>\delta
 \end{cases}
-$$
+```
 
 La influencia queda limitada por:
 
-$$
+```math
 \delta
-$$
+```
 
 ---
 
@@ -8538,7 +8538,7 @@ $$
 
 El peso es:
 
-$$
+```math
 w_{\mathrm{Huber}}(r)
 =
 \begin{cases}
@@ -8550,13 +8550,13 @@ w_{\mathrm{Huber}}(r)
 &
 |r|>\delta
 \end{cases}
-$$
+```
 
 Ejemplo con:
 
-$$
+```math
 \delta=2.5
-$$
+```
 
 | \(r\) | Peso |
 |---:|---:|
@@ -8605,7 +8605,7 @@ Sin embargo, un outlier muy grande sigue teniendo influencia no nula.
 
 Una forma común es:
 
-$$
+```math
 \rho_{\mathrm{Cauchy}}(r)
 =
 \frac{c^2}{2}
@@ -8613,25 +8613,25 @@ $$
 \left(
 1+\frac{r^2}{c^2}
 \right)
-$$
+```
 
 La influencia es:
 
-$$
+```math
 \psi_{\mathrm{Cauchy}}(r)
 =
 \frac{r}
 {1+r^2/c^2}
-$$
+```
 
 El peso es:
 
-$$
+```math
 w_{\mathrm{Cauchy}}(r)
 =
 \frac{1}
 {1+r^2/c^2}
-$$
+```
 
 ---
 
@@ -8639,10 +8639,10 @@ $$
 
 Para residuos grandes:
 
-$$
+```math
 w_{\mathrm{Cauchy}}(r)
 \rightarrow0
-$$
+```
 
 La influencia disminuye.
 
@@ -8658,33 +8658,33 @@ La pérdida biweight de Tukey tiene influencia nula fuera de un intervalo.
 
 Para:
 
-$$
+```math
 |r|\le c
-$$
+```
 
 su peso es:
 
-$$
+```math
 w_{\mathrm{Tukey}}(r)
 =
 \left(
 1-\frac{r^2}{c^2}
 \right)^2
-$$
+```
 
 Para:
 
-$$
+```math
 |r|>c
-$$
+```
 
 se cumple:
 
-$$
+```math
 w_{\mathrm{Tukey}}(r)
 =
 0
-$$
+```
 
 ---
 
@@ -8707,14 +8707,14 @@ También puede ser peligroso:
 
 Una forma habitual es:
 
-$$
+```math
 \rho_{\mathrm{GM}}(r)
 =
 \frac{r^2}
 {2\left(
 1+r^2/c^2
 \right)}
-$$
+```
 
 Su peso disminuye rápidamente para residuos grandes.
 
@@ -8722,9 +8722,9 @@ Es una función redescendente.
 
 La influencia vuelve hacia cero cuando:
 
-$$
+```math
 |r|\rightarrow\infty
-$$
+```
 
 ---
 
@@ -8732,10 +8732,10 @@ $$
 
 Una función es redescendente cuando:
 
-$$
+```math
 \psi(r)
 \rightarrow0
-$$
+```
 
 para residuos muy grandes.
 
@@ -8769,15 +8769,15 @@ No existe un kernel universalmente mejor.
 
 Cada función robusta contiene un parámetro:
 
-$$
+```math
 \delta
-$$
+```
 
 o:
 
-$$
+```math
 c
-$$
+```
 
 Este parámetro define cuándo un residuo deja de considerarse normal.
 
@@ -8807,11 +8807,11 @@ No es equivalente utilizar:
 
 La opción coherente suele ser trabajar sobre:
 
-$$
+```math
 r
 =
 \sqrt{e^T\Omega e}
-$$
+```
 
 ---
 
@@ -8853,43 +8853,43 @@ En cada iteración:
 
 La linealización de un factor es:
 
-$$
+```math
 e_i(Y\oplus\Delta Y)
 \approx
 e_i
 +
 J_i\Delta Y
-$$
+```
 
 Con peso robusto:
 
-$$
+```math
 \tilde\Omega_i
 =
 w_i\Omega_i
-$$
+```
 
 La Hessiana aproximada es:
 
-$$
+```math
 H
 =
 \sum_i
 J_i^T
 \tilde\Omega_i
 J_i
-$$
+```
 
 El gradiente es:
 
-$$
+```math
 g
 =
 \sum_i
 J_i^T
 \tilde\Omega_i
 e_i
-$$
+```
 
 ---
 
@@ -8897,14 +8897,14 @@ $$
 
 Los pesos dependen del estado actual.
 
-$$
+```math
 w_i
 =
 w
 \left(
 r_i(Y)
 \right)
-$$
+```
 
 Después de actualizar el estado, los residuos cambian.
 
@@ -8936,20 +8936,20 @@ La aceptación de un paso debe evaluarse con el objetivo robusto que realmente s
 
 Otra estrategia es descartar factores cuando:
 
-$$
+```math
 r_i>\tau
-$$
+```
 
 Esto equivale a un peso binario:
 
-$$
+```math
 w_i
 =
 \begin{cases}
 1,&r_i\le\tau\\
 0,&r_i>\tau
 \end{cases}
-$$
+```
 
 Es sencillo, pero discontinuo.
 
@@ -8980,21 +8980,21 @@ La mejor práctica suele combinar las tres capas.
 
 Una función robusta no descubre que:
 
-$$
+```math
 z_k
-$$
+```
 
 debería conectarse a:
 
-$$
+```math
 l_m
-$$
+```
 
 en lugar de:
 
-$$
+```math
 l_j
-$$
+```
 
 Solo reduce el efecto de la arista existente.
 
@@ -9032,17 +9032,17 @@ Una observación conectada al landmark equivocado puede producir un residuo elev
 
 Con Huber:
 
-$$
+```math
 w
 =
 \frac{\delta}{r}
-$$
+```
 
 si:
 
-$$
+```math
 r>\delta
-$$
+```
 
 El factor sigue contribuyendo, pero con menor información efectiva.
 
@@ -9062,29 +9062,29 @@ Sin embargo, un modelo explícito de objetos dinámicos suele ser preferible.
 
 Las *switchable constraints* introducen una variable adicional:
 
-$$
+```math
 s_i
-$$
+```
 
 que controla la activación del factor.
 
 El residuo puede convertirse en:
 
-$$
+```math
 s_i e_i
-$$
+```
 
 y se añade un prior que favorece:
 
-$$
+```math
 s_i\approx1
-$$
+```
 
 Si el factor es incompatible, la optimización puede llevar:
 
-$$
+```math
 s_i\rightarrow0
-$$
+```
 
 ---
 
@@ -9317,7 +9317,7 @@ x3 ─── cierre falso ─── x11
 
 El cierre falso afirma que dos poses lejanas están casi coincidiendo:
 
-$$
+```math
 z_{\mathrm{falso}}
 =
 \begin{bmatrix}
@@ -9325,30 +9325,30 @@ z_{\mathrm{falso}}
 -0.12\ \mathrm{m}\\
 1.5^\circ
 \end{bmatrix}
-$$
+```
 
 El coste cuadrático utiliza:
 
-$$
+```math
 F_{\mathrm{LS}}
 =
 \frac{1}{2}
 \sum_i r_i^2
-$$
+```
 
 donde:
 
-$$
+```math
 r_i
 =
 \sqrt{
 e_i^T\Omega_i e_i
 }
-$$
+```
 
 La optimización robusta utiliza Huber:
 
-$$
+```math
 \rho_{\mathrm{Huber}}(r)
 =
 \begin{cases}
@@ -9363,17 +9363,17 @@ $$
 &
 |r|>\delta
 \end{cases}
-$$
+```
 
 con:
 
-$$
+```math
 \delta=1
-$$
+```
 
 El peso IRLS es:
 
-$$
+```math
 w_{\mathrm{Huber}}(r)
 =
 \begin{cases}
@@ -9385,7 +9385,7 @@ w_{\mathrm{Huber}}(r)
 &
 |r|>\delta
 \end{cases}
-$$
+```
 
 Los parámetros deterministas del ejemplo son:
 
@@ -10241,25 +10241,25 @@ def crear_curvas_kernels(maximo=18.0, numero=361):
 
 El sistema global se construye mediante:
 
-$$
+```math
 H
 =
 J^T\Omega_{\mathrm{ef}}J
-$$
+```
 
-$$
+```math
 g
 =
 J^T\Omega_{\mathrm{ef}}e
-$$
+```
 
 En modo robusto:
 
-$$
+```math
 \Omega_{i,\mathrm{ef}}
 =
 w_i\Omega_i
-$$
+```
 
 #### Residuo del prior
 
@@ -11239,17 +11239,17 @@ En la solución robusta, la odometría y el cierre correcto permanecen coherente
 
 En mínimos cuadrados:
 
-$$
+```math
 w_{\mathrm{falso}}=1
-$$
+```
 
 En Huber:
 
-$$
+```math
 w_{\mathrm{falso}}
 \approx
 0.003206
-$$
+```
 
 El factor sigue existiendo, pero su información efectiva queda fuertemente reducida.
 
@@ -11262,9 +11262,9 @@ El factor sigue existiendo, pero su información efectiva queda fuertemente redu
 
 El cierre correcto conserva peso unitario en la solución robusta:
 
-$$
+```math
 w_{\mathrm{correcto}}=1
-$$
+```
 
 #### Pesos finales de todos los factores
 
@@ -11464,11 +11464,11 @@ El panel robusto muestra la misma inicialización y la misma arista falsa.
 
 La diferencia es que Huber reduce su peso aproximadamente a:
 
-$$
+```math
 w_{\mathrm{falso}}
 =
 0.003206
-$$
+```
 
 El cierre correcto conserva peso uno y la solución permanece próxima a la trayectoria limpia.
 
@@ -11549,9 +11549,9 @@ Mahalanobis:
 
 La primera optimización fija:
 
-$$
+```math
 w_i=1
-$$
+```
 
 para todos los factores.
 
@@ -11886,15 +11886,15 @@ La fusión comienza cuando los robots detectan:
 
 La restricción inter-robot permite estimar:
 
-$$
+```math
 T_{W_AW_B}
-$$
+```
 
 o, equivalentemente:
 
-$$
+```math
 T_{W_BW_A}
-$$
+```
 
 Esta transformación conecta los dos sistemas de coordenadas.
 
@@ -11951,22 +11951,22 @@ En SLAM de un único robot, todas las poses pertenecen normalmente al mismo sist
 
 En SLAM multi-robot pueden existir varios sistemas locales:
 
-$$
+```math
 W_0,
 W_1,
 \ldots,
 W_R
-$$
+```
 
 Cada robot:
 
-$$
+```math
 r
-$$
+```
 
 mantiene una trayectoria:
 
-$$
+```math
 X^{(r)}
 =
 \left\{
@@ -11975,13 +11975,13 @@ x_1^{(r)},
 \ldots,
 x_{N_r}^{(r)}
 \right\}
-$$
+```
 
 y un conjunto de factores locales:
 
-$$
+```math
 \mathcal{F}^{(r)}
-$$
+```
 
 La fusión requiere factores que conecten variables de robots diferentes.
 
@@ -12056,45 +12056,45 @@ robot B
 
 El robot A construye:
 
-$$
+```math
 G_A
 =
 \left(
 V_A,
 E_A
 \right)
-$$
+```
 
 El robot B construye:
 
-$$
+```math
 G_B
 =
 \left(
 V_B,
 E_B
 \right)
-$$
+```
 
 Inicialmente:
 
-$$
+```math
 V_A\cap V_B
 =
 \varnothing
-$$
+```
 
 y no existe ninguna arista entre ambos conjuntos.
 
 El grafo global es simplemente una unión desconectada:
 
-$$
+```math
 G
 =
 G_A
 \cup
 G_B
-$$
+```
 
 ---
 
@@ -12120,27 +12120,27 @@ Sin una restricción inter-robot, no existe información para determinar la posi
 
 El robot A puede utilizar:
 
-$$
+```math
 W_A
-$$
+```
 
 El robot B puede utilizar:
 
-$$
+```math
 W_B
-$$
+```
 
 Una pose de A se representa como:
 
-$$
+```math
 T_{W_AA_i}
-$$
+```
 
 Una pose de B se representa como:
 
-$$
+```math
 T_{W_BB_j}
-$$
+```
 
 Las dos matrices no pueden compararse directamente porque están expresadas en marcos diferentes.
 
@@ -12150,18 +12150,18 @@ Las dos matrices no pueden compararse directamente porque están expresadas en m
 
 Para expresar el mapa B en el marco de A se necesita:
 
-$$
+```math
 T_{W_AW_B}
-$$
+```
 
 Entonces:
 
-$$
+```math
 T_{W_AB_j}
 =
 T_{W_AW_B}
 T_{W_BB_j}
-$$
+```
 
 Esta ecuación transforma cada pose del robot B al sistema del robot A.
 
@@ -12171,20 +12171,20 @@ Esta ecuación transforma cada pose del robot B al sistema del robot A.
 
 La transformación contraria es:
 
-$$
+```math
 T_{W_BW_A}
 =
 T_{W_AW_B}^{-1}
-$$
+```
 
 Por tanto:
 
-$$
+```math
 T_{W_BA_i}
 =
 T_{W_BW_A}
 T_{W_AA_i}
-$$
+```
 
 La dirección elegida debe mantenerse coherente.
 
@@ -12194,23 +12194,23 @@ La dirección elegida debe mantenerse coherente.
 
 Una restricción inter-robot conecta una pose de A con una pose de B.
 
-$$
+```math
 z_{ij}^{AB}
-$$
+```
 
 puede representar:
 
-$$
+```math
 T_{A_iB_j}
-$$
+```
 
 El factor conecta:
 
-$$
+```math
 x_i^{(A)}
 \longleftrightarrow
 x_j^{(B)}
-$$
+```
 
 y su residuo compara la medición con la predicción del estado actual.
 
@@ -12220,46 +12220,46 @@ y su residuo compara la medición con la predicción del estado actual.
 
 Si todas las poses se expresan en un marco global común:
 
-$$
+```math
 T_{WA_i}
-$$
+```
 
 y:
 
-$$
+```math
 T_{WB_j}
-$$
+```
 
 la predicción relativa es:
 
-$$
+```math
 \hat T_{A_iB_j}
 =
 T_{WA_i}^{-1}
 T_{WB_j}
-$$
+```
 
 El residuo puede definirse mediante:
 
-$$
+```math
 E_{ij}
 =
 \left(
 Z_{ij}^{AB}
 \right)^{-1}
 \hat T_{A_iB_j}
-$$
+```
 
 En 2D se transforma posteriormente en un vector de error:
 
-$$
+```math
 e_{ij}
 =
 \operatorname{Log}
 \left(
 E_{ij}
 \right)
-$$
+```
 
 ---
 
@@ -12302,7 +12302,7 @@ Los robots pueden estimar su pose relativa mediante:
 
 La medición puede ser:
 
-$$
+```math
 z_{ij}^{AB}
 =
 \begin{bmatrix}
@@ -12310,7 +12310,7 @@ z_{ij}^{AB}
 \Delta y\\
 \Delta\theta
 \end{bmatrix}
-$$
+```
 
 ---
 
@@ -12330,13 +12330,13 @@ El landmark compartido conecta indirectamente los dos subgrafos.
 
 En un grafo conjunto:
 
-$$
+```math
 x_i^A
 \longleftrightarrow
 l_k
 \longleftrightarrow
 x_j^B
-$$
+```
 
 ---
 
@@ -12404,36 +12404,36 @@ Después se realiza la verificación geométrica.
 
 En un entorno plano, la transformación entre mapas puede representarse mediante:
 
-$$
+```math
 T_{W_AW_B}
 =
 \begin{bmatrix}
 R(\phi)&t\\
 0&1
 \end{bmatrix}
-$$
+```
 
 donde:
 
-$$
+```math
 R(\phi)
 =
 \begin{bmatrix}
 \cos\phi&-\sin\phi\\
 \sin\phi&\cos\phi
 \end{bmatrix}
-$$
+```
 
 y:
 
-$$
+```math
 t
 =
 \begin{bmatrix}
 t_x\\
 t_y
 \end{bmatrix}
-$$
+```
 
 ---
 
@@ -12441,22 +12441,22 @@ $$
 
 Supongamos correspondencias:
 
-$$
+```math
 p_k^{A}
 \longleftrightarrow
 p_k^{B}
-$$
+```
 
 Se busca:
 
-$$
+```math
 R,
 t
-$$
+```
 
 que minimicen:
 
-$$
+```math
 F(R,t)
 =
 \sum_k
@@ -12467,7 +12467,7 @@ p_k^A
 Rp_k^B+t
 \right)
 \right\|_2^2
-$$
+```
 
 Con suficientes puntos no degenerados, la transformación puede estimarse mediante SVD.
 
@@ -12477,33 +12477,33 @@ Con suficientes puntos no degenerados, la transformación puede estimarse median
 
 Los centroides son:
 
-$$
+```math
 \bar p^A
 =
 \frac{1}{N}
 \sum_k p_k^A
-$$
+```
 
-$$
+```math
 \bar p^B
 =
 \frac{1}{N}
 \sum_k p_k^B
-$$
+```
 
 Los puntos centrados son:
 
-$$
+```math
 q_k^A
 =
 p_k^A-\bar p^A
-$$
+```
 
-$$
+```math
 q_k^B
 =
 p_k^B-\bar p^B
-$$
+```
 
 ---
 
@@ -12511,7 +12511,7 @@ $$
 
 La matriz de correlación puede construirse como:
 
-$$
+```math
 H
 =
 \sum_k
@@ -12519,23 +12519,23 @@ q_k^B
 \left(
 q_k^A
 \right)^T
-$$
+```
 
 Su descomposición es:
 
-$$
+```math
 H
 =
 U\Sigma V^T
-$$
+```
 
 La rotación estimada es:
 
-$$
+```math
 R
 =
 VU^T
-$$
+```
 
 con corrección de reflexión cuando sea necesario.
 
@@ -12545,13 +12545,13 @@ con corrección de reflexión cuando sea necesario.
 
 Una vez obtenida la rotación:
 
-$$
+```math
 t
 =
 \bar p^A
 -
 R\bar p^B
-$$
+```
 
 La transformación inicial queda determinada.
 
@@ -12563,23 +12563,23 @@ Esta alineación puede utilizarse para inicializar la optimización conjunta.
 
 Si se conocen poses correspondientes:
 
-$$
+```math
 x_i^A
 \longleftrightarrow
 x_j^B
-$$
+```
 
 cada par proporciona una estimación de la transformación entre mapas.
 
 En matrices:
 
-$$
+```math
 T_{W_AW_B}^{(ij)}
 =
 T_{W_AA_i}
 T_{A_iB_j}
 T_{W_BB_j}^{-1}
-$$
+```
 
 Varias estimaciones pueden combinarse de forma robusta.
 
@@ -12607,7 +12607,7 @@ Por ello se prefieren varias restricciones consistentes.
 
 Con varias aristas:
 
-$$
+```math
 \mathcal{E}_{AB}
 =
 \left\{
@@ -12616,7 +12616,7 @@ e_1^{AB},
 \ldots,
 e_K^{AB}
 \right\}
-$$
+```
 
 la transformación se estima de forma redundante.
 
@@ -12637,14 +12637,14 @@ La composición alrededor de un ciclo debe aproximarse a la identidad.
 
 Por ejemplo:
 
-$$
+```math
 T_{A_iB_j}
 T_{B_jB_m}
 T_{B_mA_n}
 T_{A_nA_i}
 \approx
 I
-$$
+```
 
 Una discrepancia elevada indica inconsistencia.
 
@@ -12656,17 +12656,17 @@ Si no se fija ningún marco global, el grafo completo puede trasladarse y rotars
 
 En 2D existen tres grados de libertad globales:
 
-$$
+```math
 x
-$$
+```
 
-$$
+```math
 y
-$$
+```
 
-$$
+```math
 \theta
-$$
+```
 
 Debe fijarse un marco de referencia.
 
@@ -12676,17 +12676,17 @@ Debe fijarse un marco de referencia.
 
 Una opción habitual es adoptar el marco del robot A:
 
-$$
+```math
 W=W_A
-$$
+```
 
 Entonces:
 
-$$
+```math
 T_{WW_A}
 =
 I
-$$
+```
 
 El mapa B se transforma hacia A.
 
@@ -12698,9 +12698,9 @@ Otra opción es utilizar un marco externo compartido.
 
 Puede fijarse la primera pose del robot A:
 
-$$
+```math
 x_0^A
-$$
+```
 
 mediante un prior fuerte.
 
@@ -12735,28 +12735,28 @@ Los priors deben interpretarse en sus marcos correctos.
 
 El grafo global puede escribirse como:
 
-$$
+```math
 G
 =
 \left(
 V_A\cup V_B,
 E_A\cup E_B\cup E_{AB}
 \right)
-$$
+```
 
 donde:
 
-$$
+```math
 E_{AB}
-$$
+```
 
 contiene las restricciones inter-robot.
 
 Antes de añadir:
 
-$$
+```math
 E_{AB}
-$$
+```
 
 el grafo tiene dos componentes conexas.
 
@@ -12768,7 +12768,7 @@ Después puede convertirse en un único componente.
 
 La solución global es:
 
-$$
+```math
 Y^*
 =
 \arg\min_Y
@@ -12782,7 +12782,7 @@ F_j
 \sum_{k\in E_{AB}}
 F_k
 \right]
-$$
+```
 
 El estado incluye poses de ambos robots.
 
@@ -12805,9 +12805,9 @@ La fusión suele realizarse en dos fases.
 
 Se estima una transformación aproximada:
 
-$$
+```math
 \hat T_{W_AW_B}
-$$
+```
 
 #### Refinamiento
 
@@ -12829,9 +12829,9 @@ En lugar de intercambiar todas las poses, cada robot puede construir submapas.
 
 Cada submapa tiene una pose:
 
-$$
+```math
 S_k^{(r)}
-$$
+```
 
 Las restricciones pueden conectar submapas completos.
 
@@ -12988,21 +12988,21 @@ Los robots pueden tener relojes diferentes.
 
 Una medición directa entre robots requiere conocer:
 
-$$
+```math
 t_A
-$$
+```
 
 y:
 
-$$
+```math
 t_B
-$$
+```
 
 Si existe un desfase:
 
-$$
+```math
 \Delta t
-$$
+```
 
 la pose relativa puede asociarse a estados incorrectos.
 
@@ -13014,9 +13014,9 @@ La sincronización es especialmente importante cuando los robots se mueven rápi
 
 La estimación:
 
-$$
+```math
 \hat T_{W_AW_B}
-$$
+```
 
 tiene covarianza.
 
@@ -13084,15 +13084,15 @@ La composición de transformaciones no es una suma vectorial simple.
 
 Se aplica:
 
-$$
+```math
 T_{W_BW_A}
-$$
+```
 
 cuando se necesitaba:
 
-$$
+```math
 T_{W_AW_B}
-$$
+```
 
 #### No fijar el gauge global
 
@@ -13224,9 +13224,9 @@ Dos mapas pueden tener escalas diferentes.
 
 Puede ser necesaria una similitud:
 
-$$
+```math
 Sim(3)
-$$
+```
 
 #### No detectar degeneración geométrica
 
@@ -13312,9 +13312,9 @@ alias perceptual falso
 
 RANSAC utiliza los lugares compartidos para estimar la transformación:
 
-$$
+```math
 T_{W_AW_B}
-$$
+```
 
 La transformación inicial alinea el mapa del robot B con el marco del robot A.
 
@@ -13370,58 +13370,58 @@ No se utilizan números aleatorios.
 
 El mapa B se expresa inicialmente en su marco local:
 
-$$
+```math
 W_B
-$$
+```
 
 El mapa común utiliza el marco del robot A:
 
-$$
+```math
 W=W_A
-$$
+```
 
 Una pose de B se transforma mediante:
 
-$$
+```math
 T_{W_AB_j}
 =
 T_{W_AW_B}
 T_{W_BB_j}
-$$
+```
 
 La predicción de una medición inter-robot es:
 
-$$
+```math
 \hat T_{A_iB_j}
 =
 T_{W_AA_i}^{-1}
 T_{W_AB_j}
-$$
+```
 
 El residuo compara la predicción con la medición:
 
-$$
+```math
 E_{ij}
 =
 \left(
 Z_{ij}^{AB}
 \right)^{-1}
 \hat T_{A_iB_j}
-$$
+```
 
 La discrepancia normalizada es:
 
-$$
+```math
 r_i
 =
 \sqrt{
 e_i^T\Omega_i e_i
 }
-$$
+```
 
 Los factores inter-robot utilizan Huber:
 
-$$
+```math
 w_i
 =
 \begin{cases}
@@ -13433,13 +13433,13 @@ r_i\le\delta
 &
 r_i>\delta
 \end{cases}
-$$
+```
 
 con:
 
-$$
+```math
 \delta=2.5
-$$
+```
 
 ---
 
@@ -14182,25 +14182,25 @@ def actualizar_estimaciones_grafo(grafo, estimaciones):
 
 El sistema conjunto utiliza:
 
-$$
+```math
 H
 =
 J^T\Omega_{\mathrm{ef}}J
-$$
+```
 
-$$
+```math
 g
 =
 J^T\Omega_{\mathrm{ef}}e
-$$
+```
 
 Para los factores inter-robot:
 
-$$
+```math
 \Omega_{\mathrm{ef}}
 =
 w\Omega
-$$
+```
 
 #### Residuo del prior
 
@@ -14901,7 +14901,7 @@ def validar_resultados(resultado, estados):
 
 La transformación real es:
 
-$$
+```math
 T_{W_AW_B}^{\mathrm{real}}
 =
 \begin{bmatrix}
@@ -14909,7 +14909,7 @@ T_{W_AW_B}^{\mathrm{real}}
 -1.0\ \mathrm{m}\\
 168^\circ
 \end{bmatrix}
-$$
+```
 
 La estimación inicial presenta:
 
@@ -15132,7 +15132,7 @@ A_x1 ↔ B_x7
 
 con una medición falsa:
 
-$$
+```math
 z_{\mathrm{falso}}
 =
 \begin{bmatrix}
@@ -15140,7 +15140,7 @@ z_{\mathrm{falso}}
 -0.08\ \mathrm{m}\\
 3^\circ
 \end{bmatrix}
-$$
+```
 
 Su análisis es:
 
@@ -15156,11 +15156,11 @@ Su análisis es:
 
 El peso robusto sería pequeño:
 
-$$
+```math
 w_{\mathrm{falso}}
 \approx
 0.024135
-$$
+```
 
 Sin embargo, el código no añade esa arista al grafo.
 
@@ -15347,9 +15347,9 @@ El candidato falso queda rechazado.
 
 Después se muestra la transformación inicial:
 
-$$
+```math
 \hat T_{W_AW_B}
-$$
+```
 
 El mapa B se desplaza y rota progresivamente hasta quedar expresado en el marco de A.
 
@@ -16021,7 +16021,7 @@ Una herramienta debe elegirse por requisitos, no por popularidad.
 
 Todas las herramientas terminan resolviendo alguna variante de:
 
-$$
+```math
 Y^*
 =
 \arg\min_Y
@@ -16032,7 +16032,7 @@ e_i(Y)^T
 \Omega_i
 e_i(Y)
 \right)
-$$
+```
 
 donde:
 
@@ -16121,15 +16121,15 @@ Los factores ya estudiados aparecen con nombres distintos.
 
 La API no elimina la necesidad de definir correctamente:
 
-$$
+```math
 e_i
 =
 z_i-\hat z_i
-$$
+```
 
 o, en un grupo de Lie:
 
-$$
+```math
 e_i
 =
 \operatorname{Log}
@@ -16137,15 +16137,15 @@ e_i
 Z_i^{-1}
 \hat Z_i
 \right)
-$$
+```
 
 También debe definirse:
 
-$$
+```math
 \Omega_i
 =
 \Sigma_i^{-1}
-$$
+```
 
 Errores frecuentes:
 
@@ -16175,11 +16175,11 @@ Las opciones habituales son:
 
 El usuario deriva:
 
-$$
+```math
 J_i
 =
 \frac{\partial e_i}{\partial Y}
-$$
+```
 
 Ventajas:
 
@@ -16233,7 +16233,7 @@ Un factor solo depende de pocas variables.
 
 Por ello, el Jacobiano global contiene muchos ceros.
 
-$$
+```math
 J
 =
 \begin{bmatrix}
@@ -16241,7 +16241,7 @@ J_{00} & 0 & 0 & \cdots\\
 J_{10} & J_{11} & 0 & \cdots\\
 0 & J_{21} & J_{22} & \cdots
 \end{bmatrix}
-$$
+```
 
 Las herramientas especializadas explotan esta estructura.
 
@@ -16266,27 +16266,27 @@ pero sin semántica de grafo
 
 Gauss-Newton aproxima:
 
-$$
+```math
 H
 \approx
 J^T\Omega J
-$$
+```
 
 y resuelve:
 
-$$
+```math
 H\Delta Y
 =
 -g
-$$
+```
 
 con:
 
-$$
+```math
 g
 =
 J^T\Omega e
-$$
+```
 
 Aparece de forma directa en:
 
@@ -16302,14 +16302,14 @@ Aparece de forma directa en:
 
 Levenberg-Marquardt introduce damping:
 
-$$
+```math
 \left(
 H+\lambda D
 \right)
 \Delta Y
 =
 -g
-$$
+```
 
 Se utiliza en:
 
