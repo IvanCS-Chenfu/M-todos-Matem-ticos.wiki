@@ -1,4074 +1,3924 @@
-# Matrices de Transformación y Transformaciones Homogéneas
+<a id="inicio"></a>
 
-# Índice
+# Matrices de Transformación
 
-- [0. Introducción](#0-introducción)
-
-- [1. Multiplicación de matrices y transformaciones lineales](#1-multiplicación-de-matrices-y-transformaciones-lineales)
-
-- [2. Transformaciones básicas no homogéneas en 2D](#2-transformaciones-básicas-no-homogéneas-en-2d)
-  - [2.1 Traslación en 2D](#21-traslación-en-2d)
-  - [2.2 Rotación en 2D](#22-rotación-en-2d)
-  - [2.3 Escalado en 2D](#23-escalado-en-2d)
-
-- [3. Transformaciones básicas no homogéneas en 3D](#3-transformaciones-básicas-no-homogéneas-en-3d)
-  - [3.1 Traslación en 3D](#31-traslación-en-3d)
-  - [3.2 Rotación en 3D](#32-rotación-en-3d)
-  - [3.3 Escalado en 3D](#33-escalado-en-3d)
-
-- [4. Problema: no todas las transformaciones son lineales](#4-problema-no-todas-las-transformaciones-son-lineales)
-
-- [5. Coordenadas homogéneas y matrices homogéneas](#5-coordenadas-homogéneas-y-matrices-homogéneas)
-  - [5.1 Coordenadas homogéneas en 2D](#51-coordenadas-homogéneas-en-2d)
-  - [5.2 Coordenadas homogéneas en 3D](#52-coordenadas-homogéneas-en-3d)
-  - [5.3 ¿Por qué se pone un 1?](#53-por-qué-se-pone-un-1)
-  - [5.4 ¿Qué significa que la última coordenada sea 0?](#54-qué-significa-que-la-última-coordenada-sea-0)
-  - [5.5 Matrices homogéneas en 2D](#55-matrices-homogéneas-en-2d)
-  - [5.6 Matrices homogéneas en 3D](#56-matrices-homogéneas-en-3d)
-  - [5.7 Concatenación de transformaciones homogéneas](#57-concatenación-de-transformaciones-homogéneas)
-
-- [6. Afinidades y homografías](#6-afinidades-y-homografías)
-  - [6.1 Transformación euclídea o rígida](#61-transformación-euclídea-o-rígida)
-  - [6.2 Transformación de similitud](#62-transformación-de-similitud)
-  - [6.3 Transformación afín](#63-transformación-afín)
-  - [6.4 Homografía](#64-homografía)
-
-- [7. Resumen final](#7-resumen-final)
+> Las matrices de transformación permiten describir de forma compacta cómo se relacionan puntos, vectores y sistemas de referencia. Esta hoja parte de las transformaciones lineales de 2D y 3D, explica por qué la traslación exige coordenadas homogéneas y llega hasta las representaciones de orientación y pose utilizadas en robótica, visión por computador y ROS 2 TF2.
 
 ---
 
-# 0. Introducción
+## 📌 Ficha rápida
 
-En geometría, gráficos por computador, robótica y visión por computador es muy habitual transformar puntos entre distintos sistemas de coordenadas.
-
-Por ejemplo, podemos querer:
-
-- mover un punto,
-- rotarlo,
-- escalarlo,
-- cambiarlo de sistema de referencia,
-- deformar una figura,
-- proyectar una imagen sobre otra,
-- transformar coordenadas 3D en coordenadas de cámara.
-
-La idea fundamental es que muchas de estas operaciones pueden representarse mediante **matrices**.
-
-Un punto 2D se suele representar como:
-
-$$
-p =
-\begin{bmatrix}
-x \\
-y
-\end{bmatrix}
-$$
-
-y un punto 3D como:
-
-$$
-P =
-\begin{bmatrix}
-X \\
-Y \\
-Z
-\end{bmatrix}
-$$
-
-A partir de aquí, una transformación intenta obtener nuevas coordenadas a partir de las anteriores:
-
-$$
-p_1 \rightarrow p_2
-$$
-
-o, en 3D:
-
-$$
-P_1 \rightarrow P_2
-$$
-
-Por ejemplo:
-
-$$
-\begin{bmatrix}
-x_1 \\
-y_1
-\end{bmatrix}
-\rightarrow
-\begin{bmatrix}
-x_2 \\
-y_2
-\end{bmatrix}
-$$
-
-La pregunta es:
-
-> ¿Podemos escribir estas transformaciones mediante matrices?
-
-La respuesta corta es:
-
-- Algunas sí se pueden escribir directamente como una matriz normal.
-- Otras, como la traslación, no se pueden escribir como una matriz lineal pura en las coordenadas originales.
-- Para solucionarlo se usan **coordenadas homogéneas**, que añaden una dimensión extra.
+| Campo | Información |
+|---|---|
+| Disciplina | Métodos Matemáticos / Geometría para robótica |
+| Tema | Matrices de Transformación |
+| Nivel | Básico → Intermedio → Avanzado |
+| Requisitos | Vectores, matrices, trigonometría y multiplicación matricial |
+| Herramientas previstas | NumPy, Matplotlib, OpenCV, ROS 2 Iron y TF2 |
+| Lenguajes previstos | Python para demos matemáticas; C++ para ROS 2 / TF2 |
+| Aplicaciones | Cambio de sistema de referencia, pose, sensores, visión 3D, navegación y SLAM |
+| Proyecto relacionado | Robótica móvil, percepción y geometría 3D |
 
 ---
 
-# 1. Multiplicación de matrices y transformaciones lineales
+## 🧭 Antes de leer esta página
 
-Antes de hablar de traslaciones, rotaciones o escalados, conviene entender qué significa multiplicar una matriz por un vector.
+Conviene manejar previamente:
 
-Supongamos una matriz 2D general:
+- suma y producto de vectores;
+- producto matriz-vector y matriz-matriz;
+- seno y coseno;
+- noción de sistema de coordenadas cartesiano;
+- conceptos básicos de programación en Python para las futuras demostraciones.
 
-$$
-A =
+No es necesario conocer previamente cuaterniones, grupos de Lie ni ROS 2 TF2: se introducen desde la intuición necesaria para esta hoja.
+
+---
+
+<a id="convenciones"></a>
+
+## 📐 Convenciones utilizadas en toda la hoja
+
+Para evitar uno de los errores más comunes en geometría y robótica, se fijan desde el principio las siguientes convenciones:
+
+- Se usan **vectores columna**.
+- Los sistemas 3D son **dextrógiros** (regla de la mano derecha).
+- Una matriz de rotación activa elemental usa la convención habitual de ángulo positivo antihorario en 2D.
+- La notación `${}^{A}R_{B}` describe la orientación del frame `{B}` expresada respecto a `{A}`.
+- La notación `${}^{A}T_{B}` describe la pose de `{B}` respecto a `{A}` y transforma coordenadas expresadas en `{B}` a coordenadas expresadas en `{A}`.
+- La composición sigue la regla de cancelación de frames:
+
+```math
+{}^{A}T_{C}
+=
+{}^{A}T_{B}\;{}^{B}T_{C}
+```
+
+- Los ángulos se indicarán en grados en ejemplos intuitivos y en radianes cuando se conecten con código o cálculo diferencial.
+
+> **Idea clave:** una misma matriz puede aparecer en contextos de rotación activa o de cambio de coordenadas. La matriz no cambia; cambia la pregunta que estamos respondiendo. Por eso siempre se debe especificar qué representa cada frame y en qué frame están expresadas las coordenadas.
+
+---
+
+<a id="indice"></a>
+
+## 📑 Índice general
+
+1. [Fundamentos: matrices y transformaciones lineales](#1-fundamentos-matrices-y-transformaciones-lineales)
+   - [1.1. Puntos, vectores y transformaciones geométricas](#1-1-puntos-vectores-y-transformaciones-geometricas)
+   - [1.2. Producto matriz-vector](#1-2-producto-matriz-vector)
+   - [1.3. Transformaciones lineales y principio de superposición](#1-3-transformaciones-lineales-y-principio-de-superposicion)
+   - [1.4. Interpretación geométrica de una matriz y cambio de base](#1-4-interpretacion-geometrica-de-una-matriz-y-cambio-de-base)
+2. [Transformaciones básicas en 2D](#2-transformaciones-basicas-en-2d)
+   - [2.1. Traslación en 2D](#2-1-traslacion-en-2d)
+   - [2.2. Rotación en 2D](#2-2-rotacion-en-2d)
+   - [2.3. Escalado en 2D](#2-3-escalado-en-2d)
+   - [2.4. Reflexión y cizallamiento](#2-4-reflexion-y-cizallamiento)
+   - [2.5. Composición y orden de las transformaciones 2D](#2-5-composicion-y-orden-de-las-transformaciones-2d)
+3. [Transformaciones básicas en 3D](#3-transformaciones-basicas-en-3d)
+   - [3.1. Traslación en 3D](#3-1-traslacion-en-3d)
+   - [3.2. Rotaciones elementales alrededor de X, Y y Z](#3-2-rotaciones-elementales-alrededor-de-x-y-z)
+   - [3.3. Propiedades de una matriz de rotación 3D](#3-3-propiedades-de-una-matriz-de-rotacion-3d)
+   - [3.4. Escalado en 3D](#3-4-escalado-en-3d)
+   - [3.5. Composición de rotaciones: intrínsecas y extrínsecas](#3-5-composicion-de-rotaciones-intrinsecas-y-extrinsecas)
+4. [De las transformaciones afines a las coordenadas homogéneas](#4-de-las-transformaciones-afines-a-las-coordenadas-homogeneas)
+   - [4.1. Por qué la traslación no es lineal](#4-1-por-que-la-traslacion-no-es-lineal)
+   - [4.2. Transformación afín: p' = Ap + t](#4-2-transformacion-afin-p-ap-t)
+   - [4.3. Coordenadas homogéneas en 2D](#4-3-coordenadas-homogeneas-en-2d)
+   - [4.4. Coordenadas homogéneas en 3D](#4-4-coordenadas-homogeneas-en-3d)
+   - [4.5. Puntos, direcciones y la coordenada w](#4-5-puntos-direcciones-y-la-coordenada-w)
+   - [4.6. Normalización homogénea y puntos en el infinito](#4-6-normalizacion-homogenea-y-puntos-en-el-infinito)
+5. [Matrices homogéneas, sistemas de referencia y pose](#5-matrices-homogeneas-sistemas-de-referencia-y-pose)
+   - [5.1. Estructura de una matriz homogénea 2D y 3D](#5-1-estructura-de-una-matriz-homogenea-2d-y-3d)
+   - [5.2. Qué es un sistema de referencia o frame](#5-2-que-es-un-sistema-de-referencia-o-frame)
+   - [5.3. Notación de transformaciones entre frames](#5-3-notacion-de-transformaciones-entre-frames)
+   - [5.4. Rotación activa frente a cambio pasivo de coordenadas](#5-4-rotacion-activa-frente-a-cambio-pasivo-de-coordenadas)
+   - [5.5. Pose: posición y orientación en una sola matriz](#5-5-pose-posicion-y-orientacion-en-una-sola-matriz)
+   - [5.6. Cómo leer geométricamente una matriz homogénea](#5-6-como-leer-geometricamente-una-matriz-homogenea)
+6. [Composición, inversión y cadenas de transformaciones](#6-composicion-inversion-y-cadenas-de-transformaciones)
+   - [6.1. Composición de transformaciones homogéneas](#6-1-composicion-de-transformaciones-homogeneas)
+   - [6.2. El orden de multiplicación importa](#6-2-el-orden-de-multiplicacion-importa)
+   - [6.3. Inversa de una transformación rígida](#6-3-inversa-de-una-transformacion-rigida)
+   - [6.4. Transformación relativa entre dos frames](#6-4-transformacion-relativa-entre-dos-frames)
+   - [6.5. Cadenas world → robot → sensor → objeto](#6-5-cadenas-world-robot-sensor-objeto)
+   - [6.6. Ejemplo numérico completo con varios frames](#6-6-ejemplo-numerico-completo-con-varios-frames)
+7. [Formas de representación de la orientación y la pose](#7-formas-de-representacion-de-la-orientacion-y-la-pose)
+   - [7.1. Ángulos de Euler y roll-pitch-yaw](#7-1-angulos-de-euler-y-roll-pitch-yaw)
+   - [7.2. Eje-ángulo y fórmula de Rodrigues](#7-2-eje-angulo-y-formula-de-rodrigues)
+   - [7.3. Cuaterniones](#7-3-cuaterniones)
+   - [7.4. El grupo SO(3)](#7-4-el-grupo-so3)
+   - [7.5. El grupo SE(3)](#7-5-el-grupo-se3)
+   - [7.6. Álgebras de Lie so(3) y se(3)](#7-6-algebras-de-lie-so3-y-se3)
+   - [7.7. Mapas exponencial y logarítmico](#7-7-mapas-exponencial-y-logaritmico)
+   - [7.8. Comparación y conversiones entre representaciones](#7-8-comparacion-y-conversiones-entre-representaciones)
+8. [Familias de transformaciones geométricas](#8-familias-de-transformaciones-geometricas)
+   - [8.1. Transformación euclídea o rígida](#8-1-transformacion-euclidea-o-rigida)
+   - [8.2. Transformación de similitud](#8-2-transformacion-de-similitud)
+   - [8.3. Transformación afín](#8-3-transformacion-afin)
+   - [8.4. Transformación proyectiva y homografía](#8-4-transformacion-proyectiva-y-homografia)
+   - [8.5. Grados de libertad e invariantes geométricos](#8-5-grados-de-libertad-e-invariantes-geometricos)
+   - [8.6. Relación con visión por computador](#8-6-relacion-con-vision-por-computador)
+9. [Matrices de transformación en robótica y ROS 2 TF2](#9-matrices-de-transformacion-en-robotica-y-ros-2-tf2)
+   - [9.1. Por qué un robot necesita muchos frames](#9-1-por-que-un-robot-necesita-muchos-frames)
+   - [9.2. Árbol de transformaciones de TF2](#9-2-arbol-de-transformaciones-de-tf2)
+   - [9.3. Transformaciones estáticas](#9-3-transformaciones-estaticas)
+   - [9.4. Transformaciones dinámicas y broadcaster](#9-4-transformaciones-dinamicas-y-broadcaster)
+   - [9.5. Listener, buffer y lookup de transformaciones](#9-5-listener-buffer-y-lookup-de-transformaciones)
+   - [9.6. De matriz homogénea a TransformStamped y cuaternión](#9-6-de-matriz-homogenea-a-transformstamped-y-cuaternion)
+   - [9.7. Ejemplo world → base_link → camera_link → objeto](#9-7-ejemplo-world-base-link-camera-link-objeto)
+   - [9.8. Errores frecuentes y depuración de TF2](#9-8-errores-frecuentes-y-depuracion-de-tf2)
+10. [Resumen, errores y conexiones](#10-resumen-errores-y-conexiones)
+   - [10.1. Tabla resumen de matrices y representaciones](#10-1-tabla-resumen-de-matrices-y-representaciones)
+   - [10.2. Errores conceptuales frecuentes](#10-2-errores-conceptuales-frecuentes)
+   - [10.3. Procedimiento recomendado para resolver problemas de frames](#10-3-procedimiento-recomendado-para-resolver-problemas-de-frames)
+   - [10.4. Conexiones con otras materias de robótica](#10-4-conexiones-con-otras-materias-de-robotica)
+   - [10.5. Resumen final](#10-5-resumen-final)
+
+---
+
+## 🧠 Mapa general de la hoja
+
+```mermaid
+%%{init: {"flowchart": {"nodeSpacing": 35, "rankSpacing": 55}, "theme": "base"}}%%
+flowchart LR
+    M[Matrices de Transformación]
+    A[1. Fundamentos]
+    B[2. Transformaciones 2D]
+    C[3. Transformaciones 3D]
+    D[4. Coordenadas homogéneas]
+    E[5. Frames y pose]
+    F[6. Composición e inversa]
+    G[7. Representaciones 3D]
+    H[8. Familias geométricas]
+    I[9. Robótica y TF2]
+    J[10. Resumen]
+
+    M --> A --> B --> C --> D --> E --> F --> G
+    G --> H
+    G --> I
+    H --> J
+    I --> J
+
+    click A "https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Matrices-de-Transformaci%C3%B3n#1-fundamentos-matrices-y-transformaciones-lineales" "Ir al apartado 1"
+    click B "https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Matrices-de-Transformaci%C3%B3n#2-transformaciones-basicas-en-2d" "Ir al apartado 2"
+    click C "https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Matrices-de-Transformaci%C3%B3n#3-transformaciones-basicas-en-3d" "Ir al apartado 3"
+    click D "https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Matrices-de-Transformaci%C3%B3n#4-de-las-transformaciones-afines-a-las-coordenadas-homogeneas" "Ir al apartado 4"
+    click E "https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Matrices-de-Transformaci%C3%B3n#5-matrices-homogeneas-sistemas-de-referencia-y-pose" "Ir al apartado 5"
+    click F "https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Matrices-de-Transformaci%C3%B3n#6-composicion-inversion-y-cadenas-de-transformaciones" "Ir al apartado 6"
+    click G "https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Matrices-de-Transformaci%C3%B3n#7-formas-de-representacion-de-la-orientacion-y-la-pose" "Ir al apartado 7"
+    click H "https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Matrices-de-Transformaci%C3%B3n#8-familias-de-transformaciones-geometricas" "Ir al apartado 8"
+    click I "https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Matrices-de-Transformaci%C3%B3n#9-matrices-de-transformacion-en-robotica-y-ros-2-tf2" "Ir al apartado 9"
+    click J "https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Matrices-de-Transformaci%C3%B3n#10-resumen-errores-y-conexiones" "Ir al apartado 10"
+```
+
+---
+
+<a id="1-fundamentos-matrices-y-transformaciones-lineales"></a>
+
+# 1. Fundamentos: matrices y transformaciones lineales
+
+Antes de utilizar una matriz para describir la pose de un robot hay que entender qué hace realmente el producto matriz-vector. Este apartado conserva la idea central de la versión original de la wiki: una matriz no es solo una tabla de números, sino una regla que transforma coordenadas y, geométricamente, modifica cómo se expresan o se mueven los vectores de un espacio.
+
+## Bibliografía y enlaces de interés
+
+- [MIT OpenCourseWare — Linear Transformations and their Matrices](https://ocw.mit.edu/courses/18-06sc-linear-algebra-fall-2011/pages/positive-definite-matrices-and-applications/linear-transformations-and-their-matrices/) — referencia para la interpretación de matrices como transformaciones lineales.
+- [Modern Robotics — Rotation Matrices, Part 1](https://modernrobotics.northwestern.edu/nu-gm-book-resource/3-2-1-rotation-matrices-part-1-of-2/) — introduce matrices de rotación, ortogonalidad y la interpretación de sus columnas.
+- [Modern Robotics — Rotation Matrices, Part 2](https://modernrobotics.northwestern.edu/nu-gm-book-resource/3-2-1-rotation-matrices-part-2-of-2/) — distingue orientación, cambio de frame y rotación de vectores.
+
+## 🧠 Mapa del apartado 1
+
+```mermaid
+flowchart LR
+    A[1. Fundamentos] --> B[1.1. Puntos y vectores]
+    A --> C[1.2. Producto matriz-vector]
+    A --> D[1.3. Linealidad]
+    A --> E[1.4. Columnas y cambio de base]
+
+    click B "https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Matrices-de-Transformaci%C3%B3n#1-1-puntos-vectores-y-transformaciones-geometricas" "Ir a 1.1"
+    click C "https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Matrices-de-Transformaci%C3%B3n#1-2-producto-matriz-vector" "Ir a 1.2"
+    click D "https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Matrices-de-Transformaci%C3%B3n#1-3-transformaciones-lineales-y-principio-de-superposicion" "Ir a 1.3"
+    click E "https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Matrices-de-Transformaci%C3%B3n#1-4-interpretacion-geometrica-de-una-matriz-y-cambio-de-base" "Ir a 1.4"
+```
+
+<a id="1-1-puntos-vectores-y-transformaciones-geometricas"></a>
+
+## 1.1. Puntos, vectores y transformaciones geométricas
+
+<a id="1-1-1-punto-vector-y-coordenadas"></a>
+
+### 1.1.1. Punto, vector y coordenadas
+
+Un **punto** representa una posición geométrica. Un **vector** representa una magnitud con dirección y sentido, por ejemplo un desplazamiento o una velocidad. Numéricamente pueden escribirse con las mismas componentes, pero su significado no es idéntico.
+
+En 2D:
+
+```math
+p=
 \begin{bmatrix}
-a & b \\
+x\\y
+\end{bmatrix}
+```
+
+En 3D:
+
+```math
+P=
+\begin{bmatrix}
+X\\Y\\Z
+\end{bmatrix}
+```
+
+Es importante recordar que las componentes no existen de forma aislada: son las coordenadas **respecto a un sistema de referencia**. El mismo punto físico puede tener valores distintos si se expresa desde otro origen o con otros ejes.
+
+> **Idea clave:** las coordenadas son una descripción del objeto geométrico respecto a un frame; no son el objeto geométrico en sí.
+
+> 🖼️ **Imagen pendiente:** insertar una imagen donde se vea un mismo punto físico expresado con dos sistemas cartesianos 2D distintos, dejando claro que cambian las coordenadas pero no el punto.
+
+<a id="1-1-2-que-significa-transformar"></a>
+
+### 1.1.2. Qué significa transformar
+
+Una transformación geométrica toma un objeto expresado mediante unas coordenadas y produce otras coordenadas. Según el problema, puede interpretarse como:
+
+- mover realmente un punto o un cuerpo;
+- cambiar la orientación de un vector;
+- cambiar el sistema de referencia desde el que se expresa el mismo objeto;
+- deformar una figura mediante escalado o cizalla;
+- proyectar geometría 3D sobre un plano de imagen.
+
+De forma abstracta escribimos:
+
+```math
+p_2=f(p_1)
+```
+
+La utilidad de las matrices aparece cuando la función $f$ puede representarse mediante productos matriciales. Esta forma es especialmente conveniente porque la composición de varias operaciones se convierte en multiplicación de matrices.
+
+<a id="1-1-3-puntos-frente-a-direcciones"></a>
+
+### 1.1.3. Puntos frente a direcciones
+
+La diferencia entre punto y dirección será fundamental al introducir coordenadas homogéneas. Si movemos el origen de un sistema, la posición de un punto sí cambia, pero una dirección ideal no debe trasladarse.
+
+Por ejemplo, el vector que representa “avanzar un metro en la dirección del eje $x$” sigue teniendo la misma dirección aunque el origen del mapa se mueva. Más adelante veremos que las coordenadas homogéneas codifican esta diferencia usando $w=1$ para puntos y $w=0$ para direcciones.
+
+> 🧪 **Código pendiente (Python):** crear una demostración que muestre un punto y un vector dirección sometidos a la misma transformación homogénea, verificando que la traslación afecta al punto pero no a la dirección.
+
+> 🎥 **Vídeo pendiente:** insertar una animación donde se traslade un sistema de referencia y se observe que un punto cambia de coordenadas mientras una flecha de dirección conserva su orientación y magnitud.
+
+<a id="1-2-producto-matriz-vector"></a>
+
+## 1.2. Producto matriz-vector
+
+<a id="1-2-1-calculo-fila-por-columna"></a>
+
+### 1.2.1. Cálculo fila por columna
+
+Sea una matriz general 2D:
+
+```math
+A=
+\begin{bmatrix}
+a & b\\
 c & d
 \end{bmatrix}
-$$
+```
 
-y un punto:
+y un vector:
 
-$$
-p_1 =
+```math
+p_1=
 \begin{bmatrix}
-x_1 \\
-y_1
-\end{bmatrix}
-$$
+x_1\\y_1
+\end{bmatrix}.
+```
 
-Al multiplicar:
+El producto
 
-$$
-p_2 = A p_1
-$$
-
-obtenemos:
-
-$$
-\begin{bmatrix}
-x_2 \\
-y_2
-\end{bmatrix} =
-\begin{bmatrix}
-a & b \\
-c & d
-\end{bmatrix}
-\begin{bmatrix}
-x_1 \\
-y_1
-\end{bmatrix}
-$$
-
-La multiplicación se calcula fila por columna:
-
-$$
-x_2 = a x_1 + b y_1
-$$
-
-$$
-y_2 = c x_1 + d y_1
-$$
-
-Por tanto, la matriz:
-
-$$
-A =
-\begin{bmatrix}
-a & b \\
-c & d
-\end{bmatrix}
-$$
-
-representa el sistema:
-
-$$
-\begin{array}{l}
-x_2 = a x_1 + b y_1 \\
-y_2 = c x_1 + d y_1
-\end{array}
-$$
-
-Es decir, una matriz transforma un vector original en otro vector nuevo.
-
----
-
-## Ejemplo numérico
-
-Sea:
-
-$$
-A =
-\begin{bmatrix}
-2 & -1 \\
-3 & 4
-\end{bmatrix}
-$$
-
-y:
-
-$$
-p_1 =
-\begin{bmatrix}
-5 \\
-2
-\end{bmatrix}
-$$
-
-Entonces:
-
-$$
-p_2 = A p_1 =
-\begin{bmatrix}
-2 & -1 \\
-3 & 4
-\end{bmatrix}
-\begin{bmatrix}
-5 \\
-2
-\end{bmatrix}
-$$
-
-Calculamos:
-
-$$
-x_2 = 2 \cdot 5 + (-1) \cdot 2 = 10 - 2 = 8
-$$
-
-$$
-y_2 = 3 \cdot 5 + 4 \cdot 2 = 15 + 8 = 23
-$$
-
-Por tanto:
-
-$$
-p_2 =
-\begin{bmatrix}
-8 \\
-23
-\end{bmatrix}
-$$
-
----
-
-## Interpretación geométrica
-
-Una matriz puede entenderse como una transformación del espacio.
-
-Por ejemplo, puede:
-
-- rotar vectores,
-- escalar vectores,
-- deformar ejes,
-- cambiar una base,
-- combinar varias coordenadas.
-
-Una transformación de la forma:
-
-$$
-p_2 = A p_1
-$$
-
-es una **transformación lineal**.
-
-Una transformación lineal cumple:
-
-$$
-f(p + q) = f(p) + f(q)
-$$
-
-y:
-
-$$
-f(\lambda p) = \lambda f(p)
-$$
-
-para cualquier escalar $\lambda$.
-
-De forma equivalente:
-
-$$
-f(\alpha p + \beta q) = \alpha f(p) + \beta f(q)
-$$
-
-Esto se conoce como **principio de superposición**.
-
-Una consecuencia muy importante es que una transformación lineal siempre deja fijo el origen:
-
-$$
-f(0) = A0 = 0
-$$
-
-Es decir, con una matriz lineal normal no se puede mover el origen.
-
-Esto será clave para entender por qué la traslación es problemática.
-
-**Insertar imagen del PDF, página 14: interpretación de una matriz como transformación lineal de vectores y como combinación de columnas.**
-
-**Insertar imagen del PDF, página 15: explicación de linealidad y principio de superposición.**
-
----
-
-# 2. Transformaciones básicas no homogéneas en 2D
-
-En 2D trabajamos con puntos:
-
-$$
-p =
-\begin{bmatrix}
-x \\
-y
-\end{bmatrix}
-$$
-
-Las transformaciones básicas más importantes son:
-
-- traslación,
-- rotación,
-- escalado.
-
-Primero las veremos usando coordenadas normales, es decir, **sin coordenadas homogéneas**.
-
----
-
-# 2.1 Traslación en 2D
-
-Una traslación mueve un punto una cierta cantidad en cada eje.
-
-Si el punto original es:
-
-$$
-p_1 =
-\begin{bmatrix}
-x_1 \\
-y_1
-\end{bmatrix}
-$$
-
-y queremos trasladarlo:
-
-$$
-\Delta x
-$$
-
-en el eje $x$ y:
-
-$$
-\Delta y
-$$
-
-en el eje $y$, entonces:
-
-$$
-x_2 = x_1 + \Delta x
-$$
-
-$$
-y_2 = y_1 + \Delta y
-$$
-
-En forma vectorial:
-
-$$
-p_2 = p_1 + t
-$$
-
-donde:
-
-$$
-t =
-\begin{bmatrix}
-\Delta x \\
-\Delta y
-\end{bmatrix}
-$$
-
-Por tanto:
-
-$$
-\begin{bmatrix}
-x_2 \\
-y_2
-\end{bmatrix} =
-\begin{bmatrix}
-x_1 \\
-y_1
-\end{bmatrix} +
-\begin{bmatrix}
-\Delta x \\
-\Delta y
-\end{bmatrix}
-$$
-
-También puede escribirse usando una matriz identidad:
-
-$$
-\begin{bmatrix}
-x_2 \\
-y_2
-\end{bmatrix} =
-\begin{bmatrix}
-1 & 0 \\
-0 & 1
-\end{bmatrix}
-\begin{bmatrix}
-x_1 \\
-y_1
-\end{bmatrix} +
-\begin{bmatrix}
-\Delta x \\
-\Delta y
-\end{bmatrix}
-$$
-
-Es decir:
-
-$$
-p_2 = I p_1 + t
-$$
-
-donde:
-
-$$
-I =
-\begin{bmatrix}
-1 & 0 \\
-0 & 1
-\end{bmatrix}
-$$
-
-La matriz identidad no cambia el punto. El cambio lo introduce el vector $t$.
-
-Esto ya nos indica un problema:
-
-> La traslación no se puede representar únicamente como $p_2 = A p_1$ usando una matriz 2x2.
-
-Necesitamos una suma externa.
-
----
-
-## Ejemplo numérico de traslación en 2D
-
-Sea:
-
-$$
-p_1 =
-\begin{bmatrix}
-3 \\
-2
-\end{bmatrix}
-$$
-
-y una traslación:
-
-$$
-t =
-\begin{bmatrix}
-5 \\
--1
-\end{bmatrix}
-$$
-
-Entonces:
-
-$$
-p_2 = p_1 + t
-$$
-
-$$
-p_2 =
-\begin{bmatrix}
-3 \\
-2
-\end{bmatrix} +
-\begin{bmatrix}
-5 \\
--1
-\end{bmatrix} =
-\begin{bmatrix}
-8 \\
-1
-\end{bmatrix}
-$$
-
-El punto $(3,2)$ se ha movido a $(8,1)$.
-
----
-
-# 2.2 Rotación en 2D
-
-Una rotación cambia la orientación de un punto alrededor del origen.
-
-En este apartado usaremos la convención habitual cuando se interpreta como **cambio de sistema de coordenadas** o rotación pasiva del sistema de referencia.
-
-Con esta convención:
-
-$$
-x_2 = \cos(\alpha)x_1 + \sin(\alpha)y_1
-$$
-
-$$
-y_2 = -\sin(\alpha)x_1 + \cos(\alpha)y_1
-$$
-
-Si escribimos esto en forma matricial:
-
-$$
-\begin{bmatrix}
-x_2 \\
-y_2
-\end{bmatrix} =
-\begin{bmatrix}
-\cos(\alpha) & \sin(\alpha) \\
--\sin(\alpha) & \cos(\alpha)
-\end{bmatrix}
-\begin{bmatrix}
-x_1 \\
-y_1
-\end{bmatrix}
-$$
-
-Por tanto, la matriz de rotación es:
-
-$$
-R(\alpha) =
-\begin{bmatrix}
-\cos(\alpha) & \sin(\alpha) \\
--\sin(\alpha) & \cos(\alpha)
-\end{bmatrix}
-$$
-
-Entonces:
-
-$$
-p_2 = R(\alpha)p_1
-$$
-
----
-
-## Nota sobre el signo de la rotación
-
-Existe otra convención muy común, llamada **rotación activa**, en la que se rota el punto dentro de un sistema fijo. En ese caso se suele usar:
-
-$$
-R_{activa}(\alpha) =
-\begin{bmatrix}
-\cos(\alpha) & -\sin(\alpha) \\
-\sin(\alpha) & \cos(\alpha)
-\end{bmatrix}
-$$
-
-Ambas matrices están relacionadas por transposición:
-
-$$
-R_{pasiva}(\alpha) = R_{activa}(\alpha)^T
-$$
-
-En esta página se usará principalmente la convención:
-
-$$
-R(\alpha) =
-\begin{bmatrix}
-\cos(\alpha) & \sin(\alpha) \\
--\sin(\alpha) & \cos(\alpha)
-\end{bmatrix}
-$$
-
-porque es la que aparece cuando expresamos un mismo punto en un sistema de coordenadas rotado.
-
----
-
-## Ejemplo numérico de rotación en 2D
-
-Sea:
-
-$$
-p_1 =
-\begin{bmatrix}
-2 \\
-1
-\end{bmatrix}
-$$
-
-y una rotación de:
-
-$$
-\alpha = 90^\circ
-$$
-
-Sabemos que:
-
-$$
-\cos(90^\circ) = 0
-$$
-
-$$
-\sin(90^\circ) = 1
-$$
-
-Por tanto:
-
-$$
-R(90^\circ) =
-\begin{bmatrix}
-0 & 1 \\
--1 & 0
-\end{bmatrix}
-$$
-
-Aplicamos la transformación:
-
-$$
-p_2 =
-\begin{bmatrix}
-0 & 1 \\
--1 & 0
-\end{bmatrix}
-\begin{bmatrix}
-2 \\
-1
-\end{bmatrix}
-$$
-
-Calculamos:
-
-$$
-x_2 = 0 \cdot 2 + 1 \cdot 1 = 1
-$$
-
-$$
-y_2 = -1 \cdot 2 + 0 \cdot 1 = -2
-$$
-
-Por tanto:
-
-$$
-p_2 =
-\begin{bmatrix}
-1 \\
--2
-\end{bmatrix}
-$$
-
----
-
-## Ejemplo con rotación de -90 grados
-
-Si:
-
-$$
-\alpha = -90^\circ
-$$
-
-entonces:
-
-$$
-\cos(-90^\circ) = 0
-$$
-
-$$
-\sin(-90^\circ) = -1
-$$
-
-Por tanto:
-
-$$
-R(-90^\circ) =
-\begin{bmatrix}
-0 & -1 \\
-1 & 0
-\end{bmatrix}
-$$
-
-Aplicando:
-
-$$
-\begin{bmatrix}
-x_2 \\
-y_2
-\end{bmatrix} =
-\begin{bmatrix}
-0 & -1 \\
-1 & 0
-\end{bmatrix}
-\begin{bmatrix}
-x_1 \\
-y_1
-\end{bmatrix}
-$$
-
-obtenemos:
-
-$$
-x_2 = -y_1
-$$
-
-$$
-y_2 = x_1
-$$
-
-Es decir:
-
-$$
-(x_1,y_1) \rightarrow (-y_1,x_1)
-$$
-
-**Insertar imagen del PDF, página 20: ejemplo de traslación y rotación de un sistema de coordenadas 2D.**
-
----
-
-# 2.3 Escalado en 2D
-
-Un escalado multiplica cada coordenada por un factor.
-
-Si escalamos el eje $x$ por un factor $a$ y el eje $y$ por un factor $b$:
-
-$$
-x_2 = a x_1
-$$
-
-$$
-y_2 = b y_1
-$$
-
-En forma matricial:
-
-$$
-\begin{bmatrix}
-x_2 \\
-y_2
-\end{bmatrix} =
-\begin{bmatrix}
-a & 0 \\
-0 & b
-\end{bmatrix}
-\begin{bmatrix}
-x_1 \\
-y_1
-\end{bmatrix}
-$$
-
-La matriz de escalado es:
-
-$$
-S =
-\begin{bmatrix}
-a & 0 \\
-0 & b
-\end{bmatrix}
-$$
-
-Entonces:
-
-$$
-p_2 = S p_1
-$$
-
----
-
-## Escalado uniforme y no uniforme
-
-Si:
-
-$$
-a = b
-$$
-
-el escalado es **uniforme**. La figura cambia de tamaño, pero no se deforma.
-
-Por ejemplo:
-
-$$
-S =
-\begin{bmatrix}
-2 & 0 \\
-0 & 2
-\end{bmatrix}
-$$
-
-duplica el tamaño en ambas direcciones.
-
-Si:
-
-$$
-a \neq b
-$$
-
-el escalado es **no uniforme**. La figura se estira más en un eje que en otro.
-
-Por ejemplo:
-
-$$
-S =
-\begin{bmatrix}
-2 & 0 \\
-0 & 0.5
-\end{bmatrix}
-$$
-
-duplica el eje $x$ y reduce a la mitad el eje $y$.
-
----
-
-## Ejemplo numérico de escalado en 2D
-
-Sea:
-
-$$
-p_1 =
-\begin{bmatrix}
-3 \\
-4
-\end{bmatrix}
-$$
-
-y:
-
-$$
-S =
-\begin{bmatrix}
-2 & 0 \\
-0 & 0.5
-\end{bmatrix}
-$$
-
-Entonces:
-
-$$
-p_2 =
-\begin{bmatrix}
-2 & 0 \\
-0 & 0.5
-\end{bmatrix}
-\begin{bmatrix}
-3 \\
-4
-\end{bmatrix}
-$$
-
-Calculamos:
-
-$$
-x_2 = 2 \cdot 3 + 0 \cdot 4 = 6
-$$
-
-$$
-y_2 = 0 \cdot 3 + 0.5 \cdot 4 = 2
-$$
-
-Por tanto:
-
-$$
-p_2 =
-\begin{bmatrix}
-6 \\
-2
-\end{bmatrix}
-$$
-
----
-
-# 3. Transformaciones básicas no homogéneas en 3D
-
-En 3D trabajamos con puntos:
-
-$$
-P =
-\begin{bmatrix}
-X \\
-Y \\
-Z
-\end{bmatrix}
-$$
-
-Igual que en 2D, podemos definir:
-
-- traslación,
-- rotación,
-- escalado.
-
----
-
-# 3.1 Traslación en 3D
-
-Una traslación en 3D mueve un punto en los tres ejes.
-
-Si el punto original es:
-
-$$
-P_1 =
-\begin{bmatrix}
-X_1 \\
-Y_1 \\
-Z_1
-\end{bmatrix}
-$$
-
-y trasladamos:
-
-$$
-\Delta X,\Delta Y,\Delta Z
-$$
-
-entonces:
-
-$$
-X_2 = X_1 + \Delta X
-$$
-
-$$
-Y_2 = Y_1 + \Delta Y
-$$
-
-$$
-Z_2 = Z_1 + \Delta Z
-$$
-
-En forma vectorial:
-
-$$
-P_2 = P_1 + t
-$$
-
-donde:
-
-$$
-t =
-\begin{bmatrix}
-\Delta X \\
-\Delta Y \\
-\Delta Z
-\end{bmatrix}
-$$
-
-También podemos escribirlo como:
-
-$$
-P_2 = I P_1 + t
-$$
-
-donde:
-
-$$
-I =
-\begin{bmatrix}
-1 & 0 & 0 \\
-0 & 1 & 0 \\
-0 & 0 & 1
-\end{bmatrix}
-$$
-
-Por tanto:
-
-$$
-\begin{bmatrix}
-X_2 \\
-Y_2 \\
-Z_2
-\end{bmatrix} =
-\begin{bmatrix}
-1 & 0 & 0 \\
-0 & 1 & 0 \\
-0 & 0 & 1
-\end{bmatrix}
-\begin{bmatrix}
-X_1 \\
-Y_1 \\
-Z_1
-\end{bmatrix}
-+
-\begin{bmatrix}
-\Delta X \\
-\Delta Y \\
-\Delta Z
-\end{bmatrix}
-$$
-
-Al igual que en 2D, la traslación 3D no es una transformación lineal pura, porque necesita una suma externa.
-
----
-
-## Ejemplo numérico de traslación en 3D
-
-Sea:
-
-$$
-P_1 =
-\begin{bmatrix}
-1 \\
-2 \\
-3
-\end{bmatrix}
-$$
-
-y:
-
-$$
-t =
-\begin{bmatrix}
-4 \\
--1 \\
-2
-\end{bmatrix}
-$$
-
-Entonces:
-
-$$
-P_2 = P_1 + t
-$$
-
-$$
-P_2 =
-\begin{bmatrix}
-1 \\
-2 \\
-3
-\end{bmatrix}
-+
-\begin{bmatrix}
-4 \\
--1 \\
-2
-\end{bmatrix} =
-\begin{bmatrix}
-5 \\
-1 \\
-5
-\end{bmatrix}
-$$
-
----
-
-# 3.2 Rotación en 3D
-
-En 3D, una rotación puede hacerse alrededor de cualquiera de los tres ejes:
-
-- eje $X$,
-- eje $Y$,
-- eje $Z$.
-
-Una rotación 3D se representa mediante una matriz:
-
-$$
-R \in \mathbb{R}^{3 \times 3}
-$$
-
-y transforma un punto así:
-
-$$
-P_2 = R P_1
-$$
-
-Una matriz de rotación cumple dos propiedades importantes:
-
-$$
-R^T R = R R^T = I
-$$
-
-y:
-
-$$
-\det(R) = 1
-$$
-
-La primera propiedad indica que la inversa de una matriz de rotación es su traspuesta:
-
-$$
-R^{-1} = R^T
-$$
-
-La segunda indica que no invierte el sistema de coordenadas, solo lo rota.
-
----
-
-## Rotación alrededor del eje Z
-
-Usando una convención pasiva equivalente a la usada en 2D:
-
-$$
-R_z(\alpha) =
-\begin{bmatrix}
-\cos(\alpha) & \sin(\alpha) & 0 \\
--\sin(\alpha) & \cos(\alpha) & 0 \\
-0 & 0 & 1
-\end{bmatrix}
-$$
-
-Entonces:
-
-$$
-\begin{bmatrix}
-X_2 \\
-Y_2 \\
-Z_2
-\end{bmatrix} =
-\begin{bmatrix}
-\cos(\alpha) & \sin(\alpha) & 0 \\
--\sin(\alpha) & \cos(\alpha) & 0 \\
-0 & 0 & 1
-\end{bmatrix}
-\begin{bmatrix}
-X_1 \\
-Y_1 \\
-Z_1
-\end{bmatrix}
-$$
-
-El eje $Z$ no cambia, porque estamos rotando en el plano $XY$.
-
----
-
-## Rotación alrededor del eje X
-
-$$
-R_x(\alpha) =
-\begin{bmatrix}
-1 & 0 & 0 \\
-0 & \cos(\alpha) & \sin(\alpha) \\
-0 & -\sin(\alpha) & \cos(\alpha)
-\end{bmatrix}
-$$
-
----
-
-## Rotación alrededor del eje Y
-
-$$
-R_y(\alpha) =
-\begin{bmatrix}
-\cos(\alpha) & 0 & -\sin(\alpha) \\
-0 & 1 & 0 \\
-\sin(\alpha) & 0 & \cos(\alpha)
-\end{bmatrix}
-$$
-
----
-
-## Ejemplo numérico de rotación 3D alrededor de Z
-
-Sea:
-
-$$
-P_1 =
-\begin{bmatrix}
-1 \\
-2 \\
-3
-\end{bmatrix}
-$$
-
-y una rotación de:
-
-$$
-\alpha = 90^\circ
-$$
-
-alrededor del eje $Z$.
-
-Como:
-
-$$
-\cos(90^\circ) = 0
-$$
-
-$$
-\sin(90^\circ) = 1
-$$
-
-tenemos:
-
-$$
-R_z(90^\circ) =
-\begin{bmatrix}
-0 & 1 & 0 \\
--1 & 0 & 0 \\
-0 & 0 & 1
-\end{bmatrix}
-$$
-
-Aplicamos:
-
-$$
-P_2 =
-R_z(90^\circ)P_1
-$$
-
-$$
-P_2 =
-\begin{bmatrix}
-0 & 1 & 0 \\
--1 & 0 & 0 \\
-0 & 0 & 1
-\end{bmatrix}
-\begin{bmatrix}
-1 \\
-2 \\
-3
-\end{bmatrix}
-$$
-
-Calculamos:
-
-$$
-X_2 = 0 \cdot 1 + 1 \cdot 2 + 0 \cdot 3 = 2
-$$
-
-$$
-Y_2 = -1 \cdot 1 + 0 \cdot 2 + 0 \cdot 3 = -1
-$$
-
-$$
-Z_2 = 0 \cdot 1 + 0 \cdot 2 + 1 \cdot 3 = 3
-$$
-
-Por tanto:
-
-$$
-P_2 =
-\begin{bmatrix}
-2 \\
--1 \\
-3
-\end{bmatrix}
-$$
-
----
-
-# 3.3 Escalado en 3D
-
-Un escalado 3D multiplica cada coordenada por un factor.
-
-Si los factores son:
-
-$$
-a,b,c
-$$
-
-entonces:
-
-$$
-X_2 = aX_1
-$$
-
-$$
-Y_2 = bY_1
-$$
-
-$$
-Z_2 = cZ_1
-$$
-
-En forma matricial:
-
-$$
-\begin{bmatrix}
-X_2 \\
-Y_2 \\
-Z_2
-\end{bmatrix} =
-\begin{bmatrix}
-a & 0 & 0 \\
-0 & b & 0 \\
-0 & 0 & c
-\end{bmatrix}
-\begin{bmatrix}
-X_1 \\
-Y_1 \\
-Z_1
-\end{bmatrix}
-$$
-
-La matriz de escalado 3D es:
-
-$$
-S =
-\begin{bmatrix}
-a & 0 & 0 \\
-0 & b & 0 \\
-0 & 0 & c
-\end{bmatrix}
-$$
-
----
-
-## Ejemplo numérico de escalado en 3D
-
-Sea:
-
-$$
-P_1 =
-\begin{bmatrix}
-2 \\
-4 \\
-5
-\end{bmatrix}
-$$
-
-y:
-
-$$
-S =
-\begin{bmatrix}
-2 & 0 & 0 \\
-0 & 0.5 & 0 \\
-0 & 0 & 3
-\end{bmatrix}
-$$
-
-Entonces:
-
-$$
-P_2 =
-S P_1
-$$
-
-$$
-P_2 =
-\begin{bmatrix}
-2 & 0 & 0 \\
-0 & 0.5 & 0 \\
-0 & 0 & 3
-\end{bmatrix}
-\begin{bmatrix}
-2 \\
-4 \\
-5
-\end{bmatrix}
-$$
-
-Calculamos:
-
-$$
-X_2 = 2 \cdot 2 = 4
-$$
-
-$$
-Y_2 = 0.5 \cdot 4 = 2
-$$
-
-$$
-Z_2 = 3 \cdot 5 = 15
-$$
-
-Por tanto:
-
-$$
-P_2 =
-\begin{bmatrix}
-4 \\
-2 \\
-15
-\end{bmatrix}
-$$
-
----
-
-# 4. Problema: no todas las transformaciones son lineales
-
-Hasta ahora hemos visto que rotación y escalado se pueden escribir como:
-
-$$
-p_2 = A p_1
-$$
-
-Por ejemplo:
-
-$$
-p_2 = R p_1
-$$
-
-o:
-
-$$
-p_2 = S p_1
-$$
-
-Sin embargo, una traslación necesita:
-
-$$
-p_2 = p_1 + t
-$$
-
-o, de forma más general:
-
-$$
-p_2 = A p_1 + t
-$$
-
-Esto ya no es una transformación lineal pura, sino una **transformación afín**.
-
----
-
-## ¿Por qué una traslación no es lineal?
-
-Una transformación lineal debe cumplir:
-
-$$
-f(0) = 0
-$$
-
-Pero una traslación cumple:
-
-$$
-f(p) = p + t
-$$
-
-Si evaluamos en el origen:
-
-$$
-f(0) = 0 + t = t
-$$
-
-Si:
-
-$$
-t \neq 0
-$$
-
-entonces:
-
-$$
-f(0) \neq 0
-$$
-
-Por tanto, una traslación no es lineal.
-
----
-
-## Ejemplo numérico
-
-Sea la traslación:
-
-$$
-t =
-\begin{bmatrix}
-2 \\
-3
-\end{bmatrix}
-$$
-
-y:
-
-$$
-f(p) = p + t
-$$
-
-Evaluamos el origen:
-
-$$
-p =
-\begin{bmatrix}
-0 \\
-0
-\end{bmatrix}
-$$
-
-Entonces:
-
-$$
-f(p) =
-\begin{bmatrix}
-0 \\
-0
-\end{bmatrix}
-+
-\begin{bmatrix}
-2 \\
-3
-\end{bmatrix} =
-\begin{bmatrix}
-2 \\
-3
-\end{bmatrix}
-$$
-
-El origen se ha movido.
-
-Pero una matriz lineal normal siempre cumple:
-
-$$
-A
-\begin{bmatrix}
-0 \\
-0
-\end{bmatrix} =
-\begin{bmatrix}
-0 \\
-0
-\end{bmatrix}
-$$
-
-Por eso no existe una matriz 2x2 que represente una traslación pura para todos los puntos.
-
----
-
-## Problema al concatenar transformaciones sin coordenadas homogéneas
-
-Supongamos que tenemos dos transformaciones afines:
-
-Primera transformación:
-
-$$
-p_2 = A_1p_1 + t_1
-$$
-
-Segunda transformación:
-
-$$
-p_3 = A_2p_2 + t_2
-$$
-
-Sustituimos $p_2$ dentro de la segunda:
-
-$$
-p_3 = A_2(A_1p_1 + t_1) + t_2
-$$
-
-Distribuimos:
-
-$$
-p_3 = A_2A_1p_1 + A_2t_1 + t_2
-$$
-
-Esto se puede escribir como:
-
-$$
-p_3 = A_3p_1 + t_3
-$$
-
-donde:
-
-$$
-A_3 = A_2A_1
-$$
-
-y:
-
-$$
-t_3 = A_2t_1 + t_2
-$$
-
-Es decir, sí podemos componer la transformación, pero tenemos que ir arrastrando dos objetos:
-
-- una matriz $A$,
-- un vector $t$.
-
-No podemos representarlo todo como una única multiplicación matricial de la forma:
-
-$$
-p_3 = Mp_1
-$$
-
-usando únicamente matrices 2x2 sobre puntos 2D.
-
----
-
-## Ejemplo de concatenación sin homogéneas
-
-Sea:
-
-$$
-p_1 =
-\begin{bmatrix}
-1 \\
-2
-\end{bmatrix}
-$$
-
-Primero aplicamos una traslación:
-
-$$
-t_1 =
-\begin{bmatrix}
-3 \\
-1
-\end{bmatrix}
-$$
-
-Entonces:
-
-$$
-p_2 = p_1 + t_1
-$$
-
-$$
-p_2 =
-\begin{bmatrix}
-1 \\
-2
-\end{bmatrix}
-+
-\begin{bmatrix}
-3 \\
-1
-\end{bmatrix} =
-\begin{bmatrix}
-4 \\
-3
-\end{bmatrix}
-$$
-
-Luego aplicamos un escalado:
-
-$$
-S =
-\begin{bmatrix}
-2 & 0 \\
-0 & 2
-\end{bmatrix}
-$$
-
-Entonces:
-
-$$
-p_3 = S p_2
-$$
-
-$$
-p_3 =
-\begin{bmatrix}
-2 & 0 \\
-0 & 2
-\end{bmatrix}
-\begin{bmatrix}
-4 \\
-3
-\end{bmatrix} =
-\begin{bmatrix}
-8 \\
-6
-\end{bmatrix}
-$$
-
-Si queremos expresar todo de golpe:
-
-$$
-p_3 = S(p_1 + t_1)
-$$
-
-$$
-p_3 = Sp_1 + St_1
-$$
-
-El término $St_1$ es una suma externa.
-
-Por tanto, no tenemos simplemente:
-
-$$
-p_3 = Mp_1
-$$
-
-sino:
-
-$$
-p_3 = Mp_1 + b
-$$
-
-Este es el problema que solucionan las coordenadas homogéneas.
-
----
-
-# 5. Coordenadas homogéneas y matrices homogéneas
-
-La idea de las coordenadas homogéneas es añadir una dimensión extra al punto.
-
-En vez de trabajar con:
-
-$$
-p =
-\begin{bmatrix}
-x \\
-y
-\end{bmatrix}
-\in \mathbb{R}^2
-$$
-
-trabajamos con:
-
-$$
-\tilde{p} =
-\begin{bmatrix}
-x \\
-y \\
-1
-\end{bmatrix}
-\in \mathbb{R}^3
-$$
-
-Ese punto con una coordenada extra se llama **punto en coordenadas homogéneas**.
-
-La ventaja es que transformaciones que antes necesitaban una suma externa ahora pueden escribirse como una única multiplicación matricial.
-
----
-
-# 5.1 Coordenadas homogéneas en 2D
-
-Un punto cartesiano 2D:
-
-$$
-p =
-\begin{bmatrix}
-x \\
-y
-\end{bmatrix}
-$$
-
-se representa en coordenadas homogéneas como:
-
-$$
-\tilde{p} =
-\begin{bmatrix}
-x \\
-y \\
-1
-\end{bmatrix}
-$$
-
-Pero esta no es la única representación posible.
-
-En coordenadas homogéneas, los vectores:
-
-$$
-\begin{bmatrix}
-x \\
-y \\
-1
-\end{bmatrix}
-$$
-
-y:
-
-$$
-\begin{bmatrix}
-\lambda x \\
-\lambda y \\
-\lambda
-\end{bmatrix}
-$$
-
-representan el mismo punto cartesiano, siempre que:
-
-$$
-\lambda \neq 0
-$$
-
-Es decir:
-
-$$
-\begin{bmatrix}
-x \\
-y \\
-1
-\end{bmatrix}
-\equiv
-\begin{bmatrix}
-\lambda x \\
-\lambda y \\
-\lambda
-\end{bmatrix}
-$$
-
-Para volver de coordenadas homogéneas a coordenadas cartesianas, se divide entre la última coordenada.
-
-Si:
-
-$$
-\tilde{p} =
-\begin{bmatrix}
-a \\
-b \\
-c
-\end{bmatrix}
-$$
-
-entonces el punto cartesiano es:
-
-$$
-p =
-\begin{bmatrix}
-a/c \\
-b/c
-\end{bmatrix}
-$$
-
-siempre que:
-
-$$
-c \neq 0
-$$
-
----
-
-## Ejemplo numérico
-
-Los siguientes vectores homogéneos representan el mismo punto:
-
-$$
-\begin{bmatrix}
-2 \\
-3 \\
-1
-\end{bmatrix}
-$$
-
-$$
-\begin{bmatrix}
-4 \\
-6 \\
-2
-\end{bmatrix}
-$$
-
-$$
-\begin{bmatrix}
-10 \\
-15 \\
-5
-\end{bmatrix}
-$$
-
-Comprobamos:
-
-$$
-\begin{bmatrix}
-4 \\
-6 \\
-2
-\end{bmatrix}
-\rightarrow
-\begin{bmatrix}
-4/2 \\
-6/2
-\end{bmatrix} =
-\begin{bmatrix}
-2 \\
-3
-\end{bmatrix}
-$$
-
-y:
-
-$$
-\begin{bmatrix}
-10 \\
-15 \\
-5
-\end{bmatrix}
-\rightarrow
-\begin{bmatrix}
-10/5 \\
-15/5
-\end{bmatrix} =
-\begin{bmatrix}
-2 \\
-3
-\end{bmatrix}
-$$
-
-Por tanto:
-
-$$
-\begin{bmatrix}
-2 \\
-3 \\
-1
-\end{bmatrix}
-\equiv
-\begin{bmatrix}
-4 \\
-6 \\
-2
-\end{bmatrix}
-\equiv
-\begin{bmatrix}
-10 \\
-15 \\
-5
-\end{bmatrix}
-$$
-
----
-
-# 5.2 Coordenadas homogéneas en 3D
-
-En 3D ocurre lo mismo.
-
-Un punto cartesiano:
-
-$$
-P =
-\begin{bmatrix}
-X \\
-Y \\
-Z
-\end{bmatrix}
-$$
-
-se representa como:
-
-$$
-\tilde{P} =
-\begin{bmatrix}
-X \\
-Y \\
-Z \\
-1
-\end{bmatrix}
-$$
-
-De forma general:
-
-$$
-\tilde{P} =
-\begin{bmatrix}
-\lambda X \\
-\lambda Y \\
-\lambda Z \\
-\lambda
-\end{bmatrix}
-$$
-
-representa el mismo punto, siempre que:
-
-$$
-\lambda \neq 0
-$$
-
-Para volver a coordenadas cartesianas:
-
-$$
-\begin{bmatrix}
-A \\
-B \\
-C \\
-D
-\end{bmatrix}
-\rightarrow
-\begin{bmatrix}
-A/D \\
-B/D \\
-C/D
-\end{bmatrix}
-$$
-
-siempre que:
-
-$$
-D \neq 0
-$$
-
----
-
-## Ejemplo numérico en 3D
-
-El punto:
-
-$$
-P =
-\begin{bmatrix}
-1 \\
-2 \\
-3
-\end{bmatrix}
-$$
-
-puede representarse como:
-
-$$
-\tilde{P} =
-\begin{bmatrix}
-1 \\
-2 \\
-3 \\
-1
-\end{bmatrix}
-$$
-
-Pero también como:
-
-$$
-\tilde{P} =
-\begin{bmatrix}
-2 \\
-4 \\
-6 \\
-2
-\end{bmatrix}
-$$
-
-Al dividir entre la última coordenada:
-
-$$
-\begin{bmatrix}
-2/2 \\
-4/2 \\
-6/2
-\end{bmatrix} =
-\begin{bmatrix}
-1 \\
-2 \\
-3
-\end{bmatrix}
-$$
-
----
-
-# 5.3 ¿Por qué se pone un 1?
-
-Cuando pasamos de coordenadas cartesianas a homogéneas, solemos escribir:
-
-$$
-\begin{bmatrix}
-x \\
-y
-\end{bmatrix}
-\rightarrow
-\begin{bmatrix}
-x \\
-y \\
-1
-\end{bmatrix}
-$$
-
-La última coordenada podría ser cualquier $\lambda \neq 0$, pero se elige $1$ por comodidad.
-
-Esto se debe a que:
-
-$$
-\begin{bmatrix}
-x \\
-y \\
-1
-\end{bmatrix}
-$$
-
-ya representa directamente el punto cartesiano $(x,y)$ sin tener que dividir.
-
-En cambio, si usamos:
-
-$$
-\begin{bmatrix}
-2x \\
-2y \\
-2
-\end{bmatrix}
-$$
-
-también representa el mismo punto, pero hay que dividir entre $2$ para volver a las coordenadas originales.
-
-Por tanto, poner un $1$ es elegir el representante más sencillo de todos los equivalentes.
-
----
-
-## ¿Por qué ampliar la dimensión soluciona el problema?
-
-El problema de la traslación era que necesitábamos:
-
-$$
-p_2 = A p_1 + t
-$$
-
-Es decir, teníamos una multiplicación más una suma.
-
-Al pasar a coordenadas homogéneas, añadimos una coordenada constante igual a $1$:
-
-$$
-\tilde{p}_1 =
-\begin{bmatrix}
-x_1 \\
-y_1 \\
-1
-\end{bmatrix}
-$$
-
-Ahora podemos construir una matriz:
-
-$$
-T =
-\begin{bmatrix}
-A & t \\
-0 & 1
-\end{bmatrix}
-$$
-
-En 2D, esto significa:
-
-$$
-T =
-\begin{bmatrix}
-a & b & t_x \\
-c & d & t_y \\
-0 & 0 & 1
-\end{bmatrix}
-$$
-
-Al multiplicar:
-
-$$
-\begin{bmatrix}
-x_2 \\
-y_2 \\
-1
-\end{bmatrix} =
-\begin{bmatrix}
-a & b & t_x \\
-c & d & t_y \\
-0 & 0 & 1
-\end{bmatrix}
-\begin{bmatrix}
-x_1 \\
-y_1 \\
-1
-\end{bmatrix}
-$$
-
-obtenemos:
-
-$$
-x_2 = ax_1 + by_1 + t_x
-$$
-
-$$
-y_2 = cx_1 + dy_1 + t_y
-$$
-
-$$
-1 = 1
-$$
-
-La traslación aparece porque multiplicamos $t_x$ y $t_y$ por la coordenada extra, que vale $1$.
-
-Por eso la última coordenada es tan útil: permite convertir una suma externa en parte de una multiplicación matricial.
-
----
-
-**Insertar imagen del PDF, página 23: coordenadas homogéneas en 3D, equivalencia con $\lambda$ y división por la cuarta coordenada.**
-
-**Insertar imagen del PDF, página 25: reglas de uso de coordenadas homogéneas, paso de inhomogéneas a homogéneas, transformación matricial y vuelta dividiendo por la última coordenada.**
-
----
-
-# 5.4 ¿Qué significa que la última coordenada sea 0?
-
-En coordenadas homogéneas, un punto 2D normal tiene la forma:
-
-$$
-\begin{bmatrix}
-x \\
-y \\
-1
-\end{bmatrix}
-$$
-
-o, de forma general:
-
-$$
-\begin{bmatrix}
-\lambda x \\
-\lambda y \\
-\lambda
-\end{bmatrix}
-$$
-
-con:
-
-$$
-\lambda \neq 0
-$$
-
-Pero también pueden aparecer vectores homogéneos con última coordenada igual a cero:
-
-$$
-\begin{bmatrix}
-a \\
-b \\
-0
-\end{bmatrix}
-$$
-
-En ese caso no podemos volver a coordenadas cartesianas dividiendo entre la última coordenada, porque tendríamos que dividir entre cero.
-
-Entonces:
-
-$$
-\begin{bmatrix}
-a \\
-b \\
-0
-\end{bmatrix}
-$$
-
-no representa un punto finito, sino un **punto en el infinito**.
-
-En geometría, un punto en el infinito representa una **dirección**.
-
-Por ejemplo:
-
-$$
-\begin{bmatrix}
-1 \\
-0 \\
-0
-\end{bmatrix}
-$$
-
-representa la dirección horizontal.
-
-Y:
-
-$$
-\begin{bmatrix}
-0 \\
-1 \\
-0
-\end{bmatrix}
-$$
-
-representa la dirección vertical.
-
----
-
-## ¿Para qué sirve esto?
-
-Sirve para distinguir entre:
-
-- puntos,
-- direcciones o vectores.
-
-Un punto tiene última coordenada $1$:
-
-$$
-\tilde{p} =
-\begin{bmatrix}
-x \\
-y \\
-1
-\end{bmatrix}
-$$
-
-Una dirección tiene última coordenada $0$:
-
-$$
-\tilde{v} =
-\begin{bmatrix}
-v_x \\
-v_y \\
-0
-\end{bmatrix}
-$$
-
-Esto es útil porque una traslación debe afectar a los puntos, pero no a las direcciones.
-
-Veámoslo.
-
-Sea una matriz homogénea de traslación 2D:
-
-$$
-T =
-\begin{bmatrix}
-1 & 0 & t_x \\
-0 & 1 & t_y \\
-0 & 0 & 1
-\end{bmatrix}
-$$
-
-Aplicada a un punto:
-
-$$
-\begin{bmatrix}
-x \\
-y \\
-1
-\end{bmatrix}
-$$
-
-da:
-
-$$
-T
-\begin{bmatrix}
-x \\
-y \\
-1
-\end{bmatrix} =
-\begin{bmatrix}
-x + t_x \\
-y + t_y \\
-1
-\end{bmatrix}
-$$
-
-La traslación afecta al punto.
-
-Pero aplicada a una dirección:
-
-$$
-\begin{bmatrix}
-v_x \\
-v_y \\
-0
-\end{bmatrix}
-$$
-
-da:
-
-$$
-T
-\begin{bmatrix}
-v_x \\
-v_y \\
-0
-\end{bmatrix} =
-\begin{bmatrix}
-v_x \\
-v_y \\
-0
-\end{bmatrix}
-$$
-
-La dirección no se traslada.
-
-Esto tiene sentido geométrico: mover el origen no cambia una dirección.
-
----
-
-# 5.5 Matrices homogéneas en 2D
-
-En 2D, una matriz homogénea tiene tamaño:
-
-$$
-3 \times 3
-$$
-
-La forma general para una transformación afín 2D es:
-
-$$
-H =
-\begin{bmatrix}
-a & b & t_x \\
-c & d & t_y \\
-0 & 0 & 1
-\end{bmatrix}
-$$
-
-Aplicada a un punto homogéneo:
-
-$$
-\tilde{p}_1 =
-\begin{bmatrix}
-x_1 \\
-y_1 \\
-1
-\end{bmatrix}
-$$
+```math
+p_2=Ap_1
+```
 
 produce:
 
-$$
-\tilde{p}_2 =
-H\tilde{p}_1
-$$
-
-es decir:
-
-$$
+```math
 \begin{bmatrix}
-x_2 \\
-y_2 \\
-1
-\end{bmatrix} =
+x_2\\y_2
+\end{bmatrix}
+=
 \begin{bmatrix}
-a & b & t_x \\
-c & d & t_y \\
-0 & 0 & 1
+a & b\\c & d
 \end{bmatrix}
 \begin{bmatrix}
-x_1 \\
-y_1 \\
-1
+x_1\\y_1
 \end{bmatrix}
-$$
-
-Al multiplicar:
-
-$$
-x_2 = ax_1 + by_1 + t_x
-$$
-
-$$
-y_2 = cx_1 + dy_1 + t_y
-$$
-
-$$
-1 = 1
-$$
-
-Esta matriz puede contener:
-
-- rotación,
-- escalado,
-- cizalla,
-- traslación.
-
----
-
-## Traslación homogénea 2D
-
-La matriz homogénea de traslación es:
-
-$$
-T =
+=
 \begin{bmatrix}
-1 & 0 & \Delta x \\
-0 & 1 & \Delta y \\
-0 & 0 & 1
+ax_1+by_1\\cx_1+dy_1
+\end{bmatrix}.
+```
+
+Cada componente de salida es una combinación lineal de las componentes de entrada.
+
+<a id="1-2-2-ejemplo-numerico"></a>
+
+### 1.2.2. Ejemplo numérico
+
+Conservemos el ejemplo de la versión original:
+
+```math
+A=
+\begin{bmatrix}
+2 & -1\\
+3 & 4
+\end{bmatrix},
+\qquad
+p_1=
+\begin{bmatrix}
+5\\2
+\end{bmatrix}.
+```
+
+Entonces:
+
+```math
+p_2
+=
+Ap_1
+=
+\begin{bmatrix}
+2\cdot5-1\cdot2\\
+3\cdot5+4\cdot2
 \end{bmatrix}
-$$
-
-Aplicando:
-
-$$
+=
 \begin{bmatrix}
-x_2 \\
-y_2 \\
-1
-\end{bmatrix} =
+8\\23
+\end{bmatrix}.
+```
+
+El cálculo numérico es sencillo, pero la pregunta más interesante es qué transformación geométrica representa $A$. Para responderla hay que observar qué hace la matriz sobre una base.
+
+<a id="1-2-3-matriz-como-funcion"></a>
+
+### 1.2.3. La matriz como función
+
+Si mantenemos fija $A$, la expresión $p_2=Ap_1$ define una función que asigna un vector de salida a cada vector de entrada. La matriz es por tanto una representación algebraica de esa función.
+
+> 🧪 **Código pendiente (Python):** crear código interactivo o parametrizable que reciba una matriz $2\times2$, transforme una cuadrícula de puntos y muestre las coordenadas originales y transformadas.
+
+> 🖼️ **Imagen pendiente:** insertar el resultado del código anterior mostrando una cuadrícula cartesiana antes y después de aplicar una matriz general.
+
+> 🎥 **Vídeo pendiente:** insertar una animación que interpole entre la identidad y una matriz general para visualizar cómo se deforma continuamente el plano.
+
+<a id="1-3-transformaciones-lineales-y-principio-de-superposicion"></a>
+
+## 1.3. Transformaciones lineales y principio de superposición
+
+<a id="1-3-1-definicion-linealidad"></a>
+
+### 1.3.1. Definición de linealidad
+
+Una transformación $f$ es lineal si preserva combinaciones lineales:
+
+```math
+f(\alpha p+\beta q)
+=
+\alpha f(p)+\beta f(q).
+```
+
+Esto equivale a cumplir simultáneamente aditividad y homogeneidad:
+
+```math
+f(p+q)=f(p)+f(q)
+```
+
+```math
+f(\lambda p)=\lambda f(p).
+```
+
+Toda transformación de la forma $f(p)=Ap$ cumple estas propiedades.
+
+<a id="1-3-2-el-origen-permanece-fijo"></a>
+
+### 1.3.2. Consecuencia fundamental: el origen permanece fijo
+
+Si $f(p)=Ap$, entonces:
+
+```math
+f(0)=A0=0.
+```
+
+Por tanto, una transformación lineal no puede desplazar el origen. Esta observación aparentemente sencilla explica por qué una traslación no puede representarse con una matriz $2\times2$ sobre coordenadas 2D ni con una matriz $3\times3$ sobre coordenadas 3D.
+
+Esta limitación será el puente natural hacia las transformaciones afines y las coordenadas homogéneas.
+
+<a id="1-3-3-que-operaciones-son-lineales"></a>
+
+### 1.3.3. Qué operaciones son lineales
+
+Respecto al origen, son ejemplos de transformaciones lineales:
+
+- rotación;
+- escalado;
+- reflexión;
+- cizallamiento;
+- proyección lineal.
+
+Una traslación no es lineal, porque mueve el origen. Una combinación de transformación lineal y traslación tiene la forma $Ap+t$ y se denomina **transformación afín**.
+
+> 🖼️ **Imagen pendiente:** insertar una comparación visual entre una rotación/escalado que mantiene fijo el origen y una traslación que desplaza el origen.
+
+<a id="1-4-interpretacion-geometrica-de-una-matriz-y-cambio-de-base"></a>
+
+## 1.4. Interpretación geométrica de una matriz y cambio de base
+
+<a id="1-4-1-columnas-imagenes-de-la-base"></a>
+
+### 1.4.1. Las columnas son las imágenes de los vectores de la base
+
+Consideremos la base canónica 2D:
+
+```math
+e_1=
+\begin{bmatrix}1\\0\end{bmatrix},
+\qquad
+e_2=
+\begin{bmatrix}0\\1\end{bmatrix}.
+```
+
+Si
+
+```math
+A=
 \begin{bmatrix}
-1 & 0 & \Delta x \\
-0 & 1 & \Delta y \\
-0 & 0 & 1
-\end{bmatrix}
-\begin{bmatrix}
-x_1 \\
-y_1 \\
-1
-\end{bmatrix}
-$$
-
-obtenemos:
-
-$$
-x_2 = x_1 + \Delta x
-$$
-
-$$
-y_2 = y_1 + \Delta y
-$$
-
----
-
-## Rotación homogénea 2D
-
-La matriz homogénea de rotación es:
-
-$$
-R_h(\alpha) =
-\begin{bmatrix}
-\cos(\alpha) & \sin(\alpha) & 0 \\
--\sin(\alpha) & \cos(\alpha) & 0 \\
-0 & 0 & 1
-\end{bmatrix}
-$$
-
-Aplicando:
-
-$$
-\begin{bmatrix}
-x_2 \\
-y_2 \\
-1
-\end{bmatrix} =
-\begin{bmatrix}
-\cos(\alpha) & \sin(\alpha) & 0 \\
--\sin(\alpha) & \cos(\alpha) & 0 \\
-0 & 0 & 1
-\end{bmatrix}
-\begin{bmatrix}
-x_1 \\
-y_1 \\
-1
-\end{bmatrix}
-$$
-
-obtenemos:
-
-$$
-x_2 = \cos(\alpha)x_1 + \sin(\alpha)y_1
-$$
-
-$$
-y_2 = -\sin(\alpha)x_1 + \cos(\alpha)y_1
-$$
-
----
-
-## Escalado homogéneo 2D
-
-La matriz homogénea de escalado es:
-
-$$
-S_h =
-\begin{bmatrix}
-a & 0 & 0 \\
-0 & b & 0 \\
-0 & 0 & 1
-\end{bmatrix}
-$$
-
-Aplicando:
-
-$$
-\begin{bmatrix}
-x_2 \\
-y_2 \\
-1
-\end{bmatrix} =
-\begin{bmatrix}
-a & 0 & 0 \\
-0 & b & 0 \\
-0 & 0 & 1
-\end{bmatrix}
-\begin{bmatrix}
-x_1 \\
-y_1 \\
-1
-\end{bmatrix}
-$$
-
-obtenemos:
-
-$$
-x_2 = ax_1
-$$
-
-$$
-y_2 = by_1
-$$
-
----
-
-## Ejemplo completo en 2D: rotación + traslación
-
-Queremos aplicar a un punto:
-
-$$
-p =
-\begin{bmatrix}
-4 \\
-1
-\end{bmatrix}
-$$
-
-una rotación de:
-
-$$
-\alpha = -90^\circ
-$$
-
-y luego una traslación:
-
-$$
-t =
-\begin{bmatrix}
-3 \\
-2
-\end{bmatrix}
-$$
-
-Para $\alpha=-90^\circ$:
-
-$$
-R(-90^\circ) =
-\begin{bmatrix}
-0 & -1 \\
-1 & 0
-\end{bmatrix}
-$$
-
-La transformación no homogénea sería:
-
-$$
-p_2 = Rp + t
-$$
-
-Calculamos:
-
-$$
-Rp =
-\begin{bmatrix}
-0 & -1 \\
-1 & 0
-\end{bmatrix}
-\begin{bmatrix}
-4 \\
-1
-\end{bmatrix} =
-\begin{bmatrix}
--1 \\
-4
-\end{bmatrix}
-$$
-
-Sumamos la traslación:
-
-$$
-p_2 =
-\begin{bmatrix}
--1 \\
-4
-\end{bmatrix}
-+
-\begin{bmatrix}
-3 \\
-2
-\end{bmatrix} =
-\begin{bmatrix}
-2 \\
-6
-\end{bmatrix}
-$$
-
-Ahora lo hacemos con una única matriz homogénea:
-
-$$
-H =
-\begin{bmatrix}
-0 & -1 & 3 \\
-1 & 0 & 2 \\
-0 & 0 & 1
-\end{bmatrix}
-$$
-
-El punto en homogéneas es:
-
-$$
-\tilde{p} =
-\begin{bmatrix}
-4 \\
-1 \\
-1
-\end{bmatrix}
-$$
-
-Multiplicamos:
-
-$$
-\tilde{p}_2 =
-H\tilde{p}
-$$
-
-$$
-\tilde{p}_2 =
-\begin{bmatrix}
-0 & -1 & 3 \\
-1 & 0 & 2 \\
-0 & 0 & 1
-\end{bmatrix}
-\begin{bmatrix}
-4 \\
-1 \\
-1
-\end{bmatrix}
-$$
-
-Calculamos:
-
-$$
-x_2 = 0 \cdot 4 + (-1) \cdot 1 + 3 \cdot 1 = 2
-$$
-
-$$
-y_2 = 1 \cdot 4 + 0 \cdot 1 + 2 \cdot 1 = 6
-$$
-
-$$
-w_2 = 1
-$$
-
-Por tanto:
-
-$$
-\tilde{p}_2 =
-\begin{bmatrix}
-2 \\
-6 \\
-1
-\end{bmatrix}
-$$
-
-y el punto cartesiano final es:
-
-$$
-p_2 =
-\begin{bmatrix}
-2 \\
-6
-\end{bmatrix}
-$$
-
----
-
-# 5.6 Matrices homogéneas en 3D
-
-En 3D, las coordenadas homogéneas tienen cuatro componentes:
-
-$$
-\tilde{P} =
-\begin{bmatrix}
-X \\
-Y \\
-Z \\
-1
-\end{bmatrix}
-$$
-
-Una transformación homogénea 3D tiene tamaño:
-
-$$
-4 \times 4
-$$
-
-La forma habitual es:
-
-$$
-T =
-\begin{bmatrix}
-R & t \\
-0 & 1
-\end{bmatrix}
-$$
-
-donde:
-
-$$
-R =
-\begin{bmatrix}
-r_{11} & r_{12} & r_{13} \\
-r_{21} & r_{22} & r_{23} \\
-r_{31} & r_{32} & r_{33}
-\end{bmatrix}
-$$
-
-es una matriz $3 \times 3$, y:
-
-$$
-t =
-\begin{bmatrix}
-t_x \\
-t_y \\
-t_z
-\end{bmatrix}
-$$
-
-es el vector de traslación.
-
-Escrita completa:
-
-$$
-T =
-\begin{bmatrix}
-r_{11} & r_{12} & r_{13} & t_x \\
-r_{21} & r_{22} & r_{23} & t_y \\
-r_{31} & r_{32} & r_{33} & t_z \\
-0 & 0 & 0 & 1
-\end{bmatrix}
-$$
-
-Aplicando:
-
-$$
-\begin{bmatrix}
-X_2 \\
-Y_2 \\
-Z_2 \\
-1
-\end{bmatrix} =
-\begin{bmatrix}
-r_{11} & r_{12} & r_{13} & t_x \\
-r_{21} & r_{22} & r_{23} & t_y \\
-r_{31} & r_{32} & r_{33} & t_z \\
-0 & 0 & 0 & 1
-\end{bmatrix}
-\begin{bmatrix}
-X_1 \\
-Y_1 \\
-Z_1 \\
-1
-\end{bmatrix}
-$$
-
-obtenemos:
-
-$$
-X_2 = r_{11}X_1 + r_{12}Y_1 + r_{13}Z_1 + t_x
-$$
-
-$$
-Y_2 = r_{21}X_1 + r_{22}Y_1 + r_{23}Z_1 + t_y
-$$
-
-$$
-Z_2 = r_{31}X_1 + r_{32}Y_1 + r_{33}Z_1 + t_z
-$$
-
-$$
-1 = 1
-$$
-
-Por tanto, en forma compacta:
-
-$$
-P_2 = RP_1 + t
-$$
-
-pero escrito como una única multiplicación homogénea:
-
-$$
-\tilde{P}_2 = T\tilde{P}_1
-$$
-
----
-
-## Traslación homogénea 3D
-
-$$
-T =
-\begin{bmatrix}
-1 & 0 & 0 & \Delta X \\
-0 & 1 & 0 & \Delta Y \\
-0 & 0 & 1 & \Delta Z \\
-0 & 0 & 0 & 1
-\end{bmatrix}
-$$
-
----
-
-## Escalado homogéneo 3D
-
-$$
-S =
-\begin{bmatrix}
-a & 0 & 0 & 0 \\
-0 & b & 0 & 0 \\
-0 & 0 & c & 0 \\
-0 & 0 & 0 & 1
-\end{bmatrix}
-$$
-
----
-
-## Rotación homogénea 3D alrededor del eje Z
-
-$$
-R_z(\alpha) =
-\begin{bmatrix}
-\cos(\alpha) & \sin(\alpha) & 0 & 0 \\
--\sin(\alpha) & \cos(\alpha) & 0 & 0 \\
-0 & 0 & 1 & 0 \\
-0 & 0 & 0 & 1
-\end{bmatrix}
-$$
-
----
-
-## Ejemplo completo en 3D: rotación + traslación
-
-Sea:
-
-$$
-P =
-\begin{bmatrix}
-1 \\
-2 \\
-3
-\end{bmatrix}
-$$
-
-Queremos aplicar una rotación de $90^\circ$ alrededor del eje $Z$ y luego una traslación:
-
-$$
-t =
-\begin{bmatrix}
-4 \\
-0 \\
--1
-\end{bmatrix}
-$$
-
-La rotación es:
-
-$$
-R_z(90^\circ) =
-\begin{bmatrix}
-0 & 1 & 0 \\
--1 & 0 & 0 \\
-0 & 0 & 1
-\end{bmatrix}
-$$
-
-La matriz homogénea completa es:
-
-$$
-T =
-\begin{bmatrix}
-0 & 1 & 0 & 4 \\
--1 & 0 & 0 & 0 \\
-0 & 0 & 1 & -1 \\
-0 & 0 & 0 & 1
-\end{bmatrix}
-$$
-
-El punto homogéneo es:
-
-$$
-\tilde{P} =
-\begin{bmatrix}
-1 \\
-2 \\
-3 \\
-1
-\end{bmatrix}
-$$
-
-Multiplicamos:
-
-$$
-\tilde{P}_2 =
-T\tilde{P}
-$$
-
-$$
-\tilde{P}_2 =
-\begin{bmatrix}
-0 & 1 & 0 & 4 \\
--1 & 0 & 0 & 0 \\
-0 & 0 & 1 & -1 \\
-0 & 0 & 0 & 1
-\end{bmatrix}
-\begin{bmatrix}
-1 \\
-2 \\
-3 \\
-1
-\end{bmatrix}
-$$
-
-Calculamos:
-
-$$
-X_2 = 0 \cdot 1 + 1 \cdot 2 + 0 \cdot 3 + 4 \cdot 1 = 6
-$$
-
-$$
-Y_2 = -1 \cdot 1 + 0 \cdot 2 + 0 \cdot 3 + 0 \cdot 1 = -1
-$$
-
-$$
-Z_2 = 0 \cdot 1 + 0 \cdot 2 + 1 \cdot 3 + (-1) \cdot 1 = 2
-$$
-
-$$
-w_2 = 1
-$$
-
-Por tanto:
-
-$$
-\tilde{P}_2 =
-\begin{bmatrix}
-6 \\
--1 \\
-2 \\
-1
-\end{bmatrix}
-$$
-
-y en coordenadas cartesianas:
-
-$$
-P_2 =
-\begin{bmatrix}
-6 \\
--1 \\
-2
-\end{bmatrix}
-$$
-
----
-
-# 5.7 Concatenación de transformaciones homogéneas
-
-La gran ventaja de las matrices homogéneas es que se pueden concatenar fácilmente.
-
-Si tenemos dos transformaciones:
-
-$$
-\tilde{p}_2 = H_1\tilde{p}_1
-$$
-
-y:
-
-$$
-\tilde{p}_3 = H_2\tilde{p}_2
-$$
+a & b\\c & d
+\end{bmatrix},
+```
 
 entonces:
 
-$$
-\tilde{p}_3 = H_2(H_1\tilde{p}_1)
-$$
+```math
+Ae_1=
+\begin{bmatrix}a\\c\end{bmatrix},
+\qquad
+Ae_2=
+\begin{bmatrix}b\\d\end{bmatrix}.
+```
 
-Por asociatividad de la multiplicación matricial:
+Es decir, la primera columna indica dónde termina el primer vector de la base y la segunda columna dónde termina el segundo. Como cualquier vector puede escribirse como $p=xe_1+ye_2$, resulta:
 
-$$
-\tilde{p}_3 = (H_2H_1)\tilde{p}_1
-$$
+```math
+Ap=x(Ae_1)+y(Ae_2).
+```
 
-Por tanto, la transformación total es:
+Esta interpretación es una de las formas más útiles de “leer” una matriz geométricamente.
 
-$$
-H_{total} = H_2H_1
-$$
+<a id="1-4-2-base-y-coordenadas"></a>
 
-Esto permite juntar varias operaciones en una sola matriz:
+### 1.4.2. Base y coordenadas
 
-$$
-H_{total} = H_n \cdots H_3H_2H_1
-$$
+Una base define los ejes con los que describimos un vector. Cambiar de base no tiene por qué mover el vector físico; puede cambiar únicamente sus coordenadas.
 
-El orden importa.
+Esta idea anticipa la diferencia entre:
 
-En general:
+- **transformación activa:** se modifica geométricamente el vector dentro de un frame fijo;
+- **transformación pasiva:** se mantiene el vector físico y cambian las coordenadas porque cambiamos de frame.
 
-$$
-H_2H_1 \neq H_1H_2
-$$
+Ambas interpretaciones estarán presentes en robótica, por lo que más adelante se formalizarán con notación de frames.
 
-Por tanto, rotar y luego trasladar no suele dar el mismo resultado que trasladar y luego rotar.
+<a id="1-4-3-determinante-y-area"></a>
 
----
+### 1.4.3. Determinante e interpretación del área
 
-## Ejemplo: trasladar y luego escalar
+En 2D, $|\det(A)|$ indica el factor por el que una transformación lineal modifica las áreas. Si $\det(A)=1$, conserva áreas orientadas; si es negativo, además invierte la orientación. En una matriz de rotación propia, el determinante es $+1$.
 
-Sea:
+> 🧪 **Código pendiente (Python):** crear código que dibuje los vectores columna de una matriz, el paralelogramo generado por ellos y compare su área con $|\det(A)|$.
 
-$$
-p =
-\begin{bmatrix}
-1 \\
-2 \\
-1
-\end{bmatrix}
-$$
-
-Traslación:
-
-$$
-T =
-\begin{bmatrix}
-1 & 0 & 3 \\
-0 & 1 & 1 \\
-0 & 0 & 1
-\end{bmatrix}
-$$
-
-Escalado:
-
-$$
-S =
-\begin{bmatrix}
-2 & 0 & 0 \\
-0 & 2 & 0 \\
-0 & 0 & 1
-\end{bmatrix}
-$$
-
-Si primero trasladamos y luego escalamos:
-
-$$
-p_2 = S T p
-$$
-
-Primero calculamos la matriz total:
-
-$$
-H = ST
-$$
-
-$$
-H =
-\begin{bmatrix}
-2 & 0 & 0 \\
-0 & 2 & 0 \\
-0 & 0 & 1
-\end{bmatrix}
-\begin{bmatrix}
-1 & 0 & 3 \\
-0 & 1 & 1 \\
-0 & 0 & 1
-\end{bmatrix} =
-\begin{bmatrix}
-2 & 0 & 6 \\
-0 & 2 & 2 \\
-0 & 0 & 1
-\end{bmatrix}
-$$
-
-Aplicamos:
-
-$$
-p_2 =
-\begin{bmatrix}
-2 & 0 & 6 \\
-0 & 2 & 2 \\
-0 & 0 & 1
-\end{bmatrix}
-\begin{bmatrix}
-1 \\
-2 \\
-1
-\end{bmatrix} =
-\begin{bmatrix}
-8 \\
-6 \\
-1
-\end{bmatrix}
-$$
-
-El punto final es:
-
-$$
-(8,6)
-$$
+> 🖼️ **Imagen pendiente:** insertar una figura con la base canónica y la base transformada, mostrando que las columnas de la matriz son los nuevos ejes expresados en el frame original.
 
 ---
 
-# 6. Afinidades y homografías
-
-Una vez tenemos matrices homogéneas, podemos modificar más parámetros de forma arbitraria.
-
-En 2D, una matriz homogénea general tiene esta forma:
-
-$$
-H =
-\begin{bmatrix}
-h_{11} & h_{12} & h_{13} \\
-h_{21} & h_{22} & h_{23} \\
-h_{31} & h_{32} & h_{33}
-\end{bmatrix}
-$$
-
-Dependiendo de qué parámetros permitamos cambiar, obtenemos distintos tipos de transformaciones.
-
-Aunque aquí lo explicamos en 2D, la idea se puede extrapolar a 3D usando matrices $4 \times 4$.
+[⬆️ Volver al índice general](#indice)
 
 ---
 
-# 6.1 Transformación euclídea o rígida
+<a id="2-transformaciones-basicas-en-2d"></a>
 
-Una transformación euclídea conserva:
+# 2. Transformaciones básicas en 2D
 
-- distancias,
-- ángulos,
-- forma,
-- tamaño.
+En 2D se pueden visualizar con claridad las ideas que después se reutilizarán en 3D. Se mantienen las tres transformaciones de la página original —traslación, rotación y escalado— y se añaden reflexión, cizallamiento y una explicación más sistemática de la composición.
 
-Solo permite:
+## Bibliografía y enlaces de interés
 
-- rotación,
-- traslación.
+- [Modern Robotics — Rotation Matrices, Part 2](https://modernrobotics.northwestern.edu/nu-gm-book-resource/3-2-1-rotation-matrices-part-2-of-2/) — referencia para diferenciar rotación y cambio de sistema de referencia.
+- [MIT OpenCourseWare — Linear Transformations and their Matrices](https://ocw.mit.edu/courses/18-06sc-linear-algebra-fall-2011/pages/positive-definite-matrices-and-applications/linear-transformations-and-their-matrices/) — fundamento de transformaciones lineales.
+- [OpenCV — Geometric Transformations of Images](https://docs.opencv.org/4.10.0/dd/d52/tutorial_js_geometric_transformations.html) — ejemplos prácticos de escalado, afinidades y transformaciones geométricas 2D.
 
-Su matriz homogénea 2D es:
+## 🧠 Mapa del apartado 2
 
-$$
-H =
+```mermaid
+flowchart LR
+    A[2. Transformaciones 2D] --> B[2.1. Traslación]
+    A --> C[2.2. Rotación]
+    A --> D[2.3. Escalado]
+    A --> E[2.4. Reflexión y cizalla]
+    A --> F[2.5. Composición y orden]
+
+    click B "https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Matrices-de-Transformaci%C3%B3n#2-1-traslacion-en-2d" "Ir a 2.1"
+    click C "https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Matrices-de-Transformaci%C3%B3n#2-2-rotacion-en-2d" "Ir a 2.2"
+    click D "https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Matrices-de-Transformaci%C3%B3n#2-3-escalado-en-2d" "Ir a 2.3"
+    click E "https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Matrices-de-Transformaci%C3%B3n#2-4-reflexion-y-cizallamiento" "Ir a 2.4"
+    click F "https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Matrices-de-Transformaci%C3%B3n#2-5-composicion-y-orden-de-las-transformaciones-2d" "Ir a 2.5"
+```
+
+<a id="2-1-traslacion-en-2d"></a>
+
+## 2.1. Traslación en 2D
+
+<a id="2-1-1-definicion-vectorial"></a>
+
+### 2.1.1. Definición vectorial
+
+Una traslación desplaza todos los puntos la misma cantidad. Para un punto
+
+```math
+p_1=\begin{bmatrix}x_1\\y_1\end{bmatrix}
+```
+
+y un vector de traslación
+
+```math
+t=\begin{bmatrix}\Delta x\\\Delta y\end{bmatrix},
+```
+
+la nueva posición es:
+
+```math
+p_2=p_1+t.
+```
+
+La orientación y la forma de una figura no cambian; únicamente cambia su posición.
+
+<a id="2-1-2-ejemplo-numerico"></a>
+
+### 2.1.2. Ejemplo numérico
+
+Para
+
+```math
+p_1=\begin{bmatrix}3\\2\end{bmatrix},
+\qquad
+t=\begin{bmatrix}5\\-1\end{bmatrix},
+```
+
+se obtiene:
+
+```math
+p_2=
+\begin{bmatrix}3\\2\end{bmatrix}
++
+\begin{bmatrix}5\\-1\end{bmatrix}
+=
+\begin{bmatrix}8\\1\end{bmatrix}.
+```
+
+Este ejemplo se conserva de la versión original porque muestra con claridad que la traslación necesita una suma externa.
+
+<a id="2-1-3-limitacion-de-una-matriz-2x2"></a>
+
+### 2.1.3. Por qué una matriz 2×2 no basta
+
+Podemos escribir:
+
+```math
+p_2=Ip_1+t,
+```
+
+pero no existe una matriz fija $2\times2$ tal que $p_2=Ap_1$ represente una traslación no nula para todos los puntos. La razón formal se verá en el apartado 4: $A0=0$, mientras que una traslación cumple $f(0)=t$.
+
+> 🧪 **Código pendiente (Python):** crear código que traslade una figura 2D mediante suma vectorial y muestre numéricamente el punto antes y después.
+
+> 🖼️ **Imagen pendiente:** insertar una figura con el mismo triángulo antes y después de una traslación, incluyendo el vector $t$.
+
+> 🎥 **Vídeo pendiente:** insertar una animación de una figura desplazándose sin cambiar orientación ni tamaño.
+
+<a id="2-2-rotacion-en-2d"></a>
+
+## 2.2. Rotación en 2D
+
+<a id="2-2-1-convencion-activa"></a>
+
+### 2.2.1. Rotación activa y sentido positivo
+
+Para una rotación **activa** de un vector un ángulo $\theta$ alrededor del origen, con vectores columna y ángulo positivo antihorario:
+
+```math
+R(\theta)=
 \begin{bmatrix}
-\cos(\alpha) & \sin(\alpha) & t_x \\
--\sin(\alpha) & \cos(\alpha) & t_y \\
-0 & 0 & 1
+\cos\theta & -\sin\theta\\
+\sin\theta & \cos\theta
+\end{bmatrix}.
+```
+
+La transformación es:
+
+```math
+p_2=R(\theta)p_1.
+```
+
+La versión anterior de la wiki utilizaba principalmente la matriz transpuesta porque interpretaba la operación como cambio pasivo de sistema de coordenadas. Ambas expresiones son correctas si la convención se especifica:
+
+```math
+R_{pasiva}(\theta)=R_{activa}(\theta)^T=R_{activa}(-\theta).
+```
+
+<a id="2-2-2-origen-de-seno-y-coseno"></a>
+
+### 2.2.2. De dónde salen seno y coseno
+
+La primera columna de $R(\theta)$ es la imagen del vector $e_x=[1,0]^T$ después de rotarlo:
+
+```math
+R(\theta)e_x=
+\begin{bmatrix}
+\cos\theta\\\sin\theta
+\end{bmatrix}.
+```
+
+La segunda columna es la imagen de $e_y=[0,1]^T$:
+
+```math
+R(\theta)e_y=
+\begin{bmatrix}
+-\sin\theta\\\cos\theta
+\end{bmatrix}.
+```
+
+Por tanto, la matriz se construye colocando como columnas los nuevos ejes rotados expresados en el frame original.
+
+<a id="2-2-3-ejemplo-90-grados"></a>
+
+### 2.2.3. Ejemplo numérico de 90°
+
+Para $p=[2,1]^T$ y una rotación activa de $90^\circ$:
+
+```math
+R(90^\circ)=
+\begin{bmatrix}
+0 & -1\\1 & 0
 \end{bmatrix}
-$$
+```
 
-Tiene la forma:
-
-$$
-p_2 = Rp_1 + t
-$$
-
----
-
-## Ejemplo
-
-Sea:
-
-$$
-\alpha = -90^\circ
-$$
-
-y:
-
-$$
-t =
+```math
+p_2=
 \begin{bmatrix}
-3 \\
-2
+0 & -1\\1 & 0
 \end{bmatrix}
-$$
+\begin{bmatrix}2\\1\end{bmatrix}
+=
+\begin{bmatrix}-1\\2\end{bmatrix}.
+```
 
-La matriz es:
+Si en vez de rotar el punto cambiamos las coordenadas a un frame girado $+90^\circ$, aparecerá la transpuesta y obtendremos $[1,-2]^T$, que era el resultado de la convención pasiva usada en la versión original.
 
-$$
-H =
+<a id="2-2-4-propiedades-geometricas"></a>
+
+### 2.2.4. Propiedades geométricas
+
+Una rotación conserva longitudes y ángulos. También cumple $R^TR=I$ y $\det(R)=1$. En 2D, su inversa corresponde a rotar el ángulo opuesto:
+
+```math
+R^{-1}(\theta)=R^T(\theta)=R(-\theta).
+```
+
+> 🧪 **Código pendiente (Python):** crear una demo donde se pueda elegir $\theta$, se construya $R(\theta)$ y se transforme un punto y los ejes de una figura.
+
+> 🖼️ **Imagen pendiente:** insertar una imagen con punto original, punto rotado, arco del ángulo y los vectores base antes/después.
+
+> 🎥 **Vídeo pendiente:** insertar una animación de $\theta$ variando de $0$ a $360^\circ$, mostrando simultáneamente la matriz y la geometría.
+
+<a id="2-3-escalado-en-2d"></a>
+
+## 2.3. Escalado en 2D
+
+<a id="2-3-1-matriz-de-escalado"></a>
+
+### 2.3.1. Matriz de escalado
+
+Si el eje $x$ se multiplica por $s_x$ y el eje $y$ por $s_y$:
+
+```math
+S=
 \begin{bmatrix}
-0 & -1 & 3 \\
-1 & 0 & 2 \\
-0 & 0 & 1
-\end{bmatrix}
-$$
+s_x & 0\\0 & s_y
+\end{bmatrix},
+\qquad
+p_2=Sp_1.
+```
 
-Aplicada al punto:
+El escalado es lineal porque mantiene el origen fijo y respeta combinaciones lineales.
 
-$$
-p =
+<a id="2-3-2-uniforme-y-no-uniforme"></a>
+
+### 2.3.2. Escalado uniforme y no uniforme
+
+Si $s_x=s_y=s$, el escalado es uniforme y conserva la forma y los ángulos. Si $s_x\neq s_y$, la figura se estira de forma diferente en cada eje y los ángulos generales no se conservan.
+
+Conservando el ejemplo original:
+
+```math
+S=
 \begin{bmatrix}
-4 \\
-1 \\
-1
-\end{bmatrix}
-$$
-
-da:
-
-$$
-Hp =
-\begin{bmatrix}
-2 \\
-6 \\
-1
-\end{bmatrix}
-$$
-
-La figura se mueve y rota, pero no cambia de tamaño ni se deforma.
-
----
-
-# 6.2 Transformación de similitud
-
-Una transformación de similitud permite:
-
-- rotación,
-- traslación,
-- escalado uniforme.
-
-Conserva la forma y los ángulos, pero no necesariamente el tamaño.
-
-La matriz es:
-
-$$
-H =
-\begin{bmatrix}
-s\cos(\alpha) & s\sin(\alpha) & t_x \\
--s\sin(\alpha) & s\cos(\alpha) & t_y \\
-0 & 0 & 1
-\end{bmatrix}
-$$
-
-donde $s$ es el factor de escala.
-
----
-
-## Ejemplo
-
-Sea:
-
-$$
-s = 2
-$$
-
-$$
-\alpha = 90^\circ
-$$
-
-$$
-t =
-\begin{bmatrix}
-1 \\
-3
-\end{bmatrix}
-$$
-
-Como:
-
-$$
-\cos(90^\circ)=0
-$$
-
-$$
-\sin(90^\circ)=1
-$$
-
-tenemos:
-
-$$
-H =
-\begin{bmatrix}
-0 & 2 & 1 \\
--2 & 0 & 3 \\
-0 & 0 & 1
-\end{bmatrix}
-$$
-
-Aplicamos a:
-
-$$
-p =
-\begin{bmatrix}
-2 \\
-1 \\
-1
-\end{bmatrix}
-$$
-
-$$
-Hp =
-\begin{bmatrix}
-0 & 2 & 1 \\
--2 & 0 & 3 \\
-0 & 0 & 1
-\end{bmatrix}
-\begin{bmatrix}
-2 \\
-1 \\
-1
-\end{bmatrix} =
-\begin{bmatrix}
-3 \\
--1 \\
-1
-\end{bmatrix}
-$$
-
-El punto final es:
-
-$$
-(3,-1)
-$$
-
----
-
-# 6.3 Transformación afín
-
-Una transformación afín permite liberar los cuatro parámetros de la matriz $2 \times 2$ superior izquierda.
-
-Su forma es:
-
-$$
-H =
-\begin{bmatrix}
-a & b & t_x \\
-c & d & t_y \\
-0 & 0 & 1
-\end{bmatrix}
-$$
-
-Equivale a:
-
-$$
-p_2 = Ap_1 + t
-$$
-
-donde:
-
-$$
-A =
-\begin{bmatrix}
-a & b \\
-c & d
-\end{bmatrix}
-$$
-
-y:
-
-$$
-t =
-\begin{bmatrix}
-t_x \\
-t_y
-\end{bmatrix}
-$$
-
-Una transformación afín puede representar:
-
-- rotación,
-- traslación,
-- escalado no uniforme,
-- cizalla,
-- deformación lineal.
-
-Las transformaciones afines conservan:
-
-- rectas,
-- paralelismo entre rectas.
-
-Pero no necesariamente conservan:
-
-- ángulos,
-- distancias,
-- áreas.
-
----
-
-## Cizalla horizontal
-
-Una cizalla horizontal tiene la forma:
-
-$$
-H =
-\begin{bmatrix}
-1 & k & 0 \\
-0 & 1 & 0 \\
-0 & 0 & 1
-\end{bmatrix}
-$$
-
-Aplicando:
-
-$$
-\begin{bmatrix}
-x_2 \\
-y_2 \\
-1
-\end{bmatrix} =
-\begin{bmatrix}
-1 & k & 0 \\
-0 & 1 & 0 \\
-0 & 0 & 1
-\end{bmatrix}
-\begin{bmatrix}
-x_1 \\
-y_1 \\
-1
-\end{bmatrix}
-$$
+2 & 0\\0 & 0.5
+\end{bmatrix},
+\qquad
+p=\begin{bmatrix}3\\4\end{bmatrix},
+```
 
 obtenemos:
 
-$$
-x_2 = x_1 + ky_1
-$$
+```math
+Sp=
+\begin{bmatrix}6\\2\end{bmatrix}.
+```
 
-$$
-y_2 = y_1
-$$
+<a id="2-3-3-escalas-negativas-y-determinante"></a>
 
----
+### 2.3.3. Escalas negativas y determinante
 
-## Ejemplo de cizalla
+Un factor de escala negativo incorpora una reflexión respecto al eje correspondiente. Además:
 
-Sea:
+```math
+\det(S)=s_xs_y.
+```
 
-$$
-k = 2
-$$
+Su valor absoluto indica cómo cambia el área. Por ejemplo, $s_x=2$ y $s_y=0.5$ producen $\det(S)=1$: la forma cambia, pero el área total se conserva.
 
-y:
+> 🧪 **Código pendiente (Python):** crear una demo comparando escalado uniforme, no uniforme y factores negativos sobre la misma figura.
 
-$$
-p =
+> 🖼️ **Imagen pendiente:** insertar una cuadrícula con tres resultados: uniforme, no uniforme y reflexión mediante escala negativa.
+
+<a id="2-4-reflexion-y-cizallamiento"></a>
+
+## 2.4. Reflexión y cizallamiento
+
+<a id="2-4-1-reflexiones"></a>
+
+### 2.4.1. Reflexiones
+
+Una reflexión respecto al eje $x$ puede escribirse:
+
+```math
+F_x=
 \begin{bmatrix}
-1 \\
-3 \\
-1
-\end{bmatrix}
-$$
+1 & 0\\0 & -1
+\end{bmatrix}.
+```
+
+Respecto al eje $y$:
+
+```math
+F_y=
+\begin{bmatrix}
+-1 & 0\\0 & 1
+\end{bmatrix}.
+```
+
+Estas matrices son lineales, pero tienen determinante $-1$, por lo que invierten la orientación del sistema.
+
+<a id="2-4-2-cizalla"></a>
+
+### 2.4.2. Cizallamiento o shear
+
+Una cizalla horizontal puede representarse como:
+
+```math
+H_x(k)=
+\begin{bmatrix}
+1 & k\\0 & 1
+\end{bmatrix}.
+```
 
 Entonces:
 
-$$
-H =
-\begin{bmatrix}
-1 & 2 & 0 \\
-0 & 1 & 0 \\
-0 & 0 & 1
-\end{bmatrix}
-$$
+```math
+x'=x+ky,
+\qquad y'=y.
+```
 
-Aplicamos:
+La versión original introducía la cizalla dentro de las transformaciones afines. Aquí aparece antes para que el lector la conozca como transformación lineal elemental; después se verá cómo integrarla junto a una traslación dentro de una matriz homogénea.
 
-$$
-Hp =
-\begin{bmatrix}
-1 & 2 & 0 \\
-0 & 1 & 0 \\
-0 & 0 & 1
-\end{bmatrix}
-\begin{bmatrix}
-1 \\
-3 \\
-1
-\end{bmatrix} =
-\begin{bmatrix}
-7 \\
-3 \\
-1
-\end{bmatrix}
-$$
+<a id="2-4-3-ejemplo-geometrico"></a>
 
-El punto $(1,3)$ pasa a $(7,3)$.
+### 2.4.3. Ejemplo geométrico
+
+Con $k=2$ y $p=[1,3]^T$:
+
+```math
+H_x(2)p=
+\begin{bmatrix}
+1 & 2\\0 & 1
+\end{bmatrix}
+\begin{bmatrix}1\\3\end{bmatrix}
+=
+\begin{bmatrix}7\\3\end{bmatrix}.
+```
+
+Las rectas paralelas siguen siendo paralelas, pero los ángulos y longitudes pueden cambiar.
+
+> 🧪 **Código pendiente (Python):** crear una demo que compare reflexión y cizallamiento sobre una cuadrícula y un polígono.
+
+> 🖼️ **Imagen pendiente:** insertar la figura original y los resultados de reflexión y cizalla, destacando la inversión de orientación en la reflexión.
+
+<a id="2-5-composicion-y-orden-de-las-transformaciones-2d"></a>
+
+## 2.5. Composición y orden de las transformaciones 2D
+
+<a id="2-5-1-composicion-lineal"></a>
+
+### 2.5.1. Composición de transformaciones lineales
+
+Si primero aplicamos $A_1$ y después $A_2$:
+
+```math
+p_2=A_1p_1,
+```
+
+```math
+p_3=A_2p_2=A_2A_1p_1.
+```
+
+La transformación equivalente es:
+
+```math
+A_{total}=A_2A_1.
+```
+
+Con vectores columna, la operación que ocurre primero aparece más a la derecha.
+
+<a id="2-5-2-no-conmutatividad"></a>
+
+### 2.5.2. La multiplicación no es conmutativa
+
+En general:
+
+```math
+A_2A_1\neq A_1A_2.
+```
+
+Por ejemplo, escalar respecto al origen y después rotar puede producir un resultado distinto a rotar primero y escalar después si el escalado no es uniforme. Cuando se introduce una traslación, el efecto del orden es todavía más visible.
+
+<a id="2-5-3-preparacion-para-homogeneas"></a>
+
+### 2.5.3. El problema de incluir traslaciones
+
+Las transformaciones lineales se componen limpiamente mediante productos matriciales, pero una traslación obliga a escribir $Ap+t$. Esta diferencia motiva las matrices homogéneas: queremos que rotación, traslación y otras transformaciones puedan concatenarse usando un único mecanismo algebraico.
+
+> 🧪 **Código pendiente (Python):** crear una demostración con una figura donde se comparen `rotar → escalar` y `escalar → rotar`, mostrando las matrices totales y los resultados.
+
+> 🎥 **Vídeo pendiente:** insertar una animación que alterne entre dos órdenes de composición para visualizar la no conmutatividad.
 
 ---
 
-## Ejemplo de transformación afín general
+[⬆️ Volver al índice general](#indice)
 
-Sea:
+---
 
-$$
-H =
+<a id="3-transformaciones-basicas-en-3d"></a>
+
+# 3. Transformaciones básicas en 3D
+
+El paso a 3D introduce una dificultad nueva: una orientación ya no se describe con un único ángulo. Aun así, traslación y escalado son extensiones directas de 2D, y las rotaciones elementales se construyen alrededor de los ejes $X$, $Y$ y $Z$.
+
+## Bibliografía y enlaces de interés
+
+- [Modern Robotics — Rotation Matrices, Part 1](https://modernrobotics.northwestern.edu/nu-gm-book-resource/3-2-1-rotation-matrices-part-1-of-2/) — propiedades de las matrices de rotación y definición de $SO(3)$.
+- [Modern Robotics — Rotation Matrices, Part 2](https://modernrobotics.northwestern.edu/nu-gm-book-resource/3-2-1-rotation-matrices-part-2-of-2/) — composición y cambio de frame.
+- [Joan Solà — Quaternion kinematics for the error-state Kalman filter](https://arxiv.org/abs/1711.02508) — referencia extensa sobre rotaciones 3D, matrices y cuaterniones.
+
+## 🧠 Mapa del apartado 3
+
+```mermaid
+flowchart LR
+    A[3. Transformaciones 3D] --> B[3.1. Traslación]
+    A --> C[3.2. Rotaciones X Y Z]
+    A --> D[3.3. Propiedades de R]
+    A --> E[3.4. Escalado]
+    A --> F[3.5. Composición de rotaciones]
+
+    click B "https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Matrices-de-Transformaci%C3%B3n#3-1-traslacion-en-3d" "Ir a 3.1"
+    click C "https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Matrices-de-Transformaci%C3%B3n#3-2-rotaciones-elementales-alrededor-de-x-y-z" "Ir a 3.2"
+    click D "https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Matrices-de-Transformaci%C3%B3n#3-3-propiedades-de-una-matriz-de-rotacion-3d" "Ir a 3.3"
+    click E "https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Matrices-de-Transformaci%C3%B3n#3-4-escalado-en-3d" "Ir a 3.4"
+    click F "https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Matrices-de-Transformaci%C3%B3n#3-5-composicion-de-rotaciones-intrinsecas-y-extrinsecas" "Ir a 3.5"
+```
+
+<a id="3-1-traslacion-en-3d"></a>
+
+## 3.1. Traslación en 3D
+
+<a id="3-1-1-definicion"></a>
+
+### 3.1.1. Definición
+
+Para
+
+```math
+P_1=
+\begin{bmatrix}X_1\\Y_1\\Z_1\end{bmatrix},
+\qquad
+t=
+\begin{bmatrix}\Delta X\\\Delta Y\\\Delta Z\end{bmatrix},
+```
+
+la traslación es:
+
+```math
+P_2=P_1+t.
+```
+
+Cada componente se desplaza independientemente:
+
+```math
+X_2=X_1+\Delta X,
+\quad
+Y_2=Y_1+\Delta Y,
+\quad
+Z_2=Z_1+\Delta Z.
+```
+
+<a id="3-1-2-ejemplo"></a>
+
+### 3.1.2. Ejemplo numérico
+
+Conservando el ejemplo de la versión original:
+
+```math
+P_1=\begin{bmatrix}1\\2\\3\end{bmatrix},
+\qquad
+t=\begin{bmatrix}4\\-1\\2\end{bmatrix},
+```
+
+```math
+P_2=\begin{bmatrix}5\\1\\5\end{bmatrix}.
+```
+
+<a id="3-1-3-interpretacion-en-robotica"></a>
+
+### 3.1.3. Interpretación en robótica
+
+Un vector de traslación suele describir el desplazamiento entre los orígenes de dos frames. Por ejemplo, una cámara puede estar situada $0.20$ m hacia delante y $0.10$ m por encima del frame `base_link`. Esa información será una parte de la transformación rígida completa; por sí sola no describe la orientación relativa.
+
+> 🧪 **Código pendiente (Python):** crear una visualización 3D con dos frames que tengan la misma orientación y distintos orígenes, mostrando el vector de traslación.
+
+> 🖼️ **Imagen pendiente:** insertar una escena 3D con frame A, frame B y el vector entre sus orígenes.
+
+<a id="3-2-rotaciones-elementales-alrededor-de-x-y-z"></a>
+
+## 3.2. Rotaciones elementales alrededor de X, Y y Z
+
+<a id="3-2-1-regla-mano-derecha"></a>
+
+### 3.2.1. Regla de la mano derecha
+
+En 3D se adopta un sistema dextrógiro. El sentido positivo de rotación alrededor de un eje se obtiene apuntando el pulgar de la mano derecha en la dirección positiva del eje; el cierre de los dedos indica el sentido positivo.
+
+Esto evita memorizar signos sin contexto y conecta las matrices con una geometría consistente.
+
+<a id="3-2-2-matrices-elementales"></a>
+
+### 3.2.2. Matrices elementales activas
+
+Usando vectores columna y rotaciones activas:
+
+```math
+R_x(\theta)=
 \begin{bmatrix}
-2 & 1 & 3 \\
-0.5 & 1 & -2 \\
+1 & 0 & 0\\
+0 & \cos\theta & -\sin\theta\\
+0 & \sin\theta & \cos\theta
+\end{bmatrix}
+```
+
+```math
+R_y(\theta)=
+\begin{bmatrix}
+\cos\theta & 0 & \sin\theta\\
+0 & 1 & 0\\
+-\sin\theta & 0 & \cos\theta
+\end{bmatrix}
+```
+
+```math
+R_z(\theta)=
+\begin{bmatrix}
+\cos\theta & -\sin\theta & 0\\
+\sin\theta & \cos\theta & 0\\
+0 & 0 & 1
+\end{bmatrix}.
+```
+
+Las matrices de la versión original correspondían a la convención pasiva, por lo que aparecen transpuestas. En esta versión se muestran las dos interpretaciones de forma explícita y se utiliza la convención activa para las rotaciones elementales.
+
+<a id="3-2-3-ejemplo-rz"></a>
+
+### 3.2.3. Ejemplo numérico alrededor de Z
+
+Sea
+
+```math
+P=\begin{bmatrix}1\\2\\3\end{bmatrix}
+```
+
+y $\theta=90^\circ$. Entonces:
+
+```math
+R_z(90^\circ)=
+\begin{bmatrix}
+0 & -1 & 0\\
+1 & 0 & 0\\
 0 & 0 & 1
 \end{bmatrix}
-$$
+```
 
-y:
+```math
+R_z(90^\circ)P=
+\begin{bmatrix}-2\\1\\3\end{bmatrix}.
+```
 
-$$
-p =
-\begin{bmatrix}
-2 \\
-4 \\
-1
-\end{bmatrix}
-$$
+El valor $Z$ no cambia porque la rotación ocurre en el plano $XY$.
 
-Aplicamos:
+<a id="3-2-4-visualizacion"></a>
 
-$$
-Hp =
-\begin{bmatrix}
-2 & 1 & 3 \\
-0.5 & 1 & -2 \\
-0 & 0 & 1
-\end{bmatrix}
-\begin{bmatrix}
-2 \\
-4 \\
-1
-\end{bmatrix}
-$$
+### 3.2.4. Interpretación visual
 
-Calculamos:
+> 🧪 **Código pendiente (Python):** crear una demo 3D que aplique $R_x$, $R_y$ y $R_z$ a un vector y a un frame completo, seleccionando ángulo y eje.
 
-$$
-x_2 = 2 \cdot 2 + 1 \cdot 4 + 3 \cdot 1 = 11
-$$
+> 🖼️ **Imagen pendiente:** insertar tres paneles mostrando una rotación positiva alrededor de X, Y y Z con la regla de la mano derecha.
 
-$$
-y_2 = 0.5 \cdot 2 + 1 \cdot 4 - 2 \cdot 1 = 3
-$$
+> 🎥 **Vídeo pendiente:** insertar una animación que rote el mismo frame alrededor de cada eje de forma secuencial.
 
-$$
-w_2 = 1
-$$
+<a id="3-3-propiedades-de-una-matriz-de-rotacion-3d"></a>
+
+## 3.3. Propiedades de una matriz de rotación 3D
+
+<a id="3-3-1-ortogonalidad"></a>
+
+### 3.3.1. Ortogonalidad
+
+Las columnas de una matriz de rotación son vectores unitarios y mutuamente ortogonales. Esto se resume en:
+
+```math
+R^TR=RR^T=I.
+```
 
 Por tanto:
 
-$$
-Hp =
+```math
+R^{-1}=R^T.
+```
+
+Esta propiedad hace que invertir una orientación sea mucho más barato y estable que invertir una matriz general mediante eliminación gaussiana.
+
+<a id="3-3-2-determinante"></a>
+
+### 3.3.2. Determinante igual a +1
+
+Una matriz ortogonal puede tener determinante $+1$ o $-1$. Las rotaciones propias que conservan la orientación dextrógira cumplen:
+
+```math
+\det(R)=1.
+```
+
+El conjunto de matrices $3\times3$ que cumplen ortogonalidad y determinante $+1$ se denomina $SO(3)$ y se estudiará con más detalle en el apartado 7.
+
+<a id="3-3-3-conservacion-de-longitudes"></a>
+
+### 3.3.3. Conservación de longitudes y ángulos
+
+Para cualquier vector $v$:
+
+```math
+\|Rv\|^2
+=(Rv)^T(Rv)
+=v^TR^TRv
+=v^Tv
+=\|v\|^2.
+```
+
+Una rotación no cambia la longitud. De forma similar, conserva productos escalares y por tanto ángulos.
+
+> 🧪 **Código pendiente (Python):** generar matrices de rotación válidas, comprobar numéricamente $R^TR=I$, $\det(R)=1$ y la conservación de la norma de varios vectores.
+
+<a id="3-4-escalado-en-3d"></a>
+
+## 3.4. Escalado en 3D
+
+<a id="3-4-1-matriz"></a>
+
+### 3.4.1. Matriz de escalado 3D
+
+```math
+S=
 \begin{bmatrix}
-11 \\
-3 \\
-1
-\end{bmatrix}
-$$
+s_x & 0 & 0\\
+0 & s_y & 0\\
+0 & 0 & s_z
+\end{bmatrix}.
+```
 
-El punto final es:
+Para $P=[X,Y,Z]^T$:
 
-$$
-(11,3)
-$$
+```math
+SP=
+\begin{bmatrix}
+s_xX\\s_yY\\s_zZ
+\end{bmatrix}.
+```
+
+<a id="3-4-2-ejemplo"></a>
+
+### 3.4.2. Ejemplo numérico
+
+Con el ejemplo original:
+
+```math
+S=
+\begin{bmatrix}
+2 & 0 & 0\\
+0 & 0.5 & 0\\
+0 & 0 & 3
+\end{bmatrix},
+\qquad
+P=\begin{bmatrix}2\\4\\5\end{bmatrix},
+```
+
+```math
+SP=\begin{bmatrix}4\\2\\15\end{bmatrix}.
+```
+
+<a id="3-4-3-por-que-no-es-pose-rigida"></a>
+
+### 3.4.3. Por qué el escalado no forma parte de una pose rígida
+
+En robótica, la pose de un cuerpo rígido debe conservar distancias. Un escalado cambia las dimensiones del cuerpo, por lo que no pertenece a $SE(3)$. Es útil en gráficos, procesamiento de imágenes y transformaciones afines, pero no representa el movimiento físico de un sólido rígido.
+
+> 🖼️ **Imagen pendiente:** insertar un cubo original y versiones con escalado uniforme y no uniforme, comparándolo con una rotación rígida.
+
+<a id="3-5-composicion-de-rotaciones-intrinsecas-y-extrinsecas"></a>
+
+## 3.5. Composición de rotaciones: intrínsecas y extrínsecas
+
+<a id="3-5-1-producto-de-rotaciones"></a>
+
+### 3.5.1. Producto de rotaciones
+
+El producto de dos matrices de rotación vuelve a ser una matriz de rotación. Si primero se aplica $R_1$ y después $R_2$:
+
+```math
+R_{total}=R_2R_1.
+```
+
+El orden importa porque $SO(3)$ no es conmutativo en general.
+
+<a id="3-5-2-rotaciones-extrinsecas"></a>
+
+### 3.5.2. Rotaciones extrínsecas
+
+En una secuencia extrínseca, las rotaciones se interpretan alrededor de ejes **fijos** del frame de referencia. Por ejemplo, una secuencia fija X-Y-Z aplica giros alrededor de los ejes globales elegidos.
+
+Con vectores columna, es esencial especificar tanto la secuencia nominal como el orden del producto, ya que distintas bibliotecas pueden describir la misma composición con nomenclaturas diferentes.
+
+<a id="3-5-3-rotaciones-intrinsecas"></a>
+
+### 3.5.3. Rotaciones intrínsecas
+
+En una secuencia intrínseca, cada rotación se realiza alrededor de los ejes del frame que ya se ha ido rotando. Una secuencia intrínseca Z-Y-X está estrechamente relacionada con una secuencia extrínseca X-Y-Z leída en sentido inverso.
+
+Esta distinción será imprescindible para entender ángulos de Euler y RPY sin mezclar convenciones.
+
+> 🧪 **Código pendiente (Python):** crear una animación que compare una secuencia intrínseca con una extrínseca utilizando los mismos tres ángulos y muestre que los resultados pueden ser distintos.
+
+> 🎥 **Vídeo pendiente:** insertar el resultado de la comparación con los ejes globales y locales visibles durante toda la secuencia.
 
 ---
 
-# 6.4 Homografía
+[⬆️ Volver al índice general](#indice)
 
-Una homografía es una transformación proyectiva 2D más general que una afinidad.
+---
 
-Tiene la forma:
+<a id="4-de-las-transformaciones-afines-a-las-coordenadas-homogeneas"></a>
 
-$$
-H =
-\begin{bmatrix}
-h_{11} & h_{12} & h_{13} \\
-h_{21} & h_{22} & h_{23} \\
-h_{31} & h_{32} & h_{33}
-\end{bmatrix}
-$$
+# 4. De las transformaciones afines a las coordenadas homogéneas
 
-Aplicada a un punto homogéneo:
+Este apartado mantiene una de las explicaciones más importantes de la versión original: rotar o escalar puede expresarse como $Ap$, pero trasladar exige una suma. Las coordenadas homogéneas introducen una dimensión extra para representar esa suma dentro de un único producto matricial.
 
-$$
-\tilde{p}_1 =
-\begin{bmatrix}
-x_1 \\
-y_1 \\
-1
-\end{bmatrix}
-$$
+## Bibliografía y enlaces de interés
 
-da:
+- [Modern Robotics — Homogeneous Transformation Matrices](https://modernrobotics.northwestern.edu/nu-gm-book-resource/3-3-1-homogeneous-transformation-matrices/) — matrices homogéneas para configuración rígida, cambio de frame y desplazamiento.
+- [OpenCV — Geometric Transformations of Images](https://docs.opencv.org/4.10.0/dd/d52/tutorial_js_geometric_transformations.html) — transformaciones afines y proyectivas en la práctica.
+- [OpenCV — Basic concepts of the homography](https://docs.opencv.org/4.11.0/d9/dab/tutorial_homography.html) — coordenadas homogéneas y homografías aplicadas a visión.
 
-$$
-\tilde{p}_2 =
-H\tilde{p}_1
-$$
+## 🧠 Mapa del apartado 4
 
-Es decir:
+```mermaid
+flowchart LR
+    A[4. De afín a homogéneas] --> B[4.1. Traslación no lineal]
+    A --> C[4.2. Ap + t]
+    A --> D[4.3. Homogéneas 2D]
+    A --> E[4.4. Homogéneas 3D]
+    A --> F[4.5. Punto y dirección]
+    A --> G[4.6. Normalización e infinito]
 
-$$
-\begin{bmatrix}
-x'_2 \\
-y'_2 \\
-w'_2
-\end{bmatrix} =
-\begin{bmatrix}
-h_{11} & h_{12} & h_{13} \\
-h_{21} & h_{22} & h_{23} \\
-h_{31} & h_{32} & h_{33}
-\end{bmatrix}
-\begin{bmatrix}
-x_1 \\
-y_1 \\
-1
-\end{bmatrix}
-$$
+    click B "https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Matrices-de-Transformaci%C3%B3n#4-1-por-que-la-traslacion-no-es-lineal" "Ir a 4.1"
+    click C "https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Matrices-de-Transformaci%C3%B3n#4-2-transformacion-afin-p-ap-t" "Ir a 4.2"
+    click D "https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Matrices-de-Transformaci%C3%B3n#4-3-coordenadas-homogeneas-en-2d" "Ir a 4.3"
+    click E "https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Matrices-de-Transformaci%C3%B3n#4-4-coordenadas-homogeneas-en-3d" "Ir a 4.4"
+    click F "https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Matrices-de-Transformaci%C3%B3n#4-5-puntos-direcciones-y-la-coordenada-w" "Ir a 4.5"
+    click G "https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Matrices-de-Transformaci%C3%B3n#4-6-normalizacion-homogenea-y-puntos-en-el-infinito" "Ir a 4.6"
+```
 
-Al multiplicar:
+<a id="4-1-por-que-la-traslacion-no-es-lineal"></a>
 
-$$
-x'_2 = h_{11}x_1 + h_{12}y_1 + h_{13}
-$$
+## 4.1. Por qué la traslación no es lineal
 
-$$
-y'_2 = h_{21}x_1 + h_{22}y_1 + h_{23}
-$$
+<a id="4-1-1-prueba-con-el-origen"></a>
 
-$$
-w'_2 = h_{31}x_1 + h_{32}y_1 + h_{33}
-$$
+### 4.1.1. Prueba con el origen
 
-Para volver a coordenadas cartesianas:
+Una transformación lineal debe cumplir $f(0)=0$. Para una traslación:
 
-$$
-x_2 = \frac{x'_2}{w'_2}
-$$
-
-$$
-y_2 = \frac{y'_2}{w'_2}
-$$
+```math
+f(p)=p+t.
+```
 
 Por tanto:
 
-$$
-x_2 =
-\frac{
-h_{11}x_1 + h_{12}y_1 + h_{13}
-}{
-h_{31}x_1 + h_{32}y_1 + h_{33}
-}
-$$
+```math
+f(0)=t.
+```
 
-$$
-y_2 =
-\frac{
-h_{21}x_1 + h_{22}y_1 + h_{23}
-}{
-h_{31}x_1 + h_{32}y_1 + h_{33}
-}
-$$
+Si $t\neq0$, entonces $f(0)\neq0$ y la transformación no es lineal.
 
-Aquí aparece una diferencia importante respecto a la afinidad:
+<a id="4-1-2-ejemplo-original"></a>
 
-- En una afinidad, la última fila es:
+### 4.1.2. Ejemplo numérico
 
-$$
-\begin{bmatrix}
-0 & 0 & 1
-\end{bmatrix}
-$$
+Con
 
-y por tanto:
+```math
+t=\begin{bmatrix}2\\3\end{bmatrix},
+```
 
-$$
-w'_2 = 1
-$$
+el origen se transforma en:
 
-- En una homografía general, la última fila puede ser:
+```math
+\begin{bmatrix}0\\0\end{bmatrix}
++
+\begin{bmatrix}2\\3\end{bmatrix}
+=
+\begin{bmatrix}2\\3\end{bmatrix}.
+```
 
-$$
-\begin{bmatrix}
-h_{31} & h_{32} & h_{33}
-\end{bmatrix}
-$$
+En cambio, para cualquier matriz $A$:
 
-y entonces $w'_2$ depende del punto.
+```math
+A\begin{bmatrix}0\\0\end{bmatrix}
+=
+\begin{bmatrix}0\\0\end{bmatrix}.
+```
 
-Eso provoca efectos proyectivos, como perspectiva.
+<a id="4-1-3-consecuencia"></a>
 
----
+### 4.1.3. Consecuencia algebraica
 
-## Grados de libertad de una homografía
+No existe una matriz $2\times2$ capaz de representar una traslación pura de todos los puntos 2D mediante $p'=Ap$. En 3D ocurre exactamente lo mismo con matrices $3\times3$.
 
-Una matriz $3 \times 3$ tiene 9 elementos.
+> 🖼️ **Imagen pendiente:** insertar una comparación del origen antes/después de una rotación lineal y de una traslación.
 
-Pero en coordenadas homogéneas una matriz está definida salvo escala.
+<a id="4-2-transformacion-afin-p-ap-t"></a>
 
-Es decir:
+## 4.2. Transformación afín: p' = Ap + t
 
-$$
-H
-$$
+<a id="4-2-1-forma-general"></a>
 
-y:
+### 4.2.1. Forma general
 
-$$
-\lambda H
-$$
+Una transformación afín combina una parte lineal y una traslación:
 
-representan la misma homografía si:
+```math
+p'=Ap+t.
+```
 
-$$
-\lambda \neq 0
-$$
+La matriz $A$ puede incluir rotación, escalado, reflexión o cizallamiento. El vector $t$ desplaza el resultado.
 
-Por tanto, una homografía 2D tiene:
+<a id="4-2-2-composicion-sin-homogeneas"></a>
 
-$$
-9 - 1 = 8
-$$
+### 4.2.2. Composición sin coordenadas homogéneas
 
-grados de libertad.
+Sean:
 
----
+```math
+p_2=A_1p_1+t_1
+```
 
-## Propiedades geométricas de una homografía
+```math
+p_3=A_2p_2+t_2.
+```
 
-Una homografía conserva:
+Sustituyendo:
 
-- rectas,
-- incidencia entre rectas,
-- intersecciones.
-
-Es decir, una recta sigue siendo una recta después de aplicar una homografía.
-
-Pero no necesariamente conserva:
-
-- paralelismo,
-- distancias,
-- ángulos,
-- áreas.
-
-Por eso una homografía puede modelar efectos de perspectiva.
-
----
-
-## Ejemplo numérico de homografía
-
-Sea:
-
-$$
-H =
-\begin{bmatrix}
-1 & 0 & 0 \\
-0 & 1 & 0 \\
-0.1 & 0 & 1
-\end{bmatrix}
-$$
-
-y el punto:
-
-$$
-p =
-\begin{bmatrix}
-10 \\
-5 \\
-1
-\end{bmatrix}
-$$
-
-Aplicamos:
-
-$$
-Hp =
-\begin{bmatrix}
-1 & 0 & 0 \\
-0 & 1 & 0 \\
-0.1 & 0 & 1
-\end{bmatrix}
-\begin{bmatrix}
-10 \\
-5 \\
-1
-\end{bmatrix}
-$$
-
-Calculamos:
-
-$$
-x' = 1 \cdot 10 + 0 \cdot 5 + 0 \cdot 1 = 10
-$$
-
-$$
-y' = 0 \cdot 10 + 1 \cdot 5 + 0 \cdot 1 = 5
-$$
-
-$$
-w' = 0.1 \cdot 10 + 0 \cdot 5 + 1 \cdot 1 = 2
-$$
-
-Entonces:
-
-$$
-\tilde{p}_2 =
-\begin{bmatrix}
-10 \\
-5 \\
-2
-\end{bmatrix}
-$$
-
-Para volver a coordenadas cartesianas dividimos entre $w'$:
-
-$$
-x_2 = \frac{10}{2} = 5
-$$
-
-$$
-y_2 = \frac{5}{2} = 2.5
-$$
+```math
+p_3=A_2A_1p_1+A_2t_1+t_2.
+```
 
 Por tanto:
 
-$$
-p_2 =
+```math
+A_3=A_2A_1,
+\qquad
+t_3=A_2t_1+t_2.
+```
+
+Se puede componer, pero hay que transportar por separado una matriz y un vector.
+
+<a id="4-2-3-objetivo-homogeneo"></a>
+
+### 4.2.3. Qué queremos conseguir
+
+Buscamos una representación en la que una transformación completa se escriba como:
+
+```math
+\tilde p'=H\tilde p
+```
+
+sin una suma externa. Así la composición volverá a ser simplemente un producto de matrices.
+
+> 🧪 **Código pendiente (Python):** comparar la composición afín usando pares $(A,t)$ con la composición equivalente usando matrices homogéneas, comprobando que ambos métodos producen el mismo resultado.
+
+<a id="4-3-coordenadas-homogeneas-en-2d"></a>
+
+## 4.3. Coordenadas homogéneas en 2D
+
+<a id="4-3-1-anadir-una-coordenada"></a>
+
+### 4.3.1. Añadir una coordenada
+
+Un punto cartesiano 2D:
+
+```math
+p=\begin{bmatrix}x\\y\end{bmatrix}
+```
+
+se representa habitualmente como:
+
+```math
+\tilde p=\begin{bmatrix}x\\y\\1\end{bmatrix}.
+```
+
+La dimensión adicional no significa que el plano se haya convertido físicamente en un espacio 3D. Es una herramienta algebraica para representar transformaciones afines y proyectivas.
+
+<a id="4-3-2-equivalencia-por-escala"></a>
+
+### 4.3.2. Equivalencia por escala
+
+En coordenadas homogéneas:
+
+```math
+\begin{bmatrix}x\\y\\1\end{bmatrix}
+\equiv
+\begin{bmatrix}\lambda x\\\lambda y\\\lambda\end{bmatrix},
+\qquad \lambda\neq0.
+```
+
+Por ejemplo:
+
+```math
+\begin{bmatrix}2\\3\\1\end{bmatrix}
+\equiv
+\begin{bmatrix}4\\6\\2\end{bmatrix}
+\equiv
+\begin{bmatrix}10\\15\\5\end{bmatrix}.
+```
+
+<a id="4-3-3-matriz-afin-homogenea"></a>
+
+### 4.3.3. Matriz afín homogénea 2D
+
+Una transformación $p'=Ap+t$ se escribe:
+
+```math
 \begin{bmatrix}
-5 \\
-2.5
+x'\\y'\\1
 \end{bmatrix}
-$$
-
-La división por $w'$ produce el efecto proyectivo.
-
----
-
-## Comparación entre afinidad y homografía
-
-Una transformación afín 2D tiene esta forma:
-
-$$
-H_{afin} =
+=
 \begin{bmatrix}
-a & b & t_x \\
-c & d & t_y \\
+a & b & t_x\\
+c & d & t_y\\
 0 & 0 & 1
 \end{bmatrix}
-$$
-
-Una homografía general tiene esta forma:
-
-$$
-H_{hom} =
 \begin{bmatrix}
-h_{11} & h_{12} & h_{13} \\
-h_{21} & h_{22} & h_{23} \\
-h_{31} & h_{32} & h_{33}
+x\\y\\1
+\end{bmatrix}.
+```
+
+La última componente igual a $1$ hace que $t_x$ y $t_y$ entren en la multiplicación.
+
+> 🧪 **Código pendiente (Python):** crear código que muestre lado a lado el cálculo `Ap+t` y el cálculo homogéneo `H p_h`, incluyendo rotación y traslación.
+
+> 🖼️ **Imagen pendiente:** insertar un esquema que destaque el bloque $A$, el vector $t$ y la última fila de la matriz $3\times3$.
+
+<a id="4-4-coordenadas-homogeneas-en-3d"></a>
+
+## 4.4. Coordenadas homogéneas en 3D
+
+<a id="4-4-1-punto-homogeneo-3d"></a>
+
+### 4.4.1. Punto homogéneo 3D
+
+```math
+P=\begin{bmatrix}X\\Y\\Z\end{bmatrix}
+\quad\longrightarrow\quad
+\tilde P=\begin{bmatrix}X\\Y\\Z\\1\end{bmatrix}.
+```
+
+Más generalmente:
+
+```math
+\begin{bmatrix}
+\lambda X\\\lambda Y\\\lambda Z\\\lambda
 \end{bmatrix}
-$$
+```
 
-La diferencia clave está en la última fila.
+representa el mismo punto para $\lambda\neq0$.
 
-En una afinidad:
+<a id="4-4-2-matriz-4x4"></a>
 
-$$
-w' = 1
-$$
+### 4.4.2. Transformación afín 3D como matriz 4×4
 
-En una homografía:
-
-$$
-w' = h_{31}x + h_{32}y + h_{33}
-$$
-
-Por eso la homografía puede representar perspectiva.
-
----
-
-**Insertar imagen del PDF, página 34: explicación visual de homografía 2D como transformación lineal general entre planos, conservando rectas e incidencias.**
-
-**Insertar imagen del PDF, página 43: relación entre homografías plano-imagen e imagen-imagen.**
-
----
-
-## Extrapolación a 3D
-
-En 3D ocurre algo parecido.
-
-Una transformación afín 3D tiene la forma:
-
-$$
-H =
+```math
+H=
 \begin{bmatrix}
-a_{11} & a_{12} & a_{13} & t_x \\
-a_{21} & a_{22} & a_{23} & t_y \\
-a_{31} & a_{32} & a_{33} & t_z \\
+A & t\\
+0_{1\times3} & 1
+\end{bmatrix}
+```
+
+con $A\in\mathbb{R}^{3\times3}$ y $t\in\mathbb{R}^3$. Cuando $A$ es específicamente una matriz de rotación $R\in SO(3)$, la matriz representa una transformación rígida y pertenece a $SE(3)$.
+
+<a id="4-4-3-ejemplo-rotacion-traslacion"></a>
+
+### 4.4.3. Ejemplo: rotación + traslación
+
+Tomemos una rotación activa de $90^\circ$ alrededor de Z y una traslación:
+
+```math
+R_z(90^\circ)=
+\begin{bmatrix}
+0 & -1 & 0\\
+1 & 0 & 0\\
+0 & 0 & 1
+\end{bmatrix},
+\qquad
+t=\begin{bmatrix}4\\0\\-1\end{bmatrix}.
+```
+
+La transformación homogénea es:
+
+```math
+T=
+\begin{bmatrix}
+0 & -1 & 0 & 4\\
+1 & 0 & 0 & 0\\
+0 & 0 & 1 & -1\\
 0 & 0 & 0 & 1
-\end{bmatrix}
-$$
+\end{bmatrix}.
+```
 
-donde la submatriz:
+Para $P=[1,2,3]^T$:
 
-$$
-A =
-\begin{bmatrix}
-a_{11} & a_{12} & a_{13} \\
-a_{21} & a_{22} & a_{23} \\
-a_{31} & a_{32} & a_{33}
-\end{bmatrix}
-$$
+```math
+\tilde P'=
+T\begin{bmatrix}1\\2\\3\\1\end{bmatrix}
+=
+\begin{bmatrix}2\\1\\2\\1\end{bmatrix}.
+```
 
-puede representar rotaciones, escalados, cizallas y deformaciones lineales en 3D.
+> 🧪 **Código pendiente (Python):** crear una demo 3D de rotación + traslación con matriz $4\times4$, mostrando la matriz y el frame resultante.
 
-Una transformación proyectiva 3D más general tendría una última fila no necesariamente igual a:
+> 🎥 **Vídeo pendiente:** insertar una animación que aplique primero la rotación y después la traslación, comparándola con la aplicación de la matriz homogénea total.
 
-$$
-\begin{bmatrix}
-0 & 0 & 0 & 1
-\end{bmatrix}
-$$
+<a id="4-5-puntos-direcciones-y-la-coordenada-w"></a>
 
-Por tanto, igual que en 2D, aparecería una división final por la última coordenada homogénea.
+## 4.5. Puntos, direcciones y la coordenada w
+
+<a id="4-5-1-w-igual-1"></a>
+
+### 4.5.1. Puntos finitos: w = 1
+
+Usar $w=1$ es una normalización cómoda para puntos finitos:
+
+```math
+\tilde p=\begin{bmatrix}x\\y\\1\end{bmatrix},
+\qquad
+\tilde P=\begin{bmatrix}X\\Y\\Z\\1\end{bmatrix}.
+```
+
+Una traslación actúa sobre ellos porque los términos de traslación se multiplican por $1$.
+
+<a id="4-5-2-w-igual-0"></a>
+
+### 4.5.2. Direcciones: w = 0
+
+Una dirección puede escribirse:
+
+```math
+\tilde v=\begin{bmatrix}v_x\\v_y\\0\end{bmatrix}
+```
+
+o en 3D:
+
+```math
+\tilde v=\begin{bmatrix}v_x\\v_y\\v_z\\0\end{bmatrix}.
+```
+
+Para una transformación rígida:
+
+```math
+T=
+\begin{bmatrix}R&t\\0&1\end{bmatrix},
+```
+
+```math
+T\begin{bmatrix}v\\0\end{bmatrix}
+=
+\begin{bmatrix}Rv\\0\end{bmatrix}.
+```
+
+La traslación desaparece, como debe ocurrir con una dirección.
+
+<a id="4-5-3-interpretacion-fisica"></a>
+
+### 4.5.3. Interpretación física
+
+Esta distinción es útil para normales, velocidades lineales idealizadas, rayos y direcciones de sensores. Un punto tiene ubicación; una dirección no depende de dónde esté el origen.
+
+> 🧪 **Código pendiente (Python):** transformar simultáneamente un punto y una dirección con la misma $T$ y mostrar que solo el punto recibe la traslación.
+
+<a id="4-6-normalizacion-homogenea-y-puntos-en-el-infinito"></a>
+
+## 4.6. Normalización homogénea y puntos en el infinito
+
+<a id="4-6-1-volver-a-cartesianas"></a>
+
+### 4.6.1. Volver a coordenadas cartesianas
+
+Si un punto 2D homogéneo es:
+
+```math
+\tilde p=\begin{bmatrix}a\\b\\c\end{bmatrix},
+\qquad c\neq0,
+```
+
+su representación cartesiana es:
+
+```math
+p=\begin{bmatrix}a/c\\b/c\end{bmatrix}.
+```
+
+En 3D se divide análogamente entre la cuarta coordenada.
+
+<a id="4-6-2-punto-en-infinito"></a>
+
+### 4.6.2. Qué ocurre cuando w = 0
+
+Cuando la última coordenada es cero no se puede normalizar a un punto cartesiano finito. En geometría proyectiva se interpreta como un punto en el infinito, asociado a una dirección.
+
+Esto explica por qué las coordenadas homogéneas son más generales que una simple técnica para introducir traslaciones: también permiten modelar relaciones proyectivas y perspectiva.
+
+<a id="4-6-3-puente-homografias"></a>
+
+### 4.6.3. Puente hacia las homografías
+
+En una transformación afín normalizada, la última fila 2D suele ser $[0,0,1]$, por lo que $w'=1$. En una homografía general, $w'$ puede depender de $x$ e $y$, y la división final produce el efecto de perspectiva. Se desarrollará en el apartado 8.
+
+> 🖼️ **Imagen pendiente:** insertar un esquema que muestre puntos finitos, direcciones paralelas y su interpretación mediante puntos en el infinito.
 
 ---
 
-# 7. Resumen final
+[⬆️ Volver al índice general](#indice)
 
-Las transformaciones geométricas pueden entenderse como operaciones sobre puntos.
+<a id="5-matrices-homogeneas-sistemas-de-referencia-y-pose"></a>
 
-En coordenadas normales:
+# 5. Matrices homogéneas, sistemas de referencia y pose
 
-- rotación y escalado se pueden escribir como:
+Hasta aquí hemos utilizado matrices para transformar coordenadas. En robótica aparece una interpretación todavía más importante: una matriz homogénea puede describir **la pose de un sistema de referencia respecto a otro**. Este apartado conecta directamente la geometría con la forma en que se organizan los frames de un robot.
 
-$$
-p_2 = Ap_1
-$$
+## Bibliografía y enlaces de interés
 
-- traslación necesita:
+- [Modern Robotics — Rotation Matrices, Part 2](https://modernrobotics.northwestern.edu/nu-gm-book-resource/3-2-1-rotation-matrices-part-2-of-2/) — usos de una matriz de rotación como orientación, cambio de referencia y operador de rotación.
+- [Modern Robotics — Homogeneous Transformation Matrices](https://modernrobotics.northwestern.edu/nu-gm-book-resource/3-3-1-homogeneous-transformation-matrices/) — pose rígida, cambio de frame y desplazamiento mediante matrices $4\times4$.
+- [Joan Solà, Jérémie Deray y Dinesh Atchuthan — A micro Lie theory for state estimation in robotics](https://arxiv.org/abs/1812.01537) — notación y operaciones sobre $SO(3)$ y $SE(3)$ usadas en robótica.
 
-$$
-p_2 = p_1 + t
-$$
+## 🧠 Mapa del apartado 5
 
-- rotación + traslación necesita:
+```mermaid
+flowchart LR
+    A[5. Frames y pose] --> B[5.1. Estructura homogénea]
+    A --> C[5.2. Qué es un frame]
+    A --> D[5.3. Notación entre frames]
+    A --> E[5.4. Activa vs pasiva]
+    A --> F[5.5. Pose]
+    A --> G[5.6. Leer una matriz]
 
-$$
-p_2 = Rp_1 + t
-$$
+    click B "https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Matrices-de-Transformaci%C3%B3n#5-1-estructura-de-una-matriz-homogenea-2d-y-3d" "Ir a 5.1"
+    click C "https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Matrices-de-Transformaci%C3%B3n#5-2-que-es-un-sistema-de-referencia-o-frame" "Ir a 5.2"
+    click D "https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Matrices-de-Transformaci%C3%B3n#5-3-notacion-de-transformaciones-entre-frames" "Ir a 5.3"
+    click E "https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Matrices-de-Transformaci%C3%B3n#5-4-rotacion-activa-frente-a-cambio-pasivo-de-coordenadas" "Ir a 5.4"
+    click F "https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Matrices-de-Transformaci%C3%B3n#5-5-pose-posicion-y-orientacion-en-una-sola-matriz" "Ir a 5.5"
+    click G "https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Matrices-de-Transformaci%C3%B3n#5-6-como-leer-geometricamente-una-matriz-homogenea" "Ir a 5.6"
+```
 
-El problema es que esto no es una única multiplicación matricial en las coordenadas originales.
+<a id="5-1-estructura-de-una-matriz-homogenea-2d-y-3d"></a>
 
-Para solucionarlo se usan coordenadas homogéneas:
+## 5.1. Estructura de una matriz homogénea 2D y 3D
 
-En 2D:
+<a id="5-1-1-estructura-2d"></a>
 
-$$
+### 5.1.1. Estructura en 2D
+
+Para una transformación rígida 2D:
+
+```math
+{}^{A}T_{B}=
 \begin{bmatrix}
-x \\
-y
+{}^{A}R_{B} & {}^{A}t_{B}\\
+0_{1\times2} & 1
 \end{bmatrix}
-\rightarrow
+=
 \begin{bmatrix}
-x \\
-y \\
-1
-\end{bmatrix}
-$$
+r_{11} & r_{12} & t_x\\
+r_{21} & r_{22} & t_y\\
+0 & 0 & 1
+\end{bmatrix}.
+```
+
+El bloque $R$ contiene orientación y $t$ contiene la posición del origen de `{B}` expresada en `{A}`.
+
+<a id="5-1-2-estructura-3d"></a>
+
+### 5.1.2. Estructura en 3D
 
 En 3D:
 
-$$
+```math
+{}^{A}T_{B}=
 \begin{bmatrix}
-X \\
-Y \\
-Z
+{}^{A}R_{B} & {}^{A}t_{B}\\
+0_{1\times3} & 1
 \end{bmatrix}
-\rightarrow
-\begin{bmatrix}
-X \\
-Y \\
-Z \\
-1
-\end{bmatrix}
-$$
+\in\mathbb{R}^{4\times4}.
+```
 
-Gracias a esta dimensión extra, una transformación afín puede escribirse como una única matriz:
+Escrita completamente:
 
-En 2D:
+```math
+{}^{A}T_{B}=
+\begin{bmatrix}
+r_{11} & r_{12} & r_{13} & t_x\\
+r_{21} & r_{22} & r_{23} & t_y\\
+r_{31} & r_{32} & r_{33} & t_z\\
+0 & 0 & 0 & 1
+\end{bmatrix}.
+```
 
-$$
-\begin{bmatrix}
-x_2 \\
-y_2 \\
-1
-\end{bmatrix} =
-\begin{bmatrix}
-a & b & t_x \\
-c & d & t_y \\
-0 & 0 & 1
-\end{bmatrix}
-\begin{bmatrix}
-x_1 \\
-y_1 \\
-1
-\end{bmatrix}
-$$
+Si $R\in SO(3)$, esta matriz representa un movimiento rígido y pertenece a $SE(3)$.
 
-En 3D:
+<a id="5-1-3-aplicacion-a-un-punto"></a>
 
-$$
+### 5.1.3. Aplicación a un punto
+
+Para un punto expresado en `{B}`:
+
+```math
+{}^{B}\tilde p=
 \begin{bmatrix}
-X_2 \\
-Y_2 \\
-Z_2 \\
-1
-\end{bmatrix} =
+{}^{B}p\\1
+\end{bmatrix},
+```
+
+la misma posición física expresada en `{A}` es:
+
+```math
+{}^{A}\tilde p
+=
+{}^{A}T_{B}\;{}^{B}\tilde p.
+```
+
+Al desarrollar el bloque superior:
+
+```math
+{}^{A}p
+=
+{}^{A}R_{B}\;{}^{B}p
++
+{}^{A}t_{B}.
+```
+
+Esta ecuación es una de las expresiones centrales de toda la hoja.
+
+> 🖼️ **Imagen pendiente:** insertar una matriz $4\times4$ coloreando de forma distinta el bloque de rotación, la traslación y la fila homogénea.
+
+<a id="5-2-que-es-un-sistema-de-referencia-o-frame"></a>
+
+## 5.2. Qué es un sistema de referencia o frame
+
+<a id="5-2-1-origen-y-ejes"></a>
+
+### 5.2.1. Un frame es un origen y una orientación
+
+Un frame cartesiano 3D está definido por:
+
+- un origen;
+- un eje $x$;
+- un eje $y$;
+- un eje $z$ compatible con la regla de la mano derecha.
+
+Para describir un frame `{B}` respecto a `{A}` necesitamos saber dónde está su origen y cómo están orientados sus ejes.
+
+<a id="5-2-2-mismo-punto-distintas-coordenadas"></a>
+
+### 5.2.2. El mismo punto tiene distintas coordenadas
+
+Supongamos un objeto físico $P$. Podemos medirlo desde un frame `world` o desde un frame `camera`. El objeto no cambia de posición por escribir números distintos; lo que cambia es la referencia desde la que expresamos su posición.
+
+Por ejemplo:
+
+```math
+{}^{world}p
+\neq
+{}^{camera}p
+```
+
+puede ser perfectamente cierto aunque ambos vectores describan el mismo punto físico.
+
+<a id="5-2-3-frames-en-un-robot"></a>
+
+### 5.2.3. Frames habituales en un robot
+
+Un robot móvil puede contener frames como:
+
+```text
+map
+ └── odom
+      └── base_link
+           ├── laser_frame
+           └── camera_link
+```
+
+Cada uno existe porque ciertos datos son más naturales en una referencia concreta. Un láser mide puntos en su propio frame; un planificador quiere posiciones en `map`; la odometría suele relacionar `odom` con `base_link`.
+
+> 🖼️ **Imagen pendiente:** insertar un robot móvil con los frames `map`, `odom`, `base_link`, `camera_link` y `laser_frame` dibujados sobre la escena.
+
+> 🎥 **Vídeo pendiente:** insertar una animación donde el robot se mueva y se observe qué frames se desplazan con él y cuáles permanecen globales.
+
+<a id="5-3-notacion-de-transformaciones-entre-frames"></a>
+
+## 5.3. Notación de transformaciones entre frames
+
+<a id="5-3-1-significado-de-a-t-b"></a>
+
+### 5.3.1. Significado de ${}^{A}T_{B}$
+
+Adoptaremos:
+
+```math
+{}^{A}T_{B}
+```
+
+como la transformación que describe la pose de `{B}` respecto a `{A}` y que permite convertir coordenadas desde `{B}` hacia `{A}`:
+
+```math
+{}^{A}p
+=
+{}^{A}T_{B}\;{}^{B}p.
+```
+
+El superíndice indica **el frame de destino de las coordenadas** y el subíndice indica **el frame de origen**.
+
+<a id="5-3-2-regla-de-cancelacion"></a>
+
+### 5.3.2. Regla de cancelación de frames
+
+La notación permite leer composiciones casi como fracciones:
+
+```math
+{}^{A}T_{C}
+=
+{}^{A}T_{B}\;{}^{B}T_{C}.
+```
+
+El frame `{B}` aparece en el interior y “se cancela”. Esta regla no sustituye a la matemática, pero es una excelente comprobación de que el orden de multiplicación tiene sentido.
+
+<a id="5-3-3-notacion-de-puntos"></a>
+
+### 5.3.3. Notación de puntos
+
+Es útil escribir explícitamente el frame de un punto:
+
+```math
+{}^{B}p
+```
+
+significa “coordenadas del punto $p$ expresadas en `{B}`”. Entonces:
+
+```math
+{}^{A}p
+=
+{}^{A}R_{B}\;{}^{B}p+{}^{A}t_{B}.
+```
+
+> 🧪 **Código pendiente (Python):** crear una demo con frames A y B que calcule `${}^{A}T_{B}`, transforme varios puntos desde B a A y etiquete las variables con la notación de frames.
+
+<a id="5-4-rotacion-activa-frente-a-cambio-pasivo-de-coordenadas"></a>
+
+## 5.4. Rotación activa frente a cambio pasivo de coordenadas
+
+<a id="5-4-1-rotacion-activa"></a>
+
+### 5.4.1. Rotación activa
+
+En una transformación activa, el frame permanece fijo y el objeto geométrico rota. Si un vector $p$ está expresado en `{A}`:
+
+```math
+p' = Rp.
+```
+
+El resultado $p'$ es un vector físicamente rotado, todavía expresado en `{A}`.
+
+<a id="5-4-2-cambio-pasivo"></a>
+
+### 5.4.2. Cambio pasivo de coordenadas
+
+En un cambio pasivo, el vector físico permanece fijo y cambiamos el frame desde el que lo describimos. Si `${}^{A}R_{B}` expresa los ejes de B en A:
+
+```math
+{}^{A}p
+=
+{}^{A}R_{B}\;{}^{B}p.
+```
+
+Para volver:
+
+```math
+{}^{B}p
+=
+{}^{B}R_{A}\;{}^{A}p
+=
+({}^{A}R_{B})^T{}^{A}p.
+```
+
+Esto explica la aparente contradicción de signos que suele aparecer entre fórmulas de rotación 2D.
+
+<a id="5-4-3-como-no-confundirse"></a>
+
+### 5.4.3. Cómo evitar confusiones
+
+Antes de multiplicar una matriz, responder siempre:
+
+1. ¿Se está moviendo el vector o solo cambia el frame?
+2. ¿En qué frame están expresadas las coordenadas de entrada?
+3. ¿En qué frame quiero expresarlas al final?
+4. ¿Qué representa exactamente la matriz?
+
+Si se puede escribir la notación de frames en la ecuación, la mayoría de errores de transposición desaparecen.
+
+> 🧪 **Código pendiente (Python):** crear una demo que muestre simultáneamente una rotación activa y el cambio pasivo equivalente, explicando por qué aparecen $R$ y $R^T$.
+
+> 🎥 **Vídeo pendiente:** insertar una animación comparativa: a la izquierda rota el vector con ejes fijos; a la derecha rotan los ejes con el vector físico fijo.
+
+<a id="5-5-pose-posicion-y-orientacion-en-una-sola-matriz"></a>
+
+## 5.5. Pose: posición y orientación en una sola matriz
+
+<a id="5-5-1-definicion-pose"></a>
+
+### 5.5.1. Qué es una pose
+
+La **posición** responde dónde está un origen. La **orientación** responde cómo están girados sus ejes. La **pose** combina ambas.
+
+En 3D una pose rígida tiene 6 grados de libertad: 3 de posición y 3 de orientación. La matriz homogénea usa 16 números, pero esos números están sujetos a restricciones; no son 16 grados de libertad independientes.
+
+<a id="5-5-2-pose-de-b-respecto-a-a"></a>
+
+### 5.5.2. Pose de B respecto a A
+
+```math
+{}^{A}T_{B}
+=
 \begin{bmatrix}
-R & t \\
+{}^{A}R_{B} & {}^{A}t_{B}\\
 0 & 1
-\end{bmatrix}
+\end{bmatrix}.
+```
+
+- `${}^{A}R_{B}`: orientación de B respecto a A.
+- `${}^{A}t_{B}`: posición del origen de B expresada en A.
+
+La matriz no almacena “la posición de A y la de B por separado”; almacena una **relación relativa** entre frames.
+
+<a id="5-5-3-ejemplo-camera-link"></a>
+
+### 5.5.3. Ejemplo conceptual: cámara sobre el robot
+
+Supongamos que `camera_link` está $0.30$ m delante y $0.20$ m por encima de `base_link`, y además tiene una orientación fija. Entonces `${}^{base}T_{camera}` describe exactamente esa instalación física.
+
+Si la cámara detecta un punto `${}^{camera}p`, podemos obtener sus coordenadas en el robot mediante:
+
+```math
+{}^{base}p
+=
+{}^{base}T_{camera}\;{}^{camera}p.
+```
+
+> 🖼️ **Imagen pendiente:** insertar un robot con `base_link` y `camera_link`, el vector de traslación entre orígenes y la orientación relativa.
+
+<a id="5-6-como-leer-geometricamente-una-matriz-homogenea"></a>
+
+## 5.6. Cómo leer geométricamente una matriz homogénea
+
+<a id="5-6-1-columnas-de-r"></a>
+
+### 5.6.1. Las columnas de R son los ejes del frame hijo
+
+Si `${}^{A}R_{B}` es una matriz de rotación, sus columnas son los ejes unitarios de `{B}` expresados en coordenadas de `{A}`:
+
+```math
+{}^{A}R_{B}
+=
 \begin{bmatrix}
-X_1 \\
-Y_1 \\
-Z_1 \\
-1
+| & | & |\\
+{}^{A}\hat x_B & {}^{A}\hat y_B & {}^{A}\hat z_B\\
+| & | & |
+\end{bmatrix}.
+```
+
+Esta lectura permite inspeccionar una matriz y entender hacia dónde apunta cada eje del frame hijo.
+
+<a id="5-6-2-columna-de-traslacion"></a>
+
+### 5.6.2. La columna de traslación es el origen del frame hijo
+
+El vector `${}^{A}t_{B}` indica dónde está el origen de B medido con los ejes y unidades de A.
+
+Por tanto, una matriz homogénea puede leerse como: **tres columnas de orientación + una columna de posición**.
+
+<a id="5-6-3-comprobaciones-de-validez"></a>
+
+### 5.6.3. Comprobaciones de validez
+
+Para una pose rígida 3D válida:
+
+- las tres columnas de $R$ deben ser unitarias;
+- deben ser ortogonales;
+- $\det(R)=1$;
+- la última fila debe ser $[0,0,0,1]$.
+
+> 🧪 **Código pendiente (Python):** crear una función que reciba una matriz $4\times4$, compruebe si es una transformación rígida válida y muestre sus ejes y origen en 3D.
+
+> 🖼️ **Imagen pendiente:** insertar una matriz real con flechas que conecten cada columna de $R$ con el eje correspondiente de un frame dibujado.
+
+---
+
+[⬆️ Volver al índice general](#indice)
+
+---
+
+<a id="6-composicion-inversion-y-cadenas-de-transformaciones"></a>
+
+# 6. Composición, inversión y cadenas de transformaciones
+
+Una de las principales razones para utilizar matrices homogéneas es que permiten encadenar muchas relaciones entre frames mediante productos matriciales. En robótica esta operación aparece continuamente: para convertir un punto detectado por una cámara al frame del robot, del robot al mundo, o para obtener la pose relativa entre dos sensores.
+
+## Bibliografía y enlaces de interés
+
+- [Modern Robotics — Homogeneous Transformation Matrices](https://modernrobotics.northwestern.edu/nu-gm-book-resource/3-3-1-homogeneous-transformation-matrices/) — composición, inversa y usos de matrices homogéneas.
+- [Modern Robotics — Exponential Coordinates of Rigid-Body Motion](https://modernrobotics.northwestern.edu/nu-gm-book-resource/3-3-3-exponential-coordinates-of-rigid-body-motion/) — relación entre transformaciones rígidas y movimientos en $SE(3)$.
+- [Joan Solà et al. — A micro Lie theory for state estimation in robotics](https://arxiv.org/abs/1812.01537) — operaciones, composición y perturbaciones sobre grupos de Lie.
+
+## 🧠 Mapa del apartado 6
+
+```mermaid
+flowchart LR
+    A[6. Composición e inversión] --> B[6.1. Composición]
+    A --> C[6.2. Orden]
+    A --> D[6.3. Inversa]
+    A --> E[6.4. Transformación relativa]
+    A --> F[6.5. Cadenas de frames]
+    A --> G[6.6. Ejemplo numérico]
+
+    click B "https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Matrices-de-Transformaci%C3%B3n#6-1-composicion-de-transformaciones-homogeneas" "Ir a 6.1"
+    click C "https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Matrices-de-Transformaci%C3%B3n#6-2-el-orden-de-multiplicacion-importa" "Ir a 6.2"
+    click D "https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Matrices-de-Transformaci%C3%B3n#6-3-inversa-de-una-transformacion-rigida" "Ir a 6.3"
+    click E "https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Matrices-de-Transformaci%C3%B3n#6-4-transformacion-relativa-entre-dos-frames" "Ir a 6.4"
+    click F "https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Matrices-de-Transformaci%C3%B3n#6-5-cadenas-world-robot-sensor-objeto" "Ir a 6.5"
+    click G "https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Matrices-de-Transformaci%C3%B3n#6-6-ejemplo-numerico-completo-con-varios-frames" "Ir a 6.6"
+```
+
+<a id="6-1-composicion-de-transformaciones-homogeneas"></a>
+
+## 6.1. Composición de transformaciones homogéneas
+
+<a id="6-1-1-regla-basica"></a>
+
+### 6.1.1. Regla básica
+
+Si conocemos `${}^{A}T_{B}` y `${}^{B}T_{C}`, la pose de C respecto a A es:
+
+```math
+{}^{A}T_{C}
+=
+{}^{A}T_{B}\;{}^{B}T_{C}.
+```
+
+Esta operación compone simultáneamente orientación y traslación.
+
+<a id="6-1-2-desarrollo-por-bloques"></a>
+
+### 6.1.2. Desarrollo por bloques
+
+Sean:
+
+```math
+T_1=
+\begin{bmatrix}R_1&t_1\\0&1\end{bmatrix},
+\qquad
+T_2=
+\begin{bmatrix}R_2&t_2\\0&1\end{bmatrix}.
+```
+
+Entonces:
+
+```math
+T_2T_1
+=
+\begin{bmatrix}
+R_2R_1 & R_2t_1+t_2\\
+0 & 1
+\end{bmatrix}.
+```
+
+Aparece exactamente la fórmula que antes obteníamos al componer transformaciones afines por separado.
+
+<a id="6-1-3-ventaja"></a>
+
+### 6.1.3. Ventaja práctica
+
+Ya no necesitamos transportar una matriz y un vector como objetos separados. Una única matriz contiene toda la transformación y puede almacenarse, invertirse y concatenarse de forma uniforme.
+
+> 🧪 **Código pendiente (Python):** crear una demo que multiplique varias matrices $4\times4$, imprima el bloque resultante y visualice todos los frames intermedios.
+
+<a id="6-2-el-orden-de-multiplicacion-importa"></a>
+
+## 6.2. El orden de multiplicación importa
+
+<a id="6-2-1-no-conmutatividad"></a>
+
+### 6.2.1. No conmutatividad
+
+En general:
+
+```math
+T_2T_1\neq T_1T_2.
+```
+
+Rotar un objeto alrededor del origen y después trasladarlo no es lo mismo que trasladarlo primero y rotarlo después: en el segundo caso la traslación también cambia de dirección respecto al frame global.
+
+<a id="6-2-2-derecha-primero"></a>
+
+### 6.2.2. Con vectores columna, la derecha actúa primero
+
+```math
+p'=T_2T_1p
+```
+
+significa:
+
+1. aplicar $T_1$ a $p$;
+2. aplicar $T_2$ al resultado.
+
+Este detalle debe leerse siempre junto a la notación de frames, ya que una cadena válida también debe respetar la cancelación de índices.
+
+<a id="6-2-3-ejemplo-rotar-trasladar"></a>
+
+### 6.2.3. Ejemplo conceptual
+
+Si un punto se encuentra a un metro del origen en $x$, una rotación de $90^\circ$ alrededor del origen lo mueve al eje $y$. Si primero trasladamos el punto lejos del origen y luego rotamos todo alrededor del origen, su trayectoria es un arco mucho mayor. El orden cambia el centro efectivo alrededor del que se observa la operación.
+
+> 🎥 **Vídeo pendiente:** insertar una animación comparando `R·T` y `T·R` sobre un frame y un punto, mostrando las matrices en pantalla.
+
+<a id="6-3-inversa-de-una-transformacion-rigida"></a>
+
+## 6.3. Inversa de una transformación rígida
+
+<a id="6-3-1-significado-geometrico"></a>
+
+### 6.3.1. Significado geométrico
+
+Si `${}^{A}T_{B}` transforma coordenadas de B a A, su inversa transforma de A a B:
+
+```math
+{}^{B}T_{A}
+=
+({}^{A}T_{B})^{-1}.
+```
+
+Invertir una transformación equivale a recorrer la relación entre frames en sentido contrario.
+
+<a id="6-3-2-formula-cerrada"></a>
+
+### 6.3.2. Fórmula cerrada
+
+Para:
+
+```math
+T=
+\begin{bmatrix}
+R&t\\0&1
+\end{bmatrix},
+```
+
+la inversa es:
+
+```math
+T^{-1}
+=
+\begin{bmatrix}
+R^T & -R^Tt\\
+0 & 1
+\end{bmatrix}.
+```
+
+No basta con usar $-t$. La traslación inversa debe expresarse en el frame invertido, por eso aparece $-R^Tt$.
+
+<a id="6-3-3-derivacion"></a>
+
+### 6.3.3. Derivación breve
+
+Buscamos:
+
+```math
+\begin{bmatrix}R&t\\0&1\end{bmatrix}
+\begin{bmatrix}R^T&u\\0&1\end{bmatrix}
+=
+I.
+```
+
+El bloque de rotación da $RR^T=I$. El bloque de traslación exige:
+
+```math
+Ru+t=0,
+```
+
+por lo que:
+
+```math
+u=-R^Tt.
+```
+
+<a id="6-3-4-comprobacion"></a>
+
+### 6.3.4. Comprobación
+
+Una implementación debería verificar:
+
+```math
+TT^{-1}\approx I,
+\qquad
+T^{-1}T\approx I.
+```
+
+La aproximación aparece por errores de punto flotante.
+
+> 🧪 **Código pendiente (Python):** construir una transformación rígida aleatoria válida, calcular la inversa con la fórmula por bloques y compararla con `numpy.linalg.inv`.
+
+> 🖼️ **Imagen pendiente:** insertar dos frames A y B con flechas `${}^{A}T_{B}` y `${}^{B}T_{A}` en sentidos opuestos.
+
+<a id="6-4-transformacion-relativa-entre-dos-frames"></a>
+
+## 6.4. Transformación relativa entre dos frames
+
+<a id="6-4-1-problema"></a>
+
+### 6.4.1. Problema típico
+
+Supongamos que conocemos las poses de dos sensores B y C respecto a un frame común A:
+
+```math
+{}^{A}T_{B},
+\qquad
+{}^{A}T_{C}.
+```
+
+Queremos conocer la pose de C vista desde B.
+
+<a id="6-4-2-solucion"></a>
+
+### 6.4.2. Solución mediante inversión y composición
+
+```math
+{}^{B}T_{C}
+=
+{}^{B}T_{A}\;{}^{A}T_{C}
+=
+({}^{A}T_{B})^{-1}\;{}^{A}T_{C}.
+```
+
+Los índices muestran claramente el razonamiento.
+
+<a id="6-4-3-aplicacion-sensores"></a>
+
+### 6.4.3. Aplicación entre sensores
+
+Esta operación aparece al convertir una detección de una cámara al frame de un LiDAR, o al comparar las poses de dos cámaras calibradas respecto al mismo robot.
+
+> 🧪 **Código pendiente (Python):** crear tres frames A, B y C; definir B y C respecto a A y calcular automáticamente `${}^{B}T_{C}`.
+
+<a id="6-5-cadenas-world-robot-sensor-objeto"></a>
+
+## 6.5. Cadenas world → robot → sensor → objeto
+
+<a id="6-5-1-cadena-de-frames"></a>
+
+### 6.5.1. Construcción de una cadena
+
+Supongamos:
+
+```text
+world → base_link → camera_link → objeto
+```
+
+Si conocemos:
+
+```math
+{}^{world}T_{base},
+\quad
+{}^{base}T_{camera},
+\quad
+{}^{camera}T_{obj},
+```
+
+entonces:
+
+```math
+{}^{world}T_{obj}
+=
+{}^{world}T_{base}
+{}^{base}T_{camera}
+{}^{camera}T_{obj}.
+```
+
+<a id="6-5-2-transformar-un-punto-detectado"></a>
+
+### 6.5.2. Transformar un punto detectado
+
+Si la cámara mide un punto `${}^{camera}p`, no necesitamos necesariamente una pose completa del objeto. Para expresarlo en world:
+
+```math
+{}^{world}p
+=
+{}^{world}T_{base}
+{}^{base}T_{camera}
+{}^{camera}p.
+```
+
+<a id="6-5-3-por-que-la-cadena-es-util"></a>
+
+### 6.5.3. Por qué esta estructura escala bien
+
+Cada dispositivo o parte del robot solo necesita publicar su relación local con otro frame. El sistema puede componer automáticamente relaciones largas sin que cada nodo conozca toda la geometría del robot. Esta idea es exactamente la que aprovecha TF2.
+
+> 🖼️ **Imagen pendiente:** insertar un diagrama de un robot, una cámara y un objeto, mostrando la cadena de matrices entre sus frames.
+
+> 🎥 **Vídeo pendiente:** insertar una animación donde el robot y la cámara se mueven y se actualiza la pose global del objeto mediante la cadena.
+
+<a id="6-6-ejemplo-numerico-completo-con-varios-frames"></a>
+
+## 6.6. Ejemplo numérico completo con varios frames
+
+<a id="6-6-1-definir-transformaciones"></a>
+
+### 6.6.1. Definir las transformaciones
+
+Consideremos un ejemplo 2D homogéneo para poder calcularlo a mano. El frame B está rotado $90^\circ$ respecto a A y su origen se encuentra en $(2,1)$ de A:
+
+```math
+{}^{A}T_{B}
+=
+\begin{bmatrix}
+0 & -1 & 2\\
+1 & 0 & 1\\
+0 & 0 & 1
+\end{bmatrix}.
+```
+
+Un punto tiene coordenadas en B:
+
+```math
+{}^{B}\tilde p
+=
+\begin{bmatrix}1\\2\\1\end{bmatrix}.
+```
+
+<a id="6-6-2-transformar-punto"></a>
+
+### 6.6.2. Transformar el punto a A
+
+```math
+{}^{A}\tilde p
+=
+{}^{A}T_{B}\;{}^{B}\tilde p
+=
+\begin{bmatrix}
+0 & -1 & 2\\
+1 & 0 & 1\\
+0 & 0 & 1
 \end{bmatrix}
-$$
+\begin{bmatrix}1\\2\\1\end{bmatrix}
+=
+\begin{bmatrix}0\\2\\1\end{bmatrix}.
+```
 
-Así podemos concatenar transformaciones mediante productos de matrices:
+La operación puede interpretarse como rotar el vector local `[1,2]` y después sumar la posición del origen de B.
 
-$$
-H_{total} = H_n \cdots H_3H_2H_1
-$$
+<a id="6-6-3-volver-con-la-inversa"></a>
 
-Finalmente, al liberar más parámetros de la matriz homogénea aparecen transformaciones más generales:
+### 6.6.3. Volver a B con la inversa
 
-| Tipo de transformación | Forma aproximada | Conserva |
+La inversa es:
+
+```math
+{}^{B}T_{A}
+=
+\begin{bmatrix}
+0 & 1 & -1\\
+-1 & 0 & 2\\
+0 & 0 & 1
+\end{bmatrix}.
+```
+
+Aplicando `${}^{B}T_{A}` a `[0,2,1]^T` recuperamos `[1,2,1]^T`.
+
+> 🧪 **Código pendiente (Python):** recrear este ejemplo y extenderlo a 3D con tres frames; imprimir todas las matrices y verificar ida/vuelta.
+
+> 🖼️ **Imagen pendiente:** insertar la escena 2D del ejemplo con los frames A y B, el punto y sus coordenadas en ambos sistemas.
+
+---
+
+[⬆️ Volver al índice general](#indice)
+
+---
+
+<a id="7-formas-de-representacion-de-la-orientacion-y-la-pose"></a>
+
+# 7. Formas de representación de la orientación y la pose
+
+Una matriz de rotación es robusta y geométricamente clara, pero utiliza nueve números para representar solo tres grados de libertad. En robótica se utilizan otras parametrizaciones según la tarea: ángulos de Euler, eje-ángulo, vector de Rodrigues, cuaterniones y coordenadas exponenciales. $SO(3)$ y $SE(3)$ proporcionan el marco matemático común que explica por qué estas representaciones están relacionadas.
+
+> **Alcance:** este apartado desarrolla lo necesario para comprender y convertir representaciones de orientación y pose. Denavit–Hartenberg, Jacobianos y cinemática de manipuladores se dejan expresamente para una futura hoja dedicada a robótica de manipuladores.
+
+## Bibliografía y enlaces de interés
+
+- [Modern Robotics — Exponential Coordinates of Rotation, Part 1](https://modernrobotics.northwestern.edu/nu-gm-book-resource/3-2-3-exponential-coordinates-of-rotation-part-1-of-2/) — eje-ángulo, coordenadas exponenciales y $so(3)$.
+- [Modern Robotics — Exponential Coordinates of Rotation, Part 2](https://modernrobotics.northwestern.edu/nu-gm-book-resource/3-2-3-exponential-coordinates-of-rotation-part-2-of-2/) — exponencial/logaritmo y relación con $SO(3)$.
+- [Modern Robotics — Exponential Coordinates of Rigid-Body Motion](https://modernrobotics.northwestern.edu/nu-gm-book-resource/3-3-3-exponential-coordinates-of-rigid-body-motion/) — extensión a $SE(3)$ y $se(3)$.
+- [Joan Solà — Quaternion kinematics for the error-state Kalman filter](https://arxiv.org/abs/1711.02508) — tratamiento detallado de cuaterniones y rotaciones.
+- [Joan Solà et al. — A micro Lie theory for state estimation in robotics](https://arxiv.org/abs/1812.01537) — introducción práctica a grupos y álgebras de Lie en robótica.
+- [OpenCV calib3d — Rodrigues](https://docs.opencv.org/4.11.0/d9/d0c/group__calib3d.html) — conversión implementada entre vector de rotación y matriz.
+
+## 🧠 Mapa del apartado 7
+
+```mermaid
+flowchart LR
+    A[7. Representaciones] --> B[7.1. Euler / RPY]
+    A --> C[7.2. Eje-ángulo / Rodrigues]
+    A --> D[7.3. Cuaterniones]
+    A --> E[7.4. SO(3)]
+    A --> F[7.5. SE(3)]
+    A --> G[7.6. so(3) y se(3)]
+    A --> H[7.7. Exp y Log]
+    A --> I[7.8. Comparación]
+
+    click B "https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Matrices-de-Transformaci%C3%B3n#7-1-angulos-de-euler-y-roll-pitch-yaw" "Ir a 7.1"
+    click C "https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Matrices-de-Transformaci%C3%B3n#7-2-eje-angulo-y-formula-de-rodrigues" "Ir a 7.2"
+    click D "https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Matrices-de-Transformaci%C3%B3n#7-3-cuaterniones" "Ir a 7.3"
+    click E "https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Matrices-de-Transformaci%C3%B3n#7-4-el-grupo-so3" "Ir a 7.4"
+    click F "https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Matrices-de-Transformaci%C3%B3n#7-5-el-grupo-se3" "Ir a 7.5"
+    click G "https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Matrices-de-Transformaci%C3%B3n#7-6-algebras-de-lie-so3-y-se3" "Ir a 7.6"
+    click H "https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Matrices-de-Transformaci%C3%B3n#7-7-mapas-exponencial-y-logaritmico" "Ir a 7.7"
+    click I "https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Matrices-de-Transformaci%C3%B3n#7-8-comparacion-y-conversiones-entre-representaciones" "Ir a 7.8"
+```
+
+<a id="7-1-angulos-de-euler-y-roll-pitch-yaw"></a>
+
+## 7.1. Ángulos de Euler y roll-pitch-yaw
+
+<a id="7-1-1-tres-angulos"></a>
+
+### 7.1.1. Representar orientación con tres ángulos
+
+Una orientación 3D tiene tres grados de libertad, por lo que resulta natural intentar describirla con tres giros consecutivos. Los **ángulos de Euler** representan una orientación mediante una secuencia ordenada de rotaciones elementales.
+
+No existe una única “matriz de Euler”: el resultado depende de:
+
+- qué ejes se eligen;
+- en qué orden se aplican;
+- si los ejes son fijos (extrínsecos) o móviles (intrínsecos);
+- la convención activa o pasiva.
+
+<a id="7-1-2-rpy"></a>
+
+### 7.1.2. Roll, pitch y yaw
+
+En robótica es habitual hablar de:
+
+- **roll**: rotación alrededor de X;
+- **pitch**: rotación alrededor de Y;
+- **yaw**: rotación alrededor de Z.
+
+En TF2, `setRPY(roll, pitch, yaw)` utiliza rotaciones RPY sobre ejes XYZ fijos. Una secuencia debe documentarse explícitamente en lugar de asumir que todas las bibliotecas usan la misma convención.
+
+<a id="7-1-3-singularidad-gimbal-lock"></a>
+
+### 7.1.3. Singularidad y gimbal lock
+
+Una representación de tres ángulos puede perder un grado de libertad local cuando dos ejes de rotación se alinean. Este fenómeno se conoce como **gimbal lock**. No significa que la orientación física sea singular; significa que esa parametrización concreta deja de ser adecuada en esa configuración.
+
+Por eso los ángulos de Euler son muy cómodos para interfaz humana, pero no siempre son la mejor representación interna para interpolación, integración u optimización.
+
+<a id="7-1-4-ejemplo"></a>
+
+### 7.1.4. Ejemplo y material práctico
+
+Una composición típica puede escribirse, según la convención elegida, como producto de matrices elementales. Lo importante es mantener la convención fija desde el enunciado hasta el código.
+
+> 🧪 **Código pendiente (Python):** crear una demo que convierta una tripleta RPY a matriz, recupere ángulos cuando sea posible y muestre visualmente una configuración cercana al gimbal lock.
+
+> 🖼️ **Imagen pendiente:** insertar tres frames sucesivos mostrando roll, pitch y yaw.
+
+> 🎥 **Vídeo pendiente:** insertar una animación en la que el pitch se acerque a $90^\circ$ y se observe la pérdida de independencia entre dos ejes.
+
+<a id="7-2-eje-angulo-y-formula-de-rodrigues"></a>
+
+## 7.2. Eje-ángulo y fórmula de Rodrigues
+
+<a id="7-2-1-teorema-euler"></a>
+
+### 7.2.1. Una rotación 3D como eje y ángulo
+
+Toda rotación propia 3D puede interpretarse como una rotación de ángulo $\theta$ alrededor de un eje unitario $\hat u$:
+
+```math
+\hat u=
+\begin{bmatrix}u_x\\u_y\\u_z\end{bmatrix},
+\qquad
+\|\hat u\|=1.
+```
+
+La representación eje-ángulo usa cuatro números, pero con la restricción de norma unitaria, por lo que conserva tres grados de libertad efectivos.
+
+<a id="7-2-2-matriz-skew"></a>
+
+### 7.2.2. Matriz antisimétrica del eje
+
+Definimos el operador `hat`:
+
+```math
+[\hat u]_\times
+=
+\begin{bmatrix}
+0 & -u_z & u_y\\
+u_z & 0 & -u_x\\
+-u_y & u_x & 0
+\end{bmatrix}.
+```
+
+Cumple:
+
+```math
+[\hat u]_\times v
+=
+\hat u\times v.
+```
+
+<a id="7-2-3-rodrigues"></a>
+
+### 7.2.3. Fórmula de Rodrigues
+
+La matriz de rotación puede obtenerse mediante:
+
+```math
+R
+=
+I
++
+\sin\theta[\hat u]_\times
++
+(1-\cos\theta)[\hat u]_\times^2.
+```
+
+Una forma equivalente es:
+
+```math
+R
+=
+\cos\theta I
++
+(1-\cos\theta)\hat u\hat u^T
++
+\sin\theta[\hat u]_\times.
+```
+
+OpenCV utiliza esta relación en `cv::Rodrigues` para convertir entre matriz de rotación y vector de rotación.
+
+<a id="7-2-4-vector-de-rotacion"></a>
+
+### 7.2.4. Vector de rotación
+
+Podemos combinar eje y ángulo en:
+
+```math
+\phi=\theta\hat u.
+```
+
+La dirección de $\phi$ es el eje y su norma es el ángulo. Esta representación compacta conecta directamente con las coordenadas exponenciales de $SO(3)$.
+
+> 🧪 **Código pendiente (Python):** implementar Rodrigues manualmente y comparar el resultado con `cv2.Rodrigues` para varios ejes y ángulos.
+
+> 🖼️ **Imagen pendiente:** insertar un eje unitario, un vector original y su arco de rotación alrededor del eje.
+
+> 🎥 **Vídeo pendiente:** animar una rotación alrededor de un eje 3D arbitrario y mostrar en pantalla el vector $\phi=\theta\hat u$.
+
+<a id="7-3-cuaterniones"></a>
+
+## 7.3. Cuaterniones
+
+<a id="7-3-1-definicion"></a>
+
+### 7.3.1. Definición y cuaternión unitario
+
+Un cuaternión puede escribirse como:
+
+```math
+q=
+\begin{bmatrix}
+q_x\\q_y\\q_z\\q_w
+\end{bmatrix}
+```
+
+siguiendo el orden usado habitualmente en mensajes ROS (`x,y,z,w`). Para representar una rotación debe ser unitario:
+
+```math
+q_x^2+q_y^2+q_z^2+q_w^2=1.
+```
+
+Matemáticamente también es frecuente escribir la parte escalar primero; por eso el orden debe documentarse siempre.
+
+<a id="7-3-2-eje-angulo-a-cuaternion"></a>
+
+### 7.3.2. Conversión desde eje-ángulo
+
+Para eje unitario $\hat u$ y ángulo $\theta$:
+
+```math
+q_v
+=
+\hat u\sin\frac{\theta}{2},
+\qquad
+q_w
+=
+\cos\frac{\theta}{2}.
+```
+
+Así:
+
+```math
+q=
+\begin{bmatrix}
+\hat u\sin(\theta/2)\\
+\cos(\theta/2)
+\end{bmatrix}.
+```
+
+<a id="7-3-3-doble-cobertura"></a>
+
+### 7.3.3. q y -q representan la misma rotación
+
+Los cuaterniones unitarios tienen **doble cobertura** sobre $SO(3)$:
+
+```math
+q\equiv -q
+```
+
+en cuanto a la rotación representada. Esto es importante al comparar cuaterniones, interpolar orientaciones o calcular errores: una comparación componente a componente puede indicar una gran diferencia aunque las rotaciones sean idénticas.
+
+<a id="7-3-4-ventajas-y-limitaciones"></a>
+
+### 7.3.4. Ventajas, normalización e interpolación
+
+Los cuaterniones:
+
+- evitan las singularidades de parametrización de Euler;
+- usan cuatro números en lugar de nueve;
+- son adecuados para composición e interpolación;
+- deben mantenerse normalizados;
+- no son tan intuitivos para una persona como roll-pitch-yaw.
+
+> 🧪 **Código pendiente (Python):** crear conversiones matriz ↔ cuaternión ↔ eje-ángulo y verificar que $q$ y $-q$ generan la misma matriz.
+
+> 🖼️ **Imagen pendiente:** insertar un esquema de conversión eje-ángulo → cuaternión → matriz de rotación.
+
+> 🎥 **Vídeo pendiente:** mostrar una interpolación suave entre dos orientaciones usando SLERP y compararla visualmente con una interpolación ingenua de ángulos de Euler.
+
+<a id="7-4-el-grupo-so3"></a>
+
+## 7.4. El grupo SO(3)
+
+<a id="7-4-1-definicion"></a>
+
+### 7.4.1. Definición
+
+El grupo especial ortogonal de dimensión 3 es:
+
+```math
+SO(3)
+=
+\{R\in\mathbb{R}^{3\times3}\mid R^TR=I,\ \det(R)=1\}.
+```
+
+No es simplemente “el conjunto de matrices que usamos para rotar”: su estructura de grupo garantiza cierre, identidad, inversa y asociatividad bajo multiplicación.
+
+<a id="7-4-2-tres-grados-libertad"></a>
+
+### 7.4.2. Nueve entradas, tres grados de libertad
+
+Una matriz de rotación contiene nueve componentes, pero las condiciones de ortogonalidad y determinante imponen restricciones. El espacio de orientaciones es tridimensional aunque esté embebido en $\mathbb{R}^9$.
+
+Esta es la razón profunda por la que una matriz de rotación no debe optimizarse tratando sus nueve entradas como variables independientes sin respetar las restricciones.
+
+<a id="7-4-3-no-es-espacio-vectorial"></a>
+
+### 7.4.3. SO(3) no es un espacio vectorial
+
+La suma de dos matrices de rotación no tiene por qué ser una matriz de rotación. Multiplicar una matriz de rotación por un escalar tampoco conserva la pertenencia a $SO(3)$. Por tanto, las herramientas de álgebra lineal euclídea no se pueden aplicar de forma directa a todos los problemas de orientación.
+
+> 🧪 **Código pendiente (Python):** generar dos matrices de $SO(3)$, mostrar que su producto permanece en $SO(3)$ y que su suma generalmente no.
+
+<a id="7-5-el-grupo-se3"></a>
+
+## 7.5. El grupo SE(3)
+
+<a id="7-5-1-definicion"></a>
+
+### 7.5.1. Definición
+
+El grupo especial euclídeo 3D está formado por transformaciones rígidas:
+
+```math
+SE(3)
+=
+\left\{
+\begin{bmatrix}
+R&t\\0&1
+\end{bmatrix}
+\ \middle|\
+R\in SO(3),\ t\in\mathbb{R}^3
+\right\}.
+```
+
+Representa las configuraciones posibles de un cuerpo rígido en 3D.
+
+<a id="7-5-2-seis-grados-libertad"></a>
+
+### 7.5.2. Seis grados de libertad
+
+$SE(3)$ combina:
+
+- 3 grados de libertad de orientación;
+- 3 grados de libertad de traslación.
+
+La matriz tiene 16 entradas, pero la estructura rígida reduce la dimensión real del espacio a 6.
+
+<a id="7-5-3-operacion-de-grupo"></a>
+
+### 7.5.3. Composición como operación de grupo
+
+La multiplicación de dos transformaciones de $SE(3)$ produce otra transformación de $SE(3)$, la identidad pertenece al conjunto y cada transformación tiene una inversa rígida. La matemática de frames que hemos utilizado en el apartado 6 es precisamente la operación de grupo de $SE(3)$.
+
+> 🧪 **Código pendiente (Python):** crear funciones `is_so3` e `is_se3`, generar ejemplos válidos e inválidos y comprobar cierre e inversa.
+
+<a id="7-6-algebras-de-lie-so3-y-se3"></a>
+
+## 7.6. Álgebras de Lie so(3) y se(3)
+
+<a id="7-6-1-idea-intuitiva"></a>
+
+### 7.6.1. Idea intuitiva: un espacio local lineal
+
+$SO(3)$ y $SE(3)$ son espacios no lineales. Cerca de la identidad podemos describir pequeños movimientos mediante objetos que viven en espacios lineales asociados llamados **álgebras de Lie**.
+
+Para $SO(3)$ el álgebra es $so(3)$; para $SE(3)$ es $se(3)$.
+
+<a id="7-6-2-so3-hat-vee"></a>
+
+### 7.6.2. so(3), hat y vee
+
+Un vector $\phi\in\mathbb{R}^3$ puede asociarse a una matriz antisimétrica:
+
+```math
+\phi^\wedge
+=
+\begin{bmatrix}
+0 & -\phi_z & \phi_y\\
+\phi_z & 0 & -\phi_x\\
+-\phi_y & \phi_x & 0
+\end{bmatrix}
+\in so(3).
+```
+
+El operador inverso `vee` recupera el vector desde la matriz antisimétrica.
+
+<a id="7-6-3-se3-twist"></a>
+
+### 7.6.3. se(3) y vector de seis componentes
+
+Una perturbación de pose puede representarse con un vector de seis componentes, por ejemplo:
+
+```math
+\xi=
+\begin{bmatrix}
+\rho\\\phi
+\end{bmatrix}
+\in\mathbb{R}^6,
+```
+
+con una parte traslacional $\rho$ y una parte rotacional $\phi$. Su representación matricial pertenece a $se(3)$:
+
+```math
+\xi^\wedge
+=
+\begin{bmatrix}
+\phi^\wedge & \rho\\
+0 & 0
+\end{bmatrix}.
+```
+
+La convención de orden puede variar entre textos y librerías; siempre debe documentarse.
+
+<a id="7-6-4-utilidad-en-robotica"></a>
+
+### 7.6.4. Por qué interesa en robótica
+
+Las álgebras de Lie permiten trabajar con errores y pequeños incrementos usando vectores ordinarios, mientras la pose global sigue respetando la geometría de $SO(3)$ o $SE(3)$. Son muy utilizadas en SLAM, odometría visual, fusión sensorial y optimización de poses.
+
+> 🖼️ **Imagen pendiente:** insertar un esquema conceptual `vector local → hat → álgebra → exp → grupo` para $SO(3)$ y $SE(3)$.
+
+<a id="7-7-mapas-exponencial-y-logaritmico"></a>
+
+## 7.7. Mapas exponencial y logarítmico
+
+<a id="7-7-1-exp-so3"></a>
+
+### 7.7.1. Exponencial de so(3) a SO(3)
+
+El mapa exponencial lleva una coordenada local de rotación a una matriz de rotación:
+
+```math
+R=\operatorname{Exp}(\phi)
+=
+\exp(\phi^\wedge).
+```
+
+Si $\phi=\theta\hat u$, la forma cerrada coincide con Rodrigues:
+
+```math
+R
+=
+I+
+\frac{\sin\theta}{\theta}\phi^\wedge
++
+\frac{1-\cos\theta}{\theta^2}(\phi^\wedge)^2.
+```
+
+Para $\theta$ muy pequeño se utilizan aproximaciones o funciones numéricamente estables.
+
+<a id="7-7-2-log-so3"></a>
+
+### 7.7.2. Logaritmo de SO(3) a so(3)
+
+El mapa logarítmico realiza la operación inversa local:
+
+```math
+\phi=\operatorname{Log}(R)^\vee.
+```
+
+Convierte una orientación en un vector de rotación útil para expresar errores angulares o incrementos.
+
+<a id="7-7-3-exp-se3"></a>
+
+### 7.7.3. Exponencial de se(3) a SE(3)
+
+Para una pose:
+
+```math
+T=\operatorname{Exp}(\xi)=\exp(\xi^\wedge).
+```
+
+El bloque de rotación depende de $\operatorname{Exp}(\phi)$ y la traslación no es, en general, simplemente $\rho$ cuando hay rotación simultánea; aparece una matriz Jacobiana asociada a $SO(3)$. En esta hoja es suficiente entender la estructura y su utilidad, dejando las derivaciones avanzadas para materias de estimación/SLAM.
+
+<a id="7-7-4-log-se3"></a>
+
+### 7.7.4. Logaritmo y error de pose
+
+El logaritmo permite convertir una diferencia de poses en un vector local de seis componentes. Conceptualmente:
+
+```math
+\xi
+=
+\operatorname{Log}(T_{error})^\vee.
+```
+
+Esto hace posible minimizar errores de pose con algoritmos de optimización que operan sobre vectores.
+
+> 🧪 **Código pendiente (Python):** implementar o utilizar una librería para visualizar `Exp` y `Log` en $SO(3)$ y $SE(3)$, verificando `Exp(Log(T)) ≈ T`.
+
+> 🎥 **Vídeo pendiente:** animar pequeños incrementos de `se(3)` acumulándose sobre una pose y mostrar la trayectoria resultante.
+
+<a id="7-8-comparacion-y-conversiones-entre-representaciones"></a>
+
+## 7.8. Comparación y conversiones entre representaciones
+
+<a id="7-8-1-tabla"></a>
+
+### 7.8.1. Comparación conceptual
+
+| Representación | Parámetros almacenados | Ventaja principal | Precaución principal |
+|---|---:|---|---|
+| Matriz $R$ | 9 | Composición directa y geometría clara | Redundante; debe permanecer ortogonal |
+| Euler / RPY | 3 | Muy interpretable | Singularidades y convenciones |
+| Eje-ángulo | 4 con restricción | Intuición geométrica | Ambigüedades de eje/ángulo |
+| Vector de rotación | 3 | Compacto y útil en optimización | Singularidades de representación global |
+| Cuaternión | 4 con norma 1 | Sin gimbal lock, buena interpolación | $q$ y $-q$ equivalentes; normalización |
+| $SO(3)$ | matriz restringida | Modelo matemático correcto de orientación | No es un espacio vectorial |
+| $SE(3)$ | matriz $4\times4$ restringida | Pose completa y composición de frames | Redundante respecto a 6 DoF |
+| $so(3)$ / $se(3)$ | 3 / 6 localmente | Errores e incrementos lineales locales | Representación local, no pose global directa |
+
+<a id="7-8-2-cadena-de-conversion"></a>
+
+### 7.8.2. Cadena de conversiones
+
+Una implementación real debería poder recorrer rutas como:
+
+```text
+RPY ↔ matriz R ↔ cuaternión
+             ↕
+       eje-ángulo / rotvec
+             ↕
+          so(3)
+```
+
+Y para pose:
+
+```text
+(R, t) ↔ T ∈ SE(3) ↔ ξ ∈ se(3) localmente
+```
+
+<a id="7-8-3-criterio-de-eleccion"></a>
+
+### 7.8.3. Qué representación elegir
+
+- **Para visualizar o introducir valores manualmente:** RPY puede ser cómodo.
+- **Para comunicar orientaciones en ROS:** cuaterniones son habituales.
+- **Para componer frames:** matrices homogéneas son muy claras.
+- **Para optimización y estimación:** coordenadas locales en Lie son frecuentes.
+- **Para visión con OpenCV:** vectores de Rodrigues aparecen en calibración y `solvePnP`.
+
+> 🧪 **Código pendiente (Python):** crear una herramienta que reciba una orientación en una representación y muestre todas las conversiones, comprobando la reconstrucción de la misma matriz $R$.
+
+---
+
+[⬆️ Volver al índice general](#indice)
+
+---
+
+<a id="8-familias-de-transformaciones-geometricas"></a>
+
+# 8. Familias de transformaciones geométricas
+
+La versión original terminaba comparando transformaciones euclídeas, similitudes, afinidades y homografías. Esa parte se conserva y se amplía aquí, diferenciando qué parámetros permite cada familia y, sobre todo, qué propiedades geométricas conserva. Esto ayuda a no confundir una pose rígida de un robot con una transformación de imagen que puede deformar la geometría.
+
+## Bibliografía y enlaces de interés
+
+- [OpenCV — Geometric Transformations of Images](https://docs.opencv.org/4.10.0/dd/d52/tutorial_js_geometric_transformations.html) — escalado, afinidades y transformaciones de perspectiva.
+- [OpenCV — Basic concepts of the homography](https://docs.opencv.org/4.11.0/d9/dab/tutorial_homography.html) — teoría, grados de libertad y aplicaciones de homografías.
+- [OpenCV — Camera Calibration and 3D Reconstruction](https://docs.opencv.org/4.11.0/d9/d0c/group__calib3d.html) — relación entre pose, Rodrigues, proyección y geometría de cámara.
+- [Modern Robotics — Homogeneous Transformation Matrices](https://modernrobotics.northwestern.edu/nu-gm-book-resource/3-3-1-homogeneous-transformation-matrices/) — referencia para transformaciones rígidas en $SE(3)$.
+
+## 🧠 Mapa del apartado 8
+
+```mermaid
+flowchart LR
+    A[8. Familias geométricas] --> B[8.1. Euclídea]
+    A --> C[8.2. Similitud]
+    A --> D[8.3. Afín]
+    A --> E[8.4. Proyectiva / homografía]
+    A --> F[8.5. DoF e invariantes]
+    A --> G[8.6. Visión por computador]
+
+    click B "https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Matrices-de-Transformaci%C3%B3n#8-1-transformacion-euclidea-o-rigida" "Ir a 8.1"
+    click C "https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Matrices-de-Transformaci%C3%B3n#8-2-transformacion-de-similitud" "Ir a 8.2"
+    click D "https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Matrices-de-Transformaci%C3%B3n#8-3-transformacion-afin" "Ir a 8.3"
+    click E "https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Matrices-de-Transformaci%C3%B3n#8-4-transformacion-proyectiva-y-homografia" "Ir a 8.4"
+    click F "https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Matrices-de-Transformaci%C3%B3n#8-5-grados-de-libertad-e-invariantes-geometricos" "Ir a 8.5"
+    click G "https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Matrices-de-Transformaci%C3%B3n#8-6-relacion-con-vision-por-computador" "Ir a 8.6"
+```
+
+<a id="8-1-transformacion-euclidea-o-rigida"></a>
+
+## 8.1. Transformación euclídea o rígida
+
+<a id="8-1-1-definicion"></a>
+
+### 8.1.1. Definición
+
+Una transformación rígida combina únicamente rotación y traslación. En 2D:
+
+```math
+H=
+\begin{bmatrix}
+R & t\\
+0 & 1
+\end{bmatrix},
+\qquad R\in SO(2).
+```
+
+En 3D:
+
+```math
+T=
+\begin{bmatrix}
+R & t\\
+0 & 1
+\end{bmatrix},
+\qquad R\in SO(3).
+```
+
+<a id="8-1-2-propiedades-conservadas"></a>
+
+### 8.1.2. Qué conserva
+
+Una transformación rígida conserva:
+
+- distancias;
+- ángulos;
+- longitudes;
+- forma;
+- orientación dextrógira si $R\in SO(n)$.
+
+Es la familia adecuada para describir el movimiento ideal de un cuerpo rígido, un robot o un sensor.
+
+<a id="8-1-3-ejemplo"></a>
+
+### 8.1.3. Ejemplo 2D
+
+Para una rotación activa de $-90^\circ$ y una traslación $t=[3,2]^T$:
+
+```math
+H=
+\begin{bmatrix}
+0 & 1 & 3\\
+-1 & 0 & 2\\
+0 & 0 & 1
+\end{bmatrix}.
+```
+
+Aplicada a un punto, la figura cambia de pose pero no se deforma.
+
+> 🖼️ **Imagen pendiente:** insertar una figura antes y después de una transformación rígida, marcando que distancias y ángulos se conservan.
+
+<a id="8-2-transformacion-de-similitud"></a>
+
+## 8.2. Transformación de similitud
+
+<a id="8-2-1-definicion"></a>
+
+### 8.2.1. Definición
+
+Una similitud añade un escalado uniforme $s$ a una transformación rígida:
+
+```math
+p'=sRp+t.
+```
+
+En 2D homogéneo:
+
+```math
+H=
+\begin{bmatrix}
+sR & t\\
+0 & 1
+\end{bmatrix}.
+```
+
+<a id="8-2-2-propiedades"></a>
+
+### 8.2.2. Propiedades conservadas
+
+Conserva:
+
+- ángulos;
+- forma;
+- razones de longitudes.
+
+No conserva las distancias absolutas cuando $s\neq1$.
+
+<a id="8-2-3-ejemplo"></a>
+
+### 8.2.3. Ejemplo
+
+Si $s=2$, una figura duplica todas sus longitudes, puede rotarse y trasladarse, pero sus ángulos internos no cambian. Esta familia aparece cuando dos reconstrucciones o mapas tienen la misma geometría salvo una escala global.
+
+> 🧪 **Código pendiente (Python):** comparar sobre la misma figura una transformación rígida y una similitud con $s\neq1$.
+
+<a id="8-3-transformacion-afin"></a>
+
+## 8.3. Transformación afín
+
+<a id="8-3-1-forma-general"></a>
+
+### 8.3.1. Forma general
+
+En 2D:
+
+```math
+H_{afin}=
+\begin{bmatrix}
+a & b & t_x\\
+c & d & t_y\\
+0 & 0 & 1
+\end{bmatrix}.
+```
+
+Equivale a:
+
+```math
+p'=Ap+t
+```
+
+con una matriz $A$ general no singular si queremos una afinidad invertible.
+
+<a id="8-3-2-que-puede-representar"></a>
+
+### 8.3.2. Qué puede representar
+
+Una transformación afín puede incluir:
+
+- rotación;
+- traslación;
+- escalado uniforme y no uniforme;
+- reflexión;
+- cizallamiento;
+- combinaciones de las anteriores.
+
+Conserva rectas y paralelismo, pero no necesariamente ángulos ni distancias.
+
+<a id="8-3-3-ejemplo-cizalla"></a>
+
+### 8.3.3. Ejemplo de cizalla
+
+La cizalla horizontal de la versión original:
+
+```math
+H=
+\begin{bmatrix}
+1 & k & 0\\
+0 & 1 & 0\\
+0 & 0 & 1
+\end{bmatrix}
+```
+
+produce:
+
+```math
+x'=x+ky,
+\qquad y'=y.
+```
+
+Para $k=2$ y $p=[1,3,1]^T$ obtenemos $[7,3,1]^T$.
+
+> 🧪 **Código pendiente (Python):** crear una cuadrícula 2D y aplicar varias matrices afines, mostrando qué propiedades se conservan y cuáles no.
+
+> 🎥 **Vídeo pendiente:** animar una transición desde identidad hasta una afinidad general con rotación, escalado y cizalla.
+
+<a id="8-4-transformacion-proyectiva-y-homografia"></a>
+
+## 8.4. Transformación proyectiva y homografía
+
+<a id="8-4-1-matriz-general"></a>
+
+### 8.4.1. Matriz homogénea proyectiva 2D
+
+Una homografía plana se representa mediante una matriz $3\times3$ no singular, definida salvo escala:
+
+```math
+H=
+\begin{bmatrix}
+h_{11} & h_{12} & h_{13}\\
+h_{21} & h_{22} & h_{23}\\
+h_{31} & h_{32} & h_{33}
+\end{bmatrix}.
+```
+
+Para un punto homogéneo:
+
+```math
+\tilde p'=H\tilde p.
+```
+
+<a id="8-4-2-division-por-w"></a>
+
+### 8.4.2. División por la coordenada homogénea
+
+El resultado intermedio es:
+
+```math
+\tilde p'
+=
+\begin{bmatrix}x'\\y'\\w'\end{bmatrix}.
+```
+
+Las coordenadas cartesianas son:
+
+```math
+x=\frac{x'}{w'},
+\qquad
+y=\frac{y'}{w'}.
+```
+
+A diferencia de una afinidad, $w'$ puede depender de la posición inicial. Esa dependencia produce efectos de perspectiva.
+
+<a id="8-4-3-grados-libertad"></a>
+
+### 8.4.3. Ocho grados de libertad
+
+Una matriz $3\times3$ tiene nueve entradas, pero $H$ y $\lambda H$ representan la misma homografía para $\lambda\neq0$. Por eso una homografía 2D general tiene ocho grados de libertad.
+
+<a id="8-4-4-ejemplo-numerico"></a>
+
+### 8.4.4. Ejemplo numérico
+
+Conservando el ejemplo original:
+
+```math
+H=
+\begin{bmatrix}
+1 & 0 & 0\\
+0 & 1 & 0\\
+0.1 & 0 & 1
+\end{bmatrix},
+\qquad
+\tilde p=
+\begin{bmatrix}10\\5\\1\end{bmatrix}.
+```
+
+Entonces:
+
+```math
+H\tilde p=
+\begin{bmatrix}10\\5\\2\end{bmatrix}.
+```
+
+Después de normalizar:
+
+```math
+p'=
+\begin{bmatrix}5\\2.5\end{bmatrix}.
+```
+
+> 🧪 **Código pendiente (Python/OpenCV):** aplicar una homografía a un conjunto de puntos y a una imagen plana, mostrando el valor de $w'$ antes de normalizar.
+
+> 🖼️ **Imagen pendiente:** insertar una cuadrícula antes y después de una homografía con perspectiva.
+
+> 🎥 **Vídeo pendiente:** interpolar parámetros proyectivos y mostrar cómo líneas paralelas pueden converger visualmente.
+
+<a id="8-5-grados-de-libertad-e-invariantes-geometricos"></a>
+
+## 8.5. Grados de libertad e invariantes geométricos
+
+<a id="8-5-1-tabla-comparativa"></a>
+
+### 8.5.1. Tabla comparativa 2D
+
+| Familia | Grados de libertad típicos | Conserva rectas | Paralelismo | Ángulos | Distancias |
+|---|---:|---|---|---|---|
+| Rígida | 3 | Sí | Sí | Sí | Sí |
+| Similitud | 4 | Sí | Sí | Sí | No, salvo escala 1 |
+| Afín | 6 | Sí | Sí | No | No |
+| Homografía | 8 | Sí | No necesariamente | No | No |
+
+Los grados de libertad indicados corresponden al caso plano estándar.
+
+<a id="8-5-2-jerarquia"></a>
+
+### 8.5.2. Jerarquía de familias
+
+Conceptualmente:
+
+```text
+Rígida ⊂ Similitud ⊂ Afín ⊂ Proyectiva
+```
+
+Cada familia más general puede representar más deformaciones, pero conserva menos estructura geométrica.
+
+<a id="8-5-3-eleccion-segun-problema"></a>
+
+### 8.5.3. Elegir el modelo mínimo suficiente
+
+Si un robot rígido cambia de pose, una homografía es innecesariamente general. Si queremos corregir la perspectiva de una superficie plana en una imagen, una transformación rígida 2D no será suficiente. Elegir la familia correcta reduce ambigüedad y mantiene interpretables los parámetros.
+
+> 🖼️ **Imagen pendiente:** insertar una misma figura sometida a rígida, similitud, afín y proyectiva para comparar visualmente las invariantes.
+
+<a id="8-6-relacion-con-vision-por-computador"></a>
+
+## 8.6. Relación con visión por computador
+
+<a id="8-6-1-pose-y-proyeccion"></a>
+
+### 8.6.1. De world a cámara
+
+En el modelo pinhole, un punto 3D se transforma primero al frame de cámara mediante una pose rígida y después se proyecta a píxeles mediante la matriz intrínseca. De forma simplificada:
+
+```math
+s\,p_{img}
+=
+K
+\begin{bmatrix}R&t\end{bmatrix}
+P_{world,h}.
+```
+
+Aquí $R$ y $t$ son una transformación entre frames; $K$ no es una pose, sino la matriz intrínseca de la cámara.
+
+<a id="8-6-2-homografia-entre-planos"></a>
+
+### 8.6.2. Homografía entre planos
+
+Cuando los puntos de la escena pertenecen a un plano, la relación entre dos vistas puede describirse mediante una homografía. Esto permite corrección de perspectiva, registro de imágenes y ciertos problemas de estimación de pose planar.
+
+<a id="8-6-3-no-confundir-h-y-t"></a>
+
+### 8.6.3. No confundir una homografía con una pose SE(3)
+
+Ambas pueden ser matrices homogéneas, pero representan objetos diferentes:
+
+- una pose rígida 3D pertenece a $SE(3)$ y conserva distancias del cuerpo rígido;
+- una homografía 2D es una transformación proyectiva definida salvo escala y puede modelar perspectiva.
+
+> 🧪 **Código pendiente (Python/OpenCV):** crear una demo con un tablero plano: aplicar una pose de cámara, proyectar puntos y estimar/usar una homografía para rectificar la vista.
+
+> 🖼️ **Imagen pendiente:** insertar un diagrama `punto 3D → pose extrínseca → cámara → proyección → píxel` y, en paralelo, `plano → homografía → plano imagen`.
+
+---
+
+[⬆️ Volver al índice general](#indice)
+
+---
+
+<a id="9-matrices-de-transformacion-en-robotica-y-ros-2-tf2"></a>
+
+# 9. Matrices de transformación en robótica y ROS 2 TF2
+
+Las matrices anteriores dejan de ser un ejercicio abstracto cuando un sistema robótico tiene cámaras, LiDAR, IMU, ruedas y mapas, cada uno trabajando en su propio sistema de referencia. ROS 2 TF2 mantiene un árbol temporal de frames y permite consultar la transformación necesaria entre ellos. En esta wiki las futuras demos de TF2 se realizarán en **C++ sobre ROS 2 Iron**.
+
+> **Nota de versión:** ROS 2 Iron ha alcanzado fin de vida en la documentación oficial. Se utiliza aquí porque es la distribución elegida para este proyecto. Los conceptos de TF2 descritos son estructurales; al migrar de distribución habrá que revisar APIs y documentación vigente.
+
+## Bibliografía y enlaces de interés
+
+- [ROS 2 Iron — About tf2](https://docs.ros.org/en/iron/Concepts/Intermediate/About-Tf2.html) — concepto de buffer, frames, broadcasters y consultas de transformaciones.
+- [ROS 2 Iron — Writing a static broadcaster (C++)](https://docs.ros.org/en/iron/Tutorials/Intermediate/Tf2/Writing-A-Tf2-Static-Broadcaster-Cpp.html) — publicación de relaciones estáticas entre frames.
+- [ROS 2 Iron — Writing a broadcaster (C++)](https://docs.ros.org/en/iron/Tutorials/Intermediate/Tf2/Writing-A-Tf2-Broadcaster-Cpp.html) — publicación de transformaciones dinámicas.
+- [ROS 2 Iron — Writing a listener (C++)](https://docs.ros.org/en/iron/Tutorials/Intermediate/Tf2/Writing-A-Tf2-Listener-Cpp.html) — recepción y consulta de transformaciones.
+- [ROS 2 Iron — tf2_ros C++ API](https://docs.ros.org/en/iron/p/tf2_ros/generated/index.html) — referencia de clases `Buffer`, `TransformListener`, broadcasters y utilidades.
+- [ROS 2 Iron — tf2 Matrix3x3](https://docs.ros.org/en/iron/p/tf2/generated/classtf2_1_1Matrix3x3.html) — conversión y convenciones RPY en TF2.
+
+## 🧠 Mapa del apartado 9
+
+```mermaid
+flowchart LR
+    A[9. Robótica y TF2] --> B[9.1. Necesidad de frames]
+    A --> C[9.2. Árbol TF]
+    A --> D[9.3. Estáticas]
+    A --> E[9.4. Dinámicas]
+    A --> F[9.5. Listener y lookup]
+    A --> G[9.6. T ↔ TransformStamped]
+    A --> H[9.7. Cadena completa]
+    A --> I[9.8. Errores y depuración]
+
+    click B "https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Matrices-de-Transformaci%C3%B3n#9-1-por-que-un-robot-necesita-muchos-frames" "Ir a 9.1"
+    click C "https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Matrices-de-Transformaci%C3%B3n#9-2-arbol-de-transformaciones-de-tf2" "Ir a 9.2"
+    click D "https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Matrices-de-Transformaci%C3%B3n#9-3-transformaciones-estaticas" "Ir a 9.3"
+    click E "https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Matrices-de-Transformaci%C3%B3n#9-4-transformaciones-dinamicas-y-broadcaster" "Ir a 9.4"
+    click F "https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Matrices-de-Transformaci%C3%B3n#9-5-listener-buffer-y-lookup-de-transformaciones" "Ir a 9.5"
+    click G "https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Matrices-de-Transformaci%C3%B3n#9-6-de-matriz-homogenea-a-transformstamped-y-cuaternion" "Ir a 9.6"
+    click H "https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Matrices-de-Transformaci%C3%B3n#9-7-ejemplo-world-base-link-camera-link-objeto" "Ir a 9.7"
+    click I "https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Matrices-de-Transformaci%C3%B3n#9-8-errores-frecuentes-y-depuracion-de-tf2" "Ir a 9.8"
+```
+
+<a id="9-1-por-que-un-robot-necesita-muchos-frames"></a>
+
+## 9.1. Por qué un robot necesita muchos frames
+
+<a id="9-1-1-datos-nacen-en-frames-locales"></a>
+
+### 9.1.1. Los datos nacen en sistemas locales
+
+Una cámara entrega observaciones en su sistema óptico, un LiDAR mide respecto a su centro, la odometría estima el movimiento de la base y un mapa define una referencia global. Pretender que todos los sensores produzcan directamente coordenadas globales duplicaría transformaciones y acoplaría demasiado los nodos.
+
+<a id="9-1-2-relaciones-locales"></a>
+
+### 9.1.2. Es mejor publicar relaciones locales
+
+Cada componente puede conocer solo su relación natural:
+
+```text
+base_link → camera_link
+base_link → lidar_link
+odom → base_link
+map → odom
+```
+
+TF2 compone estas relaciones cuando otro nodo pregunta por una transformación lejana.
+
+<a id="9-1-3-ejemplo-deteccion"></a>
+
+### 9.1.3. Ejemplo de una detección
+
+Si una cámara detecta un objeto en `${}^{camera}p`, un nodo de navegación puede necesitar `${}^{map}p`. No debería recalcular manualmente cada montaje del robot: consulta la transformación entre `camera_link` y `map` en TF2 y transforma la medida.
+
+> 🖼️ **Imagen pendiente:** insertar una arquitectura de robot con sensores y flechas de frames locales hacia un árbol TF.
+
+<a id="9-2-arbol-de-transformaciones-de-tf2"></a>
+
+## 9.2. Árbol de transformaciones de TF2
+
+<a id="9-2-1-estructura-arbol"></a>
+
+### 9.2.1. Estructura de árbol
+
+TF2 organiza relaciones parent-child entre frames. Un frame hijo debe tener un único padre dentro del árbol para una instancia temporal coherente. Las transformaciones pueden ser estáticas o variar con el tiempo.
+
+Ejemplo:
+
+```text
+map
+└── odom
+    └── base_link
+        ├── camera_link
+        │   └── camera_optical_frame
+        └── lidar_link
+```
+
+<a id="9-2-2-transformacion-parent-child"></a>
+
+### 9.2.2. Qué publica una relación parent-child
+
+Un `TransformStamped` contiene, entre otros datos:
+
+- `header.frame_id`: frame padre;
+- `child_frame_id`: frame hijo;
+- traslación del hijo respecto al padre;
+- orientación del hijo respecto al padre;
+- timestamp.
+
+Geométricamente puede interpretarse como `${}^{parent}T_{child}`.
+
+<a id="9-2-3-tiempo"></a>
+
+### 9.2.3. El tiempo forma parte del problema
+
+Las transformaciones dinámicas no son una única matriz para siempre. Conceptualmente tenemos:
+
+```math
+{}^{A}T_{B}(t).
+```
+
+Consultar una transformación en el instante equivocado puede producir errores aunque las matrices y frames sean correctos.
+
+> 🖼️ **Imagen pendiente:** insertar un árbol TF con enlaces estáticos diferenciados de enlaces dinámicos y timestamps asociados.
+
+<a id="9-3-transformaciones-estaticas"></a>
+
+## 9.3. Transformaciones estáticas
+
+<a id="9-3-1-cuando-son-estaticas"></a>
+
+### 9.3.1. Cuándo una transformación es estática
+
+Una relación es estática si los frames no se mueven entre sí. Ejemplos:
+
+- `base_link → camera_link` para una cámara rígidamente atornillada;
+- `base_link → lidar_link`;
+- `camera_link → camera_optical_frame` si la convención óptica es fija.
+
+<a id="9-3-2-matriz-a-transformstamped"></a>
+
+### 9.3.2. Correspondencia con la matriz homogénea
+
+Si tenemos:
+
+```math
+{}^{base}T_{camera}
+=
+\begin{bmatrix}
+R&t\\0&1
+\end{bmatrix},
+```
+
+los tres valores de $t$ se publican como traslación y $R$ se convierte normalmente a cuaternión para rellenar `transform.rotation`.
+
+<a id="9-3-3-demo-cpp"></a>
+
+### 9.3.3. Demo prevista en ROS 2 Iron
+
+> 🧪 **Código pendiente (C++ / ROS 2 Iron):** crear un nodo con `tf2_ros::StaticTransformBroadcaster` que publique `base_link → camera_link` a partir de una traslación y una orientación conocidas. Mostrar también cómo comprobarla con `tf2_echo`.
+
+> 🖼️ **Imagen pendiente:** insertar una captura de RViz mostrando `base_link` y `camera_link` con la relación estática.
+
+> 🎥 **Vídeo pendiente:** insertar una demostración donde el robot se mueve en RViz y se vea que `camera_link` mantiene exactamente la misma pose relativa a `base_link`.
+
+<a id="9-4-transformaciones-dinamicas-y-broadcaster"></a>
+
+## 9.4. Transformaciones dinámicas y broadcaster
+
+<a id="9-4-1-transformacion-en-funcion-tiempo"></a>
+
+### 9.4.1. Transformación en función del tiempo
+
+Si un robot móvil avanza, `${}^{odom}T_{base}(t)` cambia. Un broadcaster dinámico publica nuevas muestras con timestamps para que TF2 pueda mantener un historial limitado y responder consultas temporales.
+
+<a id="9-4-2-transformbroadcaster"></a>
+
+### 9.4.2. TransformBroadcaster
+
+En C++ se utilizará `tf2_ros::TransformBroadcaster`. El nodo construirá un `geometry_msgs::msg::TransformStamped`, rellenará la traslación y orientación y lo enviará con `sendTransform()`.
+
+La demo debe conectar explícitamente los campos del mensaje con la matriz matemática que representan.
+
+<a id="9-4-3-demo"></a>
+
+### 9.4.3. Demo prevista
+
+> 🧪 **Código pendiente (C++ / ROS 2 Iron):** crear un nodo que haga mover `base_link` respecto a `world` siguiendo una trayectoria circular o sinusoidal. Calcular la pose matemática y publicar la misma transformación mediante TF2.
+
+> 🖼️ **Imagen pendiente:** insertar RViz con la trayectoria y los frames `world` y `base_link`.
+
+> 🎥 **Vídeo pendiente:** insertar la ejecución en RViz mostrando el frame dinámico y la salida simultánea de `tf2_echo`.
+
+<a id="9-5-listener-buffer-y-lookup-de-transformaciones"></a>
+
+## 9.5. Listener, buffer y lookup de transformaciones
+
+<a id="9-5-1-buffer"></a>
+
+### 9.5.1. Buffer de transformaciones
+
+Un `tf2_ros::Buffer` almacena las transformaciones recibidas. Un `TransformListener` alimenta ese buffer a partir de los mensajes TF publicados por el sistema.
+
+<a id="9-5-2-lookup-transform"></a>
+
+### 9.5.2. Consulta target/source
+
+Conceptualmente, una llamada para obtener la transformación desde `source` hacia `target` debe responder a la pregunta:
+
+> “¿Qué transformación necesito para expresar datos que están en `source` dentro de `target`?”
+
+La notación equivalente es:
+
+```math
+{}^{target}T_{source}.
+```
+
+Esta relación ayuda a recordar el orden de los argumentos sin depender de memorización mecánica.
+
+<a id="9-5-3-demo-listener"></a>
+
+### 9.5.3. Demo prevista
+
+> 🧪 **Código pendiente (C++ / ROS 2 Iron):** crear un listener que consulte `${}^{world}T_{camera}` aunque ningún nodo la publique directamente; TF2 deberá obtenerla componiendo `world → base_link → camera_link`.
+
+> 🎥 **Vídeo pendiente:** mostrar en terminal la transformación compuesta mientras se mueve `base_link`.
+
+<a id="9-6-de-matriz-homogenea-a-transformstamped-y-cuaternion"></a>
+
+## 9.6. De matriz homogénea a TransformStamped y cuaternión
+
+<a id="9-6-1-extraer-t"></a>
+
+### 9.6.1. Extraer la traslación
+
+De:
+
+```math
+T=
+\begin{bmatrix}
+R & t\\0&1
+\end{bmatrix}
+```
+
+se extrae directamente:
+
+```math
+t=
+\begin{bmatrix}
+T_{14}\\T_{24}\\T_{34}
+\end{bmatrix}.
+```
+
+Estos valores corresponden a `translation.x`, `translation.y` y `translation.z`.
+
+<a id="9-6-2-convertir-r-cuaternion"></a>
+
+### 9.6.2. Convertir R a cuaternión
+
+ROS transmite orientaciones en `geometry_msgs` mediante cuaterniones. Por tanto, el bloque $R$ se convierte a un cuaternión unitario. TF2 proporciona clases como `tf2::Matrix3x3` y `tf2::Quaternion` para estas conversiones.
+
+Es esencial normalizar el cuaternión y respetar el orden `x, y, z, w` utilizado por el mensaje.
+
+<a id="9-6-3-rpy-en-tf2"></a>
+
+### 9.6.3. RPY en TF2
+
+La documentación de `tf2::Matrix3x3::setRPY` define roll, pitch y yaw respecto a ejes XYZ fijos. Esta convención debe mantenerse consistente con la usada para generar la matriz matemática.
+
+> 🧪 **Código pendiente (C++ / ROS 2 Iron):** crear una utilidad que reciba una matriz de rotación y traslación, genere un `TransformStamped`, convierta $R$ a cuaternión y vuelva a reconstruir $R$ para comprobar consistencia.
+
+<a id="9-7-ejemplo-world-base-link-camera-link-objeto"></a>
+
+## 9.7. Ejemplo world → base_link → camera_link → objeto
+
+<a id="9-7-1-planteamiento"></a>
+
+### 9.7.1. Planteamiento
+
+Queremos representar un objeto detectado por una cámara en coordenadas globales. Conocemos:
+
+```math
+{}^{world}T_{base},
+\quad
+{}^{base}T_{camera},
+\quad
+{}^{camera}p_{obj}.
+```
+
+<a id="9-7-2-solucion-matematica"></a>
+
+### 9.7.2. Solución matemática
+
+```math
+{}^{world}p_{obj}
+=
+{}^{world}T_{base}
+{}^{base}T_{camera}
+{}^{camera}p_{obj}.
+```
+
+Si además conocemos una orientación completa del objeto en cámara, podemos utilizar `${}^{camera}T_{obj}` y obtener:
+
+```math
+{}^{world}T_{obj}
+=
+{}^{world}T_{base}
+{}^{base}T_{camera}
+{}^{camera}T_{obj}.
+```
+
+<a id="9-7-3-solucion-tf2"></a>
+
+### 9.7.3. Solución con TF2
+
+En ROS 2 no es necesario multiplicar manualmente toda la cadena si TF2 conoce los frames. El nodo puede consultar la transformación apropiada y aplicar la conversión al dato.
+
+> 🧪 **Código pendiente (C++ / ROS 2 Iron):** construir una demo completa con un broadcaster dinámico `world → base_link`, uno estático `base_link → camera_link`, un frame/objeto detectado respecto a cámara y un listener que obtenga la pose global del objeto.
+
+> 🖼️ **Imagen pendiente:** insertar RViz con los cuatro frames y el objeto.
+
+> 🎥 **Vídeo pendiente:** insertar la demo completa moviendo el robot mientras el objeto conserva o cambia su pose según el escenario elegido.
+
+<a id="9-8-errores-frecuentes-y-depuracion-de-tf2"></a>
+
+## 9.8. Errores frecuentes y depuración de TF2
+
+<a id="9-8-1-errores-conceptuales"></a>
+
+### 9.8.1. Errores conceptuales
+
+| Error | Causa habitual | Comprobación |
 |---|---|---|
-| Euclídea | Rotación + traslación | Distancias y ángulos |
-| Similitud | Rotación + traslación + escala uniforme | Ángulos y forma |
-| Afín | Matriz $2 \times 2$ general + traslación | Rectas y paralelismo |
-| Homografía | Matriz $3 \times 3$ general | Rectas e incidencias |
+| Transformación “al revés” | Confundir target/source o parent/child | Escribir `${}^{target}T_{source}` antes del código |
+| Cámara desplazada correctamente pero orientada mal | Convención RPY/cuaternión incorrecta | Visualizar ejes en RViz y comprobar $R$ |
+| Saltos o extrapolation errors | Timestamp incorrecto | Revisar tiempos y disponibilidad en buffer |
+| Frame inexistente | Nombre inconsistente | Inspeccionar árbol TF |
+| Cuaternión inválido | No normalizado | Comprobar norma cercana a 1 |
 
-La idea clave es:
+<a id="9-8-2-herramientas"></a>
 
-> Las coordenadas homogéneas permiten convertir transformaciones con suma externa, como la traslación, en multiplicaciones matriciales. Esto permite representar y concatenar transformaciones geométricas de forma compacta y elegante.
+### 9.8.2. Herramientas de depuración
+
+Son especialmente útiles:
+
+- `tf2_echo` para consultar una relación;
+- RViz para visualizar frames;
+- herramientas de generación/inspección del árbol TF;
+- `ros2 topic echo /tf` y `/tf_static` cuando sea necesario inspeccionar mensajes.
+
+<a id="9-8-3-metodo-de-depuracion"></a>
+
+### 9.8.3. Método recomendado
+
+1. Verificar primero una transformación local simple.
+2. Comprobar traslación sin rotación.
+3. Comprobar orientación con ejes visibles.
+4. Confirmar parent y child.
+5. Añadir composición con el siguiente frame.
+6. Solo después depurar la cadena completa.
+
+> 🧪 **Código pendiente (C++ / ROS 2 Iron):** crear una demo deliberadamente configurable para introducir errores de signo, inversión, cuaternión no normalizado y timestamp, y documentar cómo detectarlos.
+
+---
+
+[⬆️ Volver al índice general](#indice)
+
+---
+
+<a id="10-resumen-errores-y-conexiones"></a>
+
+# 10. Resumen, errores y conexiones
+
+El objetivo final no es memorizar decenas de matrices, sino adquirir un método para razonar con ellas. Si se identifican correctamente los frames, la dirección de la transformación, la convención de orientación y la familia geométrica, las ecuaciones suelen quedar determinadas casi por completo.
+
+## Bibliografía y enlaces de interés
+
+- [Modern Robotics — Chapter 3 resources](https://modernrobotics.northwestern.edu/nu-gm-book-resource/) — material de referencia sobre movimientos rígidos, rotaciones y transformaciones homogéneas.
+- [Joan Solà et al. — A micro Lie theory for state estimation in robotics](https://arxiv.org/abs/1812.01537) — resumen práctico de $SO(3)$, $SE(3)$ y operaciones locales.
+- [ROS 2 Iron — About tf2](https://docs.ros.org/en/iron/Concepts/Intermediate/About-Tf2.html) — aplicación de relaciones entre frames en ROS 2.
+- [OpenCV — Basic concepts of the homography](https://docs.opencv.org/4.11.0/d9/dab/tutorial_homography.html) — conexión con geometría proyectiva y visión.
+
+## 🧠 Mapa del apartado 10
+
+```mermaid
+flowchart LR
+    A[10. Resumen] --> B[10.1. Tabla resumen]
+    A --> C[10.2. Errores conceptuales]
+    A --> D[10.3. Procedimiento]
+    A --> E[10.4. Conexiones]
+    A --> F[10.5. Resumen final]
+
+    click B "https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Matrices-de-Transformaci%C3%B3n#10-1-tabla-resumen-de-matrices-y-representaciones" "Ir a 10.1"
+    click C "https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Matrices-de-Transformaci%C3%B3n#10-2-errores-conceptuales-frecuentes" "Ir a 10.2"
+    click D "https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Matrices-de-Transformaci%C3%B3n#10-3-procedimiento-recomendado-para-resolver-problemas-de-frames" "Ir a 10.3"
+    click E "https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Matrices-de-Transformaci%C3%B3n#10-4-conexiones-con-otras-materias-de-robotica" "Ir a 10.4"
+    click F "https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Matrices-de-Transformaci%C3%B3n#10-5-resumen-final" "Ir a 10.5"
+```
+
+<a id="10-1-tabla-resumen-de-matrices-y-representaciones"></a>
+
+## 10.1. Tabla resumen de matrices y representaciones
+
+<a id="10-1-1-transformaciones-basicas"></a>
+
+### 10.1.1. Transformaciones básicas
+
+| Concepto | Forma típica | Observación |
+|---|---|---|
+| Rotación 2D | $R\in SO(2)$ | Conserva origen, distancia y ángulos |
+| Rotación 3D | $R\in SO(3)$ | $R^{-1}=R^T$, $\det R=1$ |
+| Traslación | $p'=p+t$ | No es lineal en coordenadas cartesianas originales |
+| Afín | $p'=Ap+t$ | Combina transformación lineal y traslación |
+| Rígida 3D | $T=[R\ t; 0\ 1]\in SE(3)$ | Representa pose de cuerpo rígido |
+| Homografía 2D | $p'\sim Hp$ | Proyectiva, definida salvo escala |
+
+<a id="10-1-2-representaciones-orientacion"></a>
+
+### 10.1.2. Representaciones de orientación
+
+| Representación | Dimensión almacenada | Uso típico |
+|---|---:|---|
+| Matriz de rotación | 9 | Composición y transformación de vectores |
+| RPY / Euler | 3 | Interfaz humana y configuraciones |
+| Eje-ángulo | eje + ángulo | Interpretación geométrica |
+| Vector de Rodrigues | 3 | Visión y optimización |
+| Cuaternión | 4 | ROS, interpolación y orientación sin gimbal lock |
+| $so(3)$ | 3 local | Incrementos y errores |
+
+<a id="10-1-3-representaciones-pose"></a>
+
+### 10.1.3. Representaciones de pose
+
+Para una pose rígida 3D podemos usar:
+
+- par $(R,t)$;
+- matriz homogénea $T\in SE(3)$;
+- traslación + cuaternión;
+- coordenadas locales $\xi\in se(3)$ para incrementos o errores.
+
+No son objetos independientes: son distintas formas de codificar o parametrizar la misma geometría, con matices sobre singularidades y dominios.
+
+<a id="10-2-errores-conceptuales-frecuentes"></a>
+
+## 10.2. Errores conceptuales frecuentes
+
+<a id="10-2-1-confundir-punto-frame"></a>
+
+### 10.2.1. Confundir el punto con sus coordenadas
+
+Un punto físico no “cambia” porque sus coordenadas sean distintas en dos frames. Las coordenadas son dependientes del sistema de referencia.
+
+<a id="10-2-2-confundir-direccion-transformacion"></a>
+
+### 10.2.2. Invertir la dirección de una transformación
+
+Si `${}^{A}T_{B}` transforma B → A, no puede utilizarse directamente para transformar A → B. Para ello hace falta:
+
+```math
+{}^{B}T_{A}=({}^{A}T_{B})^{-1}.
+```
+
+<a id="10-2-3-mezclar-convenciones"></a>
+
+### 10.2.3. Mezclar convenciones de rotación
+
+Errores típicos:
+
+- usar una matriz activa y explicar el resultado como cambio pasivo;
+- mezclar vectores fila con vectores columna;
+- cambiar el orden Euler sin documentarlo;
+- interpretar RPY intrínseco como extrínseco;
+- confundir el orden del cuaternión.
+
+<a id="10-2-4-tratar-r-como-matriz-general"></a>
+
+### 10.2.4. Tratar una rotación como una matriz cualquiera
+
+Una matriz de rotación debe permanecer en $SO(3)$. Si debido a ruido u optimización las columnas dejan de ser ortonormales, ya no representa exactamente una rotación. En aplicaciones reales puede ser necesario reortogonalizar o utilizar parametrizaciones que respeten la estructura del grupo.
+
+> 🖼️ **Imagen pendiente:** insertar una tabla visual de “error → síntoma → solución” con ejemplos de frames invertidos y signos incorrectos.
+
+<a id="10-3-procedimiento-recomendado-para-resolver-problemas-de-frames"></a>
+
+## 10.3. Procedimiento recomendado para resolver problemas de frames
+
+<a id="10-3-1-identificar-objetos"></a>
+
+### 10.3.1. Identificar objetos y frames
+
+Antes de escribir matrices:
+
+1. listar los frames implicados;
+2. identificar en qué frame está expresado cada punto;
+3. indicar el frame final deseado;
+4. dibujar una cadena simple entre frames.
+
+<a id="10-3-2-escribir-notacion"></a>
+
+### 10.3.2. Escribir la notación antes de multiplicar
+
+Si queremos pasar de C a A pasando por B:
+
+```math
+{}^{A}p
+=
+{}^{A}T_{B}
+{}^{B}T_{C}
+{}^{C}p.
+```
+
+La cancelación de índices es una comprobación inmediata del orden.
+
+<a id="10-3-3-verificar-matrices"></a>
+
+### 10.3.3. Verificar propiedades
+
+Para transformaciones rígidas:
+
+- comprobar dimensiones;
+- comprobar última fila homogénea;
+- verificar $R^TR\approx I$;
+- verificar $\det(R)\approx1$;
+- si se usa cuaternión, verificar norma $\approx1$.
+
+<a id="10-3-4-validar-ejemplo-simple"></a>
+
+### 10.3.4. Validar con un caso fácil
+
+Antes de probar una escena compleja, usar:
+
+- identidad;
+- traslación pura;
+- rotación de $90^\circ$ alrededor de un eje;
+- un punto situado sobre un eje conocido.
+
+Si el resultado no coincide con la intuición, probablemente existe un error de convención u orden.
+
+> 🧪 **Código pendiente (Python):** crear una pequeña batería de tests para matrices de transformación: identidad, inversión, composición, puntos/direcciones y validez de $SO(3)$/$SE(3)$.
+
+<a id="10-4-conexiones-con-otras-materias-de-robotica"></a>
+
+## 10.4. Conexiones con otras materias de robótica
+
+<a id="10-4-1-manipuladores"></a>
+
+### 10.4.1. Robótica de manipuladores
+
+Las matrices homogéneas son la base para describir la pose relativa entre eslabones. En una futura wiki de manipuladores se desarrollarán:
+
+- parámetros Denavit–Hartenberg;
+- cinemática directa;
+- cinemática inversa;
+- Jacobianos;
+- singularidades cinemáticas.
+
+Aquí solo se establece la geometría de transformación necesaria para comprender esas herramientas.
+
+<a id="10-4-2-slam-y-estimacion"></a>
+
+### 10.4.2. SLAM y estimación de estado
+
+En SLAM y odometría se estiman poses y transformaciones relativas. $SO(3)$, $SE(3)$ y sus álgebras permiten expresar errores locales, componer estados y formular optimizaciones sobre poses.
+
+<a id="10-4-3-vision"></a>
+
+### 10.4.3. Visión por computador
+
+La pose de cámara transforma puntos entre mundo y cámara, mientras la geometría proyectiva lleva esos puntos al plano imagen. Homografías, calibración y reconstrucción 3D reutilizan continuamente coordenadas homogéneas y transformaciones de frame.
+
+<a id="10-4-4-ros2"></a>
+
+### 10.4.4. ROS 2
+
+TF2 convierte la teoría de frames en una infraestructura distribuida: distintos nodos publican relaciones locales y otros nodos consultan transformaciones compuestas sin conocer toda la cadena.
+
+```mermaid
+flowchart LR
+    M[Matrices de transformación]
+    M --> A[Manipuladores]
+    M --> B[SLAM]
+    M --> C[Visión 3D]
+    M --> D[ROS 2 TF2]
+    M --> E[Navegación]
+    B --> F[SO(3) / SE(3) / Lie]
+    C --> G[Homografías y cámaras]
+    D --> H[Árbol de frames]
+```
+
+<a id="10-5-resumen-final"></a>
+
+## 10.5. Resumen final
+
+<a id="10-5-1-ideas-clave"></a>
+
+### 10.5.1. Ideas clave
+
+- Una matriz puede representar una transformación lineal o una relación entre bases/frames.
+- Una transformación lineal mantiene el origen fijo; una traslación no es lineal.
+- Las coordenadas homogéneas permiten integrar la traslación en una multiplicación matricial.
+- Una matriz rígida $4\times4$ combina orientación y posición.
+- `${}^{A}T_{B}` debe interpretarse con frames explícitos: transforma coordenadas de B a A.
+- La composición sigue el orden de los frames y no es conmutativa.
+- La inversa de $[R,t]$ usa $R^T$ y $-R^Tt$.
+- Euler, Rodrigues, cuaterniones y matrices son representaciones distintas de orientación con ventajas y limitaciones diferentes.
+- $SO(3)$ modela orientaciones; $SE(3)$ modela poses rígidas; $so(3)$ y $se(3)$ proporcionan coordenadas locales útiles.
+- Una homografía no es lo mismo que una pose rígida aunque ambas utilicen coordenadas homogéneas.
+- TF2 implementa en ROS 2 la composición temporal de relaciones entre frames.
+
+<a id="10-5-2-pregunta-guia"></a>
+
+### 10.5.2. Pregunta guía para cualquier problema
+
+Antes de operar, formula la pregunta así:
+
+> **Tengo una cantidad expresada en el frame ___ y quiero expresarla en el frame ___. ¿Qué transformación convierte el primero en el segundo?**
+
+Después escribe los índices de frames y deja que el álgebra determine el orden.
+
+<a id="10-5-3-cierre"></a>
+
+### 10.5.3. Cierre
+
+Las matrices de transformación conectan álgebra lineal, geometría, visión y robótica. La habilidad más importante no es memorizar fórmulas, sino interpretar correctamente qué representa cada matriz. Una vez dominada esa lectura, conceptos posteriores como TF2, calibración extrínseca, SLAM o cinemática se convierten en aplicaciones de las mismas reglas fundamentales.
+
+---
+
+## ⬅️ Navegación de cierre
+
+[⬆️ Volver al índice general](#indice)
+
+[⬆️ Volver al inicio](#inicio)
