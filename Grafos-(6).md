@@ -7769,8 +7769,6 @@ Las siguientes lecturas recomendadas son:
 
 ---
 
----
-
 <a id="7-herramientas-ejercicios-y-proyecto-final"></a>
 
 # 7. Herramientas, ejercicios y proyecto final
