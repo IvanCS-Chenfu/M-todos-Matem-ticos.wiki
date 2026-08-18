@@ -268,8 +268,8 @@ Por ejemplo, el vector que representa “avanzar un metro en la dirección del e
 
 - [01_puntos_vectores_transformaciones.py](https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/blob/main/Matrices%20de%20Transformaci%C3%B3n/01_fundamentos/01_puntos_vectores_transformaciones.py) — El programa mantiene fijos un punto $P$ y un vector $v$ mientras introduce un segundo frame {B}. Primero hace coincidir {B} con {A}, después traslada su origen y finalmente rota sus ejes. En cada estado calcula las coordenadas del punto y las componentes del vector respecto a ambos frames, mostrando que trasladar el origen cambia las coordenadas de un punto, mientras que una dirección no depende de esa traslación; al rotar los ejes sí cambian las componentes con las que se describe el vector.
 
-> 🎥 **Insertar vídeo aquí.**
->
+[01_puntos_vectores_transformaciones.webm](https://github.com/user-attachments/assets/e9b9258f-7858-4fd4-a2e4-3cc68daf8f0c)
+
 > El vídeo muestra la animación completa: presentación de punto y vector, aparición del frame {B}, traslación de su origen y rotación de sus ejes. Durante todo el proceso $P$ y $v$ permanecen físicamente fijos y el panel numérico permite observar cómo cambia únicamente su descripción respecto al sistema de referencia.
 
 <a id="1-2-producto-matriz-vector"></a>
@@ -378,8 +378,8 @@ Si mantenemos fija $A$, la expresión $p_2=Ap_1$ define una función que asigna 
 
 > La imagen final muestra el plano ya transformado por $A$, junto con el vector original, su imagen $Ap$ y las columnas de la matriz. Permite relacionar el cálculo numérico del producto con la deformación geométrica producida sobre el espacio.
 
-> 🎥 **Insertar vídeo aquí.**
->
+[02_producto_matriz_vector.webm](https://github.com/user-attachments/assets/f445a27f-730d-46bd-9883-94fb2901d2a3)
+
 > El vídeo muestra primero cómo las componentes de $p$ escalan las columnas de $A$ y cómo su suma produce $Ap$. A continuación interpola desde la identidad hasta $A$, de forma que se observa continuamente cómo la matriz transforma la cuadrícula y el vector.
 
 <a id="1-3-transformaciones-lineales-y-principio-de-superposicion"></a>
@@ -446,8 +446,8 @@ Una traslación no es lineal, porque mueve el origen. Una combinación de transf
 
 > La imagen final reúne las ideas principales de la transformación lineal: la cuadrícula aparece deformada, la suma de vectores se conserva bajo la transformación y el origen permanece fijo. Esto permite distinguir visualmente una transformación lineal de una traslación.
 
-> 🎥 **Insertar vídeo aquí.**
->
+[03_transformaciones_lineales_superposicion.webm](https://github.com/user-attachments/assets/1c68f528-f1ab-4814-9d87-92cdfe9120be)
+
 > El vídeo muestra por etapas la aditividad, la homogeneidad y la deformación de la cuadrícula. En la última parte se destaca que el origen no se mueve durante toda la transformación, reforzando la propiedad $f(0)=0$.
 
 <a id="1-4-interpretacion-geometrica-de-una-matriz-y-cambio-de-base"></a>
@@ -522,8 +522,8 @@ En 2D, $|\det(A)|$ indica el factor por el que una transformación lineal modifi
 
 > La imagen final contrasta las dos lecturas de una matriz: las columnas definen los vectores de la nueva base y, al mismo tiempo, una aplicación activa de $A$ puede mover geométricamente un vector. El paralelogramo asociado a las columnas permite interpretar también el determinante como factor de área.
 
-> 🎥 **Insertar vídeo aquí.**
->
+[04_interpretacion_geometrica_matriz_cambio_base.webm](https://github.com/user-attachments/assets/cfda8446-d736-4ada-a9fb-5f5419d3b5e2)
+
 > El vídeo comienza con la base canónica y transforma progresivamente sus vectores hasta convertirlos en las columnas de $A$, mostrando simultáneamente el cambio de área. Después mantiene fijo el vector $p$ mientras cambia la base y sus coordenadas, y finaliza comparando transformación activa y cambio de base.
 
 ---
