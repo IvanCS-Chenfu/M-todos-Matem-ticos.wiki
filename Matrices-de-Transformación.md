@@ -1035,9 +1035,17 @@ P_2=\begin{bmatrix}5\\1\\5\end{bmatrix}.
 
 Un vector de traslación suele describir el desplazamiento entre los orígenes de dos frames. Por ejemplo, una cámara puede estar situada $0.20$ m hacia delante y $0.10$ m por encima del frame `base_link`. Esa información será una parte de la transformación rígida completa; por sí sola no describe la orientación relativa.
 
-> 🧪 **Código pendiente (Python):** crear una visualización 3D con dos frames que tengan la misma orientación y distintos orígenes, mostrando el vector de traslación.
+**Código del apartado:**
 
-> 🖼️ **Imagen pendiente:** insertar una escena 3D con frame A, frame B y el vector entre sus orígenes.
+- [01_traslacion_3d.py](https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/blob/main/Matrices%20de%20Transformaci%C3%B3n/03_transformaciones_3d/01_traslacion_3d.py) — El programa aplica la regla $p_2=p_1+t$ a un punto y a un cuboide 3D. El frame {A} permanece fijo en el origen y el frame {B} se desplaza siguiendo el vector $t$, manteniendo en todo momento la misma matriz de orientación $R_B=I$. Así se muestra que una traslación modifica únicamente la posición y que todos los puntos del objeto reciben el mismo desplazamiento.
+
+![Resultado del apartado 3.1: traslación en 3D](https://raw.githubusercontent.com/IvanCS-Chenfu/M-todos-Matem-ticos/main/Matrices%20de%20Transformaci%C3%B3n/assets/03_transformaciones_3d/01_traslacion_3d.png)
+
+> La imagen final muestra los frames {A} y {B} con la misma orientación pero con orígenes distintos, junto con el punto y el cuboide antes y después del desplazamiento. El vector $t$ permite identificar directamente la diferencia de posición entre ambos frames.
+
+[01_traslacion_3d.webm](https://github.com/user-attachments/assets/f72094dc-23d9-448b-8043-265e1eed473a)
+
+> El vídeo muestra cómo el origen del frame {B}, el punto y el cuboide se desplazan progresivamente siguiendo $t$. Durante toda la animación los ejes de {B} permanecen paralelos a los de {A}, dejando claro que la traslación no modifica la orientación.
 
 <a id="3-2-rotaciones-elementales-alrededor-de-x-y-z"></a>
 
@@ -1118,11 +1126,17 @@ El valor $Z$ no cambia porque la rotación ocurre en el plano $XY$.
 
 ### 3.2.4. Interpretación visual
 
-> 🧪 **Código pendiente (Python):** crear una demo 3D que aplique $R_x$, $R_y$ y $R_z$ a un vector y a un frame completo, seleccionando ángulo y eje.
+**Código del apartado:**
 
-> 🖼️ **Imagen pendiente:** insertar tres paneles mostrando una rotación positiva alrededor de X, Y y Z con la regla de la mano derecha.
+- [02_rotaciones_elementales_xyz.py](https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/blob/main/Matrices%20de%20Transformaci%C3%B3n/03_transformaciones_3d/02_rotaciones_elementales_xyz.py) — El programa construye explícitamente $R_x(\theta)$, $R_y(\theta)$ y $R_z(\theta)$ y las aplica de forma independiente al mismo punto y a un frame completo. En cada fase se mantiene visible el eje de giro, se representa el sentido positivo mediante un arco y se actualizan la matriz y las coordenadas transformadas. La última fase reproduce el caso $R_z(90^\circ)$ para reforzar que una rotación alrededor de $Z$ modifica las componentes $X$ e $Y$ mientras $Z$ permanece inalterada.
 
-> 🎥 **Vídeo pendiente:** insertar una animación que rote el mismo frame alrededor de cada eje de forma secuencial.
+![Resultado del apartado 3.2: rotaciones elementales alrededor de X, Y y Z](https://raw.githubusercontent.com/IvanCS-Chenfu/M-todos-Matem-ticos/main/Matrices%20de%20Transformaci%C3%B3n/assets/03_transformaciones_3d/02_rotaciones_elementales_xyz.png)
+
+> La imagen final corresponde al ejemplo de $R_z(90^\circ)$: el eje $Z$ permanece fijo mientras los ejes $X$ e $Y$ y el punto se giran en el plano $XY$. La escena permite relacionar directamente la matriz elemental con la regla de la mano derecha.
+
+[02_rotaciones_elementales_xyz.webm](https://github.com/user-attachments/assets/0432db9e-e74d-4984-9a05-55662ae89e07)
+
+> El vídeo estudia secuencialmente $R_x$, $R_y$ y $R_z$. Para cada eje el frame y el punto giran progresivamente, se muestra el eje que permanece fijo y se visualiza el sentido positivo. Entre las primeras rotaciones se vuelve a la identidad para poder estudiar cada matriz elemental por separado.
 
 <a id="3-3-propiedades-de-una-matriz-de-rotacion-3d"></a>
 
@@ -1174,7 +1188,17 @@ Para cualquier vector $v$:
 
 Una rotación no cambia la longitud. De forma similar, conserva productos escalares y por tanto ángulos.
 
-> 🧪 **Código pendiente (Python):** generar matrices de rotación válidas, comprobar numéricamente $R^TR=I$, $\det(R)=1$ y la conservación de la norma de varios vectores.
+**Código del apartado:**
+
+- [03_propiedades_rotacion_3d.py](https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/blob/main/Matrices%20de%20Transformaci%C3%B3n/03_transformaciones_3d/03_propiedades_rotacion_3d.py) — El programa genera una orientación 3D válida componiendo rotaciones elementales y aplica esa misma matriz a dos vectores y a un objeto asimétrico. Durante el giro comprueba numéricamente $R^TR=I$, $R^{-1}=R^T$ y $\det(R)=1$. También compara las normas de los vectores antes y después de la transformación y calcula el ángulo entre ellos, mostrando que una rotación cambia la orientación pero no deforma la geometría.
+
+![Resultado del apartado 3.3: propiedades de una matriz de rotación 3D](https://raw.githubusercontent.com/IvanCS-Chenfu/M-todos-Matem-ticos/main/Matrices%20de%20Transformaci%C3%B3n/assets/03_transformaciones_3d/03_propiedades_rotacion_3d.png)
+
+> La imagen final muestra el objeto y los vectores con una orientación distinta, mientras el panel numérico confirma simultáneamente la ortogonalidad, el determinante unitario y la conservación de normas y ángulos.
+
+[03_propiedades_rotacion_3d.webm](https://github.com/user-attachments/assets/c2d6c591-0228-4642-ac4b-96c9c703b8ac)
+
+> El vídeo hace evolucionar continuamente una matriz de rotación válida mientras gira los dos vectores y el objeto. A la vez se observa que los errores de $R^TR-I$ y $R^{-1}-R^T$ permanecen próximos a cero, $\det(R)$ permanece en $+1$ y las longitudes y el ángulo entre los vectores no cambian.
 
 <a id="3-4-escalado-en-3d"></a>
 
@@ -1229,7 +1253,17 @@ SP=\begin{bmatrix}4\\2\\15\end{bmatrix}.
 
 En robótica, la pose de un cuerpo rígido debe conservar distancias. Un escalado cambia las dimensiones del cuerpo, por lo que no pertenece a $SE(3)$. Es útil en gráficos, procesamiento de imágenes y transformaciones afines, pero no representa el movimiento físico de un sólido rígido.
 
-> 🖼️ **Imagen pendiente:** insertar un cubo original y versiones con escalado uniforme y no uniforme, comparándolo con una rotación rígida.
+**Código del apartado:**
+
+- [04_escalado_3d.py](https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/blob/main/Matrices%20de%20Transformaci%C3%B3n/03_transformaciones_3d/04_escalado_3d.py) — El programa aplica matrices diagonales de escalado a un cubo y a un punto 3D. Primero aumenta las tres dimensiones con el mismo factor para mostrar un escalado uniforme. Después utiliza el ejemplo $S=\mathrm{diag}(2,0.5,3)$, donde cada eje cambia de forma independiente y el volumen se multiplica por $\det(S)$. La fase final coloca junto al escalado una copia del cubo sometida únicamente a una rotación, haciendo visible que una rotación rígida conserva las dimensiones mientras el escalado las modifica.
+
+![Resultado del apartado 3.4: escalado en 3D](https://raw.githubusercontent.com/IvanCS-Chenfu/M-todos-Matem-ticos/main/Matrices%20de%20Transformaci%C3%B3n/assets/03_transformaciones_3d/04_escalado_3d.png)
+
+> La imagen final compara directamente un cubo escalado de forma no uniforme con un cubo únicamente rotado. El primero cambia sus longitudes y volumen; el segundo conserva exactamente sus dimensiones y solo cambia de orientación.
+
+[04_escalado_3d.webm](https://github.com/user-attachments/assets/f876d7f1-3cd5-4edb-b1e7-e4502bedab6c)
+
+> El vídeo parte del cubo original, realiza primero un escalado uniforme y después vuelve a la identidad para aplicar el escalado no uniforme $S=\mathrm{diag}(2,0.5,3)$. Al final compara ese resultado con una rotación rígida para remarcar por qué el escalado no representa la pose de un sólido rígido.
 
 <a id="3-5-composicion-de-rotaciones-intrinsecas-y-extrinsecas"></a>
 
@@ -1263,9 +1297,17 @@ En una secuencia intrínseca, cada rotación se realiza alrededor de los ejes de
 
 Esta distinción será imprescindible para entender ángulos de Euler y RPY sin mezclar convenciones.
 
-> 🧪 **Código pendiente (Python):** crear una animación que compare una secuencia intrínseca con una extrínseca utilizando los mismos tres ángulos y muestre que los resultados pueden ser distintos.
+**Código del apartado:**
 
-> 🎥 **Vídeo pendiente:** insertar el resultado de la comparación con los ejes globales y locales visibles durante toda la secuencia.
+- [05_intrinsecas_extrinsecas.py](https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/blob/main/Matrices%20de%20Transformaci%C3%B3n/03_transformaciones_3d/05_intrinsecas_extrinsecas.py) — El programa compara dos frames que parten de la misma orientación y utilizan los mismos ángulos para una secuencia conceptual $X\rightarrow Y\rightarrow Z$. En la secuencia extrínseca cada nueva rotación se realiza alrededor de un eje global fijo y multiplica por la izquierda; en la intrínseca se rota alrededor de los ejes locales que ya se han movido y las nuevas matrices multiplican por la derecha. Los ejes activos permanecen visibles durante cada paso y el programa muestra las matrices resultantes para comprobar que ambas orientaciones finales son distintas.
+
+![Resultado del apartado 3.5: rotaciones intrínsecas y extrínsecas](https://raw.githubusercontent.com/IvanCS-Chenfu/M-todos-Matem-ticos/main/Matrices%20de%20Transformaci%C3%B3n/assets/03_transformaciones_3d/05_intrinsecas_extrinsecas.png)
+
+> La imagen final coloca lado a lado los resultados extrínseco e intrínseco obtenidos con los mismos tres ángulos. Los frames y los objetos terminan con orientaciones diferentes porque en un caso los giros se realizan respecto a ejes globales fijos y en el otro respecto a ejes locales móviles.
+
+[05_intrinsecas_extrinsecas.png.webm](https://github.com/user-attachments/assets/f0f735f7-cdaf-4421-99a6-138e68103fb1)
+
+> El vídeo ejecuta simultáneamente las dos secuencias. El primer giro coincide porque los ejes global y local todavía son iguales; a partir de los siguientes giros se observa cómo el eje local se mueve con el frame mientras el eje global permanece fijo, haciendo que las orientaciones finales diverjan.
 
 ---
 
