@@ -232,7 +232,9 @@ Es importante recordar que las componentes no existen de forma aislada: son las 
 
 > **Idea clave:** las coordenadas son una descripción del objeto geométrico respecto a un frame; no son el objeto geométrico en sí.
 
-> 🖼️ **Imagen pendiente:** insertar una imagen donde se vea un mismo punto físico expresado con dos sistemas cartesianos 2D distintos, dejando claro que cambian las coordenadas pero no el punto.
+![Resultado del apartado 1.1: puntos, vectores y sistemas de referencia](https://raw.githubusercontent.com/IvanCS-Chenfu/M-todos-Matem-ticos/main/Matrices%20de%20Transformaci%C3%B3n/assets/01_fundamentos/01_puntos_vectores_transformaciones.png)
+
+> En la imagen se observa el mismo punto físico $P$ y el mismo vector $v$ junto a los frames {A} y {B}. El frame {B} aparece trasladado y rotado respecto a {A}, por lo que cambian las coordenadas con las que se describen los objetos aunque su geometría física permanezca fija.
 
 <a id="1-1-2-que-significa-transformar"></a>
 
@@ -262,9 +264,13 @@ La diferencia entre punto y dirección será fundamental al introducir coordenad
 
 Por ejemplo, el vector que representa “avanzar un metro en la dirección del eje $x$” sigue teniendo la misma dirección aunque el origen del mapa se mueva. Más adelante veremos que las coordenadas homogéneas codifican esta diferencia usando $w=1$ para puntos y $w=0$ para direcciones.
 
-> 🧪 **Código pendiente (Python):** crear una demostración que muestre un punto y un vector dirección sometidos a la misma transformación homogénea, verificando que la traslación afecta al punto pero no a la dirección.
+**Código del apartado:**
 
-> 🎥 **Vídeo pendiente:** insertar una animación donde se traslade un sistema de referencia y se observe que un punto cambia de coordenadas mientras una flecha de dirección conserva su orientación y magnitud.
+- [01_puntos_vectores_transformaciones.py](https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/blob/main/Matrices%20de%20Transformaci%C3%B3n/01_fundamentos/01_puntos_vectores_transformaciones.py) — El programa mantiene fijos un punto $P$ y un vector $v$ mientras introduce un segundo frame {B}. Primero hace coincidir {B} con {A}, después traslada su origen y finalmente rota sus ejes. En cada estado calcula las coordenadas del punto y las componentes del vector respecto a ambos frames, mostrando que trasladar el origen cambia las coordenadas de un punto, mientras que una dirección no depende de esa traslación; al rotar los ejes sí cambian las componentes con las que se describe el vector.
+
+> 🎥 **Insertar vídeo aquí.**
+>
+> El vídeo muestra la animación completa: presentación de punto y vector, aparición del frame {B}, traslación de su origen y rotación de sus ejes. Durante todo el proceso $P$ y $v$ permanecen físicamente fijos y el panel numérico permite observar cómo cambia únicamente su descripción respecto al sistema de referencia.
 
 <a id="1-2-producto-matriz-vector"></a>
 
@@ -364,11 +370,17 @@ El cálculo numérico es sencillo, pero la pregunta más interesante es qué tra
 
 Si mantenemos fija $A$, la expresión $p_2=Ap_1$ define una función que asigna un vector de salida a cada vector de entrada. La matriz es por tanto una representación algebraica de esa función.
 
-> 🧪 **Código pendiente (Python):** crear código interactivo o parametrizable que reciba una matriz $2\times2$, transforme una cuadrícula de puntos y muestre las coordenadas originales y transformadas.
+**Código del apartado:**
 
-> 🖼️ **Imagen pendiente:** insertar el resultado del código anterior mostrando una cuadrícula cartesiana antes y después de aplicar una matriz general.
+- [02_producto_matriz_vector.py](https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/blob/main/Matrices%20de%20Transformaci%C3%B3n/01_fundamentos/02_producto_matriz_vector.py) — El programa utiliza el mismo ejemplo numérico de este subapartado, con $A=\begin{bmatrix}2&-1\\3&4\end{bmatrix}$ y $p=\begin{bmatrix}5\\2\end{bmatrix}$. Primero interpreta $Ap$ como la combinación lineal $x\,a_1+y\,a_2$ de las columnas de $A$ y construye visualmente las dos contribuciones hasta obtener $Ap=[8,23]^T$. Después aplica progresivamente la misma matriz a una cuadrícula completa para mostrar que $p\mapsto Ap$ es una regla que actúa sobre todos los vectores del plano.
 
-> 🎥 **Vídeo pendiente:** insertar una animación que interpole entre la identidad y una matriz general para visualizar cómo se deforma continuamente el plano.
+![Resultado del apartado 1.2: producto matriz-vector](https://raw.githubusercontent.com/IvanCS-Chenfu/M-todos-Matem-ticos/main/Matrices%20de%20Transformaci%C3%B3n/assets/01_fundamentos/02_producto_matriz_vector.png)
+
+> La imagen final muestra el plano ya transformado por $A$, junto con el vector original, su imagen $Ap$ y las columnas de la matriz. Permite relacionar el cálculo numérico del producto con la deformación geométrica producida sobre el espacio.
+
+> 🎥 **Insertar vídeo aquí.**
+>
+> El vídeo muestra primero cómo las componentes de $p$ escalan las columnas de $A$ y cómo su suma produce $Ap$. A continuación interpola desde la identidad hasta $A$, de forma que se observa continuamente cómo la matriz transforma la cuadrícula y el vector.
 
 <a id="1-3-transformaciones-lineales-y-principio-de-superposicion"></a>
 
@@ -426,7 +438,17 @@ Respecto al origen, son ejemplos de transformaciones lineales:
 
 Una traslación no es lineal, porque mueve el origen. Una combinación de transformación lineal y traslación tiene la forma $Ap+t$ y se denomina **transformación afín**.
 
-> 🖼️ **Imagen pendiente:** insertar una comparación visual entre una rotación/escalado que mantiene fijo el origen y una traslación que desplaza el origen.
+**Código del apartado:**
+
+- [03_transformaciones_lineales_superposicion.py](https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/blob/main/Matrices%20de%20Transformaci%C3%B3n/01_fundamentos/03_transformaciones_lineales_superposicion.py) — El programa comprueba visualmente las dos propiedades de la linealidad. Para la aditividad compara $A(u+v)$ con $Au+Av$; para la homogeneidad compara $A(\lambda u)$ con $\lambda Au$. Después transforma una cuadrícula completa para mostrar que, aunque el plano se deforme, el origen siempre verifica $A0=0$. De esta forma se conectan el principio de superposición y la imposibilidad de representar una traslación pura mediante $p\mapsto Ap$.
+
+![Resultado del apartado 1.3: linealidad y principio de superposición](https://raw.githubusercontent.com/IvanCS-Chenfu/M-todos-Matem-ticos/main/Matrices%20de%20Transformaci%C3%B3n/assets/01_fundamentos/03_transformaciones_lineales_superposicion.png)
+
+> La imagen final reúne las ideas principales de la transformación lineal: la cuadrícula aparece deformada, la suma de vectores se conserva bajo la transformación y el origen permanece fijo. Esto permite distinguir visualmente una transformación lineal de una traslación.
+
+> 🎥 **Insertar vídeo aquí.**
+>
+> El vídeo muestra por etapas la aditividad, la homogeneidad y la deformación de la cuadrícula. En la última parte se destaca que el origen no se mueve durante toda la transformación, reforzando la propiedad $f(0)=0$.
 
 <a id="1-4-interpretacion-geometrica-de-una-matriz-y-cambio-de-base"></a>
 
@@ -492,9 +514,17 @@ Ambas interpretaciones estarán presentes en robótica, por lo que más adelante
 
 En 2D, $|\det(A)|$ indica el factor por el que una transformación lineal modifica las áreas. Si $\det(A)=1$, conserva áreas orientadas; si es negativo, además invierte la orientación. En una matriz de rotación propia, el determinante es $+1$.
 
-> 🧪 **Código pendiente (Python):** crear código que dibuje los vectores columna de una matriz, el paralelogramo generado por ellos y compare su área con $|\det(A)|$.
+**Código del apartado:**
 
-> 🖼️ **Imagen pendiente:** insertar una figura con la base canónica y la base transformada, mostrando que las columnas de la matriz son los nuevos ejes expresados en el frame original.
+- [04_interpretacion_geometrica_matriz_cambio_base.py](https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/blob/main/Matrices%20de%20Transformaci%C3%B3n/01_fundamentos/04_interpretacion_geometrica_matriz_cambio_base.py) — El programa parte de la base canónica $e_1,e_2$ y muestra cómo $Ae_1$ y $Ae_2$ coinciden exactamente con las dos columnas de $A$. El paralelogramo generado por esas columnas permite visualizar el factor de área $|\det(A)|$. Después mantiene fijo un vector físico $p$ mientras modifica la base utilizada para describirlo, calculando sus nuevas coordenadas en esa base. El estado final compara explícitamente la interpretación activa $p\mapsto Ap$ con el cambio pasivo de coordenadas.
+
+![Resultado del apartado 1.4: columnas, determinante y cambio de base](https://raw.githubusercontent.com/IvanCS-Chenfu/M-todos-Matem-ticos/main/Matrices%20de%20Transformaci%C3%B3n/assets/01_fundamentos/04_interpretacion_geometrica_matriz_cambio_base.png)
+
+> La imagen final contrasta las dos lecturas de una matriz: las columnas definen los vectores de la nueva base y, al mismo tiempo, una aplicación activa de $A$ puede mover geométricamente un vector. El paralelogramo asociado a las columnas permite interpretar también el determinante como factor de área.
+
+> 🎥 **Insertar vídeo aquí.**
+>
+> El vídeo comienza con la base canónica y transforma progresivamente sus vectores hasta convertirlos en las columnas de $A$, mostrando simultáneamente el cambio de área. Después mantiene fijo el vector $p$ mientras cambia la base y sus coordenadas, y finaliza comparando transformación activa y cambio de base.
 
 ---
 
