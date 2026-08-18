@@ -626,11 +626,17 @@ p_2=Ip_1+t,
 
 pero no existe una matriz fija $2\times2$ tal que $p_2=Ap_1$ represente una traslación no nula para todos los puntos. La razón formal se verá en el apartado 4: $A0=0$, mientras que una traslación cumple $f(0)=t$.
 
-> 🧪 **Código pendiente (Python):** crear código que traslade una figura 2D mediante suma vectorial y muestre numéricamente el punto antes y después.
+**Código del apartado:**
 
-> 🖼️ **Imagen pendiente:** insertar una figura con el mismo triángulo antes y después de una traslación, incluyendo el vector $t$.
+- [01_traslacion_2d.py](https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/blob/main/Matrices%20de%20Transformaci%C3%B3n/02_transformaciones_2d/01_traslacion_2d.py) — El programa parte del mismo ejemplo numérico del subapartado, con $p_1=[3,2]^T$ y $t=[5,-1]^T$. Aplica progresivamente $p_2=p_1+t$ tanto al punto como a todos los vértices de un triángulo, mostrando que cada punto recibe exactamente el mismo desplazamiento. La figura cambia de posición, pero mantiene forma y orientación. El estado final destaca además que el origen también se desplazaría a $t$, conectando visualmente con la limitación de una transformación de la forma $p\mapsto Ap$.
 
-> 🎥 **Vídeo pendiente:** insertar una animación de una figura desplazándose sin cambiar orientación ni tamaño.
+![Resultado del apartado 2.1: traslación en 2D](https://raw.githubusercontent.com/IvanCS-Chenfu/M-todos-Matem-ticos/main/Matrices%20de%20Transformaci%C3%B3n/assets/02_transformaciones_2d/01_traslacion_2d.png)
+
+> La imagen muestra el punto y el triángulo en sus posiciones inicial y final, unidos por el mismo vector de traslación $t$. Se aprecia que la operación modifica la posición sin rotar ni deformar la figura.
+
+[01_traslacion_2d.webm](https://github.com/user-attachments/assets/cc1ca6b4-504f-47b5-ad3b-64d636772b6f)
+
+> El vídeo muestra cómo el punto y todos los vértices del triángulo se desplazan simultáneamente mediante la suma del vector $t$. Durante el movimiento se observa que la forma y la orientación permanecen constantes y que la traslación actúa de la misma manera sobre todos los puntos.
 
 <a id="2-2-rotacion-en-2d"></a>
 
@@ -721,11 +727,17 @@ Una rotación conserva longitudes y ángulos. También cumple $R^TR=I$ y $\det(R
 R^{-1}(\theta)=R^T(\theta)=R(-\theta).
 ```
 
-> 🧪 **Código pendiente (Python):** crear una demo donde se pueda elegir $\theta$, se construya $R(\theta)$ y se transforme un punto y los ejes de una figura.
+**Código del apartado:**
 
-> 🖼️ **Imagen pendiente:** insertar una imagen con punto original, punto rotado, arco del ángulo y los vectores base antes/después.
+- [02_rotacion_2d.py](https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/blob/main/Matrices%20de%20Transformaci%C3%B3n/02_transformaciones_2d/02_rotacion_2d.py) — El programa construye $R(\theta)$ para una rotación activa y hace variar $\theta$ desde $0$ hasta $90^\circ$, utilizando el ejemplo $p=[2,1]^T$. Al mismo tiempo rota el punto, una figura y los vectores de la base, de forma que las columnas de $R$ se identifican con $Re_x$ y $Re_y$. También muestra el arco angular y comprueba las propiedades $R^TR=I$, $\det(R)=1$ y conservación de la norma. En la fase final mantiene fijo el punto y gira el frame para contrastar la rotación activa con el cambio pasivo de coordenadas.
 
-> 🎥 **Vídeo pendiente:** insertar una animación de $\theta$ variando de $0$ a $360^\circ$, mostrando simultáneamente la matriz y la geometría.
+![Resultado del apartado 2.2: rotación en 2D](https://raw.githubusercontent.com/IvanCS-Chenfu/M-todos-Matem-ticos/main/Matrices%20de%20Transformaci%C3%B3n/assets/02_transformaciones_2d/02_rotacion_2d.png)
+
+> La imagen final contrasta las dos convenciones tratadas en el subapartado: la rotación activa mueve geométricamente el punto mediante $R(\theta)$, mientras que el cambio pasivo mantiene el punto fijo y modifica sus coordenadas respecto al frame rotado.
+
+[02_rotacion_2d.webm](https://github.com/user-attachments/assets/3ac2680e-429e-4aa8-afb3-aa600080908b)
+
+> El vídeo muestra cómo aumenta progresivamente $\theta$ y cómo evolucionan simultáneamente el punto, la figura, las columnas de $R(\theta)$ y el arco de rotación. Después se comprueban las propiedades geométricas y se termina comparando la interpretación activa con el cambio pasivo de sistema de referencia.
 
 <a id="2-3-escalado-en-2d"></a>
 
@@ -784,9 +796,17 @@ Un factor de escala negativo incorpora una reflexión respecto al eje correspond
 
 Su valor absoluto indica cómo cambia el área. Por ejemplo, $s_x=2$ y $s_y=0.5$ producen $\det(S)=1$: la forma cambia, pero el área total se conserva.
 
-> 🧪 **Código pendiente (Python):** crear una demo comparando escalado uniforme, no uniforme y factores negativos sobre la misma figura.
+**Código del apartado:**
 
-> 🖼️ **Imagen pendiente:** insertar una cuadrícula con tres resultados: uniforme, no uniforme y reflexión mediante escala negativa.
+- [03_escalado_2d.py](https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/blob/main/Matrices%20de%20Transformaci%C3%B3n/02_transformaciones_2d/03_escalado_2d.py) — El programa compara sobre la misma figura los tres casos desarrollados en este subapartado. Primero aplica un escalado uniforme con $s_x=s_y$, mostrando que la figura cambia de tamaño sin deformarse. Después reproduce el ejemplo $S=\mathrm{diag}(2,0.5)$ y $p=[3,4]^T$, obteniendo $Sp=[6,2]^T$ mientras el eje $x$ se estira y el eje $y$ se comprime. Finalmente hace variar $s_x$ hasta un valor negativo para mostrar cómo aparece una reflexión y cómo cambia el signo del determinante.
+
+![Resultado del apartado 2.3: escalado en 2D](https://raw.githubusercontent.com/IvanCS-Chenfu/M-todos-Matem-ticos/main/Matrices%20de%20Transformaci%C3%B3n/assets/02_transformaciones_2d/03_escalado_2d.png)
+
+> La imagen resume los tres comportamientos: escalado uniforme, escalado no uniforme y escala negativa. La comparación permite ver cómo los factores $s_x$ y $s_y$ controlan independientemente cada eje y cómo $\det(S)=s_xs_y$ se relaciona con el área y la orientación.
+
+[03_escalado_2d.webm](https://github.com/user-attachments/assets/cced005e-232b-4b5a-be0f-029e304db4ae)
+
+> El vídeo muestra primero un escalado uniforme, después la transición al escalado no uniforme del ejemplo numérico y, por último, cómo un factor de escala atraviesa cero y se vuelve negativo, produciendo la reflexión respecto al eje correspondiente.
 
 <a id="2-4-reflexion-y-cizallamiento"></a>
 
@@ -856,9 +876,17 @@ H_x(2)p=
 
 Las rectas paralelas siguen siendo paralelas, pero los ángulos y longitudes pueden cambiar.
 
-> 🧪 **Código pendiente (Python):** crear una demo que compare reflexión y cizallamiento sobre una cuadrícula y un polígono.
+**Código del apartado:**
 
-> 🖼️ **Imagen pendiente:** insertar la figura original y los resultados de reflexión y cizalla, destacando la inversión de orientación en la reflexión.
+- [04_reflexion_cizallamiento.py](https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/blob/main/Matrices%20de%20Transformaci%C3%B3n/02_transformaciones_2d/04_reflexion_cizallamiento.py) — El programa comienza transformando progresivamente una figura mediante $F_x=\mathrm{diag}(1,-1)$, de modo que la coordenada $y$ cambia de signo y la orientación queda invertida, con determinante $-1$. Después vuelve a la identidad y hace crecer el parámetro $k$ de la cizalla horizontal $H_x(k)$ hasta $k=2$, reproduciendo el ejemplo $p=[1,3]^T\mapsto[7,3]^T$. La cuadrícula permite observar que las rectas paralelas continúan siendo paralelas aunque cambien ángulos y longitudes.
+
+![Resultado del apartado 2.4: reflexión y cizallamiento](https://raw.githubusercontent.com/IvanCS-Chenfu/M-todos-Matem-ticos/main/Matrices%20de%20Transformaci%C3%B3n/assets/02_transformaciones_2d/04_reflexion_cizallamiento.png)
+
+> La imagen compara el efecto final de ambas transformaciones sobre la misma geometría: la reflexión invierte la orientación respecto al eje $x$, mientras que la cizalla inclina la figura manteniendo el paralelismo de las rectas.
+
+[04_reflexion_cizallamiento.webm](https://github.com/user-attachments/assets/82284394-eddb-496f-a91e-07653ace4653)
+
+> El vídeo muestra primero cómo la figura atraviesa progresivamente la reflexión respecto al eje $x$. A continuación se reinicia desde la identidad y aumenta el parámetro $k$ de la cizalla, haciendo visible la relación $x'=x+ky$ mientras la coordenada $y$ permanece inalterada.
 
 <a id="2-5-composicion-y-orden-de-las-transformaciones-2d"></a>
 
@@ -904,9 +932,17 @@ Por ejemplo, escalar respecto al origen y después rotar puede producir un resul
 
 Las transformaciones lineales se componen limpiamente mediante productos matriciales, pero una traslación obliga a escribir $Ap+t$. Esta diferencia motiva las matrices homogéneas: queremos que rotación, traslación y otras transformaciones puedan concatenarse usando un único mecanismo algebraico.
 
-> 🧪 **Código pendiente (Python):** crear una demostración con una figura donde se comparen `rotar → escalar` y `escalar → rotar`, mostrando las matrices totales y los resultados.
+**Código del apartado:**
 
-> 🎥 **Vídeo pendiente:** insertar una animación que alterne entre dos órdenes de composición para visualizar la no conmutatividad.
+- [05_composicion_orden.py](https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/blob/main/Matrices%20de%20Transformaci%C3%B3n/02_transformaciones_2d/05_composicion_orden.py) — El programa utiliza una rotación de $45^\circ$ y un escalado no uniforme $S=\mathrm{diag}(2,0.5)$ para ejecutar los dos órdenes posibles. Primero aplica $S$ y después $R$, obteniendo $RS$; luego repite desde la figura original aplicando primero $R$ y después $S$, obteniendo $SR$. Los dos resultados se superponen para visualizar que $RS\neq SR$. La última fase añade una traslación como término externo $Ap+t$, mostrando por qué las transformaciones lineales se concatenan mediante productos matriciales pero la traslación todavía requiere un mecanismo adicional.
+
+![Resultado del apartado 2.5: composición y orden](https://raw.githubusercontent.com/IvanCS-Chenfu/M-todos-Matem-ticos/main/Matrices%20de%20Transformaci%C3%B3n/assets/02_transformaciones_2d/05_composicion_orden.png)
+
+> La imagen final muestra una transformación lineal compuesta junto con una traslación añadida externamente. Resume el problema que conduce al siguiente bloque de la wiki: mientras rotación y escalado pueden agruparse en una única matriz, la traslación sigue apareciendo como el término separado $t$.
+
+[05_composicion_orden.webm](https://github.com/user-attachments/assets/66785a37-1d68-407b-a60e-780de9b2197d)
+
+> El vídeo ejecuta primero `escalar → rotar` y después `rotar → escalar`, regresando a la figura inicial entre ambas secuencias. Finalmente superpone $RS$ y $SR$ para hacer visible la no conmutatividad y termina añadiendo una traslación externa para motivar la posterior introducción de coordenadas homogéneas.
 
 ---
 
