@@ -5289,7 +5289,7 @@ Ideas principales:
 | [4.3. Grafos para planificación de movimiento](https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos-(3)#43-grafos-para-planificación-de-movimiento) | Evita planificar entre estados desconectados |
 | [6.1. Introducción a SLAM](https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos-(4)#61-introducción-a-slam) | Un mapa puede contener regiones todavía no relacionadas |
 | [6.2. Pose Graph SLAM](https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos-(4)#62-pose-graph-slam) | Union-Find puede mantener conectividad entre subgrafos |
-| [6.8. SLAM multi-robot](https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos-(5)#68-slam-multi-robot) | Las correspondencias pueden fusionar componentes de mapas |
+| [6.8. SLAM multi-robot](https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos-(6)#68-slam-multi-robot) | Las correspondencias pueden fusionar componentes de mapas |
 
 ---
 
@@ -5306,7 +5306,7 @@ Después de estudiar Union-Find y componentes conectadas, las siguientes lectura
 3. [4.2. Grafos para navegación](https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos-(2)#42-grafos-para-navegación)  
    Para aplicar componentes a regiones alcanzables.
 
-4. [6.8. SLAM multi-robot](https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos-(5)#68-slam-multi-robot)  
+4. [6.8. SLAM multi-robot](https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos-(6)#68-slam-multi-robot)  
    Para analizar la fusión de submapas y grafos de distintos robots.
 
 > **Idea de continuidad:**  
@@ -18757,9 +18757,10 @@ Después de estudiar cómo convertir un mapa de ocupación en un grafo, calcular
 - **6.1–6.2. Introducción a SLAM y Pose Graph SLAM.**
 
 ### [Grafos (5) →](https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos-(5))
-- **6.3–6.8. Loop closure, landmarks, error pose-landmark, asociación de datos, funciones robustas y SLAM multi-robot.**
+- **6.3–6.6. Loop closure, landmarks, error pose-landmark y asociación de datos.**
 
 ### [Grafos (6) →](https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos-(6))
+- **6.7–6.8. Funciones robustas y SLAM multi-robot.**
 - **7. Herramientas, ejercicios y proyecto final.**
 - **8. Resumen, códigos y conexiones.**
 

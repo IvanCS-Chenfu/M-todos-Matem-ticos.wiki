@@ -18876,9 +18876,10 @@ Las siguientes lecturas recomendadas son:
 ## ➡️ Continuación de la hoja
 
 ### [Grafos (5) →](https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos-(5))
-- **6.3–6.8. Loop closure, landmarks, error pose-landmark, asociación de datos, funciones robustas y SLAM multi-robot.**
+- **6.3–6.6. Loop closure, landmarks, error pose-landmark y asociación de datos.**
 
 ### [Grafos (6) →](https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos-(6))
+- **6.7–6.8. Funciones robustas y SLAM multi-robot.**
 - **7. Herramientas, ejercicios y proyecto final.**
 - **8. Resumen, códigos y conexiones.**
 
