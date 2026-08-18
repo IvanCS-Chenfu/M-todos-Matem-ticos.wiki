@@ -2,7 +2,7 @@
 
 # Grafos (3)
 
-> Continuación de la hoja **Grafos** de la subwiki **Métodos Matemáticos**. Esta página comienza en el apartado **4.5** y reúne el temario hasta el apartado **5.6**.
+> Continuación de la hoja **Grafos** de la subwiki **Métodos Matemáticos**. Esta página comienza en el apartado **4.3** y reúne el temario hasta el apartado **5.4**.
 
 ## ⬅️ Páginas anteriores
 
@@ -10,11 +10,9 @@
 
 [Volver a la página 2 de Grafos](https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos-(2))
 
-## ➡️ Páginas siguientes
+## ➡️ Página siguiente
 
 [Ir a la página 4 de Grafos](https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos-(4))
-
-[Ir a la página 5 de Grafos](https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos-(5))
 
 ---
 
@@ -22,7 +20,9 @@
 
 ## 📑 Índice de esta tercera página
 
-4. **Continuación de grafos aplicados a robótica**
+4. **Continuación de Grafos aplicados a robótica**
+   - [4.3. Grafos para planificación de movimiento](#4-3-grafos-para-planificacion-de-movimiento)
+   - [4.4. Grafos para planificación de tareas](#4-4-grafos-para-planificacion-de-tareas)
    - [4.5. Grafos de conocimiento y grafos semánticos](#4-5-grafos-de-conocimiento-y-grafos-semanticos)
 
 5. [Matemáticas para optimización en grafos](#5-matematicas-para-optimizacion-en-grafos)
@@ -30,8 +30,3177 @@
    - [5.2. Variables, mediciones, predicciones y errores](#5-2-variables-mediciones-predicciones-y-errores)
    - [5.3. Funciones de coste y mínimos cuadrados](#5-3-funciones-de-coste-y-minimos-cuadrados)
    - [5.4. Incertidumbre, covarianza y matriz de información](#5-4-incertidumbre-covarianza-y-matriz-de-informacion)
-   - [5.5. Priors y anclaje del grafo](#5-5-priors-y-anclaje-del-grafo)
-   - [5.6. Optimización no lineal](#5-6-optimizacion-no-lineal)
+
+---
+
+<a id="4-3-grafos-para-planificacion-de-movimiento"></a>
+
+## 4.3. Grafos para planificación de movimiento
+
+La **planificación de movimiento** estudia cómo encontrar una secuencia de movimientos que lleve a un robot desde una configuración inicial hasta una configuración objetivo sin atravesar obstáculos y respetando sus restricciones geométricas y cinemáticas.
+
+En este contexto, un grafo no representa necesariamente habitaciones o zonas completas. Sus vértices pueden representar **configuraciones válidas del robot**, mientras que sus aristas representan **movimientos locales que pueden ejecutarse sin colisión**.
+
+```mermaid
+flowchart LR
+    A["4.3. Grafos para planificación de movimiento"]
+    B["Espacio de configuraciones"]
+    C["Colisiones y movimientos válidos"]
+    D["PRM y métodos de muestreo"]
+    E["Robots móviles y manipuladores"]
+    F["Trayectorias y ejecución"]
+
+    A --> B
+    A --> C
+    A --> D
+    A --> E
+    A --> F
+
+    click A "https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos-(3)#43-grafos-para-planificación-de-movimiento"
+    click B "https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos-(3)#436-el-espacio-de-configuraciones"
+    click C "https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos-(3)#4311-cuándo-existe-una-arista"
+    click D "https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos-(3)#4316-probabilistic-roadmap-prm"
+    click E "https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos-(3)#4328-planificación-para-un-robot-móvil"
+    click F "https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos-(3)#4336-camino-trayectoria-y-control"
+```
+
+### 4.3.1. Idea central
+
+Un robot no puede desplazarse directamente entre dos estados cualesquiera. El movimiento debe ser compatible con:
+
+- la forma y el tamaño del robot;
+- la posición de los obstáculos;
+- los límites de sus articulaciones;
+- las direcciones en las que puede moverse;
+- la velocidad y la aceleración permitidas;
+- la necesidad de evitar colisiones durante toda la transición.
+
+La idea fundamental consiste en construir un grafo:
+
+\[
+G=(V,E)
+\]
+
+donde:
+
+- cada vértice \(v\in V\) representa una configuración válida del robot;
+- cada arista \((u,v)\in E\) representa un movimiento local válido entre dos configuraciones;
+- un camino dentro del grafo representa una posible solución al problema de movimiento.
+
+### 4.3.2. Qué aprenderás en este apartado
+
+Al finalizar este apartado deberías poder:
+
+1. distinguir entre posición, pose y configuración;
+2. comprender qué es el espacio de configuraciones;
+3. representar configuraciones válidas mediante vértices;
+4. decidir cuándo dos configuraciones pueden conectarse mediante una arista;
+5. entender el papel de la comprobación de colisiones;
+6. interpretar el funcionamiento general de PRM;
+7. relacionar la planificación de un robot móvil con la de un manipulador;
+8. distinguir entre camino geométrico, trayectoria temporal y control;
+9. comprender la conexión con Gazebo, MoveIt, Nav2 y la cinemática robótica.
+
+### 4.3.3. Navegación y planificación de movimiento no son exactamente lo mismo
+
+En el apartado anterior se estudió la navegación sobre un mapa de ocupación. Allí, una casilla libre podía convertirse en un vértice y A* buscaba una ruta entre dos casillas.
+
+La planificación de movimiento es más general. No solo pregunta por qué lugares debe pasar el robot, sino también:
+
+- qué configuración exacta debe adoptar;
+- si su volumen cabe entre los obstáculos;
+- si puede girar o cambiar de orientación;
+- si sus articulaciones pueden realizar la transición;
+- si el movimiento intermedio permanece libre de colisiones.
+
+Por tanto:
+
+| Navegación | Planificación de movimiento |
+|---|---|
+| Se centra en llegar a una zona o posición | Se centra en encontrar configuraciones y movimientos ejecutables |
+| Puede usar celdas o lugares como vértices | Usa configuraciones completas como vértices |
+| Suele trabajar en el espacio físico | Trabaja frecuentemente en el espacio de configuraciones |
+| Produce una ruta global | Produce un camino geométrico que después debe convertirse en trayectoria |
+
+### 4.3.4. Posición, pose y configuración
+
+Estos conceptos están relacionados, pero no son equivalentes.
+
+#### Posición
+
+Describe dónde se encuentra un punto del robot. En dos dimensiones puede escribirse como:
+
+\[
+p=(x,y)
+\]
+
+#### Pose
+
+Incluye la posición y la orientación. Para un robot móvil planar:
+
+\[
+q=(x,y,\theta)
+\]
+
+#### Configuración
+
+Es el conjunto mínimo de variables necesarias para describir completamente el estado geométrico del robot.
+
+Para un brazo de dos articulaciones rotacionales:
+
+\[
+q=(q_1,q_2)
+\]
+
+Una configuración no tiene por qué coincidir con una posición cartesiana. En un manipulador, representa normalmente los valores de sus articulaciones.
+
+### 4.3.5. Formulación del problema
+
+Un problema básico de planificación de movimiento contiene:
+
+- una configuración inicial \(q_{inicio}\);
+- una configuración objetivo \(q_{objetivo}\);
+- una descripción del robot;
+- una descripción de los obstáculos;
+- un conjunto de restricciones;
+- un criterio para comparar soluciones.
+
+Se busca un camino continuo:
+
+\[
+\sigma:[0,1]\rightarrow \mathcal{C}_{libre}
+\]
+
+que cumpla:
+
+\[
+\sigma(0)=q_{inicio}
+\]
+
+\[
+\sigma(1)=q_{objetivo}
+\]
+
+Además, todas las configuraciones recorridas deben permanecer libres de colisión.
+
+### 4.3.6. El espacio de configuraciones
+
+El **espacio de configuraciones**, representado por \(\mathcal{C}\), contiene todas las configuraciones que el robot puede adoptar.
+
+Ejemplos:
+
+- robot puntual en 2D: \(\mathcal{C}=\mathbb{R}^2\);
+- robot móvil con orientación: \(\mathcal{C}=\mathbb{R}^2\times S^1\);
+- brazo planar de dos articulaciones: \(\mathcal{C}=S^1\times S^1\), considerando articulaciones rotacionales completas;
+- manipulador de \(n\) articulaciones: cada configuración puede escribirse como \(q=(q_1,\ldots,q_n)\).
+
+Cada punto de \(\mathcal{C}\) representa una configuración completa del robot.
+
+### 4.3.7. Configuraciones libres y configuraciones en colisión
+
+El espacio de configuraciones se divide en dos regiones:
+
+\[
+\mathcal{C}=\mathcal{C}_{libre}\cup\mathcal{C}_{obs}
+\]
+
+- \(\mathcal{C}_{libre}\): configuraciones en las que el robot no colisiona;
+- \(\mathcal{C}_{obs}\): configuraciones en las que alguna parte del robot intersecta un obstáculo.
+
+El planificador debe construir un camino contenido completamente en \(\mathcal{C}_{libre}\).
+
+No basta con comprobar que la configuración inicial y la final sean válidas. Todas las configuraciones intermedias del movimiento deben serlo también.
+
+### 4.3.8. Por qué transformar el problema al espacio de configuraciones
+
+En el espacio físico puede resultar difícil razonar simultáneamente sobre:
+
+- la posición del robot;
+- su orientación;
+- su tamaño;
+- la posición de cada articulación;
+- las colisiones de todas sus partes.
+
+El espacio de configuraciones transforma el problema en otro más abstracto:
+
+> mover un punto, que representa la configuración completa del robot, desde \(q_{inicio}\) hasta \(q_{objetivo}\) evitando la región \(\mathcal{C}_{obs}\).
+
+Esta transformación no elimina la dificultad, pero permite formular el problema de manera matemática y aplicar algoritmos de búsqueda sobre grafos.
+
+### 4.3.9. Robot puntual y robot con volumen
+
+Un robot puntual puede considerarse libre siempre que su posición no coincida con un obstáculo.
+
+Sin embargo, un robot real tiene anchura, longitud y forma. Aunque su centro no esté dentro de un obstáculo, una parte de su cuerpo podría colisionar.
+
+Una técnica habitual consiste en ampliar los obstáculos según el radio o la geometría del robot. Después, el robot puede tratarse aproximadamente como un punto que se mueve entre los obstáculos ampliados.
+
+Esta operación introduce un **margen de seguridad** y simplifica la comprobación geométrica.
+
+### 4.3.10. Qué representa un vértice
+
+En un grafo de planificación de movimiento, un vértice puede representar:
+
+- una posición \((x,y)\) de un robot puntual;
+- una pose \((x,y,\theta)\) de un robot móvil;
+- una configuración articular \((q_1,q_2)\);
+- una configuración de un manipulador de más grados de libertad;
+- una muestra aleatoria de \(\mathcal{C}_{libre}\);
+- una configuración inicial u objetivo añadida expresamente al grafo.
+
+El significado debe indicarse siempre de forma explícita. Dos grafos pueden tener la misma estructura y representar robots completamente diferentes.
+
+### 4.3.11. Cuándo existe una arista
+
+Dos vértices se conectan cuando existe un movimiento local válido entre sus configuraciones.
+
+Para añadir la arista \((q_i,q_j)\), normalmente se comprueba que:
+
+1. ambas configuraciones pertenecen a \(\mathcal{C}_{libre}\);
+2. el robot puede interpolar o desplazarse entre ellas;
+3. el movimiento no atraviesa obstáculos;
+4. se respetan los límites articulares;
+5. se cumplen las restricciones cinemáticas consideradas por el modelo.
+
+Una arista no significa simplemente que dos configuraciones estén cerca. Significa que el planificador local ha aceptado la transición.
+
+### 4.3.12. El planificador local
+
+El **planificador local** intenta conectar dos configuraciones cercanas mediante un movimiento sencillo.
+
+Algunos ejemplos son:
+
+- segmento recto entre dos posiciones 2D;
+- interpolación lineal de las articulaciones;
+- arco compatible con el giro de un vehículo;
+- integración breve de un modelo cinemático;
+- movimiento cartesiano restringido del efector final.
+
+El planificador local responde a una pregunta concreta:
+
+> ¿puede el robot pasar directamente de \(q_i\) a \(q_j\) sin colisionar y respetando las restricciones consideradas?
+
+### 4.3.13. Comprobación de colisiones de una arista
+
+Para validar una arista no basta con comprobar sus extremos. La transición debe muestrearse en varios puntos intermedios.
+
+Si se interpola entre \(q_i\) y \(q_j\), pueden comprobarse configuraciones de la forma:
+
+\[
+q(\alpha)=(1-\alpha)q_i+\alpha q_j,
+\qquad 0\leq \alpha\leq 1
+\]
+
+Para cada valor de \(\alpha\), se verifica si el robot colisiona.
+
+Una resolución demasiado baja puede omitir una colisión estrecha. Una resolución excesivamente alta aumenta el coste computacional.
+
+### 4.3.14. Pesos y costes de las aristas
+
+Las aristas pueden tener un peso que represente:
+
+- distancia recorrida;
+- cambio articular;
+- tiempo estimado;
+- consumo energético;
+- proximidad a obstáculos;
+- dificultad del movimiento;
+- suavidad;
+- riesgo;
+- combinación ponderada de varios criterios.
+
+Para dos posiciones 2D puede utilizarse la distancia euclídea:
+
+\[
+w(q_i,q_j)=\sqrt{(x_j-x_i)^2+(y_j-y_i)^2}
+\]
+
+Para configuraciones articulares puede emplearse una norma:
+
+\[
+w(q_i,q_j)=\lVert q_j-q_i\rVert
+\]
+
+El camino final puede calcularse con Dijkstra o A* sobre el roadmap construido.
+
+### 4.3.15. Discretización y muestreo
+
+Existen dos estrategias generales para obtener vértices:
+
+#### Discretización regular
+
+Se divide el espacio en celdas o valores uniformes. Es sencilla, pero el número de estados puede crecer rápidamente al aumentar las dimensiones.
+
+#### Muestreo
+
+Se selecciona un conjunto de configuraciones representativas de \(\mathcal{C}_{libre}\). Después se intenta conectarlas.
+
+El muestreo es especialmente importante cuando el espacio de configuraciones tiene muchas dimensiones y una cuadrícula completa sería demasiado grande.
+
+### 4.3.16. Probabilistic Roadmap: PRM
+
+**PRM**, o *Probabilistic Roadmap*, es un método de planificación basado en muestreo.
+
+Su objetivo es construir un grafo llamado **roadmap**:
+
+- los vértices son configuraciones libres muestreadas;
+- las aristas son conexiones locales válidas;
+- una búsqueda posterior encuentra un camino dentro del roadmap.
+
+PRM resulta especialmente útil cuando se desea reutilizar el mismo entorno para resolver varias consultas con diferentes configuraciones iniciales y finales.
+
+### 4.3.17. Fases principales de PRM
+
+PRM puede separarse en dos fases.
+
+#### Fase de construcción
+
+1. se generan configuraciones candidatas;
+2. se descartan las que están en colisión;
+3. se buscan vecinos cercanos;
+4. se intentan conexiones mediante un planificador local;
+5. se añaden las aristas válidas al roadmap.
+
+#### Fase de consulta
+
+1. se incorporan \(q_{inicio}\) y \(q_{objetivo}\);
+2. se conectan con configuraciones cercanas;
+3. se ejecuta un algoritmo de caminos mínimos;
+4. se reconstruye el camino;
+5. opcionalmente se suaviza la solución.
+
+### 4.3.18. Muestreo de configuraciones
+
+El muestreo puede realizarse de distintas maneras:
+
+- aleatorio uniforme;
+- mediante una rejilla;
+- con secuencias de baja discrepancia;
+- aumentando la densidad cerca de obstáculos;
+- favoreciendo pasos estrechos;
+- combinando muestras aleatorias y deterministas.
+
+En un ejemplo didáctico conviene utilizar una semilla fija para que el roadmap sea reproducible.
+
+### 4.3.19. Descartar muestras en colisión
+
+Cada configuración candidata debe comprobarse antes de entrar en el grafo.
+
+Para un robot puntual en 2D, la comprobación puede consistir en verificar si el punto cae dentro de un obstáculo.
+
+Para un robot con volumen o un manipulador, deben comprobarse las intersecciones entre:
+
+- el cuerpo del robot y los obstáculos;
+- cada eslabón y los obstáculos;
+- partes diferentes del propio robot, cuando se considere la autocolisión.
+
+Solo las configuraciones válidas pasan a formar parte del roadmap.
+
+### 4.3.20. Selección de vecinos
+
+Una vez aceptada una muestra, PRM intenta conectarla con otras configuraciones cercanas.
+
+Dos criterios frecuentes son:
+
+- conectar con los \(k\) vecinos más próximos;
+- conectar con todos los vecinos situados dentro de un radio \(r\).
+
+Un valor demasiado pequeño puede producir un grafo desconectado. Un valor demasiado grande genera muchas comprobaciones de colisión y aristas innecesarias.
+
+### 4.3.21. Validación de las conexiones
+
+Para cada pareja candidata se aplica el planificador local.
+
+Si el segmento o la interpolación atraviesa un obstáculo:
+
+```text
+muestra A ───── obstáculo ───── muestra B
+```
+
+no se añade la arista.
+
+Si toda la transición es válida:
+
+```text
+muestra A ───────────────────── muestra B
+```
+
+la arista se incorpora con su peso correspondiente.
+
+Esta etapa transforma una nube de puntos libres en un grafo utilizable.
+
+### 4.3.22. Búsqueda del camino sobre el roadmap
+
+Una vez construido el roadmap, el problema vuelve a ser una búsqueda sobre grafos.
+
+Puede utilizarse:
+
+- BFS, si todas las aristas tienen el mismo coste;
+- Dijkstra, si los costes son no negativos;
+- A*, si existe una heurística adecuada;
+- otros métodos según las restricciones del problema.
+
+La salida es una secuencia:
+
+\[
+q_{inicio},q_1,q_2,\ldots,q_k,q_{objetivo}
+\]
+
+Cada pareja consecutiva está conectada por una arista validada.
+
+### 4.3.23. Completitud probabilística
+
+PRM no garantiza encontrar una solución con un número finito concreto de muestras, aunque exista un camino.
+
+Sin embargo, bajo condiciones adecuadas, al aumentar el número de muestras aumenta la probabilidad de capturar la conectividad de \(\mathcal{C}_{libre}\). Esta propiedad se denomina **completitud probabilística**.
+
+En términos prácticos:
+
+- pocas muestras pueden no descubrir un paso válido;
+- más muestras suelen mejorar la conectividad;
+- el coste de construcción también aumenta.
+
+### 4.3.24. Pasos estrechos
+
+Los pasos estrechos constituyen una dificultad importante para los métodos de muestreo.
+
+Si una región libre ocupa muy poco volumen dentro de \(\mathcal{C}\), es poco probable que un muestreo uniforme coloque suficientes vértices en ella.
+
+Posibles estrategias:
+
+- aumentar el número de muestras;
+- muestrear cerca de los límites de los obstáculos;
+- introducir puntos deterministas en zonas críticas;
+- adaptar el radio de conexión;
+- utilizar técnicas específicas para pasos estrechos.
+
+### 4.3.25. Número de muestras y densidad del roadmap
+
+Existe un compromiso entre calidad y coste computacional.
+
+| Roadmap poco denso | Roadmap muy denso |
+|---|---|
+| Menos vértices y aristas | Más vértices y aristas |
+| Construcción rápida | Más comprobaciones de colisión |
+| Puede quedar desconectado | Mayor probabilidad de encontrar rutas |
+| Caminos posiblemente pobres | Caminos generalmente más flexibles |
+
+No existe un único número correcto de muestras para todos los problemas.
+
+### 4.3.26. Suavizado del camino
+
+El camino obtenido sobre el roadmap puede contener giros innecesarios porque debe pasar por los vértices muestreados.
+
+Una técnica sencilla de suavizado consiste en:
+
+1. seleccionar dos configuraciones no consecutivas del camino;
+2. comprobar si pueden conectarse directamente;
+3. sustituir el tramo intermedio si la conexión es válida;
+4. repetir el proceso varias veces.
+
+El suavizado reduce la longitud y el número de cambios de dirección, pero cada atajo debe volver a comprobarse contra colisiones.
+
+### 4.3.27. Reutilización del roadmap
+
+Una ventaja característica de PRM es que la fase costosa de construcción puede reutilizarse.
+
+Si el entorno no cambia, el mismo roadmap puede servir para distintas consultas:
+
+```text
+consulta 1: qA → qB
+consulta 2: qC → qD
+consulta 3: qE → qF
+```
+
+En cada consulta solo es necesario conectar el nuevo origen y el nuevo objetivo con el grafo y ejecutar la búsqueda.
+
+Esta propiedad resulta útil en entornos conocidos donde el robot realiza muchas tareas.
+
+### 4.3.28. Planificación para un robot móvil
+
+Para un robot puntual en 2D, cada configuración puede ser:
+
+\[
+q=(x,y)
+\]
+
+Si también importa la orientación:
+
+\[
+q=(x,y,\theta)
+\]
+
+Dos posiciones cercanas pueden ser fáciles de conectar para un robot omnidireccional, pero no necesariamente para un vehículo que no puede desplazarse lateralmente.
+
+La definición de las aristas debe reflejar el modelo de movimiento real considerado.
+
+### 4.3.29. Restricciones no holónomas
+
+Un robot tipo automóvil no puede moverse instantáneamente en cualquier dirección. Su movimiento está condicionado por la orientación y el radio de giro.
+
+Por ello, una línea recta entre dos poses puede ser geométricamente libre y, aun así, no ser ejecutable.
+
+En estos casos, el planificador local puede utilizar:
+
+- curvas de Dubins;
+- curvas de Reeds-Shepp;
+- integración de controles;
+- primitivas de movimiento predefinidas;
+- modelos cinemáticos específicos.
+
+El grafo debe representar transiciones físicamente realizables, no solo proximidad geométrica.
+
+### 4.3.30. Planificación para un manipulador
+
+En un manipulador, cada vértice puede representar un vector articular:
+
+\[
+q=(q_1,q_2,\ldots,q_n)
+\]
+
+Una arista representa una transición entre dos configuraciones articulares.
+
+El planificador debe comprobar:
+
+- límites articulares;
+- colisiones de los eslabones con el entorno;
+- autocolisiones;
+- continuidad del movimiento;
+- restricciones adicionales de la tarea.
+
+Dos configuraciones cercanas en el espacio articular pueden producir movimientos complejos en el espacio cartesiano.
+
+### 4.3.31. Brazo planar de dos articulaciones
+
+Un brazo planar con dos articulaciones rotacionales puede describirse mediante:
+
+\[
+q=(q_1,q_2)
+\]
+
+Si las longitudes de los eslabones son \(L_1\) y \(L_2\), la posición del extremo es:
+
+\[
+x=L_1\cos(q_1)+L_2\cos(q_1+q_2)
+\]
+
+\[
+y=L_1\sin(q_1)+L_2\sin(q_1+q_2)
+\]
+
+Cada punto del espacio \((q_1,q_2)\) representa una postura completa del brazo, no una posición directa del efector final.
+
+### 4.3.32. El mismo objetivo puede tener varias configuraciones
+
+Un manipulador puede alcanzar una misma posición cartesiana mediante configuraciones diferentes.
+
+Por ejemplo, un brazo de dos eslabones puede llegar a un punto con:
+
+- el codo orientado hacia arriba;
+- el codo orientado hacia abajo.
+
+Estas soluciones pueden pertenecer a regiones distintas del espacio de configuraciones y tener diferentes posibilidades de colisión.
+
+El planificador debe elegir una configuración objetivo concreta o considerar varias alternativas válidas.
+
+### 4.3.33. Colisiones de un manipulador
+
+Para validar una configuración de un brazo es necesario construir la geometría de sus eslabones mediante cinemática directa.
+
+Después se comprueba si:
+
+- el primer eslabón intersecta un obstáculo;
+- el segundo eslabón intersecta un obstáculo;
+- el efector final entra en una zona prohibida;
+- existe autocolisión, si la geometría del robot lo permite.
+
+Para validar una arista, esta comprobación debe repetirse en configuraciones intermedias.
+
+### 4.3.34. Roadmap en el espacio articular
+
+Un roadmap de un manipulador puede dibujarse en el plano \((q_1,q_2)\):
+
+- cada punto es una configuración articular libre;
+- las regiones prohibidas corresponden a colisiones en el espacio físico;
+- las aristas representan interpolaciones articulares válidas;
+- el camino es una secuencia de valores articulares.
+
+Aunque el grafo se dibuje en el espacio articular, la validez de cada muestra se decide observando la geometría real del brazo.
+
+### 4.3.35. Interpolación articular
+
+Una transición sencilla entre dos configuraciones puede definirse como:
+
+\[
+q(\alpha)=(1-\alpha)q_i+\alpha q_j
+\]
+
+Esto produce una interpolación lineal de los ángulos o desplazamientos articulares.
+
+Sin embargo, deben considerarse:
+
+- la periodicidad de los ángulos;
+- el sentido de giro más corto;
+- los límites articulares;
+- las colisiones intermedias;
+- la velocidad máxima de cada articulación.
+
+### 4.3.36. Camino, trayectoria y control
+
+Estos tres conceptos deben distinguirse.
+
+#### Camino
+
+Secuencia geométrica de configuraciones sin especificar tiempos.
+
+\[
+q_0,q_1,\ldots,q_k
+\]
+
+#### Trayectoria
+
+Asigna un tiempo a las configuraciones:
+
+\[
+q(t)
+\]
+
+Incluye velocidades y, en muchos casos, aceleraciones.
+
+#### Control
+
+Genera las órdenes que hacen que el robot siga la trayectoria:
+
+- velocidades de ruedas;
+- pares articulares;
+- posiciones objetivo;
+- señales de actuadores.
+
+Un camino válido todavía no es una orden directamente ejecutable.
+
+### 4.3.37. Parametrización temporal
+
+Después de encontrar y suavizar un camino, se necesita decidir a qué velocidad recorrerlo.
+
+La parametrización temporal debe respetar:
+
+- velocidad máxima;
+- aceleración máxima;
+- límites articulares;
+- continuidad;
+- estabilidad;
+- capacidad de seguimiento del controlador.
+
+Dos trayectorias pueden recorrer el mismo camino geométrico con tiempos y velocidades diferentes.
+
+### 4.3.38. Obstáculos dinámicos y replanificación
+
+PRM clásico se adapta especialmente bien a entornos estáticos. Si aparece un obstáculo dinámico, algunas aristas del roadmap pueden dejar de ser válidas.
+
+El sistema puede:
+
+1. identificar las aristas afectadas;
+2. eliminarlas o marcarlas como bloqueadas;
+3. buscar un camino alternativo;
+4. añadir nuevas muestras si el grafo queda desconectado;
+5. reconstruir parcialmente el roadmap.
+
+La replanificación combina percepción, actualización del grafo y búsqueda de caminos.
+
+### 4.3.39. Distancia de seguridad e incertidumbre
+
+En un sistema real, la posición del robot y de los obstáculos no se conoce con precisión perfecta.
+
+Por ello, suele añadirse una distancia de seguridad:
+
+- ampliando obstáculos;
+- penalizando movimientos próximos a ellos;
+- rechazando pasos demasiado estrechos;
+- incorporando incertidumbre al coste.
+
+El camino matemáticamente más corto no siempre es el más seguro ni el más fácil de ejecutar.
+
+### 4.3.40. Relación con ROS 2, Nav2 y MoveIt
+
+En un sistema robótico completo pueden coexistir varias capas:
+
+- **Nav2** se utiliza principalmente para navegación de robots móviles;
+- los planificadores globales buscan rutas sobre mapas o representaciones discretas;
+- los planificadores locales generan comandos inmediatos y evitan obstáculos;
+- **MoveIt** proporciona herramientas de planificación para manipuladores;
+- los algoritmos basados en muestreo construyen caminos en espacios articulares de varias dimensiones;
+- ROS 2 coordina mapas, transformaciones, sensores, planificadores, controladores y actuadores.
+
+El grafo estudiado aquí representa la estructura matemática sobre la que se realiza parte de esa planificación.
+
+### 4.3.41. Relación con Gazebo
+
+Gazebo permite comprobar si el camino calculado puede ejecutarse en una simulación física.
+
+Una demostración completa puede seguir esta secuencia:
+
+1. construir el entorno y los obstáculos;
+2. generar el roadmap;
+3. calcular un camino libre de colisión;
+4. convertirlo en una trayectoria;
+5. enviar referencias al robot simulado;
+6. observar errores de seguimiento, colisiones o limitaciones dinámicas.
+
+La simulación no sustituye las validaciones matemáticas, pero permite estudiar efectos que un grafo geométrico simplificado no representa.
+
+### 4.3.42. Errores comunes
+
+#### Confundir el espacio físico con el espacio de configuraciones
+
+Una configuración de un brazo no es simplemente la posición de su extremo.
+
+#### Conectar muestras solo porque están cerca
+
+La proximidad no garantiza que la transición esté libre de colisiones.
+
+#### Comprobar únicamente los extremos de una arista
+
+El movimiento puede atravesar un obstáculo entre ambos extremos.
+
+#### Ignorar el tamaño del robot
+
+Una ruta válida para un punto puede ser imposible para un robot con volumen.
+
+#### Usar muy pocas muestras
+
+El roadmap puede quedar desconectado aunque exista una solución.
+
+#### Crear demasiadas conexiones
+
+Aumenta mucho el número de comprobaciones de colisión sin aportar necesariamente mejores caminos.
+
+#### Confundir camino con trayectoria
+
+El camino no contiene por sí solo velocidades, aceleraciones ni tiempos.
+
+#### Ignorar las restricciones cinemáticas
+
+Una conexión geométrica puede no ser ejecutable por el robot real.
+
+### 4.3.43. Criterios para construir un buen grafo de movimiento
+
+Un grafo útil debería cumplir:
+
+1. **validez:** todos los vértices pertenecen a \(\mathcal{C}_{libre}\);
+2. **aristas verificadas:** cada transición se ha comprobado completa;
+3. **cobertura:** las muestras representan las regiones importantes;
+4. **conectividad:** el roadmap contiene alternativas suficientes;
+5. **costes coherentes:** los pesos representan el objetivo de planificación;
+6. **reproducibilidad:** las demostraciones usan semillas o datos estables;
+7. **márgenes de seguridad:** el modelo evita rozar obstáculos;
+8. **compatibilidad cinemática:** las aristas respetan el movimiento posible;
+9. **eficiencia:** no se añaden comprobaciones o conexiones innecesarias;
+10. **claridad semántica:** se explica qué representa cada vértice, arista y peso.
+
+### 4.3.44. Preguntas de comprobación
+
+1. ¿Qué representa un vértice en un roadmap de movimiento?
+2. ¿Qué diferencia existe entre \(\mathcal{C}_{libre}\) y \(\mathcal{C}_{obs}\)?
+3. ¿Por qué no basta con comprobar los extremos de una arista?
+4. ¿Qué función cumple el planificador local?
+5. ¿Qué dos fases principales tiene PRM?
+6. ¿Por qué los pasos estrechos son difíciles para el muestreo uniforme?
+7. ¿Qué ventaja tiene reutilizar un roadmap?
+8. ¿Qué representa una configuración de un brazo de dos articulaciones?
+9. ¿Por qué un camino no es todavía una trayectoria ejecutable?
+10. ¿Cómo puede afectar la aparición de un nuevo obstáculo al grafo?
+
+---
+
+#### 4.3.45. Código del apartado
+
+`03_prm_robot_movil.py`: se hará más adelante, cuando se desarrollen las páginas de la wiki dedicadas a **Gazebo**, **ROS 2**, **controladores** y **descripción de robots mediante URDF/Xacro**.
+
+La implementación futura deberá mantener una separación clara entre la parte correspondiente a los **grafos y la planificación de movimiento** y la infraestructura encargada de mover físicamente el robot simulado.
+
+El script principal del apartado será:
+
+```text
+Grafos/04_robotica/03_prm_robot_movil.py
+```
+
+Este será el único script que se enlazará como **código principal del apartado 4.3**, porque será el responsable de construir y utilizar el grafo PRM.
+
+Su función no será controlar directamente los motores del robot ni resolver los detalles de bajo nivel de la simulación. Su responsabilidad será exclusivamente algorítmica:
+
+1. definir o recibir el entorno de planificación;
+2. representar las configuraciones válidas del robot;
+3. comprobar qué configuraciones están libres de colisión;
+4. muestrear configuraciones dentro del espacio libre;
+5. convertir las configuraciones válidas en vértices;
+6. conectar configuraciones cercanas mediante aristas;
+7. descartar las aristas cuyo movimiento local atraviese un obstáculo;
+8. asignar un coste a cada movimiento;
+9. añadir la configuración inicial y la configuración objetivo;
+10. calcular un camino sobre el roadmap;
+11. validar el camino obtenido;
+12. publicar el resultado mediante ROS 2 para que otro nodo lo ejecute.
+
+La idea general será:
+
+```text
+Entorno y obstáculos
+        ↓
+Muestreo de configuraciones
+        ↓
+Comprobación de colisiones
+        ↓
+Construcción del roadmap PRM
+        ↓
+Búsqueda del camino
+        ↓
+Publicación del camino en ROS 2
+        ↓
+Nodo controlador externo
+        ↓
+Robot simulado en Gazebo
+```
+
+##### Responsabilidad del script principal
+
+El archivo `03_prm_robot_movil.py` deberá contener funciones semejantes a las siguientes:
+
+```python
+def crear_entorno():
+    ...
+
+def obtener_configuracion_inicial():
+    ...
+
+def obtener_configuracion_objetivo():
+    ...
+
+def configuracion_libre_de_colision():
+    ...
+
+def movimiento_local_libre_de_colision():
+    ...
+
+def muestrear_configuraciones():
+    ...
+
+def buscar_vecinos_cercanos():
+    ...
+
+def construir_roadmap_prm():
+    ...
+
+def conectar_inicio_y_objetivo():
+    ...
+
+def calcular_camino_astar():
+    ...
+
+def reconstruir_camino():
+    ...
+
+def calcular_longitud_camino():
+    ...
+
+def convertir_camino_a_mensaje_ros2():
+    ...
+
+def publicar_camino():
+    ...
+
+def validar_resultados():
+    ...
+```
+
+El grafo deberá construirse de forma explícita:
+
+- **vértice:** una configuración válida del robot;
+- **arista:** un movimiento local posible entre dos configuraciones;
+- **peso:** distancia o coste del movimiento;
+- **camino:** secuencia de configuraciones desde el inicio hasta el objetivo.
+
+Para un robot móvil sencillo, la primera versión podrá utilizar:
+
+```text
+q = (x, y)
+```
+
+En ese caso, la orientación del robot no formará parte del roadmap. El controlador externo será el encargado de orientar el robot y generar las velocidades necesarias para recorrer cada segmento.
+
+Esta simplificación deberá explicarse de forma explícita:
+
+> El PRM planifica la trayectoria del centro del robot en el plano. La orientación y las velocidades necesarias para seguirla son calculadas posteriormente por el controlador local.
+
+Una versión más avanzada podrá utilizar:
+
+```text
+q = (x, y, θ)
+```
+
+pero no será necesaria para la primera demostración.
+
+##### Comprobación de colisiones
+
+La comprobación de colisiones no deberá ocultarse dentro del controlador.
+
+Debe permanecer en `03_prm_robot_movil.py`, porque determina qué vértices y qué aristas forman parte del grafo.
+
+El script deberá considerar:
+
+- dimensiones del entorno;
+- geometría de los obstáculos;
+- radio o huella del robot;
+- configuraciones que dejan al robot dentro de un obstáculo;
+- segmentos que atraviesan obstáculos;
+- separación mínima de seguridad;
+- límites del espacio de trabajo.
+
+Para un robot circular, los obstáculos podrán ampliarse artificialmente con el radio del robot. De esta manera, el robot podrá planificarse como si fuera un punto sin perder la consideración de su tamaño físico.
+
+##### Comunicación con ROS 2
+
+Una vez calculado el camino, el script deberá publicarlo mediante ROS 2.
+
+Una opción adecuada para la primera versión será:
+
+```text
+Tema: /prm_path
+Tipo: nav_msgs/msg/Path
+```
+
+El mensaje contendrá la secuencia ordenada de poses que el robot deberá recorrer.
+
+```text
+inicio → q1 → q2 → q3 → ... → objetivo
+```
+
+El script principal será un publicador o contendrá un nodo publicador sencillo. No deberá implementar el seguimiento del camino.
+
+En una versión posterior también podrá utilizarse una acción ROS 2 para permitir:
+
+- recibir información sobre el progreso;
+- cancelar la ejecución;
+- detectar que el robot no puede continuar;
+- informar de que el objetivo se ha alcanzado;
+- solicitar una nueva planificación.
+
+##### Nodos auxiliares tratados como caja negra
+
+La ejecución física del camino dependerá de otros nodos ROS 2 que no formarán parte del código principal de este apartado.
+
+Estos nodos se tratarán como una **caja negra** y se desarrollarán cuando se creen las páginas específicas de Gazebo y controladores.
+
+La arquitectura prevista será:
+
+```text
+03_prm_robot_movil.py
+        │
+        │ publica nav_msgs/Path
+        ▼
+Nodo seguidor de caminos
+        │
+        │ genera comandos de velocidad
+        ▼
+Controlador ROS 2
+        │
+        │ controla las ruedas
+        ▼
+Robot simulado en Gazebo
+```
+
+El nodo seguidor de caminos deberá:
+
+- recibir el camino;
+- consultar la posición actual del robot;
+- seleccionar el siguiente punto;
+- calcular el error de posición y orientación;
+- generar comandos de avance y giro;
+- comprobar cuándo se alcanza cada punto;
+- detener el robot al llegar al objetivo.
+
+El controlador de bajo nivel deberá:
+
+- recibir comandos de velocidad;
+- accionar las ruedas;
+- actualizar las articulaciones;
+- integrarse con la simulación;
+- publicar la odometría y el estado del robot.
+
+Estos nodos no deberán mezclarse con el algoritmo PRM.
+
+##### Robot y simulación
+
+La demostración futura utilizará un robot móvil descrito mediante URDF o Xacro.
+
+Una estructura posible será:
+
+```text
+Grafos/
+├── 04_robotica/
+│   └── 03_prm_robot_movil.py
+├── utils/
+│   └── graph_anim.py
+├── assets/
+│   └── 04_robotica/
+│       └── 03_prm_robot_movil.png
+└── ros2/
+    └── prm_robot_movil/
+        ├── description/
+        │   └── robot.urdf.xacro
+        ├── worlds/
+        │   └── entorno_prm.sdf
+        ├── config/
+        │   └── controllers.yaml
+        ├── launch/
+        │   └── prm_gazebo.launch.py
+        └── prm_robot_movil/
+            └── path_follower.py
+```
+
+En la wiki del apartado 4.3 solo deberá enlazarse el script:
+
+```text
+Grafos/04_robotica/03_prm_robot_movil.py
+```
+
+Los demás archivos se explicarán en las páginas dedicadas a ROS 2, URDF, Gazebo y controladores.
+
+##### Posible ampliación con un brazo robótico
+
+Más adelante podrá añadirse un segundo ejemplo:
+
+```text
+Grafos/04_robotica/04_brazo_2d_configuraciones.py
+```
+
+En ese caso, cada vértice representará una configuración articular:
+
+```text
+q = (θ1, θ2)
+```
+
+La cinemática inversa se tratará como un nodo auxiliar externo:
+
+```text
+Pose cartesiana objetivo
+        ↓
+Nodo de cinemática inversa
+        ↓
+Configuración articular objetivo
+        ↓
+PRM en el espacio (θ1, θ2)
+        ↓
+Trayectoria articular
+        ↓
+Controlador de articulaciones
+        ↓
+Brazo simulado en Gazebo
+```
+
+El algoritmo PRM no deberá recibir directamente una pose cartesiana si trabaja en el espacio articular. Deberá recibir una configuración inicial y una configuración objetivo.
+
+La cinemática inversa se utilizará únicamente para convertir la pose deseada en una o varias configuraciones articulares candidatas.
+
+---
+
+#### 4.3.46. Resultado visual del apartado
+
+`03_prm_robot_movil.png`: se hará más adelante, cuando se cree el código del apartado y se integre con ROS 2 y Gazebo.
+
+El resultado visual deberá dividir claramente la explicación algorítmica y la ejecución física.
+
+##### Visualización del grafo
+
+La imagen principal de la wiki deberá generarse mediante el script del apartado y mostrar, como mínimo:
+
+- límites del entorno;
+- obstáculos;
+- tamaño o huella del robot;
+- configuraciones muestreadas;
+- configuraciones rechazadas por colisión;
+- vértices válidos del roadmap;
+- aristas válidas;
+- configuración inicial;
+- configuración objetivo;
+- camino final resaltado;
+- longitud total del camino;
+- número de vértices;
+- número de aristas.
+
+Una distribución recomendable será una imagen con dos paneles.
+
+**Panel izquierdo: construcción del roadmap**
+
+Deberá mostrar:
+
+- obstáculos;
+- muestras válidas;
+- algunas muestras rechazadas;
+- conexiones aceptadas;
+- conexiones rechazadas por colisión;
+- origen y objetivo.
+
+**Panel derecho: resultado de la planificación**
+
+Deberá mostrar:
+
+- roadmap atenuado;
+- camino final resaltado;
+- configuración inicial;
+- configuración objetivo;
+- coste o longitud del camino;
+- información resumida del grafo.
+
+Una leyenda posible será:
+
+| Elemento | Significado |
+|---|---|
+| Gris oscuro | Obstáculo |
+| Blanco | Espacio libre |
+| Azul | Configuración válida |
+| Rojo tenue | Configuración rechazada |
+| Gris claro | Arista válida del roadmap |
+| Naranja | Configuración o arista examinada |
+| Verde | Configuración inicial |
+| Rojo | Configuración objetivo |
+| Morado | Camino final |
+
+La imagen deberá poder entenderse sin reproducir el vídeo.
+
+##### Visualización en RViz
+
+Cuando se realice la integración con ROS 2, también será recomendable mostrar el camino en RViz.
+
+RViz podrá representar:
+
+- mapa u obstáculos;
+- configuración inicial;
+- configuración objetivo;
+- roadmap mediante marcadores;
+- camino publicado;
+- pose actual del robot;
+- trayectoria recorrida.
+
+El roadmap podrá publicarse mediante marcadores, mientras que el camino se publicará mediante un mensaje de tipo `nav_msgs/msg/Path`.
+
+La visualización de RViz será complementaria. La imagen principal de la wiki seguirá siendo la representación creada por el script del apartado, porque permite explicar mejor la construcción del grafo.
+
+##### Visualización en Gazebo
+
+Gazebo se utilizará para mostrar que el camino calculado puede ejecutarse físicamente.
+
+La escena deberá contener:
+
+- el mismo entorno utilizado por el planificador;
+- obstáculos equivalentes a los del script;
+- el robot móvil;
+- la posición inicial;
+- la zona objetivo;
+- colisiones activas;
+- física y movimiento realista.
+
+Gazebo no deberá ser la única visualización del apartado. Su finalidad será comprobar y mostrar la ejecución del camino, no explicar por sí solo cómo se ha construido el roadmap.
+
+##### Coherencia entre planificador y simulación
+
+El entorno del script y el mundo de Gazebo deberán representar la misma geometría.
+
+Será necesario comprobar:
+
+- misma escala;
+- mismos obstáculos;
+- mismo origen de coordenadas;
+- mismas unidades;
+- misma posición inicial;
+- misma posición objetivo;
+- mismo radio o huella del robot.
+
+Si existe una transformación entre sistemas de referencia, deberá documentarse.
+
+Por ejemplo:
+
+```text
+Mapa del planificador: frame `map`
+Robot: frame `base_link`
+Odometría: frame `odom`
+```
+
+El camino publicado deberá expresarse en el sistema de referencia correcto para que el controlador pueda interpretarlo.
+
+---
+
+#### 4.3.47. Vídeo y animación del apartado
+
+`Vídeo de 03_prm_robot_movil.py y de la ejecución en Gazebo`: se hará más adelante, cuando estén desarrolladas las páginas de Gazebo, ROS 2, URDF y controladores.
+
+La demostración completa deberá combinar dos partes:
+
+1. animación de la construcción y utilización del grafo;
+2. ejecución física del camino en Gazebo.
+
+La animación del grafo y el vídeo de Gazebo no deben competir entre sí. Cada uno deberá explicar una parte distinta del proceso.
+
+##### Primera parte: animación del roadmap PRM
+
+La animación creada mediante `graph_anim.py` deberá mostrar:
+
+1. aparición del entorno;
+2. presentación de los obstáculos;
+3. indicación del tamaño del robot;
+4. generación progresiva de muestras;
+5. rechazo de configuraciones en colisión;
+6. incorporación de configuraciones válidas;
+7. búsqueda de vecinos cercanos;
+8. comprobación de movimientos locales;
+9. aceptación de aristas libres;
+10. rechazo de aristas que atraviesan obstáculos;
+11. incorporación del inicio;
+12. incorporación del objetivo;
+13. ejecución resumida de A*;
+14. reconstrucción del camino;
+15. publicación del camino mediante ROS 2.
+
+No será necesario mostrar individualmente todas las muestras y todas las aristas si esto hace que el vídeo sea demasiado largo.
+
+Se podrán agrupar varias operaciones por fotograma, manteniendo algunos ejemplos individuales para explicar:
+
+- una muestra válida;
+- una muestra rechazada;
+- una arista válida;
+- una arista en colisión.
+
+El último estado deberá mostrar un resumen semejante a:
+
+```text
+Roadmap construido
+Vértices: ...
+Aristas: ...
+Componentes conectadas: ...
+Longitud del camino: ... m
+Camino publicado en /prm_path
+```
+
+##### Segunda parte: ejecución en Gazebo
+
+Después de mostrar la construcción del grafo, el vídeo deberá continuar con Gazebo.
+
+La secuencia recomendada será:
+
+1. se inicia el mundo de Gazebo;
+2. aparece el robot en la configuración inicial;
+3. se muestran los obstáculos;
+4. el planificador publica el camino;
+5. el nodo seguidor recibe el mensaje;
+6. el robot comienza a avanzar;
+7. el robot corrige su orientación;
+8. recorre los distintos segmentos;
+9. atraviesa una zona estrecha;
+10. evita los obstáculos;
+11. llega a la configuración objetivo;
+12. el controlador detiene el robot;
+13. se confirma que el objetivo ha sido alcanzado.
+
+Durante esta parte podrá mantenerse RViz visible en una segunda ventana para comparar:
+
+- camino planificado;
+- pose actual;
+- trayectoria realmente recorrida.
+
+##### Reparto de responsabilidades
+
+El vídeo deberá dejar claro qué componente realiza cada tarea:
+
+| Componente | Responsabilidad |
+|---|---|
+| `03_prm_robot_movil.py` | Construir el grafo y calcular el camino |
+| Publicador ROS 2 | Enviar el camino |
+| Nodo seguidor | Convertir el camino en referencias de movimiento |
+| Controlador | Generar y aplicar las órdenes a las ruedas |
+| Gazebo | Simular la física y mostrar el robot |
+| RViz | Mostrar el camino, los marcos y el estado del robot |
+
+El código del apartado se centrará en la primera fila de la tabla. Los demás componentes se tratarán como infraestructura auxiliar.
+
+##### Posible replanificación futura
+
+Como ampliación, se podrá introducir un obstáculo dinámico durante la ejecución.
+
+En ese caso:
+
+1. Gazebo mostrará un nuevo obstáculo;
+2. el sistema detectará que la ruta deja de ser válida;
+3. el controlador detendrá temporalmente el robot;
+4. el planificador actualizará el grafo;
+5. se calculará un camino alternativo;
+6. se publicará la nueva ruta;
+7. el robot continuará hacia el objetivo.
+
+Esta ampliación no será obligatoria en la primera versión, pero permitirá conectar el apartado 4.3 con la replanificación estudiada en el apartado 4.2.
+
+##### Marcador para la wiki
+
+Cuando se grabe la demostración completa, el vídeo se insertará manualmente en este apartado.
+
+```text
+INSERTAR VÍDEO DE LA CONSTRUCCIÓN DEL ROADMAP PRM Y DE SU EJECUCIÓN EN GAZEBO AQUÍ
+```
+
+Hasta que se creen las páginas de Gazebo y controladores, estos apartados permanecerán como especificación detallada del trabajo futuro.
+
+---
+
+### 4.3.48. Resumen rápido
+
+- Una configuración describe completamente el estado geométrico necesario para planificar el movimiento del robot.
+- El espacio de configuraciones se divide en configuraciones libres y configuraciones en colisión.
+- Los vértices representan configuraciones válidas.
+- Las aristas representan movimientos locales que han superado una comprobación de colisiones.
+- PRM construye un roadmap mediante muestreo y después resuelve consultas sobre ese grafo.
+- Dijkstra o A* pueden buscar el camino final dentro del roadmap.
+- Un robot móvil puede requerir posición y orientación; un manipulador utiliza variables articulares.
+- Un camino geométrico debe suavizarse y parametrizarse temporalmente antes de convertirse en una trayectoria ejecutable.
+- La planificación real debe considerar geometría, cinemática, seguridad e incertidumbre.
+
+---
+
+### 4.3.49. Conexiones con otras páginas
+
+| Página / apartado | Relación |
+|---|---|
+| [1.2. Elementos básicos de un grafo](https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos#12-elementos-básicos-de-un-grafo) | Permite interpretar las configuraciones como vértices y los movimientos locales válidos como aristas |
+| [1.4. Caminos, ciclos, conectividad y árboles](https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos#14-caminos-ciclos-conectividad-y-árboles) | Fundamenta la existencia de caminos, componentes desconectadas y alternativas dentro del roadmap |
+| [2.1. Cómo representar un grafo en un ordenador](https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos#21-cómo-representar-un-grafo-en-un-ordenador) | Explica cómo almacenar muestras, vecinos, aristas y pesos del roadmap |
+| [3.3. Caminos mínimos con Dijkstra](https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos#33-caminos-mínimos-con-dijkstra) | Puede calcular el camino de menor coste después de construir las conexiones válidas |
+| [3.4. Caminos mínimos con A*](https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos#34-caminos-mínimos-con-a) | Permite orientar la búsqueda dentro del roadmap mediante una heurística |
+| [4.1. Por qué los grafos son importantes en robótica](https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos-(2)#41-por-qué-los-grafos-son-importantes-en-robótica) | Introduce las configuraciones del robot y los movimientos válidos como una aplicación de los grafos |
+| [4.2. Grafos para navegación](https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos-(2)#42-grafos-para-navegación) | Presenta rutas sobre mapas discretos antes de generalizar el problema al espacio de configuraciones |
+| [4.4. Grafos para planificación de tareas](https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos-(3)#44-grafos-para-planificación-de-tareas) | Permite combinar el movimiento físico con decisiones de más alto nivel y dependencias entre acciones |
+| [5.2. Variables, mediciones y predicciones](https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos-(3)#52-variables-mediciones-y-predicciones) | Ayuda a distinguir las configuraciones utilizadas para planificar de las variables estimadas en un grafo de optimización |
+| [6.1. Introducción a SLAM](https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos-(4)#61-introducción-a-slam) | Relaciona la planificación con la necesidad de disponer de una estimación de la pose y del mapa |
+
+---
+
+### 4.3.50. Siguiente lectura recomendada
+
+Después de estudiar cómo representar configuraciones, comprobar movimientos locales y construir un roadmap, las siguientes lecturas recomendadas son:
+
+1. [4.4. Grafos para planificación de tareas](https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos-(3)#44-grafos-para-planificación-de-tareas)  
+   Para pasar de los movimientos geométricos a una secuencia de acciones, dependencias y objetivos de más alto nivel.
+
+2. [4.5. Grafos de conocimiento y grafos semánticos](https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos-(3)#45-grafos-de-conocimiento-y-grafos-semánticos)  
+   Para representar objetos, lugares, propiedades y relaciones que pueden influir en la selección de tareas y movimientos.
+
+3. [5.1. Restricciones como aristas](https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos-(3)#51-restricciones-como-aristas)  
+   Para comprender cómo las relaciones entre variables también pueden expresarse mediante grafos de optimización.
+
+4. [6.1. Introducción a SLAM](https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos-(4)#61-introducción-a-slam)  
+   Para estudiar cómo el robot estima su pose y construye el mapa que posteriormente utiliza para navegar y planificar.
+
+> **Idea de continuidad:**  
+> Este apartado busca una secuencia de configuraciones geométricamente válida. El siguiente nivel consiste en decidir qué tarea debe realizar el robot, en qué orden y qué movimientos debe ejecutar para completar cada acción.
+
+---
+
+<a id="4-4-grafos-para-planificacion-de-tareas"></a>
+
+## 4.4. Grafos para planificación de tareas
+
+La **planificación de tareas** estudia cómo decidir qué acciones debe realizar un robot, en qué orden deben ejecutarse y qué condiciones deben cumplirse antes de comenzar cada una.
+
+En este contexto, un grafo dirigido puede representar una misión robótica:
+
+- cada vértice representa una acción, tarea o estado relevante;
+- cada arista dirigida representa una dependencia;
+- el sentido de la arista indica qué tarea debe completarse antes;
+- un orden topológico proporciona una secuencia de ejecución válida;
+- las ramas del grafo permiten expresar tareas alternativas, paralelas o condicionadas.
+
+Por ejemplo, para que un robot transporte un objeto no basta con indicar la acción «transportar». Antes debe detectar el objeto, localizarlo, acercarse, comprobar que puede agarrarlo y cerrar la pinza.
+
+```mermaid
+flowchart LR
+    A["4.4. Grafos para planificación de tareas"]
+    B["Acciones y dependencias"]
+    C["DAG y orden topológico"]
+    D["Precondiciones y efectos"]
+    E["Ejecución, fallos y replanificación"]
+    F["ROS 2 Actions y automatización"]
+
+    A --> B
+    A --> C
+    A --> D
+    A --> E
+    A --> F
+
+    click A "https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos-(3)#44-grafos-para-planificación-de-tareas"
+    click B "https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos-(3)#445-grafo-dirigido-de-tareas"
+    click C "https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos-(3)#4410-el-grafo-de-tareas-como-dag"
+    click D "https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos-(3)#4415-precondiciones-y-efectos"
+    click E "https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos-(3)#4428-fallos-recuperación-y-replanificación"
+    click F "https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos-(3)#4436-relación-con-ros-2-actions"
+```
+
+### 4.4.1. Idea central
+
+Una misión robótica suele estar formada por acciones relacionadas entre sí.
+
+Por ejemplo:
+
+```text
+detectar objeto
+        ↓
+acercarse
+        ↓
+agarrar
+        ↓
+transportar
+        ↓
+soltar
+```
+
+Estas acciones no pueden ejecutarse en cualquier orden:
+
+- el robot no puede agarrar un objeto que todavía no ha detectado;
+- no puede transportarlo si el agarre ha fallado;
+- no debe soltarlo antes de alcanzar la zona de entrega;
+- no puede comenzar una acción si sus condiciones previas no se cumplen.
+
+La planificación de tareas convierte estas relaciones en un grafo explícito.
+
+### 4.4.2. Qué aprenderás en este apartado
+
+Al finalizar este apartado deberías poder:
+
+1. representar acciones robóticas mediante vértices;
+2. representar dependencias mediante aristas dirigidas;
+3. distinguir entre tarea, estado, precondición y efecto;
+4. interpretar un grafo de tareas como un DAG;
+5. detectar dependencias circulares;
+6. calcular un orden de ejecución válido;
+7. reconocer cuándo varias tareas pueden ejecutarse en paralelo;
+8. representar condiciones, alternativas y recuperaciones;
+9. diferenciar planificación de tareas, planificación de movimiento y control;
+10. relacionar el grafo con ROS 2 Actions, planificación simbólica y automatización.
+
+### 4.4.3. Planificación de tareas y planificación de movimiento
+
+La planificación de tareas y la planificación de movimiento trabajan en niveles diferentes.
+
+| Planificación de tareas | Planificación de movimiento |
+|---|---|
+| Decide **qué** debe hacer el robot | Decide **cómo moverse** para hacerlo |
+| Usa acciones como vértices | Usa configuraciones o poses como vértices |
+| Representa dependencias lógicas | Representa movimientos geométricos válidos |
+| Produce un orden de acciones | Produce un camino o una trayectoria |
+| Puede operar con conceptos simbólicos | Trabaja con geometría, colisiones y cinemática |
+
+Una misión completa puede combinar ambas capas:
+
+```text
+Tarea: acercarse al objeto
+        ↓
+Planificador de movimiento
+        ↓
+Camino libre de colisiones
+        ↓
+Controlador
+        ↓
+Movimiento físico del robot
+```
+
+El grafo de tareas no necesita almacenar todos los detalles geométricos. Puede tratar la navegación, el agarre o la percepción como acciones de alto nivel.
+
+### 4.4.4. Acción, tarea, estado y objetivo
+
+Estos términos deben distinguirse.
+
+#### Acción
+
+Operación concreta que el robot puede intentar ejecutar:
+
+```text
+detectar_objeto
+mover_base
+cerrar_pinza
+```
+
+#### Tarea
+
+Unidad de trabajo que puede contener una o varias acciones:
+
+```text
+recoger_objeto
+entregar_pedido
+inspeccionar_zona
+```
+
+#### Estado
+
+Descripción de hechos que son verdaderos en un instante:
+
+```text
+objeto_detectado = verdadero
+pinza_cerrada = falso
+robot_en_zona_entrega = falso
+```
+
+#### Objetivo
+
+Condición que se desea alcanzar:
+
+```text
+objeto_en_zona_entrega = verdadero
+```
+
+En un grafo sencillo, cada vértice puede representar directamente una acción. En modelos más avanzados también pueden aparecer estados, decisiones o submisiones.
+
+### 4.4.5. Grafo dirigido de tareas
+
+Un grafo de tareas puede escribirse como:
+
+\[
+G=(V,E)
+\]
+
+donde:
+
+- \(V\) es el conjunto de tareas;
+- \(E\) es el conjunto de dependencias dirigidas.
+
+Una arista:
+
+\[
+u\rightarrow v
+\]
+
+significa:
+
+> La tarea \(u\) debe completarse antes de que la tarea \(v\) pueda ejecutarse.
+
+Por ejemplo:
+
+\[
+\text{detectar}\rightarrow\text{acercarse}
+\]
+
+indica que la aproximación depende de haber detectado previamente el objeto.
+
+### 4.4.6. Qué representa un vértice
+
+Un vértice puede representar:
+
+- una acción atómica;
+- una tarea compuesta;
+- una comprobación;
+- una condición de espera;
+- una operación de percepción;
+- una operación de navegación;
+- una acción de manipulación;
+- una tarea de comunicación;
+- una recuperación ante un fallo;
+- el inicio o el final de una misión.
+
+El significado de los vértices debe definirse con precisión.
+
+Por ejemplo, el vértice «agarrar objeto» podría significar:
+
+- enviar una orden de cierre a la pinza;
+- esperar a que termine la acción;
+- verificar la fuerza o la posición;
+- devolver éxito o fallo.
+
+Si el significado no está bien definido, el grafo puede parecer correcto y aun así no ser ejecutable.
+
+### 4.4.7. Qué representa una arista
+
+Una arista dirigida puede representar distintos tipos de relación:
+
+- precedencia temporal;
+- dependencia de datos;
+- necesidad de un recurso;
+- condición de seguridad;
+- activación de una tarea;
+- transición tras un resultado;
+- propagación de un fallo;
+- relación entre una tarea principal y una recuperación.
+
+La interpretación más sencilla será:
+
+```text
+A → B
+```
+
+> B no puede comenzar hasta que A haya terminado correctamente.
+
+En ejemplos más avanzados, las aristas podrán etiquetarse:
+
+```text
+detectar ──éxito──> acercarse
+detectar ──fallo──> volver_a_buscar
+```
+
+### 4.4.8. Dependencia directa y dependencia indirecta
+
+Una dependencia es directa cuando existe una arista entre dos tareas.
+
+```text
+A → B
+```
+
+B depende directamente de A.
+
+Una dependencia es indirecta cuando existe un camino dirigido:
+
+```text
+A → B → C
+```
+
+C depende indirectamente de A.
+
+Aunque no exista la arista \(A\rightarrow C\), C no podrá ejecutarse antes de A porque B actúa como tarea intermedia.
+
+Esta idea permite evitar aristas redundantes y mantener el grafo legible.
+
+### 4.4.9. Relaciones de precedencia
+
+La precedencia define qué acciones deben ocurrir antes que otras.
+
+Si se escribe:
+
+\[
+u\prec v
+\]
+
+se indica que \(u\) precede a \(v\).
+
+En una misión bien formada, la precedencia debería ser:
+
+- coherente;
+- no contradictoria;
+- compatible con las precondiciones;
+- suficientemente completa;
+- libre de ciclos no deseados.
+
+La relación de precedencia no obliga necesariamente a ejecutar una única tarea cada vez. Dos tareas sin dependencias entre ellas podrían ejecutarse en paralelo.
+
+### 4.4.10. El grafo de tareas como DAG
+
+Cuando las dependencias no contienen ciclos, el grafo es un **grafo dirigido acíclico**, o DAG.
+
+Un DAG es adecuado para representar una misión con un inicio, varias dependencias y una finalización.
+
+Ejemplo:
+
+```text
+iniciar sensores ──┐
+                   ├──> detectar objeto ──> acercarse
+cargar mapa ───────┘
+```
+
+Las dos primeras tareas pueden realizarse antes de la detección. El grafo no contiene ninguna dependencia que obligue a volver a una tarea anterior.
+
+### 4.4.11. Por qué un ciclo puede ser un problema
+
+Supongamos que aparecen estas dependencias:
+
+```text
+detectar → acercarse
+acercarse → agarrar
+agarrar → detectar
+```
+
+Entonces:
+
+- detectar exige haber agarrado;
+- agarrar exige haberse acercado;
+- acercarse exige haber detectado.
+
+Ninguna tarea puede comenzar.
+
+El ciclo indica una dependencia circular y hace imposible obtener un orden topológico completo.
+
+No todos los comportamientos repetitivos son errores. Un robot puede patrullar en bucle, pero esa repetición debería representarse mediante:
+
+- una condición externa;
+- una estructura de control;
+- una máquina de estados;
+- un nodo de repetición;
+- una nueva instancia de la misión.
+
+No conviene introducirla como una dependencia circular accidental dentro de un DAG.
+
+### 4.4.12. Misión básica de recogida y entrega
+
+Una misión didáctica puede utilizar las siguientes acciones:
+
+1. activar sensores;
+2. detectar objeto;
+3. estimar pose del objeto;
+4. planificar acercamiento;
+5. acercarse;
+6. verificar alcance;
+7. abrir pinza;
+8. agarrar;
+9. verificar agarre;
+10. planificar transporte;
+11. transportar;
+12. posicionarse para entregar;
+13. soltar;
+14. verificar entrega;
+15. finalizar misión.
+
+Una posible secuencia de dependencias es:
+
+```mermaid
+flowchart LR
+    A["Activar sensores"]
+    B["Detectar objeto"]
+    C["Estimar pose"]
+    D["Planificar acercamiento"]
+    E["Acercarse"]
+    F["Verificar alcance"]
+    G["Abrir pinza"]
+    H["Agarrar"]
+    I["Verificar agarre"]
+    J["Planificar transporte"]
+    K["Transportar"]
+    L["Posicionarse para entregar"]
+    M["Soltar"]
+    N["Verificar entrega"]
+    O["Finalizar"]
+
+    A --> B
+    B --> C
+    C --> D
+    D --> E
+    E --> F
+    G --> H
+    F --> H
+    H --> I
+    I --> J
+    J --> K
+    K --> L
+    L --> M
+    M --> N
+    N --> O
+```
+
+La acción «abrir pinza» puede ejecutarse antes de finalizar la aproximación, siempre que el sistema lo permita.
+
+### 4.4.13. Vértices de inicio y final
+
+Resulta útil añadir dos vértices especiales:
+
+```text
+INICIO
+FIN
+```
+
+El vértice `INICIO` conecta con todas las tareas que no tienen predecesores.
+
+El vértice `FIN` recibe aristas desde las tareas terminales.
+
+Esto facilita:
+
+- visualizar la misión completa;
+- comprobar que todas las tareas pertenecen al mismo flujo;
+- medir la duración total;
+- detectar ramas que no llegan al final;
+- construir una única vista del plan.
+
+Estos vértices pueden ser conceptuales y no corresponder a acciones físicas.
+
+### 4.4.14. Tareas disponibles
+
+Una tarea está estructuralmente disponible cuando todos sus predecesores han terminado.
+
+Si \(\operatorname{Pred}(v)\) es el conjunto de predecesores de \(v\), entonces:
+
+\[
+v\text{ disponible}
+\iff
+\forall u\in\operatorname{Pred}(v),\;u\text{ completada}
+\]
+
+Sin embargo, esto no siempre es suficiente. También deben cumplirse las precondiciones de la acción.
+
+Por ello conviene distinguir:
+
+- **desbloqueada por el grafo:** sus dependencias han terminado;
+- **ejecutable en el mundo:** sus precondiciones son verdaderas.
+
+### 4.4.15. Precondiciones y efectos
+
+Una acción puede describirse mediante:
+
+- precondiciones;
+- efectos si termina con éxito;
+- efectos si falla;
+- recursos necesarios;
+- duración o coste.
+
+Ejemplo:
+
+```text
+Acción: agarrar_objeto
+
+Precondiciones:
+- objeto_detectado
+- robot_cerca_del_objeto
+- pinza_abierta
+
+Efectos de éxito:
+- objeto_agarrado
+- pinza_cerrada
+
+Efectos de fallo:
+- objeto_agarrado = falso
+- requiere_reintento = verdadero
+```
+
+Las aristas representan dependencias estructurales. Las precondiciones comprueban que el estado real coincide con lo esperado.
+
+### 4.4.16. Estado simbólico de la misión
+
+El estado puede representarse mediante un conjunto de hechos:
+
+\[
+S=\{
+\text{objeto\_detectado},
+\text{robot\_cerca},
+\text{pinza\_abierta}
+\}
+\]
+
+Cuando una acción termina, modifica el estado:
+
+\[
+S'=(S\setminus E^-)\cup E^+
+\]
+
+donde:
+
+- \(E^-\) contiene hechos eliminados;
+- \(E^+\) contiene hechos añadidos.
+
+Por ejemplo, al cerrar correctamente la pinza:
+
+```text
+se elimina: pinza_abierta
+se añade: objeto_agarrado
+```
+
+Esta representación conecta los grafos de tareas con la planificación simbólica.
+
+### 4.4.17. Ordenamiento topológico
+
+Un **orden topológico** es una secuencia de los vértices de un DAG en la que cada tarea aparece después de todos sus predecesores.
+
+Si existe una arista:
+
+\[
+u\rightarrow v
+\]
+
+entonces \(u\) debe aparecer antes que \(v\).
+
+Ejemplo:
+
+```text
+detectar → acercarse → agarrar → transportar → soltar
+```
+
+Un orden válido es:
+
+```text
+detectar, acercarse, agarrar, transportar, soltar
+```
+
+El orden topológico no indica por sí solo cuánto dura cada tarea ni cómo se ejecuta. Solo respeta las dependencias.
+
+### 4.4.18. Algoritmo de Kahn
+
+El algoritmo de Kahn calcula un orden topológico utilizando los grados de entrada.
+
+Procedimiento:
+
+1. calcular el grado de entrada de cada vértice;
+2. insertar en una cola las tareas con grado de entrada cero;
+3. extraer una tarea disponible;
+4. añadirla al orden;
+5. eliminar conceptualmente sus aristas salientes;
+6. reducir el grado de entrada de sus sucesores;
+7. añadir a la cola los sucesores que quedan con grado cero;
+8. repetir hasta procesar todas las tareas.
+
+Si al terminar quedan vértices sin procesar, existe al menos un ciclo.
+
+Este algoritmo también permite mostrar de forma natural qué tareas están disponibles en cada instante.
+
+### 4.4.19. Grado de entrada como número de dependencias pendientes
+
+En un grafo de tareas, el grado de entrada puede interpretarse como el número de dependencias que todavía deben satisfacerse.
+
+Ejemplo:
+
+```text
+estimar pose ───────┐
+                    ├──> agarrar
+abrir pinza ────────┘
+```
+
+La tarea `agarrar` tiene inicialmente grado de entrada 2.
+
+Después de terminar `estimar pose`:
+
+```text
+dependencias pendientes = 1
+```
+
+Después de terminar `abrir pinza`:
+
+```text
+dependencias pendientes = 0
+```
+
+En ese momento queda estructuralmente disponible.
+
+### 4.4.20. Puede existir más de un orden válido
+
+Un DAG no siempre determina una única secuencia.
+
+Supongamos:
+
+```text
+activar cámara ────┐
+                   ├──> detectar objeto
+abrir pinza ───────┘
+```
+
+Dos órdenes parciales válidos son:
+
+```text
+activar cámara, abrir pinza, detectar objeto
+```
+
+y:
+
+```text
+abrir pinza, activar cámara, detectar objeto
+```
+
+Ambos respetan las dependencias.
+
+Cuando varias tareas tienen grado de entrada cero, el planificador puede decidir según:
+
+- prioridad;
+- duración;
+- disponibilidad de recursos;
+- consumo energético;
+- seguridad;
+- proximidad física;
+- política del sistema.
+
+### 4.4.21. Tareas paralelas
+
+Dos tareas pueden ejecutarse en paralelo cuando:
+
+- ninguna depende de la otra;
+- sus precondiciones son compatibles;
+- no compiten por un recurso exclusivo;
+- la ejecución simultánea es segura.
+
+Ejemplo:
+
+```text
+cargar mapa
+activar cámara
+comprobar batería
+```
+
+Estas tareas podrían comenzar simultáneamente.
+
+El grafo expresa el paralelismo potencial, pero el ejecutor debe comprobar si existen suficientes recursos para aprovecharlo.
+
+### 4.4.22. Barreras de sincronización
+
+Una tarea puede necesitar que terminen varias ramas.
+
+```text
+localizar robot ──────┐
+                      ├──> planificar acercamiento
+estimar pose objeto ──┘
+```
+
+`planificar acercamiento` actúa como una barrera de sincronización:
+
+- no puede comenzar tras completar solo una rama;
+- debe esperar a ambas;
+- su grado de entrada refleja el número de dependencias pendientes.
+
+Este patrón es frecuente cuando una acción necesita información procedente de varios sensores o subsistemas.
+
+### 4.4.23. Duraciones y camino crítico
+
+Si cada tarea tiene una duración estimada \(d(v)\), puede calcularse el instante más temprano de finalización:
+
+\[
+T(v)=d(v)+
+\max_{u\in\operatorname{Pred}(v)}T(u)
+\]
+
+Para una tarea sin predecesores:
+
+\[
+T(v)=d(v)
+\]
+
+La cadena de dependencias que determina la duración mínima total se denomina **camino crítico**.
+
+Las tareas del camino crítico requieren atención especial porque retrasarlas retrasa toda la misión.
+
+### 4.4.24. Pesos y costes de las tareas
+
+Los vértices o las aristas pueden almacenar costes como:
+
+- duración estimada;
+- energía;
+- distancia;
+- riesgo;
+- prioridad;
+- consumo de recursos;
+- probabilidad de fallo;
+- coste económico;
+- penalización por retraso.
+
+Una función de coste combinada podría ser:
+
+\[
+J=
+\alpha T+
+\beta E+
+\gamma R
+\]
+
+donde:
+
+- \(T\) es el tiempo;
+- \(E\) es el consumo energético;
+- \(R\) es el riesgo;
+- \(\alpha,\beta,\gamma\) son pesos elegidos según la misión.
+
+El orden más corto no siempre es el más seguro ni el más eficiente.
+
+### 4.4.25. Recursos compartidos
+
+Dos tareas independientes en el grafo pueden competir por el mismo recurso.
+
+Ejemplos:
+
+- una única cámara;
+- un brazo compartido;
+- una estación de carga;
+- una zona estrecha;
+- una herramienta;
+- un canal de comunicación;
+- un operador humano.
+
+Puede añadirse una restricción de exclusión:
+
+```text
+solo una tarea puede usar el brazo cada vez
+```
+
+Estas restricciones no siempre se representan bien mediante simples aristas de precedencia. Pueden requerir:
+
+- recursos etiquetados;
+- semáforos;
+- planificadores temporales;
+- nodos de reserva y liberación;
+- grafos de conflicto.
+
+### 4.4.26. Alternativas y ramas condicionales
+
+Una misión puede contener decisiones.
+
+Ejemplo:
+
+```text
+¿objeto detectado?
+   ├── sí  → acercarse
+   └── no  → cambiar punto de vista
+```
+
+Una arista puede etiquetarse con la condición que la activa.
+
+```text
+detectar ──éxito──> acercarse
+detectar ──fallo──> buscar_desde_otra_posición
+```
+
+Esto amplía el DAG básico hacia un grafo de ejecución condicionado.
+
+Para evitar ambigüedades, debe indicarse si:
+
+- se ejecuta una sola rama;
+- se ejecutan todas las ramas;
+- una rama es de recuperación;
+- varias ramas pueden activarse simultáneamente.
+
+### 4.4.27. Dependencias AND y OR
+
+En una dependencia **AND**, deben completarse todos los predecesores:
+
+```text
+A ──┐
+    ├──> C
+B ──┘
+```
+
+C requiere A **y** B.
+
+En una dependencia **OR**, basta con una alternativa:
+
+```text
+detectar con cámara ──────┐
+                          ├──> objeto localizado
+detectar con lidar ───────┘
+```
+
+El grafo dirigido simple representa naturalmente el caso AND, porque todos los predecesores cuentan en el grado de entrada.
+
+El caso OR necesita información adicional:
+
+- tipos de arista;
+- grupos de alternativas;
+- nodos de decisión;
+- condiciones de activación.
+
+### 4.4.28. Fallos, recuperación y replanificación
+
+Una acción robótica puede fallar por:
+
+- pérdida de percepción;
+- trayectoria bloqueada;
+- objeto desplazado;
+- agarre incorrecto;
+- batería insuficiente;
+- timeout;
+- controlador no disponible;
+- obstáculo inesperado.
+
+El plan debe definir qué ocurre después.
+
+Ejemplo:
+
+```text
+agarrar
+  ├── éxito → transportar
+  └── fallo → abrir pinza → reposicionar → reintentar
+```
+
+La recuperación puede:
+
+- repetir la acción;
+- ejecutar una tarea alternativa;
+- volver a una fase anterior;
+- solicitar ayuda;
+- cancelar la misión;
+- reconstruir el grafo con el nuevo estado.
+
+### 4.4.29. Reintentos y límites
+
+Un reintento no debe crear un bucle infinito sin control.
+
+Conviene definir:
+
+```text
+número máximo de intentos
+tiempo máximo
+condición de cancelación
+acción segura de salida
+```
+
+Por ejemplo:
+
+```text
+intentar agarrar como máximo 3 veces
+```
+
+Después del tercer fallo:
+
+```text
+dejar el brazo en posición segura
+informar del error
+finalizar la misión como fallida
+```
+
+La repetición pertenece al ejecutor o a una estructura de control supervisada, aunque el grafo pueda representar la rama de recuperación.
+
+### 4.4.30. Planificación jerárquica de tareas
+
+Una tarea de alto nivel puede descomponerse en subtareas.
+
+Ejemplo:
+
+```text
+ENTREGAR OBJETO
+├── localizar objeto
+├── recoger objeto
+│   ├── acercarse
+│   ├── abrir pinza
+│   ├── cerrar pinza
+│   └── verificar agarre
+└── depositar objeto
+    ├── navegar a destino
+    ├── posicionar brazo
+    ├── abrir pinza
+    └── verificar entrega
+```
+
+La planificación jerárquica evita construir un único grafo enorme.
+
+Cada tarea compuesta puede tener:
+
+- su propio subgrafo;
+- condiciones de entrada;
+- condiciones de salida;
+- estrategias alternativas;
+- políticas de recuperación.
+
+### 4.4.31. Tareas atómicas y tareas compuestas
+
+Una tarea atómica es ejecutada directamente por un componente:
+
+```text
+cerrar_pinza
+```
+
+Una tarea compuesta se descompone:
+
+```text
+recoger_objeto
+```
+
+La distinción depende del nivel de abstracción.
+
+Para el planificador de tareas, «navegar hasta la mesa» puede ser atómica. Internamente, Nav2 puede ejecutar planificación global, control local y recuperación.
+
+Esto permite tratar subsistemas complejos como cajas negras con una interfaz bien definida.
+
+### 4.4.32. Relación con máquinas de estados
+
+Una máquina de estados representa:
+
+- estados del sistema;
+- transiciones provocadas por eventos;
+- comportamientos asociados a cada estado.
+
+Un grafo de tareas representa principalmente:
+
+- acciones pendientes;
+- dependencias;
+- orden de ejecución;
+- paralelismo potencial.
+
+Ambos modelos pueden combinarse:
+
+- el grafo determina qué tarea debe ejecutarse;
+- una máquina de estados controla el ciclo interno de una tarea;
+- los resultados de la máquina activan nuevas ramas del grafo.
+
+### 4.4.33. Relación con árboles de comportamiento
+
+Un árbol de comportamiento organiza nodos mediante estructuras como:
+
+- secuencia;
+- selector;
+- paralelo;
+- condición;
+- acción.
+
+Resulta adecuado para ejecución reactiva.
+
+El grafo de tareas es especialmente claro para:
+
+- visualizar dependencias;
+- analizar precedencias;
+- calcular órdenes topológicos;
+- estudiar el paralelismo;
+- detectar ciclos;
+- estimar el camino crítico.
+
+Un plan puede convertirse en una estructura ejecutable mediante un árbol de comportamiento, pero ambos modelos no son idénticos.
+
+### 4.4.34. Relación con redes de Petri
+
+Las redes de Petri son útiles cuando se desea representar:
+
+- concurrencia;
+- sincronización;
+- recursos;
+- eventos;
+- bloqueos;
+- consumo y producción de condiciones.
+
+En una red de Petri:
+
+- los lugares representan condiciones o recursos;
+- las transiciones representan acciones;
+- las marcas representan el estado actual.
+
+Un DAG de tareas es más sencillo y adecuado para una primera introducción. Las redes de Petri permiten modelar comportamientos concurrentes más complejos.
+
+### 4.4.35. Relación con planificación simbólica
+
+La planificación simbólica describe acciones mediante:
+
+- precondiciones;
+- efectos;
+- estado inicial;
+- objetivo.
+
+El planificador busca una secuencia que transforme el estado inicial en un estado que satisfaga el objetivo.
+
+El resultado puede convertirse en un grafo de tareas:
+
+```text
+estado inicial
+      ↓
+acciones seleccionadas
+      ↓
+dependencias y orden
+      ↓
+ejecución de la misión
+```
+
+El grafo permite inspeccionar y ejecutar el plan, mientras que el planificador simbólico decide qué acciones son necesarias.
+
+### 4.4.36. Relación con ROS 2 Actions
+
+Una acción de ROS 2 resulta apropiada para tareas que:
+
+- tardan un tiempo en completarse;
+- proporcionan información de progreso;
+- pueden cancelarse;
+- producen un resultado final.
+
+Ejemplos:
+
+```text
+navegar hasta una pose
+seguir una trayectoria
+mover un brazo
+agarrar un objeto
+inspeccionar una zona
+```
+
+Un vértice del grafo puede activar una acción de ROS 2 y esperar:
+
+```text
+objetivo enviado
+      ↓
+feedback
+      ↓
+resultado: éxito, fallo o cancelación
+```
+
+El resultado determina qué vértices quedan disponibles después.
+
+### 4.4.37. Objetivo, feedback y resultado
+
+Una tarea ejecutada mediante una acción puede tener tres flujos principales.
+
+#### Objetivo
+
+Describe qué debe realizarse:
+
+```text
+navegar a la zona de carga
+```
+
+#### Feedback
+
+Informa del progreso:
+
+```text
+distancia restante
+porcentaje completado
+fase actual
+```
+
+#### Resultado
+
+Indica cómo terminó:
+
+```text
+éxito
+fallo
+cancelado
+timeout
+```
+
+El grafo no necesita implementar el controlador interno. Puede tratar la acción como una caja negra y utilizar su resultado para avanzar por la misión.
+
+### 4.4.38. Ejecutor del grafo de tareas
+
+El ejecutor es el componente que transforma el grafo estático en una misión activa.
+
+Debe mantener, como mínimo, los conjuntos:
+
+```text
+pendientes
+disponibles
+en ejecución
+completadas
+fallidas
+canceladas
+```
+
+En cada ciclo:
+
+1. actualiza el resultado de las tareas activas;
+2. marca las tareas terminadas;
+3. comprueba las dependencias;
+4. evalúa precondiciones;
+5. selecciona nuevas tareas;
+6. reserva recursos;
+7. inicia su ejecución;
+8. activa recuperaciones cuando sea necesario.
+
+El grafo describe las relaciones. El ejecutor administra el estado dinámico.
+
+### 4.4.39. Robots manipuladores
+
+En una misión de manipulación pueden aparecer tareas como:
+
+```text
+detectar objeto
+estimar pose
+seleccionar agarre
+planificar movimiento
+abrir pinza
+aproximar
+cerrar pinza
+verificar agarre
+transportar
+colocar
+retirar brazo
+```
+
+Cada acción puede delegarse en subsistemas diferentes:
+
+- percepción;
+- cinemática inversa;
+- planificación de movimiento;
+- controlador articular;
+- sensor de fuerza;
+- pinza.
+
+El grafo coordina estos subsistemas sin sustituirlos.
+
+### 4.4.40. Planificación de tareas multi-robot
+
+En una misión con varios robots también debe decidirse quién ejecuta cada tarea.
+
+Puede representarse mediante atributos:
+
+```text
+inspeccionar_A → robot_1
+transportar_caja → robot_2
+abrir_puerta → robot_3
+```
+
+El problema combina:
+
+- dependencias entre tareas;
+- asignación de robots;
+- capacidades;
+- tiempos;
+- distancias;
+- recursos compartidos;
+- comunicación;
+- sincronización.
+
+Una tarea puede requerir dos robots simultáneamente:
+
+```text
+levantar carga pesada
+```
+
+En ese caso es necesaria una barrera de sincronización antes de comenzar.
+
+### 4.4.41. Validación de un plan
+
+Antes de ejecutar el grafo conviene comprobar:
+
+1. que todos los vértices tienen un identificador único;
+2. que todas las aristas conectan tareas existentes;
+3. que no hay ciclos no permitidos;
+4. que existe al menos una tarea inicial;
+5. que las tareas terminales llegan al final;
+6. que toda tarea es alcanzable desde el inicio;
+7. que las precondiciones pueden llegar a satisfacerse;
+8. que los recursos solicitados existen;
+9. que las ramas de fallo tienen una salida segura;
+10. que el plan puede completarse bajo las hipótesis consideradas.
+
+Una validación estructural correcta no garantiza que el mundo real evolucione como se esperaba, pero evita muchos errores antes de comenzar.
+
+### 4.4.42. Errores comunes
+
+#### Dibujar flechas sin definir su significado
+
+Debe quedar claro si indican precedencia, éxito, fallo o transferencia de datos.
+
+#### Confundir una acción con un estado
+
+«Objeto agarrado» es un estado. «Agarrar objeto» es una acción.
+
+#### Construir un ciclo accidental
+
+Una dependencia circular puede impedir que la misión comience.
+
+#### Suponer que existe un único orden
+
+Un DAG puede permitir varias secuencias y tareas paralelas.
+
+#### Ignorar precondiciones
+
+Una tarea desbloqueada por el grafo puede no ser ejecutable en el estado actual.
+
+#### No comprobar los resultados
+
+Enviar una orden no significa que la acción haya terminado con éxito.
+
+#### Mezclar planificación y control
+
+El grafo debe coordinar acciones, no implementar todos los controladores.
+
+#### No diseñar recuperaciones
+
+Las acciones físicas pueden fallar y el plan debe contemplarlo.
+
+#### Permitir reintentos infinitos
+
+Toda repetición debe tener límites y una salida segura.
+
+#### Ignorar recursos compartidos
+
+Dos tareas paralelas pueden competir por el mismo sensor, herramienta o zona.
+
+### 4.4.43. Criterios para construir un buen grafo de tareas
+
+Un grafo de tareas útil debería cumplir:
+
+1. **dirección clara:** cada flecha tiene un significado definido;
+2. **ausencia de ciclos accidentales:** el plan principal puede ordenarse;
+3. **acciones bien delimitadas:** cada vértice tiene entrada, ejecución y resultado;
+4. **precondiciones explícitas:** se conoce cuándo una tarea es ejecutable;
+5. **efectos definidos:** se conoce cómo cambia el estado;
+6. **fallos contemplados:** existen recuperaciones o salidas seguras;
+7. **paralelismo controlado:** las tareas simultáneas no compiten de forma insegura;
+8. **recursos identificados:** cada tarea declara lo que necesita;
+9. **niveles de abstracción coherentes:** no se mezclan detalles incompatibles;
+10. **observabilidad:** el ejecutor puede conocer el estado de cada tarea;
+11. **cancelación segura:** una misión puede detenerse de manera controlada;
+12. **trazabilidad:** puede explicarse por qué se ejecutó cada acción.
+
+### 4.4.44. Preguntas de comprobación
+
+1. ¿Qué representa un vértice en un grafo de tareas?
+2. ¿Qué significa una arista dirigida \(A\rightarrow B\)?
+3. ¿Por qué suele utilizarse un DAG?
+4. ¿Qué indica el grado de entrada de una tarea?
+5. ¿Cuándo queda disponible una tarea?
+6. ¿Qué diferencia existe entre dependencia y precondición?
+7. ¿Puede haber más de un orden topológico válido?
+8. ¿Cuándo pueden ejecutarse dos tareas en paralelo?
+9. ¿Qué ocurre si el grafo contiene un ciclo?
+10. ¿Qué diferencia existe entre una tarea atómica y una compuesta?
+11. ¿Cómo se representa una rama de recuperación?
+12. ¿Qué aporta una acción de ROS 2 al ejecutar un vértice?
+13. ¿Por qué el grafo no debe implementar directamente el controlador?
+14. ¿Qué información adicional necesita una dependencia OR?
+15. ¿Qué comprobaciones deben realizarse antes de ejecutar una misión?
+
+---
+
+### 4.4.45. Código del apartado
+
+El código principal de este apartado se encuentra en:
+
+[Ver `04_planificacion_tareas_robot.py` en el repositorio](https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/blob/main/Grafos/04_robotica/04_planificacion_tareas_robot.py)
+
+Este script representa una misión robótica mediante un **grafo dirigido acíclico**:
+
+- cada vértice es una tarea;
+- cada arista dirigida es una dependencia;
+- las tareas almacenan duración, categoría, recurso y resultado programado;
+- las aristas pueden activarse siempre, tras un éxito o tras un fallo;
+- el ejecutor permite tareas paralelas siempre que no compartan el mismo recurso;
+- el primer control de agarre falla de forma programada y activa una rama de recuperación;
+- al terminar se calcula el camino crítico del subgrafo realmente ejecutado.
+
+La misión contiene acciones de percepción, planificación, navegación, manipulación, verificación y recuperación. Entre las acciones principales aparecen:
+
+```text
+detectar objeto
+→ acercarse al objeto
+→ agarrar el objeto
+→ transportar el objeto
+→ soltar el objeto
+```
+
+Además, se incluyen tareas auxiliares como la activación de sensores, la carga del mapa, la estimación de la pose, las comprobaciones de agarre y la recuperación tras un fallo.
+
+#### Creación del grafo de tareas
+
+La función `crear_grafo_mision()` construye el `DiGraph`, añade los atributos de cada tarea y crea las dependencias dirigidas con su condición de activación.
+
+```python
+def crear_grafo_mision():
+    """Crea el DAG de una misión robótica de recogida y entrega."""
+
+    graph = nx.DiGraph()
+
+    for node, attributes in TASKS.items():
+        node_attributes = dict(attributes)
+        node_attributes.setdefault("programmed_result", SUCCESS)
+        graph.add_node(node, **node_attributes)
+
+    for origin, destination, condition in DEPENDENCIES:
+        graph.add_edge(
+            origin,
+            destination,
+            condition=condition,
+            label=(
+                ""
+                if condition == ALWAYS
+                else "éxito" if condition == SUCCESS else "fallo"
+            ),
+        )
+
+    graph.graph["resource_order"] = list(RESOURCE_ORDER)
+    graph.graph["resource_labels"] = dict(RESOURCE_LABELS)
+    graph.graph["start_node"] = "INI"
+    graph.graph["end_node"] = "FIN"
+
+    return graph
+```
+
+Los vértices se definen en el diccionario `TASKS`. Cada tarea almacena información como:
+
+```python
+{
+    "name": "Detectar objeto",
+    "short_name": "Detectar",
+    "category": "percepcion",
+    "duration": 3,
+    "resource": "camara",
+}
+```
+
+Las dependencias se definen como ternas:
+
+```text
+(origen, destino, condición)
+```
+
+Por ejemplo:
+
+```python
+("SEN", "DET", ALWAYS)
+("VAG1", "PLT", SUCCESS)
+("VAG1", "REC1", FAILURE)
+```
+
+La primera dependencia indica que la detección requiere que los sensores estén activados. Las otras dos expresan una bifurcación condicionada: si la primera verificación del agarre termina con éxito se continúa hacia el transporte; si falla, se activa la recuperación.
+
+#### Validación estructural del plan
+
+Antes de simular la misión se comprueba que el grafo sea dirigido, acíclico, alcanzable desde `INI` y capaz de conducir a `FIN`.
+
+```python
+def validar_grafo_tareas(graph):
+    """Valida la estructura estática del grafo antes de ejecutarlo."""
+
+    if not graph.is_directed():
+        raise ValueError("La misión debe representarse con un grafo dirigido.")
+
+    if not nx.is_directed_acyclic_graph(graph):
+        cycle = nx.find_cycle(graph, orientation="original")
+        raise ValueError(f"El grafo de tareas contiene un ciclo: {cycle}")
+
+    start_node = graph.graph["start_node"]
+    end_node = graph.graph["end_node"]
+
+    if graph.in_degree(start_node) != 0:
+        raise ValueError("La tarea INI no puede tener predecesores.")
+
+    if graph.out_degree(end_node) != 0:
+        raise ValueError("La tarea FIN no puede tener sucesores.")
+
+    unreachable = [
+        node
+        for node in graph.nodes()
+        if node != start_node and not nx.has_path(graph, start_node, node)
+    ]
+
+    if unreachable:
+        raise ValueError(
+            "Todas las tareas deben ser alcanzables desde INI: "
+            + ", ".join(unreachable)
+        )
+
+    dead_ends = [
+        node
+        for node in graph.nodes()
+        if node != end_node and not nx.has_path(graph, node, end_node)
+    ]
+
+    if dead_ends:
+        raise ValueError(
+            "Todas las tareas deben poder conducir a FIN: "
+            + ", ".join(dead_ends)
+        )
+
+    for node, data in graph.nodes(data=True):
+        if data.get("duration", -1) < 0:
+            raise ValueError(f"La duración de {node} no puede ser negativa.")
+
+        if not data.get("resource"):
+            raise ValueError(f"La tarea {node} debe declarar un recurso.")
+
+    valid_conditions = {ALWAYS, SUCCESS, FAILURE}
+
+    for origin, destination, data in graph.edges(data=True):
+        condition = data.get("condition", ALWAYS)
+
+        if condition not in valid_conditions:
+            raise ValueError(
+                f"Condición desconocida en {origin}→{destination}: {condition}"
+            )
+
+    return {
+        "topological_order": list(nx.topological_sort(graph)),
+        "number_of_tasks": graph.number_of_nodes(),
+        "number_of_dependencies": graph.number_of_edges(),
+    }
+```
+
+Esta validación también calcula un orden topológico y devuelve el número de tareas y dependencias.
+
+#### Comprobación de dependencias
+
+La función siguiente distingue entre:
+
+- dependencias obligatorias de tipo AND;
+- ramas condicionales activadas por éxito o fallo.
+
+```python
+def dependencias_satisfechas(
+    graph,
+    node,
+    statuses,
+    triggered_condition_edges,
+):
+    """Comprueba dependencias AND y activaciones condicionales OR."""
+
+    incoming = list(graph.in_edges(node, data=True))
+
+    if not incoming:
+        return True
+
+    always_edges = [
+        (origin, destination)
+        for origin, destination, data in incoming
+        if data.get("condition", ALWAYS) == ALWAYS
+    ]
+
+    conditional_edges = [
+        (origin, destination)
+        for origin, destination, data in incoming
+        if data.get("condition", ALWAYS) != ALWAYS
+    ]
+
+    always_ready = all(
+        statuses[origin] == COMPLETED
+        for origin, _ in always_edges
+    )
+
+    if not always_ready:
+        return False
+
+    if not conditional_edges:
+        return True
+
+    return any(
+        edge in triggered_condition_edges
+        for edge in conditional_edges
+    )
+```
+
+Una tarea con varias dependencias permanentes solo queda preparada cuando todas se han completado. En cambio, si recibe varias aristas condicionales, basta con que se haya activado la rama correspondiente al resultado producido.
+
+#### Obtención de las tareas disponibles
+
+```python
+def obtener_tareas_disponibles(
+    graph,
+    statuses,
+    triggered_condition_edges,
+):
+    """Devuelve las tareas pendientes cuyas dependencias están satisfechas."""
+
+    return [
+        node
+        for node in graph.nodes()
+        if statuses[node] == PENDING
+        and dependencias_satisfechas(
+            graph=graph,
+            node=node,
+            statuses=statuses,
+            triggered_condition_edges=triggered_condition_edges,
+        )
+    ]
+```
+
+Esta función recorre las tareas pendientes y selecciona aquellas cuyas dependencias ya están satisfechas. El conjunto puede contener varias tareas simultáneamente, lo que permite representar paralelismo.
+
+#### Activación de ramas según el resultado
+
+```python
+def activar_dependencias_por_resultado(
+    graph,
+    node,
+    result,
+    satisfied_edges,
+    triggered_condition_edges,
+    inactive_condition_edges,
+):
+    """Actualiza aristas satisfechas, activadas e inactivas tras una tarea."""
+
+    recent_edges = set()
+
+    for _, successor, data in graph.out_edges(node, data=True):
+        edge = (node, successor)
+        condition = data.get("condition", ALWAYS)
+
+        if condition == ALWAYS:
+            if result == SUCCESS:
+                satisfied_edges.add(edge)
+                recent_edges.add(edge)
+            continue
+
+        if condition == result:
+            triggered_condition_edges.add(edge)
+            satisfied_edges.add(edge)
+            recent_edges.add(edge)
+        else:
+            inactive_condition_edges.add(edge)
+
+    return recent_edges
+```
+
+Cuando una tarea termina:
+
+- las aristas permanentes se satisfacen si la tarea tuvo éxito;
+- la rama que coincide con el resultado se activa;
+- las ramas incompatibles quedan inactivas.
+
+Esto permite representar el fallo del primer agarre sin introducir un ciclo. La recuperación se desarrolla mediante nuevas tareas:
+
+```text
+VAG1
+  └─ fallo → REC1 → REC2 → AGR2 → VAG2
+```
+
+#### Cálculo del camino crítico activo
+
+El camino crítico no se calcula sobre ramas que nunca llegaron a ejecutarse. Primero se construye el subgrafo activo y después se acumulan las duraciones según el orden topológico.
+
+```python
+def calcular_camino_critico_activo(
+    graph,
+    statuses,
+    triggered_condition_edges,
+):
+    """Calcula el camino crítico del subgrafo realmente ejecutado."""
+
+    executed_nodes = {
+        node
+        for node, status in statuses.items()
+        if status in {COMPLETED, FAILED}
+    }
+
+    active_graph = nx.DiGraph()
+
+    for node in executed_nodes:
+        active_graph.add_node(node, **graph.nodes[node])
+
+    for origin, destination, data in graph.edges(data=True):
+        if origin not in executed_nodes or destination not in executed_nodes:
+            continue
+
+        condition = data.get("condition", ALWAYS)
+
+        if condition == ALWAYS or (origin, destination) in triggered_condition_edges:
+            active_graph.add_edge(origin, destination)
+
+    order = list(nx.topological_sort(active_graph))
+    earliest_finish = {}
+    predecessor = {}
+
+    for node in order:
+        duration = active_graph.nodes[node].get("duration", 0)
+        incoming = list(active_graph.predecessors(node))
+
+        if not incoming:
+            earliest_finish[node] = duration
+            predecessor[node] = None
+            continue
+
+        best_predecessor = max(
+            incoming,
+            key=lambda candidate: earliest_finish[candidate],
+        )
+
+        earliest_finish[node] = (
+            earliest_finish[best_predecessor] + duration
+        )
+        predecessor[node] = best_predecessor
+
+    end_node = graph.graph["end_node"]
+
+    if end_node not in predecessor:
+        raise ValueError("FIN no pertenece al subgrafo ejecutado.")
+
+    critical_path = [end_node]
+    current = end_node
+
+    while predecessor[current] is not None:
+        current = predecessor[current]
+        critical_path.append(current)
+
+    critical_path.reverse()
+
+    critical_edges = {
+        (origin, destination)
+        for origin, destination in zip(
+            critical_path[:-1],
+            critical_path[1:],
+        )
+    }
+
+    return {
+        "path": critical_path,
+        "nodes": set(critical_path),
+        "edges": critical_edges,
+        "duration": earliest_finish[end_node],
+        "active_graph": active_graph,
+    }
+```
+
+La función obtiene:
+
+- el camino crítico;
+- sus vértices;
+- sus aristas;
+- su duración;
+- el subgrafo realmente ejecutado.
+
+En esta demostración, el camino crítico incluye la recuperación activada tras el primer agarre fallido.
+
+#### Validación de la ejecución
+
+Al terminar se comprueba que la simulación haya alcanzado `FIN`, que el primer agarre haya fallado, que la recuperación se haya activado, que el segundo agarre haya tenido éxito y que ningún recurso se haya usado simultáneamente por dos tareas.
+
+```python
+def validar_ejecucion(graph, result):
+    """Comprueba los resultados esenciales de la simulación."""
+
+    statuses = result["statuses"]
+
+    if statuses["FIN"] != COMPLETED:
+        raise ValueError("La misión debe alcanzar FIN.")
+
+    if statuses["VAG1"] != FAILED:
+        raise ValueError("El primer control de agarre debe fallar.")
+
+    if statuses["VAG2"] != COMPLETED:
+        raise ValueError("El segundo control de agarre debe tener éxito.")
+
+    if ("VAG1", "REC1") not in result["triggered_condition_edges"]:
+        raise ValueError("El fallo debe activar la rama de recuperación.")
+
+    if ("VAG1", "PLT") not in result["inactive_condition_edges"]:
+        raise ValueError("La rama de éxito del primer intento debe desactivarse.")
+
+    if ("VAG2", "PLT") not in result["triggered_condition_edges"]:
+        raise ValueError("El segundo agarre debe desbloquear el transporte.")
+
+    if result["total_duration"] <= 0:
+        raise ValueError("La duración total debe ser positiva.")
+
+    if result["critical_path"][0] != "INI":
+        raise ValueError("El camino crítico debe comenzar en INI.")
+
+    if result["critical_path"][-1] != "FIN":
+        raise ValueError("El camino crítico debe terminar en FIN.")
+
+    intervals_by_resource = {}
+
+    for node, start_time in result["start_times"].items():
+        duration = graph.nodes[node]["duration"]
+
+        if duration == 0:
+            continue
+
+        resource = graph.nodes[node]["resource"]
+        interval = (
+            start_time,
+            result["end_times"][node],
+            node,
+        )
+        intervals_by_resource.setdefault(resource, []).append(interval)
+
+    for resource, intervals in intervals_by_resource.items():
+        intervals.sort()
+
+        for first, second in zip(intervals[:-1], intervals[1:]):
+            if first[1] > second[0]:
+                raise ValueError(
+                    f"El recurso {resource} se usa simultáneamente por "
+                    f"{first[2]} y {second[2]}."
+                )
+```
+
+Los resultados deterministas de la demostración son:
+
+| Resultado | Valor |
+|---|---:|
+| Tareas | 21 |
+| Dependencias | 23 |
+| Duración total | 34 unidades |
+| Tareas inicialmente paralelas | `SEN`, `MAP`, `AP0` |
+| Fallo programado | `VAG1` |
+| Rama de recuperación | `REC1 → REC2 → AGR2 → VAG2` |
+| Estados de la animación | 93 |
+
+---
+
+### 4.4.46. Resultado visual
+
+![Planificación de tareas de una misión robótica](https://raw.githubusercontent.com/IvanCS-Chenfu/M-todos-Matem-ticos/main/Grafos/assets/04_robotica/04_planificacion_tareas_robot.png)
+
+La imagen representa el estado final de la misión.
+
+En la parte superior aparece el grafo dirigido completo. Los vértices corresponden a tareas y las flechas muestran sus dependencias. El camino crítico activo se resalta y atraviesa la rama de recuperación, ya que la primera verificación del agarre termina con fallo.
+
+La rama directa entre `VAG1` y `PLT` queda atenuada porque no llegó a activarse. En su lugar, la ejecución continúa por:
+
+```text
+VAG1 → REC1 → REC2 → AGR2 → VAG2 → PLT
+```
+
+El panel izquierdo resume el estado final:
+
+- tiempo total igual a 34;
+- ninguna tarea disponible;
+- ninguna tarea en ejecución;
+- 20 tareas completadas;
+- una tarea fallida.
+
+La parte inferior muestra una línea temporal por recursos. En ella pueden observarse:
+
+- la ejecución paralela inicial de `SEN`, `MAP` y `AP0`;
+- el uso exclusivo de la cámara, el cómputo, la base móvil, el brazo y la verificación;
+- la duración de cada tarea;
+- el instante final de la misión.
+
+---
+
+### 4.4.47. Vídeo o demostración visual
+
+[04_planificacion_tareas_robot.webm](https://github.com/user-attachments/assets/3c251915-bbc7-49c0-b607-cd748e586c5e)
+
+El vídeo debe mostrar la animación completa desde la validación inicial del DAG hasta el resumen final.
+
+Durante la reproducción se observa:
+
+1. la presentación del grafo completo;
+2. la activación de `INI`;
+3. el desbloqueo simultáneo de `SEN`, `MAP` y `AP0`;
+4. la ejecución paralela de tareas que utilizan recursos diferentes;
+5. la aparición progresiva de nuevas tareas disponibles;
+6. la reducción de dependencias pendientes;
+7. la ejecución de percepción, planificación, navegación y manipulación;
+8. el fallo programado de `VAG1`;
+9. la desactivación de la rama directa de éxito;
+10. la activación de la rama de recuperación;
+11. el segundo intento de agarre;
+12. la continuación hacia el transporte y la entrega;
+13. la llegada a `FIN`;
+14. el resaltado del camino crítico activo;
+15. el resumen temporal y el uso de recursos.
+
+La animación permite comprender que el grafo no es solamente una lista fija de acciones. Durante la ejecución, las tareas cambian de estado, compiten por recursos, desbloquean sucesoras y activan ramas distintas según su resultado.
+
+---
+
+### 4.4.48. Resumen rápido
+
+- Las acciones de una misión pueden representarse como vértices de un grafo dirigido.
+- Las aristas expresan dependencias y precedencias.
+- Un DAG permite calcular un orden topológico.
+- El grado de entrada indica cuántas dependencias estructurales permanecen pendientes.
+- Varias tareas pueden quedar disponibles simultáneamente.
+- La ausencia de una dependencia no garantiza que dos tareas puedan ejecutarse en paralelo: también deben comprobarse recursos y seguridad.
+- Las precondiciones describen cuándo una acción puede ejecutarse.
+- Los efectos describen cómo cambia el estado tras la acción.
+- Las ramas condicionadas permiten diferenciar éxito, fallo y recuperación.
+- Las tareas compuestas pueden descomponerse en subgrafos.
+- ROS 2 Actions permite ejecutar acciones largas con objetivo, feedback, cancelación y resultado.
+- El grafo coordina los subsistemas; los controladores y planificadores especializados pueden tratarse como cajas negras.
+
+---
+
+### 4.4.49. Conexiones con otras páginas
+
+| Página / apartado | Relación |
+|---|---|
+| [1.2. Elementos básicos de un grafo](https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos#12-elementos-básicos-de-un-grafo) | Permite interpretar las acciones como vértices y las dependencias como aristas dirigidas |
+| [1.3. Tipos de grafos](https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos#13-tipos-de-grafos) | Introduce los grafos dirigidos y los DAG utilizados para representar precedencias |
+| [1.4. Caminos, ciclos, conectividad y árboles](https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos#14-caminos-ciclos-conectividad-y-árboles) | Ayuda a interpretar cadenas de dependencias y a detectar ciclos que bloquean la misión |
+| [2.1. Cómo representar un grafo en un ordenador](https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos#21-cómo-representar-un-grafo-en-un-ordenador) | Explica cómo almacenar tareas, sucesores, predecesores, atributos y estados |
+| [3.10. Grafos dirigidos acíclicos y ordenamiento topológico](https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos-(2)#310-grafos-dirigidos-acíclicos-y-ordenamiento-topológico) | Proporciona el algoritmo principal para obtener un orden de ejecución válido |
+| [4.1. Por qué los grafos son importantes en robótica](https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos-(2)#41-por-qué-los-grafos-son-importantes-en-robótica) | Presenta los grafos de tareas como una de las representaciones fundamentales en robótica |
+| [4.2. Grafos para navegación](https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos-(2)#42-grafos-para-navegación) | Una tarea de navegación puede convertirse en un vértice ejecutado por un planificador y un controlador externos |
+| [4.3. Grafos para planificación de movimiento](https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos-(3)#43-grafos-para-planificación-de-movimiento) | Las tareas de acercamiento, agarre o colocación pueden delegar en planificadores geométricos |
+| [4.5. Grafos de conocimiento y grafos semánticos](https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos-(3)#45-grafos-de-conocimiento-y-grafos-semánticos) | Aporta objetos, lugares, propiedades y relaciones que pueden utilizarse para seleccionar y parametrizar tareas |
+| [6.1. Introducción a SLAM](https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos-(4)#61-introducción-a-slam) | Las tareas de navegación dependen de la pose y del mapa estimados por el sistema |
+
+---
+
+### 4.4.50. Siguiente lectura recomendada
+
+Después de estudiar cómo representar acciones, dependencias, precondiciones y órdenes de ejecución, las siguientes lecturas recomendadas son:
+
+1. [4.5. Grafos de conocimiento y grafos semánticos](https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos-(3)#45-grafos-de-conocimiento-y-grafos-semánticos)  
+   Para representar los objetos, lugares, propiedades y relaciones que permiten al robot decidir qué tareas tienen sentido.
+
+2. [5.1. De grafos normales a grafos de restricciones](https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos-(3)#51-de-grafos-normales-a-grafos-de-restricciones)  
+   Para comprender cómo las relaciones entre variables pueden utilizarse no solo para ordenar acciones, sino también para formular problemas de estimación y optimización.
+
+3. [6.1. Introducción a SLAM](https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos-(4)#61-introducción-a-slam)  
+   Para estudiar cómo el robot obtiene el mapa y la pose que necesitan muchas tareas de navegación y manipulación.
+
+4. [7.1. Librerías y herramientas de optimización de grafos](https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos-(6)#71-librerías-y-herramientas-de-optimización-de-grafos)  
+   Para conocer herramientas que permiten implementar, visualizar y analizar estructuras de grafos dentro de sistemas robóticos.
+
+> **Idea de continuidad:**  
+> El grafo de tareas indica qué acciones deben ejecutarse y en qué orden. El siguiente apartado añade conocimiento semántico para que el robot pueda razonar sobre qué objetos existen, dónde están y qué relaciones mantienen.
 
 ---
 
@@ -83,12 +3252,12 @@ flowchart LR
     A --> E
     A --> F
 
-    click A "https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos-(2)#45-grafos-de-conocimiento-y-grafos-semánticos"
-    click B "https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos-(2)#457-qué-representa-un-vértice"
-    click C "https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos-(2)#456-representación-mediante-triples"
-    click D "https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos-(2)#4519-de-la-percepción-al-grafo"
-    click E "https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos-(2)#4525-consultas-sobre-el-grafo"
-    click F "https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos-(2)#4532-relación-con-la-planificación-de-tareas"
+    click A "https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos-(3)#45-grafos-de-conocimiento-y-grafos-semánticos"
+    click B "https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos-(3)#457-qué-representa-un-vértice"
+    click C "https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos-(3)#456-representación-mediante-triples"
+    click D "https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos-(3)#4519-de-la-percepción-al-grafo"
+    click E "https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos-(3)#4525-consultas-sobre-el-grafo"
+    click F "https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos-(3)#4532-relación-con-la-planificación-de-tareas"
 ```
 
 ### 4.5.1. Idea central
@@ -2438,15 +5607,15 @@ No se incluye un apartado de vídeo, ya que en este ejemplo la imagen estática 
 | [1.3. Tipos de grafos](https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos#13-tipos-de-grafos) | Introduce grafos dirigidos, etiquetados, ponderados y multigrafos |
 | [1.4. Caminos, ciclos, conectividad y árboles](https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos#14-caminos-ciclos-conectividad-y-árboles) | Ayuda a interpretar caminos semánticos, vecindades y componentes |
 | [2.1. Cómo representar un grafo en un ordenador](https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos#21-cómo-representar-un-grafo-en-un-ordenador) | Explica cómo almacenar atributos, etiquetas, diccionarios y listas de adyacencia |
-| [3.1. BFS](https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos-(2)#31-búsqueda-en-anchura-bfs) | Puede utilizarse para explorar entidades cercanas o relaciones por niveles |
-| [3.2. DFS](https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos-(2)#32-búsqueda-en-profundidad-dfs) | Permite recorrer cadenas semánticas y analizar subgrafos |
+| [3.1. BFS](https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos#31-búsqueda-en-anchura-bfs) | Puede utilizarse para explorar entidades cercanas o relaciones por niveles |
+| [3.2. DFS](https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos#32-búsqueda-en-profundidad-dfs) | Permite recorrer cadenas semánticas y analizar subgrafos |
 | [3.9. Centralidad, PageRank y comunidades](https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos-(2)#39-centralidad-pagerank-y-detección-de-comunidades) | Permite identificar entidades importantes, grupos y relaciones estructurales |
 | [4.1. Por qué los grafos son importantes en robótica](https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos-(2)#41-por-qué-los-grafos-son-importantes-en-robótica) | Sitúa los grafos semánticos dentro de las representaciones robóticas |
 | [4.2. Grafos para navegación](https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos-(2)#42-grafos-para-navegación) | Un lugar obtenido mediante una consulta semántica puede convertirse en objetivo de navegación |
-| [4.3. Grafos para planificación de movimiento](https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos-(2)#43-grafos-para-planificación-de-movimiento) | Las relaciones `puede_agarrar` o `alcanzable` pueden depender de la geometría y las colisiones |
-| [4.4. Grafos para planificación de tareas](https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos-(2)#44-grafos-para-planificación-de-tareas) | El planificador utiliza el conocimiento para seleccionar acciones, objetos y lugares |
+| [4.3. Grafos para planificación de movimiento](https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos-(3)#43-grafos-para-planificación-de-movimiento) | Las relaciones `puede_agarrar` o `alcanzable` pueden depender de la geometría y las colisiones |
+| [4.4. Grafos para planificación de tareas](https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos-(3)#44-grafos-para-planificación-de-tareas) | El planificador utiliza el conocimiento para seleccionar acciones, objetos y lugares |
 | [6.1. Introducción a SLAM](https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos-(4)#61-introducción-a-slam) | Los mapas semánticos pueden asociar conocimiento a poses y elementos del mapa |
-| [7.1. Librerías y herramientas de optimización de grafos](https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos-(5)#71-librerías-y-herramientas-de-optimización-de-grafos) | Presenta herramientas para construir, consultar, visualizar y optimizar grafos |
+| [7.1. Librerías y herramientas de optimización de grafos](https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos-(6)#71-librerías-y-herramientas-de-optimización-de-grafos) | Presenta herramientas para construir, consultar, visualizar y optimizar grafos |
 
 ---
 
@@ -2454,10 +5623,10 @@ No se incluye un apartado de vídeo, ya que en este ejemplo la imagen estática 
 
 Después de estudiar cómo un robot representa objetos, lugares, personas y relaciones semánticas, las siguientes lecturas recomendadas son:
 
-1. [5.1. De grafos normales a grafos de restricciones](https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos-(2)#51-de-grafos-normales-a-grafos-de-restricciones)  
+1. [5.1. De grafos normales a grafos de restricciones](https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos-(3)#51-de-grafos-normales-a-grafos-de-restricciones)  
    Para comprender cómo pasar de relaciones descriptivas a restricciones matemáticas entre variables.
 
-2. [5.2. Optimización en grafos](https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos-(2)#52-optimización-en-grafos)  
+2. [5.2. Optimización en grafos](https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos-(3)#52-optimización-en-grafos)  
    Para estudiar cómo ajustar variables del grafo cuando las observaciones contienen ruido o contradicciones.
 
 3. [6.1. Introducción a SLAM](https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos-(4)#61-introducción-a-slam)  
@@ -4610,12 +7779,12 @@ El vídeo funciona, por tanto, como transición entre un grafo convencional y la
 | [1.5. Grafos ponderados](https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos#15-grafos-ponderados) | Ayuda a entender que una arista puede almacenar información adicional, aunque una matriz de información es más rica que un peso escalar |
 | [2.1. Cómo representar un grafo en un ordenador](https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos#21-cómo-representar-un-grafo-en-un-ordenador) | Explica cómo almacenar atributos en vértices y aristas |
 | [4.2. Grafos para navegación](https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos-(2)#42-grafos-para-navegación) | Allí una arista representa un movimiento posible; aquí representa una medición que restringe poses |
-| [4.3. Grafos para planificación de movimiento](https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos-(2)#43-grafos-para-planificación-de-movimiento) | Permite comparar grafos de configuraciones con grafos de variables estimadas |
+| [4.3. Grafos para planificación de movimiento](https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos-(3)#43-grafos-para-planificación-de-movimiento) | Permite comparar grafos de configuraciones con grafos de variables estimadas |
 | [4.5. Grafos de conocimiento y grafos semánticos](https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos-(3)#45-grafos-de-conocimiento-y-grafos-semánticos) | Muestra que las aristas pueden tener significado; en este apartado ese significado se convierte además en una función matemática |
 | [5.2. Optimización en grafos](https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos-(3)#52-optimización-en-grafos) | Desarrolla cómo minimizar la suma de errores definida por las restricciones |
 | [6.1. Introducción a SLAM](https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos-(4)#61-introducción-a-slam) | Presenta el problema de estimar simultáneamente la trayectoria y el mapa |
 | [6.2. Graph SLAM](https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos-(4)#62-graph-slam) | Aplica directamente los vértices de pose, las restricciones, los residuos y la optimización |
-| [7.1. Librerías y herramientas de optimización de grafos](https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos-(5)#71-librerías-y-herramientas-de-optimización-de-grafos) | Relaciona estas ecuaciones con implementaciones en bibliotecas especializadas |
+| [7.1. Librerías y herramientas de optimización de grafos](https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos-(6)#71-librerías-y-herramientas-de-optimización-de-grafos) | Relaciona estas ecuaciones con implementaciones en bibliotecas especializadas |
 
 ---
 
@@ -4634,7 +7803,7 @@ También resultan útiles:
 3. [6.2. Graph SLAM](https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos-(4)#62-graph-slam)  
    Para aplicar la formulación a trayectorias, odometría, observaciones y cierres de ciclo.
 
-4. [7.1. Librerías y herramientas de optimización de grafos](https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos-(5)#71-librerías-y-herramientas-de-optimización-de-grafos)  
+4. [7.1. Librerías y herramientas de optimización de grafos](https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos-(6)#71-librerías-y-herramientas-de-optimización-de-grafos)  
    Para conocer cómo se representan estas variables y factores en software.
 
 > **Idea de continuidad:**  
@@ -13024,6646 +16193,23 @@ Las siguientes lecturas recomendadas son:
 
 ---
 
-<a id="5-5-priors-y-anclaje-del-grafo"></a>
-
-## 5.5. Priors y anclaje del grafo
-
-En un grafo de restricciones relativas, las aristas indican cómo deben relacionarse unas variables con otras.
-
-Por ejemplo, una medición entre dos poses puede expresar:
-
-$$
-z_{ij}\approx x_i^{-1}\oplus x_j
-$$
-
-Esta restricción permite conocer la posición de \(x_j\) respecto a \(x_i\), pero no determina por sí sola dónde está situado el conjunto completo respecto al mundo.
-
-```text
-las aristas relativas fijan la forma interna del grafo
-
-pero no fijan su posición y orientación globales
-```
-
-Si todas las poses se trasladan y giran juntas, las transformaciones relativas pueden permanecer exactamente iguales.
-
-El grafo conserva su geometría interna, pero puede “flotar” sobre el plano.
-
-Para elegir un sistema de referencia se introduce un **prior**, es decir, una restricción absoluta sobre una variable.
-
-```text
-sin prior
-→ existe libertad global de traslación y rotación
-
-con prior
-→ se define el origen y la orientación del mapa
-```
-
-En un problema de poses 2D, un prior sobre la primera pose puede escribirse como:
-
-$$
-x_0\approx z_0^{\text{prior}}
-$$
-
-Su coste es:
-
-$$
-F_0(x_0)
-=
-e_0(x_0)^T
-\Omega_0
-e_0(x_0)
-$$
-
-El coste total del grafo pasa a ser:
-
-$$
-F(x)
-=
-F_0(x_0)
-+
-\sum_{(i,j)\in E}
-e_{ij}(x)^T
-\Omega_{ij}
-e_{ij}(x)
-$$
-
-```mermaid
-flowchart LR
-    W["Sistema de referencia mundial"]
-    P["Prior sobre x₀"]
-    X0["Pose x₀"]
-    X1["Pose x₁"]
-    X2["Pose x₂"]
-    R1["Restricción relativa z₀₁"]
-    R2["Restricción relativa z₁₂"]
-    M["Mapa anclado"]
-
-    W --> P
-    P --> X0
-    X0 --> R1
-    R1 --> X1
-    X1 --> R2
-    R2 --> X2
-    X2 --> M
-
-    click R1 "https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos-(3)#51-de-grafos-normales-a-grafos-de-restricciones"
-    click P "https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos-(3)#55-priors-y-anclaje-del-grafo"
-    click M "https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos-(4)#62-graph-slam"
-```
-
----
-
-### 5.5.1. Idea central
-
-Un grafo formado exclusivamente por restricciones relativas puede determinar:
-
-- distancias relativas;
-- orientaciones relativas;
-- forma de la trayectoria;
-- coherencia interna;
-- cierres de ciclo.
-
-Sin embargo, no puede determinar de manera única:
-
-- el origen global;
-- la orientación global;
-- la posición absoluta de la trayectoria.
-
-La solución no es un único conjunto de poses, sino una familia de soluciones equivalentes.
-
----
-
-### 5.5.2. Ejemplo intuitivo
-
-Supongamos tres poses en línea:
-
-```text
-x₀ ── 1 m ── x₁ ── 1 m ── x₂
-```
-
-Una posible solución es:
-
-```text
-x₀ = (0, 0)
-x₁ = (1, 0)
-x₂ = (2, 0)
-```
-
-Otra solución igualmente válida es:
-
-```text
-x₀ = (10, 5)
-x₁ = (11, 5)
-x₂ = (12, 5)
-```
-
-Las diferencias relativas siguen siendo:
-
-```text
-x₁ - x₀ = 1 m
-x₂ - x₁ = 1 m
-```
-
-El coste relativo no cambia.
-
----
-
-### 5.5.3. Traslación global
-
-Si todas las posiciones se trasladan mediante el mismo vector \(t\):
-
-$$
-p_i'=p_i+t
-$$
-
-entonces:
-
-$$
-p_j'-p_i'
-=
-(p_j+t)-(p_i+t)
-$$
-
-y:
-
-$$
-p_j'-p_i'=p_j-p_i
-$$
-
-Las restricciones relativas no pueden observar esa traslación común.
-
-En dos dimensiones existen dos grados de libertad de traslación:
-
-```text
-traslación global en x
-traslación global en y
-```
-
----
-
-### 5.5.4. Rotación global
-
-En un grafo de poses 2D, también puede aplicarse una rotación global.
-
-Si:
-
-$$
-x_i'=g\oplus x_i
-$$
-
-para una transformación global fija \(g\), entonces:
-
-$$
-(x_i')^{-1}\oplus x_j'
-$$
-
-mantiene la misma relación relativa que:
-
-$$
-x_i^{-1}\oplus x_j
-$$
-
-Por tanto, el grafo completo puede girarse sin cambiar sus mediciones relativas.
-
----
-
-### 5.5.5. Libertad de gauge
-
-La libertad global que no puede observarse recibe el nombre de **libertad de gauge**.
-
-En un pose graph conectado de \(SE(2)\), normalmente existen tres grados de libertad de gauge:
-
-```text
-traslación global en x
-traslación global en y
-rotación global
-```
-
-En \(SE(3)\) aparecen seis:
-
-```text
-tres traslaciones
-tres rotaciones
-```
-
-El término *gauge* indica que varias representaciones describen la misma geometría física relativa.
-
----
-
-### 5.5.6. Soluciones equivalentes
-
-Sea una solución:
-
-$$
-X=
-\{x_0,x_1,\ldots,x_n\}
-$$
-
-Si se aplica la misma transformación global \(g\) a todas las poses:
-
-$$
-X'=
-\{g\oplus x_0,g\oplus x_1,\ldots,g\oplus x_n\}
-$$
-
-entonces, para restricciones puramente relativas:
-
-$$
-F(X')=F(X)
-$$
-
-Ambos conjuntos pertenecen a la misma clase de equivalencia.
-
-El optimizador no puede elegir uno de ellos sin información adicional.
-
----
-
-### 5.5.7. El grafo puede conservar su forma
-
-La ausencia de prior no significa que el grafo carezca de estructura.
-
-Puede estar perfectamente determinada su geometría interna.
-
-```text
-distancias relativas:
-determinadas
-
-ángulos relativos:
-determinados
-
-posición global:
-indeterminada
-
-orientación global:
-indeterminada
-```
-
-Esto distingue un problema de gauge de un problema con pocas restricciones internas.
-
----
-
-### 5.5.8. Grafo flotante
-
-Se dice que el grafo “flota” porque puede trasladarse o girarse como un bloque rígido.
-
-La expresión es visualmente útil:
-
-```text
-las aristas mantienen unidos los nodos
-
-pero nada une el conjunto al mundo
-```
-
-Una animación puede mostrar varias copias del mismo grafo en posiciones diferentes, todas con el mismo coste.
-
----
-
-### 5.5.9. Qué es un prior
-
-Un prior es una restricción que expresa conocimiento previo sobre una variable.
-
-Para una pose:
-
-$$
-x_i\approx z_i^{\text{prior}}
-$$
-
-Puede representar:
-
-- el origen elegido para el mapa;
-- una pose conocida;
-- una observación GPS;
-- un landmark con posición conocida;
-- una calibración previa;
-- una condición inicial;
-- una referencia externa.
-
-En un factor graph, suele representarse mediante un factor unario.
-
----
-
-### 5.5.10. Factor unario
-
-Una restricción relativa conecta dos variables:
-
-```text
-xᵢ ── factor binario ── xⱼ
-```
-
-Un prior afecta a una sola:
-
-```text
-prior ── x₀
-```
-
-Por ello se denomina factor unario.
-
-Su función de error depende únicamente de la variable anclada:
-
-$$
-e_0=e_0(x_0)
-$$
-
----
-
-### 5.5.11. Prior sobre una pose 2D
-
-Para una pose:
-
-$$
-x_0=
-\begin{bmatrix}
-p_x\\
-p_y\\
-\theta
-\end{bmatrix}
-$$
-
-un prior puede fijar:
-
-$$
-z_0^{\text{prior}}
-=
-\begin{bmatrix}
-p_x^0\\
-p_y^0\\
-\theta^0
-\end{bmatrix}
-$$
-
-Un caso frecuente es:
-
-$$
-z_0^{\text{prior}}
-=
-\begin{bmatrix}
-0\\
-0\\
-0
-\end{bmatrix}
-$$
-
-Así, la primera pose define el origen del mapa.
-
----
-
-### 5.5.12. Residuo del prior
-
-En forma simplificada:
-
-$$
-e_0=
-x_0-z_0^{\text{prior}}
-$$
-
-En una implementación coherente con \(SE(2)\), puede utilizarse:
-
-$$
-e_0
-=
-\operatorname{Log}
-\left(
-(z_0^{\text{prior}})^{-1}
-\oplus x_0
-\right)
-$$
-
-La función `Log` transforma la diferencia de grupo en un vector del espacio tangente.
-
----
-
-### 5.5.13. Coste del prior
-
-El término de coste es:
-
-$$
-F_0
-=
-e_0^T
-\Omega_0
-e_0
-$$
-
-donde:
-
-$$
-\Omega_0=\Sigma_0^{-1}
-$$
-
-Una información grande obliga a que la pose quede muy cerca del valor prior.
-
-Una información pequeña permite que el resto de las restricciones la desplace.
-
----
-
-### 5.5.14. Prior duro
-
-Un prior duro fija una variable exactamente.
-
-Conceptualmente:
-
-```text
-x₀ no se optimiza
-x₀ permanece constante
-```
-
-Puede implementarse:
-
-- eliminando sus grados de libertad del sistema;
-- marcando la variable como fija;
-- imponiendo una restricción exacta.
-
-Ventajas:
-
-- elimina directamente el gauge;
-- reduce el número de incógnitas;
-- evita elegir una covarianza artificial.
-
----
-
-### 5.5.15. Prior blando
-
-Un prior blando permite modificar la variable, pero penaliza su separación respecto al valor conocido.
-
-Se expresa mediante una covarianza finita:
-
-$$
-\Sigma_0
-$$
-
-y una información:
-
-$$
-\Omega_0=\Sigma_0^{-1}
-$$
-
-Ventajas:
-
-- representa conocimiento absoluto incierto;
-- permite fusionar GPS, balizas o landmarks conocidos;
-- evita tratar como exacta una referencia ruidosa.
-
----
-
-### 5.5.16. Diferencia entre fijar y medir
-
-Debe distinguirse:
-
-```text
-pose fijada:
-no forma parte de las variables libres
-
-pose con prior:
-sigue siendo una variable,
-pero recibe un coste absoluto
-```
-
-Ambas estrategias eliminan el gauge si restringen suficientemente los grados de libertad globales.
-
-No obstante, su interpretación probabilística y numérica es diferente.
-
----
-
-### 5.5.17. Prior e inicialización no son lo mismo
-
-Una estimación inicial es el punto desde el que comienza un método iterativo.
-
-Un prior es una restricción que permanece en la función de coste.
-
-```text
-inicialización:
-indica dónde empieza el optimizador
-
-prior:
-indica qué soluciones deben ser penalizadas
-```
-
-Asignar inicialmente:
-
-```text
-x₀ = (0,0,0)
-```
-
-no ancla el grafo si después \(x_0\) sigue siendo completamente libre y no existe un factor absoluto.
-
----
-
-### 5.5.18. Origen del mapa
-
-En muchos sistemas se elige:
-
-$$
-x_0=(0,0,0)
-$$
-
-Esto no significa necesariamente que el robot se encuentre en el origen de un sistema geográfico real.
-
-Significa que:
-
-```text
-el mapa local adopta la primera pose
-como origen y orientación de referencia
-```
-
-Todas las demás poses se interpretan respecto a ese marco.
-
----
-
-### 5.5.19. Sistema local y sistema global
-
-Un mapa puede ser coherente en un sistema local sin estar georreferenciado.
-
-#### Sistema local
-
-```text
-origen elegido arbitrariamente
-orientación definida por la primera pose
-```
-
-#### Sistema global
-
-```text
-coordenadas conocidas respecto al mundo
-por ejemplo UTM, GPS o una instalación
-```
-
-Un prior local fija el gauge.
-
-Un prior global también relaciona el mapa con una referencia física externa.
-
----
-
-### 5.5.20. Landmark conocido
-
-Un landmark con posición absoluta conocida puede anclar el grafo.
-
-Supongamos:
-
-$$
-l_k=l_k^{\text{mundo}}
-$$
-
-Si el robot observa ese landmark mediante una restricción:
-
-$$
-z_{ik}\approx h(x_i,l_k)
-$$
-
-la posición conocida de \(l_k\) transmite información absoluta a la pose \(x_i\).
-
-Después, las restricciones relativas propagan esa referencia al resto del grafo.
-
----
-
-### 5.5.21. Un landmark puede no fijar toda la orientación
-
-El efecto de un landmark depende del modelo de observación.
-
-Por ejemplo, una única distancia a un punto conocido puede restringir la posición a una circunferencia, pero no determinar una pose completa.
-
-Una observación de rumbo y distancia aporta más información.
-
-Por tanto, para eliminar todo el gauge debe comprobarse qué grados de libertad observa realmente la restricción absoluta.
-
----
-
-### 5.5.22. GPS como prior
-
-Una medición GPS puede proporcionar una restricción absoluta sobre la posición:
-
-$$
-e_i^{\text{GPS}}
-=
-p_i-z_i^{\text{GPS}}
-$$
-
-Normalmente no fija directamente la orientación.
-
-En \(SE(2)\), si solo se añade una posición GPS aislada, puede quedar libertad de rotación global alrededor de ese punto.
-
-Varias observaciones GPS en poses diferentes pueden contribuir a determinar también la orientación de la trayectoria.
-
----
-
-### 5.5.23. Brújula o rumbo absoluto
-
-Una brújula puede proporcionar un prior angular:
-
-$$
-e_i^\theta
-=
-\operatorname{wrap}
-(\theta_i-z_i^\theta)
-$$
-
-Este factor restringe la orientación global, pero no la traslación.
-
-La combinación:
-
-```text
-posición absoluta
-+
-rumbo absoluto
-```
-
-puede anclar completamente una pose 2D.
-
----
-
-### 5.5.24. Prior parcial
-
-Un prior no tiene por qué restringir todas las componentes.
-
-Puede afectar solo a:
-
-- \(x\);
-- \(y\);
-- \(\theta\);
-- una combinación de ellas.
-
-Una matriz de información diagonal puede reflejarlo:
-
-$$
-\Omega_0=
-\begin{bmatrix}
-\omega_x & 0 & 0\\
-0 & \omega_y & 0\\
-0 & 0 & \omega_\theta
-\end{bmatrix}
-$$
-
-Un peso nulo representa una dirección no restringida en el modelo idealizado.
-
----
-
-### 5.5.25. Prior completo en \(SE(2)\)
-
-Para eliminar los tres grados de libertad globales de un grafo 2D conectado, puede utilizarse un prior completo sobre una pose:
-
-$$
-\Omega_0\succ0
-$$
-
-Esto significa que la información es definida positiva y penaliza:
-
-```text
-traslación en x
-traslación en y
-orientación
-```
-
-La solución queda expresada en el marco definido por ese prior.
-
----
-
-### 5.5.26. Componentes desconectadas
-
-Si el grafo tiene varias componentes conectadas, un único prior solo ancla la componente que contiene la variable priorizada.
-
-```text
-componente A con prior:
-anclada
-
-componente B sin conexión:
-continúa flotando
-```
-
-Cada componente independiente necesita suficiente información absoluta para eliminar su propio gauge.
-
----
-
-### 5.5.27. Cierre de ciclo no sustituye al prior
-
-Un cierre de ciclo mejora la consistencia interna:
-
-```text
-x₀ → x₁ → x₂ → x₃ → x₀
-```
-
-Puede corregir deriva y deformaciones relativas.
-
-Sin embargo, todas las poses del ciclo todavía pueden trasladarse y girarse juntas.
-
-Por tanto:
-
-```text
-cierre de ciclo
-≠
-referencia absoluta
-```
-
----
-
-### 5.5.28. Prior y cierre de ciclo cumplen funciones diferentes
-
-#### Prior
-
-- fija el sistema de referencia;
-- elimina el gauge;
-- aporta información absoluta.
-
-#### Cierre de ciclo
-
-- conecta zonas visitadas en momentos diferentes;
-- corrige deriva;
-- aumenta la rigidez interna;
-- reduce inconsistencias relativas.
-
-Ambos factores son complementarios.
-
----
-
-### 5.5.29. Efecto sobre la función de coste
-
-Sin prior:
-
-$$
-F_{\text{rel}}(X)
-=
-\sum_{(i,j)\in E}
-e_{ij}^T
-\Omega_{ij}
-e_{ij}
-$$
-
-Con prior:
-
-$$
-F_{\text{anclado}}(X)
-=
-e_0^T\Omega_0e_0
-+
-F_{\text{rel}}(X)
-$$
-
-La primera función es invariante ante una transformación global común.
-
-La segunda deja de serlo porque el prior está expresado en un marco fijo.
-
----
-
-### 5.5.30. Visualización de la invariancia
-
-Una demostración didáctica puede construir varias configuraciones:
-
-```text
-configuración A:
-grafo en el origen
-
-configuración B:
-mismo grafo trasladado
-
-configuración C:
-mismo grafo trasladado y girado
-```
-
-Sin prior:
-
-$$
-F_{\text{rel}}(A)
-=
-F_{\text{rel}}(B)
-=
-F_{\text{rel}}(C)
-$$
-
-Con prior:
-
-```text
-solo la configuración compatible
-con la referencia absoluta
-mantiene el coste mínimo
-```
-
----
-
-### 5.5.31. Jacobiano y direcciones no observables
-
-Al linealizar los residuos:
-
-$$
-e(X+\Delta X)
-\approx
-e(X)+J\Delta X
-$$
-
-las transformaciones globales infinitesimales producen direcciones de \(\Delta X\) que no modifican los residuos relativos.
-
-Estas direcciones pertenecen al espacio nulo del jacobiano:
-
-$$
-Jv=0
-$$
-
-Representan los grados de libertad no observables.
-
----
-
-### 5.5.32. Hessiana singular
-
-En mínimos cuadrados:
-
-$$
-H\approx J^T\Omega J
-$$
-
-Si existe un vector no nulo \(v\) tal que:
-
-$$
-Jv=0
-$$
-
-entonces:
-
-$$
-Hv=0
-$$
-
-Por tanto, \(H\) tiene un espacio nulo y no es invertible.
-
-Esto explica algebraicamente por qué el problema sin anclaje no tiene una solución única.
-
----
-
-### 5.5.33. Sistema normal sin anclar
-
-La actualización suele obtenerse mediante:
-
-$$
-H\Delta X=-g
-$$
-
-Si \(H\) es singular:
-
-- puede no existir una solución única;
-- un solucionador directo puede fallar;
-- pueden aparecer advertencias numéricas;
-- la actualización puede depender de regularizaciones implícitas;
-- el resultado global puede variar arbitrariamente.
-
-El problema no se resuelve simplemente aumentando el número de iteraciones.
-
----
-
-### 5.5.34. Efecto del prior sobre la Hessiana
-
-El prior añade información a las filas y columnas asociadas a la variable anclada.
-
-Conceptualmente:
-
-$$
-H_{\text{total}}
-=
-H_{\text{relativo}}
-+
-H_{\text{prior}}
-$$
-
-Si el anclaje elimina todas las direcciones de gauge, la matriz puede adquirir rango completo.
-
-Entonces el sistema tiene una solución local única respecto al marco elegido.
-
----
-
-### 5.5.35. Anclaje mediante eliminación de variables
-
-Si \(x_0\) se fija exactamente, sus componentes no necesitan aparecer como incógnitas.
-
-El vector de actualización puede ser:
-
-$$
-\Delta X=
-\begin{bmatrix}
-\Delta x_1\\
-\Delta x_2\\
-\vdots\\
-\Delta x_n
-\end{bmatrix}
-$$
-
-en lugar de incluir \(\Delta x_0\).
-
-Las restricciones conectadas a \(x_0\) siguen afectando al sistema, pero su valor se considera conocido.
-
----
-
-### 5.5.36. Anclaje mediante un prior muy fuerte
-
-Otra estrategia es usar una covarianza muy pequeña:
-
-$$
-\Sigma_0=\varepsilon I
-$$
-
-con \(\varepsilon\) pequeño.
-
-Entonces:
-
-$$
-\Omega_0=
-\frac{1}{\varepsilon}I
-$$
-
-El resultado se aproxima a una variable fija.
-
-Sin embargo, pesos excesivamente grandes pueden producir problemas de escala y condicionamiento numérico.
-
----
-
-### 5.5.37. No usar información infinita
-
-En una implementación numérica no debe utilizarse literalmente:
-
-$$
-\Omega=\infty
-$$
-
-Las alternativas razonables son:
-
-- fijar la variable;
-- eliminar sus grados de libertad;
-- usar una información finita coherente;
-- reformular el sistema.
-
-Un valor enorme elegido arbitrariamente puede dominar las demás restricciones y empeorar el condicionamiento.
-
----
-
-### 5.5.38. Priors incoherentes
-
-Dos priors pueden contradecirse.
-
-Por ejemplo:
-
-```text
-prior A:
-x₀ ≈ (0,0,0)
-
-prior B:
-x₀ ≈ (5,0,0)
-```
-
-Si ambos tienen gran información, el problema intenta encontrar un compromiso con coste alto.
-
-Los priors no son órdenes mágicas independientes del modelo; también son mediciones y pueden contener errores.
-
----
-
-### 5.5.39. Varios priors compatibles
-
-Varios priors pueden ser útiles cuando representan observaciones absolutas reales:
-
-- GPS en distintos instantes;
-- balizas conocidas;
-- landmarks cartografiados;
-- orientación magnética;
-- restricciones de altura.
-
-La función total incluye todos sus términos:
-
-$$
-F(X)
-=
-\sum_{k\in P}
-e_k^{\text{prior}\,T}
-\Omega_k^{\text{prior}}
-e_k^{\text{prior}}
-+
-\sum_{(i,j)\in E}
-e_{ij}^T\Omega_{ij}e_{ij}
-$$
-
----
-
-### 5.5.40. Prior mínimo para elegir coordenadas
-
-Cuando el objetivo es únicamente eliminar el gauge, basta elegir una referencia.
-
-En un grafo 2D conectado puede fijarse completamente una pose:
-
-```text
-x₀ = (0,0,0)
-```
-
-Este prior no afirma necesariamente que exista un sensor absoluto.
-
-Puede ser simplemente una convención de coordenadas.
-
----
-
-### 5.5.41. Prior físico y prior de gauge
-
-Conviene distinguir dos usos.
-
-#### Prior de gauge
-
-```text
-elige una representación
-entre soluciones equivalentes
-```
-
-Ejemplo:
-
-```text
-fijar la primera pose en el origen
-```
-
-#### Prior físico
-
-```text
-incorpora una observación absoluta real
-con incertidumbre
-```
-
-Ejemplo:
-
-```text
-GPS, baliza o landmark conocido
-```
-
-El primer tipo define coordenadas.
-
-El segundo añade información sobre el mundo.
-
----
-
-### 5.5.42. Anclaje y marginalización
-
-En sistemas incrementales pueden eliminarse variables antiguas mediante marginalización.
-
-La información eliminada se resume en un nuevo factor prior sobre las variables restantes.
-
-Por tanto, un prior también puede representar:
-
-```text
-información acumulada
-procedente de variables que ya no están explícitas
-```
-
-Este prior suele ser denso y puede introducir correlaciones.
-
----
-
-### 5.5.43. Errores comunes
-
-#### Confundir prior con estimación inicial
-
-Empezar en el origen no fija la variable.
-
-#### Pensar que un cierre de ciclo elimina el gauge
-
-Solo mejora la estructura relativa.
-
-#### Fijar una pose y añadir además un prior contradictorio
-
-Puede duplicar o distorsionar la restricción.
-
-#### Usar un peso arbitrariamente enorme
-
-Puede empeorar el condicionamiento.
-
-#### Anclar una componente y olvidar otra desconectada
-
-La segunda seguirá siendo singular.
-
-#### Suponer que cualquier landmark fija una pose completa
-
-Depende del modelo de observación.
-
-#### Ignorar la incertidumbre de una referencia absoluta
-
-GPS y balizas también tienen ruido.
-
-#### Confundir mapa local con mapa global
-
-Un mapa anclado en \(x_0\) puede seguir sin estar georreferenciado.
-
-#### Eliminar demasiados grados de libertad
-
-Puede imponerse una geometría absoluta que los sensores no justifican.
-
-#### Interpretar el gauge como error físico
-
-Las soluciones relacionadas por una transformación global pueden describir exactamente la misma situación relativa.
-
----
-
-### 5.5.44. Preguntas de comprobación
-
-1. ¿Por qué un grafo de restricciones relativas puede flotar?
-2. ¿Qué transformaciones globales permanecen sin observar en \(SE(2)\)?
-3. ¿Cuántos grados de libertad de gauge existen normalmente en \(SE(3)\)?
-4. ¿Qué significa que dos soluciones sean equivalentes?
-5. ¿Qué es un prior?
-6. ¿Por qué se representa como un factor unario?
-7. ¿Qué diferencia existe entre un prior y una restricción relativa?
-8. ¿Qué diferencia existe entre un prior y una inicialización?
-9. ¿Qué diferencia existe entre fijar una variable y añadir un prior blando?
-10. ¿Qué representa la covarianza del prior?
-11. ¿Qué ocurre al aumentar la información del prior?
-12. ¿Por qué un cierre de ciclo no fija el sistema global?
-13. ¿Cómo puede un landmark conocido anclar un grafo?
-14. ¿Una única distancia a un landmark determina una pose completa?
-15. ¿Qué componentes puede restringir un GPS?
-16. ¿Cómo puede restringirse la orientación absoluta?
-17. ¿Qué sucede en un grafo con componentes desconectadas?
-18. ¿Qué significa \(Jv=0\)?
-19. ¿Por qué la Hessiana puede ser singular?
-20. ¿Cómo cambia la Hessiana al añadir un prior?
-21. ¿Cómo puede eliminarse una pose fija del vector de incógnitas?
-22. ¿Por qué no conviene utilizar información infinita?
-23. ¿Qué ocurre cuando dos priors son incompatibles?
-24. ¿Qué diferencia existe entre un prior de gauge y un prior físico?
-25. ¿Por qué la marginalización puede producir un prior?
-26. ¿Qué significa elegir la primera pose como origen?
-27. ¿Un mapa local anclado está necesariamente georreferenciado?
-28. ¿Qué debe comprobarse antes de afirmar que el gauge se ha eliminado?
-29. ¿Cómo se reconoce numéricamente un sistema no anclado?
-30. ¿Cómo se conecta este apartado con Pose Graph SLAM?
-
----
-
-### 5.5.45. Código del apartado
-
-El código principal de este apartado se encuentra en:
-
-[Ver `05_prior_anclaje_grafo.py` en el repositorio](https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/blob/main/Grafos/05_optimizacion/05_prior_anclaje_grafo.py)
-
-El ejemplo construye un pose graph de cuatro poses en $SE(2)$ y compara:
-
-```text
-un grafo formado solo por restricciones relativas
-
-el mismo grafo con un prior sobre la primera pose
-```
-
-También genera tres configuraciones globales:
-
-```text
-A:
-configuración original
-
-B:
-configuración trasladada
-
-C:
-configuración rotada y trasladada
-```
-
-Las tres conservan la misma geometría interna y el mismo coste relativo. El prior rompe esa equivalencia y selecciona la configuración compatible con el sistema de referencia mundial.
-
-Los datos deterministas son:
-
-```python
-    "x1": np.array([2.0, 0.35, np.deg2rad(12.0)], dtype=float),
-    "x2": np.array([3.75, 1.55, np.deg2rad(36.0)], dtype=float),
-    "x3": np.array([2.25, 3.10, np.deg2rad(82.0)], dtype=float),
-}
-
-ARISTAS_RELATIVAS = [
-    ("x0", "x1", "odometría"),
-    ("x1", "x2", "odometría"),
-    ("x2", "x3", "odometría"),
-    ("x3", "x0", "cierre de ciclo"),
-]
-
-SIGMAS_RELATIVAS = np.array(
-    [0.18, 0.18, np.deg2rad(4.0)],
-    dtype=float,
-)
-
-RUIDO_CIERRE = np.array(
-    [0.08, -0.05, np.deg2rad(2.0)],
-    dtype=float,
-)
-
-POSE_PRIOR = np.array([0.0, 0.0, 0.0], dtype=float)
-SIGMAS_PRIOR = np.array(
-    [0.10, 0.10, np.deg2rad(2.0)],
-    dtype=float,
-)
-
-TRANSFORMACION_TRASLADADA = np.array(
-    [3.40, 1.45, 0.0],
-    dtype=float,
-)
-
-TRANSFORMACION_ROTADA = np.array(
-    [-1.20, 2.35, np.deg2rad(35.0)],
-    dtype=float,
-)
-
-
-```
-
-Las poses base son:
-
-| Pose | Posición $x$ | Posición $y$ | Orientación |
-|---|---:|---:|---:|
-| `x0` | `0.000 m` | `0.000 m` | `0.000°` |
-| `x1` | `2.000 m` | `0.350 m` | `12.000°` |
-| `x2` | `3.750 m` | `1.550 m` | `36.000°` |
-| `x3` | `2.250 m` | `3.100 m` | `82.000°` |
-
-Las restricciones son:
-
-```text
-x0 → x1:
-odometría
-
-x1 → x2:
-odometría
-
-x2 → x3:
-odometría
-
-x3 → x0:
-cierre de ciclo
-```
-
-El cierre de ciclo incorpora un pequeño error determinista:
-
-$$
-\delta z_{30}
-=
-\begin{bmatrix}
-0.08\\
--0.05\\
-2^\circ
-\end{bmatrix}
-$$
-
-Esto permite obtener un coste relativo pequeño, pero distinto de cero.
-
----
-
-#### Normalización angular
-
-```python
-def normalizar_angulo(angulo):
-    """Normaliza un ángulo al intervalo [-pi, pi)."""
-
-    angulo = float(angulo)
-    if not np.isfinite(angulo):
-        raise ValueError("El ángulo debe ser finito.")
-
-    return float((angulo + np.pi) % (2.0 * np.pi) - np.pi)
-```
-
-La orientación se normaliza al intervalo:
-
-$$
-[-\pi,\pi)
-$$
-
-Así, dos orientaciones equivalentes no generan residuos artificialmente grandes por atravesar el límite de $\pm\pi$.
-
----
-
-#### Validación de poses
-
-```python
-def validar_pose(pose, nombre="pose"):
-    """Valida una pose SE(2) representada por (x, y, theta)."""
-
-    pose = np.asarray(pose, dtype=float)
-
-    if pose.shape != (3,):
-        raise ValueError(f"{nombre} debe contener (x, y, theta).")
-    if not np.all(np.isfinite(pose)):
-        raise ValueError(f"{nombre} debe contener valores finitos.")
-
-    pose = pose.copy()
-    pose[2] = normalizar_angulo(pose[2])
-    return pose
-```
-
-Cada pose debe contener exactamente:
-
-```text
-x
-y
-theta
-```
-
-La función comprueba las dimensiones, rechaza valores no finitos y normaliza la orientación.
-
----
-
-#### Conversión entre poses y matrices homogéneas
-
-```python
-def pose_a_matriz_se2(pose):
-    """Convierte una pose (x, y, theta) en una matriz homogénea 3x3."""
-
-    x, y, theta = validar_pose(pose)
-    coseno = np.cos(theta)
-    seno = np.sin(theta)
-
-    return np.array(
-        [
-            [coseno, -seno, x],
-            [seno, coseno, y],
-            [0.0, 0.0, 1.0],
-        ],
-        dtype=float,
-    )
-```
-
-```python
-def matriz_a_pose_se2(matriz):
-    """Convierte una matriz homogénea 3x3 en una pose SE(2)."""
-
-    matriz = np.asarray(matriz, dtype=float)
-
-    if matriz.shape != (3, 3):
-        raise ValueError("La transformación debe ser una matriz 3x3.")
-    if not np.all(np.isfinite(matriz)):
-        raise ValueError("La transformación debe contener valores finitos.")
-    if not np.allclose(matriz[2], [0.0, 0.0, 1.0], atol=1e-12):
-        raise ValueError("La última fila de una transformación SE(2) no es válida.")
-
-    theta = np.arctan2(matriz[1, 0], matriz[0, 0])
-    return np.array(
-        [matriz[0, 2], matriz[1, 2], normalizar_angulo(theta)],
-        dtype=float,
-    )
-```
-
-Una pose:
-
-$$
-x=
-\begin{bmatrix}
-p_x\\
-p_y\\
-\theta
-\end{bmatrix}
-$$
-
-se representa mediante:
-
-$$
-T(x)=
-\begin{bmatrix}
-\cos\theta & -\sin\theta & p_x\\
-\sin\theta & \cos\theta & p_y\\
-0 & 0 & 1
-\end{bmatrix}
-$$
-
-La representación homogénea permite componer e invertir transformaciones con operaciones matriciales.
-
----
-
-#### Composición e inversión en $SE(2)$
-
-```python
-def componer_poses_se2(pose_a, pose_b):
-    """Calcula pose_a ⊕ pose_b mediante matrices homogéneas."""
-
-    return matriz_a_pose_se2(
-        pose_a_matriz_se2(pose_a) @ pose_a_matriz_se2(pose_b)
-    )
-```
-
-```python
-def invertir_pose_se2(pose):
-    """Calcula la transformación inversa de una pose SE(2)."""
-
-    matriz = pose_a_matriz_se2(pose)
-    rotacion = matriz[:2, :2]
-    traslacion = matriz[:2, 2]
-
-    inversa = np.eye(3, dtype=float)
-    inversa[:2, :2] = rotacion.T
-    inversa[:2, 2] = -rotacion.T @ traslacion
-    return matriz_a_pose_se2(inversa)
-```
-
-La composición se calcula mediante:
-
-$$
-T(x_a\oplus x_b)=T(x_a)T(x_b)
-$$
-
-La inversa de:
-
-$$
-T=
-\begin{bmatrix}
-R&t\\
-0&1
-\end{bmatrix}
-$$
-
-es:
-
-$$
-T^{-1}=
-\begin{bmatrix}
-R^T&-R^Tt\\
-0&1
-\end{bmatrix}
-$$
-
----
-
-#### Predicción y residuo relativos
-
-```python
-def calcular_prediccion_relativa(pose_i, pose_j):
-    """Calcula la pose de x_j expresada en el sistema de x_i."""
-
-    return componer_poses_se2(invertir_pose_se2(pose_i), pose_j)
-```
-
-```python
-def calcular_residuo_relativo(medicion, prediccion):
-    """Calcula el error SE(2): z_ij^-1 ⊕ (x_i^-1 ⊕ x_j)."""
-
-    error = componer_poses_se2(invertir_pose_se2(medicion), prediccion)
-    error[2] = normalizar_angulo(error[2])
-    return error
-```
-
-La predicción de la medición entre dos poses es:
-
-$$
-\hat z_{ij}
-=
-x_i^{-1}\oplus x_j
-$$
-
-El residuo utilizado por cada arista es:
-
-$$
-e_{ij}
-=
-z_{ij}^{-1}
-\oplus
-\left(
-x_i^{-1}\oplus x_j
-\right)
-$$
-
-El vector resultante contiene dos errores de traslación y un error angular.
-
----
-
-#### Transformación global de todo el grafo
-
-```python
-def aplicar_transformacion_global(poses, transformacion_global):
-    """Aplica por la izquierda la misma transformación global a todas las poses."""
-
-    transformacion_global = validar_pose(
-        transformacion_global,
-        "transformación global",
-    )
-
-    return {
-        nombre: componer_poses_se2(transformacion_global, pose)
-        for nombre, pose in poses.items()
-    }
-```
-
-La misma transformación global $g$ se aplica a todas las poses:
-
-$$
-x_i'=g\oplus x_i
-$$
-
-Las predicciones relativas permanecen invariantes:
-
-$$
-(x_i')^{-1}\oplus x_j'
-=
-x_i^{-1}\oplus x_j
-$$
-
-Por tanto, trasladar o girar todo el grafo no modifica sus restricciones internas.
-
----
-
-#### Covarianza e información
-
-```python
-def crear_covarianza_diagonal(sigmas):
-    """Construye una covarianza diagonal a partir de desviaciones estándar."""
-
-    sigmas = np.asarray(sigmas, dtype=float)
-
-    if sigmas.shape != (3,):
-        raise ValueError("Se esperaban tres desviaciones estándar.")
-    if not np.all(np.isfinite(sigmas)) or np.any(sigmas <= 0.0):
-        raise ValueError("Las desviaciones estándar deben ser positivas y finitas.")
-
-    return np.diag(sigmas**2)
-```
-
-```python
-def calcular_matriz_informacion(covarianza):
-    """Calcula la inversa de una covarianza definida positiva."""
-
-    covarianza = np.asarray(covarianza, dtype=float)
-
-    if covarianza.shape != (3, 3):
-        raise ValueError("La covarianza debe ser una matriz 3x3.")
-    if not np.all(np.isfinite(covarianza)):
-        raise ValueError("La covarianza debe contener valores finitos.")
-    if not np.allclose(covarianza, covarianza.T, atol=1e-12):
-        raise ValueError("La covarianza debe ser simétrica.")
-    if np.any(np.linalg.eigvalsh(covarianza) <= 0.0):
-        raise ValueError("La covarianza debe ser definida positiva.")
-
-    informacion = np.linalg.inv(covarianza)
-
-    if not np.allclose(
-        covarianza @ informacion,
-        np.eye(3),
-        atol=1e-10,
-    ):
-        raise ValueError("La información no es la inversa de la covarianza.")
-
-    return informacion
-```
-
-Las restricciones relativas utilizan las desviaciones estándar:
-
-```text
-sigma_x     = 0.18 m
-sigma_y     = 0.18 m
-sigma_theta = 4°
-```
-
-El prior utiliza:
-
-```text
-sigma_x     = 0.10 m
-sigma_y     = 0.10 m
-sigma_theta = 2°
-```
-
-La covarianza diagonal es:
-
-$$
-\Sigma
-=
-\operatorname{diag}
-\left(
-\sigma_x^2,
-\sigma_y^2,
-\sigma_\theta^2
-\right)
-$$
-
-La información es:
-
-$$
-\Omega=\Sigma^{-1}
-$$
-
-Para el prior se obtiene aproximadamente:
-
-$$
-\Sigma_0=
-\begin{bmatrix}
-0.010000000 & 0 & 0\\
-0 & 0.010000000 & 0\\
-0 & 0 & 0.001218470
-\end{bmatrix}
-$$
-
-y:
-
-$$
-\operatorname{diag}(\Omega_0)
-=
-\begin{bmatrix}
-100.000000\\
-100.000000\\
-820.701588
-\end{bmatrix}
-$$
-
----
-
-#### Coste cuadrático ponderado
-
-```python
-def calcular_coste_ponderado(residuo, informacion):
-    """Calcula e^T Omega e y evita negativos debidos a redondeo."""
-
-    residuo = validar_pose(residuo, "residuo")
-    informacion = np.asarray(informacion, dtype=float)
-
-    if informacion.shape != (3, 3):
-        raise ValueError("La información debe ser una matriz 3x3.")
-    if not np.all(np.isfinite(informacion)):
-        raise ValueError("La información debe contener valores finitos.")
-
-    coste = float(residuo.T @ informacion @ residuo)
-
-    if coste < -1e-10:
-        raise ValueError("Un coste cuadrático no puede ser negativo.")
-
-    return max(coste, 0.0)
-```
-
-Cada residuo aporta:
-
-$$
-F=e^T\Omega e
-$$
-
-La función también evita devolver valores negativos diminutos producidos únicamente por errores numéricos.
-
----
-
-#### Creación de las mediciones relativas
-
-```python
-def crear_mediciones_relativas(poses):
-    """Crea mediciones relativas deterministas a partir de las poses base."""
-
-    mediciones = {}
-
-    for origen, destino, sensor in ARISTAS_RELATIVAS:
-        medicion = calcular_prediccion_relativa(
-            poses[origen],
-            poses[destino],
-        )
-
-        if sensor == "cierre de ciclo":
-            medicion = componer_poses_se2(medicion, RUIDO_CIERRE)
-
-        mediciones[(origen, destino)] = medicion
-
-    return mediciones
-```
-
-Para cada arista se calcula inicialmente:
-
-$$
-z_{ij}=x_i^{-1}\oplus x_j
-$$
-
-En el cierre de ciclo se compone además el ruido determinista definido al comienzo del script.
-
----
-
-#### Residuos y coste relativo
-
-```python
-def calcular_residuos_relativos(graph, poses):
-    """Evalúa todos los residuos de las aristas relativas del pose graph."""
-
-    residuos = {}
-
-    for _, _, datos in graph.edges(data=True):
-        if datos.get("edge_type") != "relative_pose":
-            continue
-
-        origen = datos["origin"]
-        destino = datos["target"]
-        prediccion = calcular_prediccion_relativa(
-            poses[origen],
-            poses[destino],
-        )
-        residuos[(origen, destino)] = calcular_residuo_relativo(
-            datos["measurement"],
-            prediccion,
-        )
-
-    return residuos
-```
-
-```python
-def calcular_coste_relativo(graph, poses):
-    """Suma los costes de todas las restricciones relativas."""
-
-    residuos = calcular_residuos_relativos(graph, poses)
-    contribuciones = {}
-
-    for arista, residuo in residuos.items():
-        informacion = graph.edges[arista]["information"]
-        contribuciones[arista] = calcular_coste_ponderado(
-            residuo,
-            informacion,
-        )
-
-    return {
-        "residuals": residuos,
-        "contributions": contribuciones,
-        "cost": float(sum(contribuciones.values())),
-    }
-```
-
-El coste del grafo formado únicamente por restricciones relativas es:
-
-$$
-F_{\mathrm{rel}}(X)
-=
-\sum_{(i,j)\in E}
-e_{ij}^T
-\Omega_{ij}
-e_{ij}
-$$
-
-Las contribuciones calculadas en la configuración base son:
-
-| Arista | Coste |
-|---|---:|
-| `x0 → x1` | `0.000000000` |
-| `x3 → x0` | `0.524691358` |
-| `x1 → x2` | `0.000000000` |
-| `x2 → x3` | `0.000000000` |
-| **Total** | **`0.524691358`** |
-
-Las tres configuraciones globales conservan exactamente este mismo total.
-
----
-
-#### Residuo y coste del prior
-
-```python
-def calcular_residuo_prior(pose, pose_prior):
-    """Calcula el residuo absoluto del prior en SE(2)."""
-
-    residuo = componer_poses_se2(
-        invertir_pose_se2(pose_prior),
-        pose,
-    )
-    residuo[2] = normalizar_angulo(residuo[2])
-    return residuo
-```
-
-```python
-def calcular_coste_prior(pose, pose_prior, informacion_prior):
-    """Calcula el término absoluto e_0^T Omega_0 e_0."""
-
-    residuo = calcular_residuo_prior(pose, pose_prior)
-    return {
-        "residual": residuo,
-        "cost": calcular_coste_ponderado(residuo, informacion_prior),
-    }
-```
-
-El prior fija:
-
-$$
-z_0^{\mathrm{prior}}
-=
-\begin{bmatrix}
-0\\
-0\\
-0
-\end{bmatrix}
-$$
-
-Su residuo es:
-
-$$
-e_0
-=
-\left(
-z_0^{\mathrm{prior}}
-\right)^{-1}
-\oplus x_0
-$$
-
-y su coste:
-
-$$
-F_0=e_0^T\Omega_0e_0
-$$
-
-La configuración original satisface exactamente el prior. Las configuraciones desplazadas conservan el coste relativo, pero reciben una penalización absoluta.
-
----
-
-#### Coste total
-
-```python
-def calcular_coste_total(
-    graph,
-    poses,
-    pose_prior=None,
-    informacion_prior=None,
-):
-    """Calcula coste relativo, coste del prior y coste total."""
-
-    relativo = calcular_coste_relativo(graph, poses)
-
-    if pose_prior is None or informacion_prior is None:
-        prior = {
-            "residual": np.zeros(3, dtype=float),
-            "cost": 0.0,
-        }
-    else:
-        prior = calcular_coste_prior(
-            poses["x0"],
-            pose_prior,
-            informacion_prior,
-        )
-
-    return {
-        "relative": relativo,
-        "prior": prior,
-        "total_cost": relativo["cost"] + prior["cost"],
-    }
-```
-
-Sin prior:
-
-$$
-F_{\mathrm{total}}=F_{\mathrm{rel}}
-$$
-
-Con prior:
-
-$$
-F_{\mathrm{total}}
-=
-F_{\mathrm{rel}}
-+
-F_0
-$$
-
-La función devuelve por separado el resultado relativo, el resultado del prior y la suma total.
-
----
-
-#### Creación del grafo sin prior
-
-```python
-def crear_grafo_sin_prior(poses_base):
-    """Crea un pose graph conectado formado solo por restricciones relativas."""
-
-    poses_base = {
-        nombre: validar_pose(pose, nombre)
-        for nombre, pose in poses_base.items()
-    }
-    mediciones = crear_mediciones_relativas(poses_base)
-    covarianza = crear_covarianza_diagonal(SIGMAS_RELATIVAS)
-    informacion = calcular_matriz_informacion(covarianza)
-
-    graph = nx.Graph()
-    graph.graph["name"] = "Pose graph relativo sin prior"
-    graph.graph["gauge_dof_expected"] = 3
-    graph.graph["reference_frame"] = "no fijado"
-
-    for nombre, pose in poses_base.items():
-        graph.add_node(
-            nombre,
-            node_type="pose",
-            dimension=3,
-            estimate=pose.copy(),
-            label=nombre,
-        )
-
-    for origen, destino, sensor in ARISTAS_RELATIVAS:
-        graph.add_edge(
-            origen,
-            destino,
-            edge_type="relative_pose",
-            origin=origen,
-            target=destino,
-            sensor=sensor,
-            measurement=mediciones[(origen, destino)].copy(),
-            covariance=covarianza.copy(),
-            information=informacion.copy(),
-            residual_model="z_ij^-1 ⊕ (x_i^-1 ⊕ x_j)",
-            cost_model="e_ij.T @ Omega_ij @ e_ij",
-        )
-
-    return graph
-```
-
-El pose graph contiene cuatro nodos:
-
-```text
-x0
-x1
-x2
-x3
-```
-
-y cuatro restricciones:
-
-```text
-x0 ── x1
-x1 ── x2
-x2 ── x3
-x3 ── x0
-```
-
-Cada nodo almacena:
-
-```text
-node_type = pose
-dimension = 3
-estimate
-label
-```
-
-Cada arista almacena:
-
-```text
-edge_type = relative_pose
-origin
-target
-sensor
-measurement
-covariance
-information
-residual_model
-cost_model
-```
-
-El grafo declara que espera tres grados de libertad de gauge y que su sistema de referencia todavía no está fijado.
-
----
-
-#### Adición del factor prior
-
-```python
-def agregar_prior_al_grafo(
-    graph,
-    pose_prior,
-    sigmas_prior,
-):
-    """Devuelve una copia del pose graph con un factor prior sobre x0."""
-
-    if not isinstance(graph, nx.Graph) or graph.is_directed():
-        raise TypeError("Se esperaba un nx.Graph no dirigido.")
-    if "x0" not in graph:
-        raise ValueError("El grafo debe contener la pose x0.")
-
-    pose_prior = validar_pose(pose_prior, "pose prior")
-    covarianza = crear_covarianza_diagonal(sigmas_prior)
-    informacion = calcular_matriz_informacion(covarianza)
-
-    anchored = graph.copy()
-    anchored.graph["name"] = "Pose graph con prior sobre x0"
-    anchored.graph["reference_frame"] = "definido por el prior"
-    anchored.graph["prior_node"] = "prior_x0"
-
-    anchored.add_node(
-        "prior_x0",
-        node_type="prior_factor",
-        dimension=3,
-        label="prior x0",
-        measurement=pose_prior.copy(),
-        covariance=covarianza.copy(),
-        information=informacion.copy(),
-        factor_type="unary_prior",
-    )
-    anchored.add_edge(
-        "prior_x0",
-        "x0",
-        edge_type="prior",
-        measurement=pose_prior.copy(),
-        covariance=covarianza.copy(),
-        information=informacion.copy(),
-        residual_model="prior^-1 ⊕ x0",
-        cost_model="e_0.T @ Omega_0 @ e_0",
-    )
-
-    return anchored
-```
-
-El grafo anclado añade:
-
-```text
-prior_x0 ── x0
-```
-
-El nuevo nodo tiene tipo:
-
-```text
-prior_factor
-```
-
-y la arista utiliza:
-
-```text
-residual_model = prior^-1 ⊕ x0
-cost_model     = e_0.T @ Omega_0 @ e_0
-```
-
-El grado del factor es uno, por lo que representa una restricción unaria.
-
----
-
-#### Lectura del prior almacenado
-
-```python
-def obtener_datos_prior(graph_with_prior):
-    """Extrae la medición y la información del factor prior."""
-
-    if "prior_x0" not in graph_with_prior:
-        raise ValueError("El grafo anclado no contiene el factor prior_x0.")
-
-    datos = graph_with_prior.nodes["prior_x0"]
-    return datos["measurement"], datos["information"]
-```
-
-La medición absoluta y su información se recuperan desde el propio factor, de modo que los cálculos posteriores usan los datos almacenados en el grafo.
-
----
-
-#### Vector de variables
-
-```python
-def obtener_nombres_poses(graph):
-    """Devuelve los nodos pose ordenados por su índice numérico."""
-
-    nombres = [
-        nodo
-        for nodo, datos in graph.nodes(data=True)
-        if datos.get("node_type") == "pose"
-    ]
-    return sorted(nombres, key=lambda nombre: int(nombre[1:]))
-```
-
-```python
-def poses_a_vector(poses, nombres):
-    """Apila las poses en un único vector de optimización."""
-
-    return np.concatenate(
-        [validar_pose(poses[nombre], nombre) for nombre in nombres]
-    )
-```
-
-```python
-def vector_a_poses(vector, nombres):
-    """Reconstruye el diccionario de poses desde el vector apilado."""
-
-    vector = np.asarray(vector, dtype=float)
-
-    if vector.shape != (3 * len(nombres),):
-        raise ValueError("El vector no coincide con el número de poses.")
-
-    poses = {}
-    for indice, nombre in enumerate(nombres):
-        pose = vector[3 * indice : 3 * indice + 3].copy()
-        pose[2] = normalizar_angulo(pose[2])
-        poses[nombre] = pose
-
-    return poses
-```
-
-Las poses se ordenan como:
-
-```text
-x0, x1, x2, x3
-```
-
-y se apilan en un vector de doce componentes:
-
-$$
-X\in\mathbb{R}^{12}
-$$
-
-La operación inversa reconstruye el diccionario de poses y vuelve a normalizar los ángulos.
-
----
-
-#### Residuos ponderados
-
-```python
-def raiz_informacion(informacion):
-    """Devuelve L^T para que ||L^T e||² = e^T Omega e."""
-
-    informacion = np.asarray(informacion, dtype=float)
-    return np.linalg.cholesky(informacion).T
-```
-
-```python
-def construir_vector_residuos_ponderados(
-    graph,
-    poses,
-    incluir_prior=False,
-):
-    """Apila residuos relativos y, opcionalmente, el residuo del prior."""
-
-    valores = []
-
-    for _, _, datos in graph.edges(data=True):
-        if datos.get("edge_type") != "relative_pose":
-            continue
-
-        origen = datos["origin"]
-        destino = datos["target"]
-        prediccion = calcular_prediccion_relativa(
-            poses[origen],
-            poses[destino],
-        )
-        residuo = calcular_residuo_relativo(
-            datos["measurement"],
-            prediccion,
-        )
-        valores.append(raiz_informacion(datos["information"]) @ residuo)
-
-    if incluir_prior:
-        pose_prior, informacion_prior = obtener_datos_prior(graph)
-        residuo_prior = calcular_residuo_prior(poses["x0"], pose_prior)
-        valores.append(raiz_informacion(informacion_prior) @ residuo_prior)
-
-    if not valores:
-        return np.empty(0, dtype=float)
-
-    return np.concatenate(valores)
-```
-
-Mediante Cholesky:
-
-$$
-\Omega=LL^T
-$$
-
-se cumple:
-
-$$
-\lVert L^Te\rVert^2=e^T\Omega e
-$$
-
-Sin prior se apilan cuatro residuos de tres componentes:
-
-$$
-r_{\mathrm{sin}}\in\mathbb{R}^{12}
-$$
-
-Con prior se añaden tres componentes:
-
-$$
-r_{\mathrm{con}}\in\mathbb{R}^{15}
-$$
-
----
-
-#### Jacobiano numérico
-
-```python
-def construir_jacobiano_numerico(
-    graph,
-    poses,
-    incluir_prior=False,
-    epsilon=1e-7,
-):
-    """Calcula por diferencias centrales el jacobiano de los residuos."""
-
-    epsilon = float(epsilon)
-    if not np.isfinite(epsilon) or epsilon <= 0.0:
-        raise ValueError("epsilon debe ser positivo y finito.")
-
-    nombres = obtener_nombres_poses(graph)
-    vector = poses_a_vector(poses, nombres)
-    referencia = construir_vector_residuos_ponderados(
-        graph,
-        poses,
-        incluir_prior=incluir_prior,
-    )
-    jacobiano = np.zeros((referencia.size, vector.size), dtype=float)
-
-    for columna in range(vector.size):
-        positivo = vector.copy()
-        negativo = vector.copy()
-        positivo[columna] += epsilon
-        negativo[columna] -= epsilon
-
-        poses_positivas = vector_a_poses(positivo, nombres)
-        poses_negativas = vector_a_poses(negativo, nombres)
-
-        residual_positivo = construir_vector_residuos_ponderados(
-            graph,
-            poses_positivas,
-            incluir_prior=incluir_prior,
-        )
-        residual_negativo = construir_vector_residuos_ponderados(
-            graph,
-            poses_negativas,
-            incluir_prior=incluir_prior,
-        )
-
-        jacobiano[:, columna] = (
-            residual_positivo - residual_negativo
-        ) / (2.0 * epsilon)
-
-    return jacobiano
-```
-
-Cada columna se aproxima mediante diferencias centrales:
-
-$$
-J_{:,k}
-\approx
-\frac{
-r(X+\varepsilon e_k)
--
-r(X-\varepsilon e_k)
-}{
-2\varepsilon
-}
-$$
-
-Se utiliza:
-
-```text
-epsilon = 1e-7
-```
-
-Los tamaños calculados son:
-
-```text
-sin prior:
-J = 12 × 12
-
-con prior:
-J = 15 × 12
-```
-
----
-
-#### Direcciones de gauge
-
-```python
-def construir_direcciones_gauge(poses, nombres):
-    """Construye traslación x, traslación y y rotación global infinitesimal."""
-
-    numero_variables = 3 * len(nombres)
-    traslacion_x = np.zeros(numero_variables, dtype=float)
-    traslacion_y = np.zeros(numero_variables, dtype=float)
-    rotacion = np.zeros(numero_variables, dtype=float)
-
-    for indice, nombre in enumerate(nombres):
-        x, y, _ = poses[nombre]
-        traslacion_x[3 * indice] = 1.0
-        traslacion_y[3 * indice + 1] = 1.0
-        rotacion[3 * indice] = -y
-        rotacion[3 * indice + 1] = x
-        rotacion[3 * indice + 2] = 1.0
-
-    return {
-        "translation_x": traslacion_x,
-        "translation_y": traslacion_y,
-        "rotation": rotacion,
-    }
-```
-
-Se construyen explícitamente tres perturbaciones infinitesimales:
-
-```text
-translation_x
-translation_y
-rotation
-```
-
-Para la rotación global, cada posición recibe:
-
-$$
-\delta p_i=
-\begin{bmatrix}
--y_i\\
-x_i
-\end{bmatrix}
-$$
-
-y cada orientación:
-
-$$
-\delta\theta_i=1
-$$
-
-Estas tres direcciones representan las dos traslaciones y la rotación global de un pose graph 2D.
-
----
-
-#### Rango, nulidad y Hessiana
-
-```python
-def analizar_rango_y_nulidad(jacobiano, tolerancia=1e-5):
-    """Calcula rango, nulidad, Hessiana aproximada y valores singulares."""
-
-    jacobiano = np.asarray(jacobiano, dtype=float)
-
-    if jacobiano.ndim != 2:
-        raise ValueError("El jacobiano debe ser bidimensional.")
-
-    singulares = np.linalg.svd(jacobiano, compute_uv=False)
-    rango = int(np.sum(singulares > tolerancia))
-    nulidad = int(jacobiano.shape[1] - rango)
-    hessiana = jacobiano.T @ jacobiano
-    autovalores_hessiana = np.linalg.eigvalsh(hessiana)
-
-    return {
-        "shape": jacobiano.shape,
-        "rank": rango,
-        "nullity": nulidad,
-        "singular_values": singulares,
-        "hessian": hessiana,
-        "hessian_eigenvalues": autovalores_hessiana,
-        "condition_nonzero": float(
-            singulares[0] / singulares[rango - 1]
-        ) if rango > 0 else float("inf"),
-    }
-```
-
-El rango se calcula a partir de los valores singulares.
-
-La nulidad es:
-
-$$
-\operatorname{nulidad}(J)
-=
-n-\operatorname{rango}(J)
-$$
-
-También se construye la Hessiana aproximada:
-
-$$
-H=J^TJ
-$$
-
-Los resultados son:
-
-| Situación | Forma de $J$ | Rango | Nulidad |
-|---|---:|---:|---:|
-| Sin prior | `(12, 12)` | `9` | `3` |
-| Con prior | `(15, 12)` | `12` | `0` |
-
-El sistema relativo pierde exactamente tres grados de libertad. El prior completo recupera el rango total.
-
----
-
-#### Análisis de observabilidad
-
-```python
-def analizar_observabilidad(graph_without_prior, graph_with_prior, poses):
-    """Compara rango y espacio nulo antes y después de añadir el prior."""
-
-    jacobiano_sin = construir_jacobiano_numerico(
-        graph_without_prior,
-        poses,
-        incluir_prior=False,
-    )
-    jacobiano_con = construir_jacobiano_numerico(
-        graph_with_prior,
-        poses,
-        incluir_prior=True,
-    )
-
-    analisis_sin = analizar_rango_y_nulidad(jacobiano_sin)
-    analisis_con = analizar_rango_y_nulidad(jacobiano_con)
-
-    nombres = obtener_nombres_poses(graph_without_prior)
-    direcciones = construir_direcciones_gauge(poses, nombres)
-    normas = {
-        nombre: float(np.linalg.norm(jacobiano_sin @ direccion))
-        for nombre, direccion in direcciones.items()
-    }
-
-    return {
-        "jacobian_without_prior": jacobiano_sin,
-        "jacobian_with_prior": jacobiano_con,
-        "without_prior": analisis_sin,
-        "with_prior": analisis_con,
-        "gauge_directions": direcciones,
-        "gauge_projection_norms": normas,
-    }
-```
-
-La función comprueba que las direcciones globales pertenecen al espacio nulo:
-
-$$
-J_{\mathrm{sin}}v\approx0
-$$
-
-Los resultados son:
-
-| Dirección | $\lVert Jv\rVert$ |
-|---|---:|
-| `translation_x` | `1.748055232613e-08` |
-| `translation_y` | `2.835903879455e-08` |
-| `rotation` | `1.966932712020e-07` |
-
-Los valores cercanos a cero demuestran que esas perturbaciones no cambian los residuos relativos.
-
----
-
-#### Configuraciones equivalentes
-
-```python
-def crear_configuraciones_equivalentes(
-    graph_without_prior,
-    graph_with_prior,
-    poses_base,
-):
-    """Crea tres copias globales del mismo pose graph y evalúa sus costes."""
-
-    pose_prior, informacion_prior = obtener_datos_prior(graph_with_prior)
-    especificaciones = [
-        (
-            "A",
-            "Original",
-            np.array([0.0, 0.0, 0.0], dtype=float),
-        ),
-        (
-            "B",
-            "Trasladada",
-            TRANSFORMACION_TRASLADADA,
-        ),
-        (
-            "C",
-            "Rotada y trasladada",
-            TRANSFORMACION_ROTADA,
-        ),
-    ]
-
-    configuraciones = []
-
-    for identificador, nombre, transformacion in especificaciones:
-        poses = aplicar_transformacion_global(poses_base, transformacion)
-        sin_prior = calcular_coste_total(graph_without_prior, poses)
-        con_prior = calcular_coste_total(
-            graph_without_prior,
-            poses,
-            pose_prior=pose_prior,
-            informacion_prior=informacion_prior,
-        )
-
-        configuraciones.append(
-            {
-                "id": identificador,
-                "name": nombre,
-                "transform": transformacion.copy(),
-                "poses": poses,
-                "relative_cost": sin_prior["relative"]["cost"],
-                "prior_residual": con_prior["prior"]["residual"],
-                "prior_cost": con_prior["prior"]["cost"],
-                "total_cost": con_prior["total_cost"],
-            }
-        )
-
-    return configuraciones
-```
-
-Las transformaciones utilizadas son:
-
-```text
-A:
-(0.0 m, 0.0 m, 0°)
-
-B:
-(3.4 m, 1.45 m, 0°)
-
-C:
-(-1.2 m, 2.35 m, 35°)
-```
-
-Los costes calculados son:
-
-| Configuración | Descripción | Transformación global | Coste relativo | Coste del prior | Coste total |
-|---|---|---|---:|---:|---:|
-| `A` | Original | `(0.000000, 0.000000, 0.000000°)` | `0.524691358` | `0.000000` | `0.524691` |
-| `B` | Trasladada | `(3.400000, 1.450000, 0.000000°)` | `0.524691358` | `1366.250000` | `1366.774691` |
-| `C` | Rotada y trasladada | `(-1.200000, 2.350000, 35.000000°)` | `0.524691358` | `1002.500000` | `1003.024691` |
-
-La tabla demuestra que:
-
-```text
-el coste relativo no cambia
-
-el prior selecciona una referencia global
-```
-
----
-
-#### Evaluación de transformaciones intermedias
-
-```python
-def evaluar_transformacion_dinamica(
-    graph_without_prior,
-    graph_with_prior,
-    poses_base,
-    transformacion,
-):
-    """Evalúa una transformación global intermedia para la animación."""
-
-    poses = aplicar_transformacion_global(poses_base, transformacion)
-    pose_prior, informacion_prior = obtener_datos_prior(graph_with_prior)
-    evaluacion = calcular_coste_total(
-        graph_without_prior,
-        poses,
-        pose_prior=pose_prior,
-        informacion_prior=informacion_prior,
-    )
-
-    return {
-        "transform": transformacion.copy(),
-        "poses": poses,
-        "relative_cost": evaluacion["relative"]["cost"],
-        "prior_residual": evaluacion["prior"]["residual"],
-        "prior_cost": evaluacion["prior"]["cost"],
-        "total_cost": evaluacion["total_cost"],
-    }
-```
-
-La función permite estudiar cualquier transformación global intermedia y devuelve:
-
-```text
-poses transformadas
-coste relativo
-residuo del prior
-coste del prior
-coste total
-```
-
-Aunque estos valores se usan posteriormente en la demostración visual, todo el cálculo pertenece al script principal.
-
----
-
-#### Validación del grafo relativo
-
-```python
-def validar_grafo_sin_prior(graph):
-    """Valida la estructura y las matrices del pose graph relativo."""
-
-    if not isinstance(graph, nx.Graph) or graph.is_directed():
-        raise TypeError("El pose graph debe ser un nx.Graph no dirigido.")
-
-    expected_nodes = set(POSES_BASE)
-    if set(graph.nodes()) != expected_nodes:
-        raise ValueError("El grafo sin prior debe contener x0, x1, x2 y x3.")
-    if not nx.is_connected(graph):
-        raise ValueError("El pose graph relativo debe ser conectado.")
-    if graph.number_of_edges() != len(ARISTAS_RELATIVAS):
-        raise ValueError("El número de restricciones relativas es incorrecto.")
-
-    for node in expected_nodes:
-        if graph.nodes[node].get("node_type") != "pose":
-            raise ValueError(f"{node} debe representar una pose.")
-        validar_pose(graph.nodes[node]["estimate"], node)
-
-    for origen, destino, datos in graph.edges(data=True):
-        if datos.get("edge_type") != "relative_pose":
-            raise ValueError("El grafo sin prior solo puede contener aristas relativas.")
-        if datos.get("origin") not in expected_nodes or datos.get("target") not in expected_nodes:
-            raise ValueError("La orientación almacenada de una arista no es válida.")
-        validar_pose(datos["measurement"], "medición relativa")
-        covarianza = np.asarray(datos["covariance"], dtype=float)
-        informacion = np.asarray(datos["information"], dtype=float)
-        if not np.allclose(
-            covarianza @ informacion,
-            np.eye(3),
-            atol=1e-10,
-        ):
-            raise ValueError("Sigma Omega debe ser aproximadamente la identidad.")
-```
-
-Se comprueba:
-
-- que el grafo sea no dirigido;
-- que contenga exactamente cuatro poses;
-- que sea conectado;
-- que tenga cuatro restricciones;
-- que todas las poses y mediciones sean válidas;
-- que todas las aristas sean relativas;
-- que $\Sigma\Omega$ sea aproximadamente la identidad.
-
----
-
-#### Validación del grafo con prior
-
-```python
-def validar_grafo_con_prior(graph):
-    """Valida el factor unario y su conexión con x0."""
-
-    if "prior_x0" not in graph:
-        raise ValueError("Falta el factor prior_x0.")
-    if graph.nodes["prior_x0"].get("node_type") != "prior_factor":
-        raise ValueError("prior_x0 debe ser un factor prior.")
-    if not graph.has_edge("prior_x0", "x0"):
-        raise ValueError("El factor prior debe estar conectado a x0.")
-    if graph.degree("prior_x0") != 1:
-        raise ValueError("Un factor prior debe ser unario.")
-
-    datos = graph.edges["prior_x0", "x0"]
-    if datos.get("edge_type") != "prior":
-        raise ValueError("La arista del factor debe tener tipo prior.")
-
-    pose_prior, informacion = obtener_datos_prior(graph)
-    validar_pose(pose_prior, "pose prior")
-    if np.any(np.linalg.eigvalsh(informacion) <= 0.0):
-        raise ValueError("La información del prior debe ser definida positiva.")
-```
-
-El factor prior debe:
-
-- existir;
-- tener tipo `prior_factor`;
-- estar conectado con `x0`;
-- tener grado uno;
-- contener una información definida positiva.
-
----
-
-#### Validación de la invariancia global
-
-```python
-def validar_invariancia_global(graph, configurations, tolerancia=1e-8):
-    """Comprueba que todas las copias tengan el mismo coste relativo."""
-
-    costes = [configuracion["relative_cost"] for configuracion in configurations]
-
-    if not np.allclose(costes, costes[0], atol=tolerancia, rtol=0.0):
-        raise ValueError("El coste relativo cambió bajo una transformación global.")
-
-    reference = configurations[0]["poses"]
-
-    for configuration in configurations[1:]:
-        for origen, destino, _ in ARISTAS_RELATIVAS:
-            prediccion_referencia = calcular_prediccion_relativa(
-                reference[origen],
-                reference[destino],
-            )
-            prediccion_transformada = calcular_prediccion_relativa(
-                configuration["poses"][origen],
-                configuration["poses"][destino],
-            )
-
-            if not np.allclose(
-                prediccion_referencia,
-                prediccion_transformada,
-                atol=1e-9,
-            ):
-                raise ValueError(
-                    "Una predicción relativa cambió al mover todo el grafo."
-                )
-```
-
-La función exige:
-
-$$
-F_{\mathrm{rel}}(A)
-=
-F_{\mathrm{rel}}(B)
-=
-F_{\mathrm{rel}}(C)
-$$
-
-Además, compara arista por arista las predicciones relativas antes y después de transformar el grafo.
-
----
-
-#### Validación del anclaje
-
-```python
-def validar_anclaje(configurations, observability):
-    """Comprueba que el prior seleccione la configuración de referencia."""
-
-    original, translated, rotated = configurations
-
-    if original["prior_cost"] > 1e-10:
-        raise ValueError("La configuración original debe satisfacer el prior.")
-    if translated["prior_cost"] <= original["prior_cost"]:
-        raise ValueError("La configuración trasladada debe incumplir el prior.")
-    if rotated["prior_cost"] <= original["prior_cost"]:
-        raise ValueError("La configuración rotada debe incumplir el prior.")
-
-    if observability["without_prior"]["nullity"] != 3:
-        raise ValueError("El grafo SE(2) sin prior debe tener nulidad tres.")
-    if observability["with_prior"]["nullity"] != 0:
-        raise ValueError("El prior completo debe eliminar la nulidad global.")
-
-    for nombre, norma in observability["gauge_projection_norms"].items():
-        if norma > 2e-5:
-            raise ValueError(
-                f"La dirección de gauge {nombre} no pertenece al espacio nulo."
-            )
-```
-
-Se comprueba que:
-
-```text
-A satisface el prior
-
-B incumple el prior
-
-C incumple el prior
-
-nulidad sin prior = 3
-
-nulidad con prior = 0
-```
-
-También se verifica que las tres direcciones construidas pertenezcan numéricamente al espacio nulo del jacobiano relativo.
-
----
-
-#### Validación completa
-
-```python
-def validar_resultados(
-    graph_without_prior,
-    graph_with_prior,
-    configurations,
-    observability,
-    states,
-):
-    """Ejecuta todas las comprobaciones matemáticas y didácticas."""
-
-    validar_grafo_sin_prior(graph_without_prior)
-    validar_grafo_con_prior(graph_with_prior)
-    validar_invariancia_global(graph_without_prior, configurations)
-    validar_anclaje(configurations, observability)
-
-    if len(states) < 50:
-        raise ValueError("La demostración debe contener al menos cincuenta estados.")
-    if states[-1].get("phase") != "summary":
-        raise ValueError("El último estado debe ser el resumen final.")
-    if not states[-1].get("show_prior"):
-        raise ValueError("La imagen final debe mostrar el factor prior.")
-    if not states[-1].get("show_rank_with"):
-        raise ValueError("La imagen final debe mostrar el rango con prior.")
-```
-
-La validación final reúne las comprobaciones estructurales, geométricas y numéricas.
-
-Los resultados principales son:
-
-| Magnitud | Valor |
-|---|---:|
-| Poses | `4` |
-| Restricciones relativas | `4` |
-| Nodos sin prior | `4` |
-| Nodos con prior | `5` |
-| Aristas sin prior | `4` |
-| Aristas con prior | `5` |
-| Estados de la demostración | `65` |
-| Coste relativo común | `0.524691358` |
-| Rango sin prior | `9` |
-| Nulidad sin prior | `3` |
-| Rango con prior | `12` |
-| Nulidad con prior | `0` |
-
-La idea central del código es:
-
-```text
-las restricciones relativas fijan la forma
-
-una transformación global común
-no altera esa forma
-
-sin prior existen tres libertades globales
-
-el factor prior fija el marco
-y elimina la nulidad
-```
-
----
-
-### 5.5.46. Resultado visual
-
-![Priors y anclaje del grafo](https://raw.githubusercontent.com/IvanCS-Chenfu/M-todos-Matem-ticos/main/Grafos/assets/05_optimizacion/05_prior_anclaje_grafo.png)
-
-La imagen compara el pose graph sin prior y con prior.
-
-En el panel **sin prior** aparecen tres copias de la misma geometría:
-
-```text
-A:
-original
-
-B:
-trasladada
-
-C:
-rotada y trasladada
-```
-
-Las tres poseen:
-
-- las mismas restricciones relativas;
-- las mismas predicciones;
-- los mismos residuos;
-- el mismo coste relativo;
-- distinta posición y orientación global.
-
-El panel indica:
-
-```text
-rango = 9
-nulidad = 3
-```
-
-Las tres direcciones no observables son:
-
-```text
-traslación global en x
-traslación global en y
-rotación global
-```
-
-En el panel **con prior**, el factor `prior_x0` se conecta únicamente a `x0` y define:
-
-```text
-x0 = (0 m, 0 m, 0°)
-```
-
-La configuración original tiene coste de prior cero. Las copias trasladada y rotada mantienen el mismo coste relativo, pero reciben una penalización absoluta elevada.
-
-El sistema pasa a:
-
-```text
-rango = 12
-nulidad = 0
-```
-
-La figura permite distinguir:
-
-```text
-coste relativo:
-coherencia interna del grafo
-
-coste del prior:
-compatibilidad con el sistema mundial
-```
-
-También conecta el anclaje con GPS, landmarks conocidos, rumbo absoluto y Pose Graph SLAM.
-
----
-
-### 5.5.47. Vídeo o demostración visual
-
-[05_prior_anclaje_grafo.webm](https://github.com/user-attachments/assets/3d53cd01-da50-4206-bfd5-2d039adaaca2)
-
-El vídeo recoge toda la demostración desde la creación del grafo hasta su anclaje final.
-
-La secuencia comienza añadiendo las poses:
-
-```text
-x0
-x1
-x2
-x3
-```
-
-Después se incorporan:
-
-```text
-tres restricciones de odometría
-un cierre de ciclo
-```
-
-Una vez construida la geometría se muestra el coste relativo:
-
-
-$$
-F_{\mathrm{rel}}
-=
-0.524691358
-$$
-
-A continuación, todas las poses se trasladan juntas.
-
-Durante este movimiento:
-
-```text
-cambian las coordenadas globales
-
-no cambian las relaciones entre poses
-
-no cambia el coste relativo
-```
-
-Después se aplica una rotación y una traslación globales, verificando de nuevo:
-
-$$
-(x_i')^{-1}\oplus x_j'
-=
-x_i^{-1}\oplus x_j
-$$
-
-La animación presenta las tres configuraciones equivalentes y las tres libertades de gauge de $SE(2)$:
-
-```text
-tx
-ty
-rotación
-```
-
-El jacobiano sin prior muestra:
-
-```text
-forma   = (12, 12)
-rango   = 9
-nulidad = 3
-```
-
-Después aparece el factor:
-
-```text
-prior_x0
-```
-
-conectado a `x0`.
-
-El prior establece:
-
-$$
-x_0=
-\begin{bmatrix}
-0\\
-0\\
-0
-\end{bmatrix}
-$$
-
-La configuración original mantiene:
-
-```text
-coste del prior = 0
-```
-
-Las otras configuraciones pasan a tener:
-
-
-```text
-configuración B:
-Fprior = 1366.250000
-
-configuración C:
-Fprior = 1002.500000
-```
-
-El vídeo permite observar que el coste relativo sigue siendo idéntico, pero el coste total deja de ser invariante.
-
-Finalmente se compara:
-
-```text
-sin prior:
-rango 9
-nulidad 3
-
-con prior:
-rango 12
-nulidad 0
-```
-
-La demostración termina conectando el prior con:
-
-- el origen local del mapa;
-- una pose inicial fijada;
-- GPS;
-- landmarks conocidos;
-- rumbo absoluto;
-- Pose Graph SLAM.
-
-La idea final es:
-
-```text
-las aristas relativas fijan la forma
-
-el prior fija el marco global
-
-sin prior el grafo puede flotar
-
-con prior la solución queda expresada
-en coordenadas concretas
-```
-
----
-
-### 5.5.48. Resumen rápido
-
-- Las restricciones relativas no determinan la posición global del grafo.
-- Un grafo conectado de poses 2D suele tener tres grados de libertad de gauge.
-- Estos grados corresponden a dos traslaciones y una rotación.
-- Todas las poses pueden transformarse juntas sin cambiar los residuos relativos.
-- Las soluciones relacionadas globalmente son equivalentes.
-- El grafo puede conservar su forma y seguir flotando.
-- Un prior aporta información absoluta.
-- Un prior sobre una pose es un factor unario.
-- Un prior completo puede fijar posición y orientación.
-- Un prior parcial solo restringe algunas componentes.
-- Un prior duro fija una variable exactamente.
-- Un prior blando utiliza una covarianza finita.
-- Una estimación inicial no sustituye a un prior.
-- El origen del mapa puede elegirse fijando la primera pose.
-- Un mapa local anclado no está necesariamente georreferenciado.
-- Un landmark conocido puede transmitir información absoluta.
-- El efecto del landmark depende del modelo de observación.
-- GPS suele restringir posición, pero no siempre orientación.
-- Una brújula puede aportar rumbo absoluto.
-- Cada componente desconectada posee su propio gauge.
-- Un cierre de ciclo mejora la consistencia, pero no fija el mundo.
-- El prior añade un término a la función de coste.
-- Sin prior, el coste es invariante ante una transformación global.
-- Las direcciones de gauge pertenecen al espacio nulo del jacobiano.
-- La Hessiana puede ser singular.
-- Fijar una variable elimina sus grados de libertad del sistema.
-- Un prior fuerte puede aproximar un anclaje duro.
-- No debe utilizarse información literalmente infinita.
-- Priors incompatibles producen compromisos y coste alto.
-- Varios priors físicos pueden fusionarse según sus incertidumbres.
-- Un prior de gauge puede ser solo una convención de coordenadas.
-- Un prior físico representa una observación absoluta.
-- La marginalización puede crear nuevos factores prior.
-- En Pose Graph SLAM suele fijarse la primera pose.
-- El anclaje convierte una familia de soluciones equivalentes en una representación concreta.
-
----
-
-### 5.5.49. Conexiones con otras páginas
-
-| Página / apartado | Relación |
-|---|---|
-| [5.1. De grafos normales a grafos de restricciones](https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos-(3)#51-de-grafos-normales-a-grafos-de-restricciones) | Introduce restricciones relativas y factores |
-| [5.2. Variables, mediciones, predicciones y errores](https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos-(3)#52-variables-mediciones-predicciones-y-errores) | Permite construir el residuo del prior |
-| [5.3. Funciones de coste y mínimos cuadrados](https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos-(3)#53-funciones-de-coste-y-mínimos-cuadrados) | El prior añade un término absoluto al coste global |
-| [5.4. Incertidumbre, covarianza y matriz de información](https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos-(3)#54-incertidumbre-covarianza-y-matriz-de-información) | La información del prior determina su rigidez |
-| Pose Graph SLAM | Suele anclar la primera pose para eliminar el gauge |
-| Origen del mapa | El prior define las coordenadas en las que se expresa la trayectoria |
-| Landmarks conocidos | Pueden aportar referencias absolutas |
-| GPS | Añade factores de posición global |
-| Brújula e IMU | Pueden aportar orientación absoluta |
-| Cierres de ciclo | Corrigen la geometría relativa, pero no sustituyen al prior |
-| Espacio nulo | Describe las direcciones no observables |
-| Hessiana | Resulta singular cuando el gauge no está fijado |
-| Optimización no lineal | Necesita un sistema suficientemente restringido |
-| Marginalización | Puede producir factores prior sobre variables restantes |
-| [Graph SLAM](https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos-(4)#62-graph-slam) | Combina priors, odometría, observaciones y cierres de ciclo |
-
----
-
-### 5.5.50. Siguiente lectura recomendada
-
-Después de comprender los priors, la continuidad natural es:
-
-```text
-restricciones relativas
-→ libertad global
-→ espacio nulo
-→ prior
-→ sistema de referencia
-→ Hessiana con rango suficiente
-→ optimización
-```
-
-Las siguientes lecturas recomendadas son:
-
-1. **Observabilidad y espacio nulo**  
-   Para estudiar qué combinaciones de variables pueden determinarse realmente.
-
-2. **Jacobianos y linealización**  
-   Para ver cómo aparecen las direcciones de gauge en el sistema lineal.
-
-3. **Gauss-Newton y Levenberg–Marquardt**  
-   Para resolver el sistema una vez anclado.
-
-4. **Landmarks conocidos y GPS**  
-   Para introducir priors físicos con incertidumbre.
-
-5. [Graph SLAM](https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos-(4)#62-graph-slam)  
-   Para combinar el prior con todas las restricciones de una trayectoria.
-
-> **Idea de continuidad:**  
-> Las aristas relativas determinan la forma del mapa, pero no el marco en el que se expresa. Un prior elimina esa ambigüedad y convierte una familia de soluciones equivalentes en una representación concreta.
-
----
-
-<a id="5-6-optimizacion-no-lineal"></a>
-
-## 5.6. Optimización no lineal
-
-En los apartados anteriores se ha visto cómo construir residuos, ponderarlos mediante matrices de información y fijar el sistema de referencia con un prior.
-
-El siguiente paso consiste en encontrar los valores de las variables que minimizan el coste total.
-
-En algunos problemas sencillos, el mínimo puede calcularse mediante una fórmula cerrada. Sin embargo, en SLAM aparecen:
-
-- rotaciones;
-- composiciones de poses;
-- proyecciones de cámara;
-- distancias;
-- transformaciones entre sistemas de referencia;
-- modelos de sensores no lineales.
-
-Por ello, la función de coste suele ser no lineal.
-
-```text
-problema lineal
-→ puede resolverse directamente
-
-problema no lineal
-→ se aproxima localmente
-→ se calcula una actualización
-→ se repite el proceso
-```
-
-La idea general es:
-
-$$
-x^{(0)}
-\rightarrow
-x^{(1)}
-\rightarrow
-x^{(2)}
-\rightarrow
-\cdots
-\rightarrow
-x^*
-$$
-
-donde cada nueva estimación intenta reducir:
-
-$$
-F(x)
-=
-\sum_k
-e_k(x)^T
-\Omega_k
-e_k(x)
-$$
-
-```mermaid
-flowchart LR
-    A["Estimación inicial x⁽⁰⁾"]
-    B["Calcular residuos"]
-    C["Calcular coste"]
-    D["Linealizar"]
-    E["Resolver actualización Δx"]
-    F["Actualizar x ← x ⊕ Δx"]
-    G{"¿Convergencia?"}
-    H["Solución final"]
-
-    A --> B
-    B --> C
-    C --> D
-    D --> E
-    E --> F
-    F --> G
-    G -- "No" --> B
-    G -- "Sí" --> H
-
-    click B "https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos-(3)#52-variables-mediciones-predicciones-y-errores"
-    click C "https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos-(3)#53-funciones-de-coste-y-mínimos-cuadrados"
-    click H "https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos-(4)#62-graph-slam"
-```
-
----
-
-### 5.6.1. Idea central
-
-La optimización no lineal no intenta resolver todo el problema de una sola vez.
-
-Trabaja de forma iterativa:
-
-1. parte de una estimación inicial;
-2. calcula el error actual;
-3. aproxima localmente el problema;
-4. obtiene una corrección;
-5. actualiza las variables;
-6. vuelve a evaluar el coste;
-7. repite hasta converger.
-
-La aproximación local suele ser válida únicamente cerca de la estimación actual.
-
----
-
-### 5.6.2. Qué aprenderás en este apartado
-
-Al finalizar este apartado deberías poder:
-
-1. distinguir un problema lineal de uno no lineal;
-2. reconocer funciones de coste no lineales;
-3. interpretar una estimación inicial;
-4. entender qué significa iterar;
-5. construir residuos para un ajuste de curva;
-6. definir una función objetivo;
-7. interpretar la superficie de coste;
-8. comprender la linealización local;
-9. utilizar una expansión de Taylor de primer orden;
-10. interpretar el jacobiano;
-11. relacionar jacobiano y sensibilidad;
-12. construir un sistema lineal aproximado;
-13. interpretar el vector de incremento;
-14. entender la actualización de parámetros;
-15. interpretar descenso del coste;
-16. distinguir convergencia y divergencia;
-17. definir criterios de parada;
-18. comprender el método de descenso por gradiente;
-19. comprender la idea de Newton;
-20. comprender Gauss-Newton;
-21. comprender Levenberg-Marquardt;
-22. interpretar amortiguación o *damping*;
-23. reconocer la importancia de la inicialización;
-24. reconocer mínimos locales;
-25. reconocer regiones planas;
-26. reconocer problemas mal condicionados;
-27. interpretar el tamaño del paso;
-28. distinguir paso aceptado y rechazado;
-29. comprender el papel de la matriz Hessiana;
-30. reconocer la aproximación \(J^T\Omega J\);
-31. interpretar el gradiente \(J^T\Omega e\);
-32. entender el efecto de los pesos;
-33. reconocer la necesidad de normalizar escalas;
-34. interpretar curvas de coste por iteración;
-35. comprobar que el coste disminuye;
-36. detectar oscilaciones;
-37. detectar pasos demasiado grandes;
-38. detectar convergencia lenta;
-39. comprender el ajuste de curvas;
-40. conectar el ajuste de curvas con SLAM;
-41. interpretar una actualización en poses;
-42. reconocer la diferencia entre suma y composición;
-43. comprender la retractación sobre variedades;
-44. entender por qué las rotaciones requieren cuidado;
-45. distinguir error geométrico y error algebraico;
-46. reconocer el papel de los priors;
-47. conectar el método con Gauss-Newton;
-48. conectar el método con Levenberg-Marquardt;
-49. conectar el método con Graph SLAM;
-50. interpretar el resultado final de una optimización iterativa.
-
----
-
-### 5.6.3. Problema lineal
-
-Un modelo es lineal en sus parámetros cuando puede escribirse como:
-
-$$
-y=Ax
-$$
-
-o, con un término independiente:
-
-$$
-y=Ax+b
-$$
-
-En mínimos cuadrados lineales se busca:
-
-$$
-x^*
-=
-\arg\min_x
-\lVert Ax-b\rVert^2
-$$
-
-Las ecuaciones normales son:
-
-$$
-A^TAx=A^Tb
-$$
-
-Si el sistema está bien condicionado y tiene rango suficiente, puede resolverse directamente.
-
----
-
-### 5.6.4. Problema no lineal
-
-Un problema es no lineal cuando el modelo depende de los parámetros de forma no lineal.
-
-Ejemplos:
-
-$$
-y=a\sin(bx+c)
-$$
-
-$$
-y=ae^{bx}
-$$
-
-$$
-y=\frac{a}{1+e^{-b(x-c)}}
-$$
-
-$$
-z_{ij}\approx x_i^{-1}\oplus x_j
-$$
-
-En estos casos no suele existir una fórmula directa sencilla para obtener todos los parámetros óptimos.
-
----
-
-### 5.6.5. No linealidad en SLAM
-
-En Pose Graph SLAM, una medición relativa puede modelarse como:
-
-$$
-\hat z_{ij}(x)
-=
-x_i^{-1}\oplus x_j
-$$
-
-La inversa y la composición de poses incluyen:
-
-- senos;
-- cosenos;
-- productos entre variables;
-- normalización angular.
-
-Por tanto, el residuo:
-
-$$
-e_{ij}(x)
-=
-z_{ij}^{-1}
-\oplus
-\hat z_{ij}(x)
-$$
-
-es no lineal respecto a las poses.
-
----
-
-### 5.6.6. No linealidad en una cámara
-
-En una cámara pinhole:
-
-$$
-u=f_x\frac{X}{Z}+c_x
-$$
-
-$$
-v=f_y\frac{Y}{Z}+c_y
-$$
-
-La división por \(Z\) hace que la proyección sea no lineal.
-
-En Bundle Adjustment se optimizan simultáneamente:
-
-- poses de cámara;
-- posiciones de puntos 3D;
-- a veces parámetros intrínsecos.
-
----
-
-### 5.6.7. Ejemplo de ajuste de curva
-
-Consideremos puntos medidos:
-
-$$
-(x_k,y_k)
-$$
-
-y un modelo no lineal:
-
-$$
-\hat y(x;a,b,c)
-=
-a\sin(bx+c)
-$$
-
-El vector de parámetros es:
-
-$$
-\theta=
-\begin{bmatrix}
-a\\
-b\\
-c
-\end{bmatrix}
-$$
-
-Para cada punto se define el residuo:
-
-$$
-e_k(\theta)
-=
-y_k-\hat y(x_k;\theta)
-$$
-
----
-
-### 5.6.8. Función de coste del ajuste
-
-El coste no ponderado es:
-
-$$
-F(\theta)
-=
-\sum_{k=1}^{m}
-e_k(\theta)^2
-$$
-
-Si cada observación tiene una varianza diferente:
-
-$$
-F(\theta)
-=
-\sum_{k=1}^{m}
-w_ke_k(\theta)^2
-$$
-
-con:
-
-$$
-w_k=\frac{1}{\sigma_k^2}
-$$
-
-La optimización busca:
-
-$$
-\theta^*
-=
-\arg\min_\theta
-F(\theta)
-$$
-
----
-
-### 5.6.9. Curva inicial
-
-Antes de optimizar se dispone de una estimación:
-
-$$
-\theta^{(0)}
-$$
-
-La curva inicial puede estar:
-
-- desplazada;
-- demasiado alta;
-- demasiado baja;
-- con frecuencia incorrecta;
-- con fase incorrecta.
-
-La calidad de esta estimación afecta al proceso de convergencia.
-
----
-
-### 5.6.10. Iteración
-
-Una iteración completa contiene:
-
-```text
-evaluar el modelo
-
-calcular residuos
-
-calcular el coste
-
-construir una aproximación local
-
-resolver una actualización
-
-modificar los parámetros
-```
-
-La iteración \(t\) produce:
-
-$$
-\theta^{(t+1)}
-=
-\theta^{(t)}
-+
-\Delta\theta^{(t)}
-$$
-
----
-
-### 5.6.11. Superficie de coste
-
-Si existen dos parámetros, el coste puede imaginarse como una superficie:
-
-$$
-F(\theta_1,\theta_2)
-$$
-
-Las zonas bajas representan mejores ajustes.
-
-Las zonas altas representan errores mayores.
-
-El optimizador intenta desplazarse desde el punto inicial hasta un valle de menor coste.
-
----
-
-### 5.6.12. Gradiente
-
-El gradiente reúne las derivadas parciales:
-
-$$
-\nabla F(\theta)
-=
-\begin{bmatrix}
-\frac{\partial F}{\partial\theta_1}\\
-\frac{\partial F}{\partial\theta_2}\\
-\vdots\\
-\frac{\partial F}{\partial\theta_n}
-\end{bmatrix}
-$$
-
-Indica la dirección de máximo crecimiento local.
-
-Por tanto:
-
-$$
--\nabla F(\theta)
-$$
-
-indica una dirección local de descenso.
-
----
-
-### 5.6.13. Descenso por gradiente
-
-La actualización básica es:
-
-$$
-\theta^{(t+1)}
-=
-\theta^{(t)}
--
-\alpha
-\nabla F(\theta^{(t)})
-$$
-
-donde \(\alpha\) es la tasa de aprendizaje.
-
-#### \(\alpha\) pequeña
-
-- pasos seguros;
-- convergencia lenta.
-
-#### \(\alpha\) grande
-
-- pasos rápidos;
-- riesgo de oscilación;
-- riesgo de divergencia.
-
----
-
-### 5.6.14. Limitaciones del descenso por gradiente
-
-El descenso por gradiente utiliza únicamente la pendiente.
-
-No considera directamente la curvatura.
-
-Puede ser lento cuando:
-
-- el valle es estrecho;
-- las escalas de los parámetros son muy diferentes;
-- existe mala condición;
-- el gradiente cambia rápidamente;
-- el mínimo se encuentra en una región plana.
-
----
-
-### 5.6.15. Segunda derivada y curvatura
-
-En una dimensión, la segunda derivada es:
-
-$$
-F''(x)
-$$
-
-En varias dimensiones se utiliza la Hessiana:
-
-$$
-H(\theta)
-=
-\frac{\partial^2F}
-{\partial\theta^2}
-$$
-
-La Hessiana describe cómo cambia la pendiente.
-
-Puede utilizarse para adaptar la actualización a la curvatura local.
-
----
-
-### 5.6.16. Método de Newton
-
-Newton utiliza:
-
-$$
-H(\theta)
-\Delta\theta
-=
--\nabla F(\theta)
-$$
-
-y actualiza:
-
-$$
-\theta_{\text{nuevo}}
-=
-\theta+\Delta\theta
-$$
-
-En una región donde la aproximación cuadrática es buena, puede converger muy rápidamente.
-
-Sin embargo, calcular la Hessiana exacta puede ser costoso.
-
----
-
-### 5.6.17. Residuos vectoriales
-
-En mínimos cuadrados no lineales se agrupan todos los residuos:
-
-$$
-e(\theta)
-=
-\begin{bmatrix}
-e_1(\theta)\\
-e_2(\theta)\\
-\vdots\\
-e_m(\theta)
-\end{bmatrix}
-$$
-
-El coste es:
-
-$$
-F(\theta)
-=
-e(\theta)^T
-\Omega
-e(\theta)
-$$
-
-Si las mediciones son independientes, \(\Omega\) puede ser bloque diagonal.
-
----
-
-### 5.6.18. Linealización local
-
-Alrededor de una estimación actual \(\theta\), se aproxima:
-
-$$
-e(\theta+\Delta\theta)
-\approx
-e(\theta)
-+
-J(\theta)\Delta\theta
-$$
-
-Esta es una expansión de Taylor de primer orden.
-
-El problema original sigue siendo no lineal, pero cada iteración resuelve una aproximación lineal local.
-
----
-
-### 5.6.19. Jacobiano
-
-El jacobiano contiene las derivadas de los residuos:
-
-$$
-J=
-\frac{\partial e}{\partial\theta}
-$$
-
-Su elemento \(J_{kj}\) es:
-
-$$
-J_{kj}
-=
-\frac{\partial e_k}
-{\partial\theta_j}
-$$
-
-Indica cuánto cambia el residuo \(e_k\) al modificar el parámetro \(\theta_j\).
-
----
-
-### 5.6.20. Jacobiano del modelo sinusoidal
-
-Para:
-
-$$
-\hat y_k
-=
-a\sin(bx_k+c)
-$$
-
-y:
-
-$$
-e_k=y_k-\hat y_k
-$$
-
-se obtiene:
-
-$$
-\frac{\partial e_k}{\partial a}
-=
--\sin(bx_k+c)
-$$
-
-$$
-\frac{\partial e_k}{\partial b}
-=
--a x_k\cos(bx_k+c)
-$$
-
-$$
-\frac{\partial e_k}{\partial c}
-=
--a\cos(bx_k+c)
-$$
-
-Cada fila del jacobiano corresponde a un punto medido.
-
----
-
-### 5.6.21. Problema linealizado
-
-Sustituyendo la aproximación:
-
-$$
-e(\theta+\Delta\theta)
-\approx
-e+J\Delta\theta
-$$
-
-el coste local es:
-
-$$
-F_{\mathrm{local}}(\Delta\theta)
-=
-(e+J\Delta\theta)^T
-\Omega
-(e+J\Delta\theta)
-$$
-
-Ahora el problema es cuadrático respecto a \(\Delta\theta\).
-
----
-
-### 5.6.22. Gauss-Newton
-
-Al derivar el coste linealizado se obtiene:
-
-$$
-J^T\Omega J
-\Delta\theta
-=
--
-J^T\Omega e
-$$
-
-Se definen:
-
-$$
-H_{\mathrm{GN}}
-=
-J^T\Omega J
-$$
-
-$$
-g=
-J^T\Omega e
-$$
-
-y se resuelve:
-
-$$
-H_{\mathrm{GN}}
-\Delta\theta
-=
--g
-$$
-
----
-
-### 5.6.23. Aproximación de la Hessiana
-
-La Hessiana exacta de un coste de mínimos cuadrados contiene dos términos:
-
-$$
-H
-=
-J^T\Omega J
-+
-\sum_k
-e_k
-\frac{\partial^2e_k}
-{\partial\theta^2}
-$$
-
-Gauss-Newton descarta el segundo término:
-
-$$
-H\approx J^T\Omega J
-$$
-
-Esta aproximación suele funcionar bien cuando los residuos son pequeños cerca de la solución.
-
----
-
-### 5.6.24. Actualización de Gauss-Newton
-
-Cada iteración realiza:
-
-```text
-1. calcular e
-
-2. calcular J
-
-3. construir H = JᵀΩJ
-
-4. construir g = JᵀΩe
-
-5. resolver HΔθ = -g
-
-6. actualizar θ ← θ + Δθ
-```
-
-Después se repite el proceso con la nueva estimación.
-
----
-
-### 5.6.25. Levenberg-Marquardt
-
-Levenberg-Marquardt añade amortiguación:
-
-$$
-(H+\lambda I)
-\Delta\theta
-=
--g
-$$
-
-Una variante utiliza:
-
-$$
-(H+\lambda\operatorname{diag}(H))
-\Delta\theta
-=
--g
-$$
-
-El parámetro:
-
-$$
-\lambda>0
-$$
-
-controla el tamaño y la estabilidad del paso.
-
----
-
-### 5.6.26. Interpretación de \(\lambda\)
-
-Cuando \(\lambda\) es pequeño:
-
-```text
-comportamiento parecido a Gauss-Newton
-```
-
-Cuando \(\lambda\) es grande:
-
-```text
-paso más conservador
-comportamiento más cercano al descenso por gradiente
-```
-
-Levenberg-Marquardt combina rapidez cerca del mínimo y estabilidad lejos de él.
-
----
-
-### 5.6.27. Paso aceptado
-
-Después de calcular una actualización se evalúa el nuevo coste.
-
-Si:
-
-$$
-F(\theta+\Delta\theta)
-<
-F(\theta)
-$$
-
-el paso puede aceptarse.
-
-En Levenberg-Marquardt suele reducirse \(\lambda\) cuando el paso funciona.
-
-```text
-paso bueno
-→ aceptar actualización
-→ confiar más en el modelo local
-→ disminuir damping
-```
-
----
-
-### 5.6.28. Paso rechazado
-
-Si:
-
-$$
-F(\theta+\Delta\theta)
-\geq
-F(\theta)
-$$
-
-el paso puede rechazarse.
-
-En ese caso se aumenta \(\lambda\) y se intenta una actualización más conservadora.
-
-```text
-paso malo
-→ conservar estimación anterior
-→ aumentar damping
-→ calcular un paso menor
-```
-
----
-
-### 5.6.29. Región de confianza
-
-Otra familia de métodos limita explícitamente el tamaño de la actualización:
-
-$$
-\lVert\Delta\theta\rVert
-\leq
-\Delta
-$$
-
-La aproximación local solo se considera fiable dentro de una región.
-
-Si el modelo predice bien la reducción real, la región puede ampliarse.
-
-Si predice mal, debe reducirse.
-
----
-
-### 5.6.30. Importancia de la inicialización
-
-Una buena inicialización puede:
-
-- reducir el número de iteraciones;
-- evitar mínimos incorrectos;
-- mantener válidas las linealizaciones;
-- mejorar el condicionamiento;
-- evitar inversiones geométricas.
-
-En SLAM, la odometría suele proporcionar una estimación inicial de la trayectoria.
-
----
-
-### 5.6.31. Inicialización lejana
-
-Si la estimación inicial está demasiado lejos:
-
-- el jacobiano puede describir mal el problema;
-- la actualización puede apuntar en una dirección equivocada;
-- el coste puede aumentar;
-- el método puede converger a otro mínimo;
-- el proceso puede divergir.
-
-La optimización no lineal no garantiza siempre encontrar el mínimo global.
-
----
-
-### 5.6.32. Mínimo local
-
-Un mínimo local cumple:
-
-$$
-F(\theta^*)
-\leq
-F(\theta)
-$$
-
-para puntos cercanos.
-
-Sin embargo, puede existir otro punto más lejano con menor coste.
-
-En funciones periódicas, como una sinusoide, pueden aparecer diferentes combinaciones de fase y frecuencia con ajustes similares.
-
----
-
-### 5.6.33. Mínimo global
-
-El mínimo global satisface:
-
-$$
-F(\theta^*)
-\leq
-F(\theta)
-$$
-
-para cualquier \(\theta\) del dominio.
-
-En problemas grandes y no convexos, encontrarlo de manera garantizada puede ser muy difícil.
-
-En SLAM se utilizan:
-
-- buenas inicializaciones;
-- cierres de ciclo validados;
-- estrategias robustas;
-- optimización incremental;
-- métodos jerárquicos.
-
----
-
-### 5.6.34. Convergencia
-
-Se dice que el algoritmo converge cuando las estimaciones se estabilizan:
-
-$$
-\theta^{(t+1)}
-\approx
-\theta^{(t)}
-$$
-
-También puede comprobarse:
-
-$$
-F^{(t+1)}
-\approx
-F^{(t)}
-$$
-
-o:
-
-$$
-\nabla F(\theta^{(t)})
-\approx0
-$$
-
-La convergencia numérica no garantiza que la solución sea físicamente correcta.
-
----
-
-### 5.6.35. Criterios de parada
-
-Un optimizador puede detenerse cuando se cumple alguno de estos criterios:
-
-#### Cambio pequeño de parámetros
-
-$$
-\lVert\Delta\theta\rVert
-<
-\varepsilon_\theta
-$$
-
-#### Cambio pequeño de coste
-
-$$
-|F^{(t+1)}-F^{(t)}|
-<
-\varepsilon_F
-$$
-
-#### Gradiente pequeño
-
-$$
-\lVert g\rVert
-<
-\varepsilon_g
-$$
-
-#### Máximo de iteraciones
-
-```text
-t ≥ tmax
-```
-
----
-
-### 5.6.36. Coste por iteración
-
-Una gráfica de:
-
-$$
-F^{(0)},F^{(1)},F^{(2)},\ldots
-$$
-
-permite observar el comportamiento del método.
-
-Una secuencia típica es:
-
-```text
-reducción grande al principio
-
-reducciones menores cerca del mínimo
-
-estabilización final
-```
-
-La escala logarítmica puede ayudar cuando el coste disminuye varios órdenes de magnitud.
-
----
-
-### 5.6.37. Oscilación
-
-Una secuencia puede alternar entre regiones:
-
-```text
-izquierda del mínimo
-derecha del mínimo
-izquierda del mínimo
-...
-```
-
-Puede deberse a:
-
-- tasa de aprendizaje excesiva;
-- damping insuficiente;
-- mala escala;
-- aproximación local deficiente.
-
-Reducir el tamaño del paso puede estabilizarla.
-
----
-
-### 5.6.38. Divergencia
-
-Existe divergencia cuando:
-
-- el coste crece repetidamente;
-- los parámetros aumentan sin límite;
-- aparecen valores no finitos;
-- la curva se aleja de los datos;
-- la actualización deja de ser físicamente válida.
-
-El código debe detectar:
-
-```text
-NaN
-infinito
-matriz singular
-coste creciente
-parámetros fuera del dominio
-```
-
----
-
-### 5.6.39. Condicionamiento
-
-Un sistema está mal condicionado cuando pequeñas variaciones en los datos producen cambios grandes en la solución.
-
-Puede ocurrir si:
-
-- dos parámetros tienen efectos casi iguales;
-- las mediciones no observan alguna dirección;
-- existen escalas muy diferentes;
-- faltan priors;
-- la geometría es degenerada.
-
-El número de condición ayuda a detectarlo.
-
----
-
-### 5.6.40. Escala de los parámetros
-
-En un mismo problema pueden aparecer:
-
-```text
-metros
-radianes
-píxeles
-segundos
-```
-
-Si las escalas son muy diferentes, el sistema puede estar mal equilibrado.
-
-Las matrices de información y una parametrización adecuada ayudan a normalizar el efecto de cada componente.
-
----
-
-### 5.6.41. Actualización de poses
-
-Para parámetros euclídeos puede utilizarse:
-
-$$
-\theta_{\mathrm{nuevo}}
-=
-\theta+\Delta\theta
-$$
-
-Para una pose, especialmente en \(SE(2)\) o \(SE(3)\), es preferible una actualización mediante composición:
-
-$$
-x_{\mathrm{nuevo}}
-=
-x\oplus\Delta x
-$$
-
-o mediante una aplicación exponencial:
-
-$$
-T_{\mathrm{nuevo}}
-=
-\operatorname{Exp}(\Delta\xi)T
-$$
-
----
-
-### 5.6.42. Variedades y retractación
-
-Las rotaciones no forman un espacio euclídeo ordinario.
-
-Por ejemplo, sumar directamente ángulos o matrices de rotación puede producir representaciones inválidas.
-
-Una retractación transforma un incremento local en una variable válida:
-
-$$
-x_{\mathrm{nuevo}}
-=
-\mathcal{R}_x(\Delta x)
-$$
-
-En \(SE(3)\), la exponencial de Lie es una elección habitual.
-
----
-
-### 5.6.43. Priors dentro de la optimización
-
-Un prior añade residuos absolutos:
-
-$$
-e_{\mathrm{prior}}(x)
-$$
-
-Durante cada iteración:
-
-- se evalúa su residuo;
-- se calcula su jacobiano;
-- se añade al sistema lineal;
-- se mantiene fijado el marco global.
-
-Sin un anclaje suficiente, la Hessiana puede ser singular.
-
----
-
-### 5.6.44. Errores comunes
-
-#### Suponer que una única iteración es suficiente
-
-La aproximación es local y debe recalcularse.
-
-#### Confundir coste pequeño con modelo correcto
-
-Un modelo inadecuado puede ajustar datos de forma engañosa.
-
-#### Ignorar la inicialización
-
-Un problema no convexo puede converger a otra solución.
-
-#### Utilizar un paso demasiado grande
-
-Puede aumentar el coste o provocar divergencia.
-
-#### No comprobar el nuevo coste
-
-Una actualización calculada no debe aceptarse automáticamente.
-
-#### Resolver mediante inversa explícita
-
-Es preferible resolver:
-
-$$
-H\Delta=-g
-$$
-
-sin calcular \(H^{-1}\) directamente.
-
-#### Ignorar matrices singulares
-
-Pueden indicar gauge, degeneración o falta de observabilidad.
-
-#### Mezclar unidades sin ponderación
-
-Metros y radianes necesitan escalas coherentes.
-
-#### No normalizar ángulos
-
-Pueden aparecer residuos discontinuos.
-
-#### Confundir convergencia con mínimo global
-
-El método puede detenerse en un mínimo local.
-
-#### No guardar el historial
-
-Sin el coste por iteración es difícil diagnosticar el comportamiento.
-
-#### No limitar iteraciones
-
-Un error numérico puede producir un bucle indefinido.
-
-#### Recalcular mal el jacobiano
-
-Debe evaluarse alrededor de la estimación actual.
-
-#### Usar tolerancias demasiado estrictas
-
-Puede desperdiciarse tiempo intentando mejorar cambios irrelevantes.
-
-#### Usar tolerancias demasiado laxas
-
-El algoritmo puede detenerse antes de obtener un ajuste adecuado.
-
----
-
-### 5.6.45. Código del apartado
-
-El código principal de este apartado se encuentra en:
-
-[Ver `06_optimizacion_iterativa.py` en el repositorio](https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/blob/main/Grafos/05_optimizacion/06_optimizacion_iterativa.py)
-
-En este apartado no se construye un grafo de `NetworkX`. El script crea un problema de mínimos cuadrados no lineales que sirve como analogía visual de la optimización utilizada posteriormente en Graph SLAM.
-
-El modelo ajustado es:
-
-$$
-\hat y(x;\theta)
-=
-a\sin(bx+c)+d
-$$
-
-con:
-
-$$
-\theta=
-\begin{bmatrix}
-a\\
-b\\
-c\\
-d
-\end{bmatrix}
-$$
-
-El proceso completo es:
-
-```text
-generar puntos con ruido
-→ evaluar la curva inicial
-→ calcular residuos
-→ construir J, H y g
-→ proponer una actualización amortiguada
-→ aceptar o rechazar el paso
-→ actualizar lambda
-→ repetir hasta converger
-```
-
-Los datos deterministas y parámetros del optimizador son:
-
-```python
-    dtype=float,
-)
-
-PARAMETROS_INICIALES = np.array(
-    [1.00, 1.00, 0.00, 0.70],
-    dtype=float,
-)
-
-NUMERO_PUNTOS = 32
-DOMINIO_X = (0.0, 6.0)
-SIGMA_MEDICION = 0.10
-
-LAMBDA_INICIAL = 1e-4
-FACTOR_AUMENTO_LAMBDA = 10.0
-LAMBDA_MINIMA = 1e-12
-LAMBDA_MAXIMA = 1e12
-
-MAXIMO_INTENTOS = 40
-TOLERANCIA_PASO = 1e-7
-TOLERANCIA_COSTE = 1e-10
-TOLERANCIA_GRADIENTE = 1e-7
-
-
-```
-
-Los parámetros verdaderos son:
-
-$$
-\theta_{\mathrm{verdadera}}
-=
-\begin{bmatrix}
-1.80\\
-1.25\\
-0.45\\
-0.30
-\end{bmatrix}
-$$
-
-La estimación inicial es:
-
-$$
-\theta^{(0)}
-=
-\begin{bmatrix}
-1.00\\
-1.00\\
-0.00\\
-0.70
-\end{bmatrix}
-$$
-
-Se utilizan:
-
-```text
-32 puntos
-dominio x ∈ [0, 6]
-sigma de medición = 0.10
-lambda inicial = 1e-4
-máximo de intentos = 40
-```
-
----
-
-#### Validación de vectores
-
-```python
-def validar_vector(vector, nombre="vector", longitud=None):
-    """Convierte un vector a float y valida dimensiones y valores finitos."""
-
-    vector = np.asarray(vector, dtype=float)
-
-    if vector.ndim != 1:
-        raise ValueError(f"{nombre} debe ser un vector unidimensional.")
-    if longitud is not None and vector.shape != (longitud,):
-        raise ValueError(
-            f"{nombre} debe contener exactamente {longitud} componentes."
-        )
-    if not np.all(np.isfinite(vector)):
-        raise ValueError(f"{nombre} debe contener valores finitos.")
-
-    return vector.copy()
-```
-
-La función convierte los datos a `float` y comprueba:
-
-- que el resultado sea un vector unidimensional;
-- que tenga la longitud esperada cuando se especifica;
-- que no contenga valores `NaN`;
-- que no contenga infinitos;
-- que se devuelva una copia independiente.
-
----
-
-#### Validación de parámetros
-
-```python
-def validar_parametros(parametros):
-    """Valida los parámetros (amplitud, frecuencia, fase, desplazamiento)."""
-
-    parametros = validar_vector(
-        parametros,
-        "parámetros",
-        longitud=4,
-    )
-
-    amplitud, frecuencia, fase, desplazamiento = parametros
-
-    if amplitud <= 0.0:
-        raise ValueError("La amplitud debe ser positiva.")
-    if frecuencia <= 0.0:
-        raise ValueError("La frecuencia debe ser positiva.")
-    if not np.isfinite(fase) or not np.isfinite(desplazamiento):
-        raise ValueError("La fase y el desplazamiento deben ser finitos.")
-
-    return parametros
-```
-
-Los cuatro parámetros representan:
-
-```text
-a:
-amplitud
-
-b:
-frecuencia
-
-c:
-fase
-
-d:
-desplazamiento vertical
-```
-
-La amplitud y la frecuencia deben ser estrictamente positivas. La fase y el desplazamiento deben ser finitos.
-
----
-
-#### Evaluación del modelo no lineal
-
-```python
-def evaluar_modelo(x, parametros):
-    """Evalúa y = a sin(bx + c) + d."""
-
-    x = validar_vector(x, "x")
-    amplitud, frecuencia, fase, desplazamiento = validar_parametros(parametros)
-
-    return (
-        amplitud * np.sin(frecuencia * x + fase)
-        + desplazamiento
-    )
-```
-
-El modelo es:
-
-$$
-\hat y_k
-=
-a\sin(bx_k+c)+d
-$$
-
-La dependencia respecto a $b$ y $c$ es no lineal, por lo que no puede resolverse mediante una única ecuación lineal global.
-
----
-
-#### Generación de puntos con ruido
-
-```python
-def generar_datos_ruidosos(
-    numero_puntos=NUMERO_PUNTOS,
-    dominio=DOMINIO_X,
-    parametros_verdaderos=PARAMETROS_VERDADEROS,
-):
-    """Genera puntos reproducibles mediante una combinación determinista de ondas."""
-
-    numero_puntos = int(numero_puntos)
-
-    if numero_puntos < 8:
-        raise ValueError("Se necesitan al menos ocho puntos.")
-    if len(dominio) != 2:
-        raise ValueError("El dominio debe contener un límite inferior y otro superior.")
-
-    x_min, x_max = map(float, dominio)
-
-    if not np.isfinite(x_min) or not np.isfinite(x_max) or x_min >= x_max:
-        raise ValueError("El dominio debe ser finito y creciente.")
-
-    x = np.linspace(x_min, x_max, numero_puntos, dtype=float)
-    curva_verdadera = evaluar_modelo(x, parametros_verdaderos)
-
-    ruido = (
-        0.090 * np.sin(2.70 * x)
-        + 0.045 * np.cos(5.10 * x)
-        + 0.020 * np.sin(8.30 * x)
-    )
-
-    y = curva_verdadera + ruido
-    sigmas = np.full(numero_puntos, SIGMA_MEDICION, dtype=float)
-
-    return {
-        "x": x,
-        "y": y,
-        "true_curve": curva_verdadera,
-        "noise": ruido,
-        "sigmas": sigmas,
-    }
-```
-
-Los puntos se generan de forma reproducible.
-
-La curva verdadera se evalúa con los parámetros conocidos y después se añade:
-
-$$
-n(x)
-=
-0.090\sin(2.70x)
-+
-0.045\cos(5.10x)
-+
-0.020\sin(8.30x)
-$$
-
-Por tanto:
-
-$$
-y_k
-=
-\hat y(x_k;\theta_{\mathrm{verdadera}})
-+
-n(x_k)
-$$
-
-El ruido no utiliza números aleatorios. Así, todas las ejecuciones producen exactamente los mismos puntos y resultados.
-
-La función devuelve:
-
-```text
-x
-y medido
-curva verdadera
-ruido añadido
-desviaciones estándar
-```
-
----
-
-#### Cálculo de residuos
-
-```python
-def calcular_residuos(x, y, parametros):
-    """Calcula e = y_medido - y_predicho."""
-
-    x = validar_vector(x, "x")
-    y = validar_vector(y, "y")
-
-    if x.shape != y.shape:
-        raise ValueError("x e y deben tener la misma longitud.")
-
-    return y - evaluar_modelo(x, parametros)
-```
-
-El residuo de cada punto es:
-
-$$
-e_k
-=
-y_k-\hat y(x_k;\theta)
-$$
-
-Un residuo positivo indica que el punto medido se encuentra por encima de la curva predicha.
-
-Un residuo negativo indica que se encuentra por debajo.
-
----
-
-#### Cálculo de pesos
-
-```python
-def calcular_pesos(sigmas):
-    """Calcula pesos escalares inversamente proporcionales a la varianza."""
-
-    sigmas = validar_vector(sigmas, "sigmas")
-
-    if np.any(sigmas <= 0.0):
-        raise ValueError("Todas las desviaciones estándar deben ser positivas.")
-
-    return 1.0 / (sigmas**2)
-```
-
-Cada observación recibe:
-
-$$
-w_k
-=
-\frac{1}{\sigma_k^2}
-$$
-
-Como todas las desviaciones estándar son:
-
-$$
-\sigma_k=0.10
-$$
-
-los pesos utilizados son:
-
-$$
-w_k=100
-$$
-
----
-
-#### Función de coste
-
-```python
-def calcular_coste(residuos, pesos):
-    """Calcula 1/2 sum_k w_k e_k²."""
-
-    residuos = validar_vector(residuos, "residuos")
-    pesos = validar_vector(pesos, "pesos")
-
-    if residuos.shape != pesos.shape:
-        raise ValueError("Los residuos y los pesos deben tener la misma longitud.")
-    if np.any(pesos <= 0.0):
-        raise ValueError("Los pesos deben ser positivos.")
-
-    coste = 0.5 * float(np.sum(pesos * residuos**2))
-
-    if coste < -1e-12:
-        raise ValueError("El coste no puede ser negativo.")
-
-    return max(coste, 0.0)
-```
-
-El script utiliza el coste:
-
-$$
-F(\theta)
-=
-\frac{1}{2}
-\sum_k
-w_ke_k^2
-$$
-
-El factor \(1/2\) simplifica las derivadas y no cambia la posición del mínimo.
-
-Los costes principales son:
-
-
-```text
-coste inicial:
-2753.255409952
-
-coste final:
-6.925793850
-
-reducción:
-2746.329616102
-```
-
----
-
-#### Jacobiano analítico
-
-```python
-def calcular_jacobiano_analitico(x, parametros):
-    """Calcula el jacobiano de e = y - [a sin(bx+c) + d]."""
-
-    x = validar_vector(x, "x")
-    amplitud, frecuencia, fase, _ = validar_parametros(parametros)
-
-    argumento = frecuencia * x + fase
-    seno = np.sin(argumento)
-    coseno = np.cos(argumento)
-
-    return np.column_stack(
-        [
-            -seno,
-            -amplitud * x * coseno,
-            -amplitud * coseno,
-            -np.ones_like(x),
-        ]
-    )
-```
-
-Para:
-
-$$
-e_k
-=
-y_k-
-\left[
-a\sin(bx_k+c)+d
-\right]
-$$
-
-las derivadas son:
-
-$$
-\frac{\partial e_k}{\partial a}
-=
--\sin(bx_k+c)
-$$
-
-$$
-\frac{\partial e_k}{\partial b}
-=
--ax_k\cos(bx_k+c)
-$$
-
-$$
-\frac{\partial e_k}{\partial c}
-=
--a\cos(bx_k+c)
-$$
-
-$$
-\frac{\partial e_k}{\partial d}
-=
--1
-$$
-
-Cada fila del jacobiano corresponde a un punto y cada columna a un parámetro.
-
-Con 32 puntos y cuatro parámetros:
-
-$$
-J\in\mathbb{R}^{32\times4}
-$$
-
----
-
-#### Jacobiano numérico
-
-```python
-def calcular_jacobiano_numerico(x, y, parametros, epsilon=1e-7):
-    """Aproxima el jacobiano de los residuos mediante diferencias centrales."""
-
-    x = validar_vector(x, "x")
-    y = validar_vector(y, "y")
-    parametros = validar_parametros(parametros)
-    epsilon = float(epsilon)
-
-    if x.shape != y.shape:
-        raise ValueError("x e y deben tener la misma longitud.")
-    if not np.isfinite(epsilon) or epsilon <= 0.0:
-        raise ValueError("epsilon debe ser positivo y finito.")
-
-    jacobiano = np.zeros((x.size, parametros.size), dtype=float)
-
-    for columna in range(parametros.size):
-        positivos = parametros.copy()
-        negativos = parametros.copy()
-        positivos[columna] += epsilon
-        negativos[columna] -= epsilon
-
-        if columna in {0, 1} and negativos[columna] <= 0.0:
-            raise ValueError(
-                "epsilon es demasiado grande para amplitud o frecuencia."
-            )
-
-        residuos_positivos = calcular_residuos(x, y, positivos)
-        residuos_negativos = calcular_residuos(x, y, negativos)
-
-        jacobiano[:, columna] = (
-            residuos_positivos - residuos_negativos
-        ) / (2.0 * epsilon)
-
-    return jacobiano
-```
-
-La derivada numérica utiliza diferencias centrales:
-
-$$
-J_{:,j}
-\approx
-\frac{
-e(\theta+\varepsilon u_j)
--
-e(\theta-\varepsilon u_j)
-}{
-2\varepsilon
-}
-$$
-
-con:
-
-```text
-epsilon = 1e-7
-```
-
-Esta versión no se usa como jacobiano principal del optimizador. Se utiliza para comprobar que la expresión analítica es correcta.
-
----
-
-#### Validación del jacobiano
-
-```python
-def validar_jacobiano(
-    x,
-    y,
-    parametros,
-    tolerancia_absoluta=2e-6,
-    tolerancia_relativa=2e-6,
-):
-    """Compara el jacobiano analítico con uno calculado numéricamente."""
-
-    analitico = calcular_jacobiano_analitico(x, parametros)
-    numerico = calcular_jacobiano_numerico(x, y, parametros)
-
-    error_maximo = float(np.max(np.abs(analitico - numerico)))
-
-    if not np.allclose(
-        analitico,
-        numerico,
-        atol=tolerancia_absoluta,
-        rtol=tolerancia_relativa,
-    ):
-        raise ValueError(
-            "El jacobiano analítico no coincide con el jacobiano numérico."
-        )
-
-    return error_maximo
-```
-
-La función compara:
-
-```text
-jacobiano analítico
-jacobiano numérico
-```
-
-y exige coincidencia dentro de tolerancias absolutas y relativas.
-
-La comprobación se realiza tanto con los parámetros iniciales como con los parámetros finales.
-
----
-
-#### Construcción del sistema de Gauss-Newton
-
-```python
-def construir_sistema_gauss_newton(
-    x,
-    y,
-    parametros,
-    pesos,
-):
-    """Construye H = JᵀWJ y g = JᵀWe."""
-
-    residuos = calcular_residuos(x, y, parametros)
-    pesos = validar_vector(pesos, "pesos")
-
-    if pesos.shape != residuos.shape:
-        raise ValueError("Los pesos no coinciden con el número de residuos.")
-
-    jacobiano = calcular_jacobiano_analitico(x, parametros)
-    raiz_pesos = np.sqrt(pesos)
-
-    jacobiano_ponderado = jacobiano * raiz_pesos[:, None]
-    residuos_ponderados = residuos * raiz_pesos
-
-    hessiana = jacobiano_ponderado.T @ jacobiano_ponderado
-    gradiente = jacobiano_ponderado.T @ residuos_ponderados
-
-    if not np.allclose(hessiana, hessiana.T, atol=1e-10):
-        raise ValueError("La Hessiana aproximada debe ser simétrica.")
-
-    singulares = np.linalg.svd(hessiana, compute_uv=False)
-    positivos = singulares[singulares > 1e-14]
-    condicion = (
-        float(positivos[0] / positivos[-1])
-        if positivos.size
-        else float("inf")
-    )
-
-    return {
-        "residuals": residuos,
-        "jacobian": jacobiano,
-        "weighted_jacobian": jacobiano_ponderado,
-        "weighted_residuals": residuos_ponderados,
-        "hessian": hessiana,
-        "gradient": gradiente,
-        "cost": calcular_coste(residuos, pesos),
-        "gradient_norm": float(np.linalg.norm(gradiente)),
-        "condition_number": condicion,
-    }
-```
-
-Primero se ponderan los residuos y el jacobiano:
-
-$$
-J_w=W^{1/2}J
-$$
-
-$$
-e_w=W^{1/2}e
-$$
-
-Después se construyen:
-
-$$
-H
-=
-J_w^TJ_w
-=
-J^TWJ
-$$
-
-$$
-g
-=
-J_w^Te_w
-=
-J^TWe
-$$
-
-La función devuelve:
-
-```text
-residuos
-jacobiano
-jacobiano ponderado
-residuos ponderados
-Hessiana aproximada
-gradiente
-coste
-norma del gradiente
-número de condición
-```
-
-La Hessiana aproximada debe ser simétrica:
-
-$$
-H=H^T
-$$
-
-El número de condición permite detectar sistemas numéricamente delicados.
-
----
-
-#### Resolución de la actualización amortiguada
-
-```python
-def resolver_actualizacion(
-    hessiana,
-    gradiente,
-    amortiguacion,
-):
-    """Resuelve (H + lambda diag(H)) delta = -g sin invertir matrices."""
-
-    hessiana = np.asarray(hessiana, dtype=float)
-    gradiente = validar_vector(gradiente, "gradiente")
-    amortiguacion = float(amortiguacion)
-
-    if hessiana.shape != (gradiente.size, gradiente.size):
-        raise ValueError("H y g tienen dimensiones incompatibles.")
-    if not np.all(np.isfinite(hessiana)):
-        raise ValueError("La Hessiana debe contener valores finitos.")
-    if not np.isfinite(amortiguacion) or amortiguacion <= 0.0:
-        raise ValueError("La amortiguación debe ser positiva y finita.")
-
-    diagonal = np.maximum(np.diag(hessiana), 1e-12)
-    sistema = hessiana + amortiguacion * np.diag(diagonal)
-
-    try:
-        incremento = np.linalg.solve(sistema, -gradiente)
-    except np.linalg.LinAlgError as exc:
-        raise ValueError("No se pudo resolver el sistema amortiguado.") from exc
-
-    if not np.all(np.isfinite(incremento)):
-        raise ValueError("La actualización contiene valores no finitos.")
-
-    return {
-        "delta": incremento,
-        "damped_hessian": sistema,
-        "diagonal": diagonal,
-    }
-```
-
-Levenberg-Marquardt resuelve:
-
-$$
-\left(
-H+\lambda\operatorname{diag}(H)
-\right)
-\Delta\theta
-=
--g
-$$
-
-La implementación utiliza:
-
-```python
-np.linalg.solve(...)
-```
-
-y no calcula la inversa explícita de la matriz.
-
-El término diagonal se limita inferiormente para evitar amortiguaciones nulas en componentes degeneradas.
-
----
-
-#### Aplicación de la actualización
-
-```python
-def aplicar_actualizacion(parametros, incremento):
-    """Suma un incremento y valida el nuevo vector de parámetros."""
-
-    parametros = validar_parametros(parametros)
-    incremento = validar_vector(
-        incremento,
-        "incremento",
-        longitud=parametros.size,
-    )
-
-    candidato = parametros + incremento
-
-    if candidato[0] <= 0.0 or candidato[1] <= 0.0:
-        return None
-
-    return validar_parametros(candidato)
-```
-
-La propuesta es:
-
-$$
-\theta_{\mathrm{candidata}}
-=
-\theta+\Delta\theta
-$$
-
-Si la amplitud o la frecuencia dejan de ser positivas, la propuesta se considera inválida y se rechaza.
-
----
-
-#### Reducción predicha
-
-```python
-def calcular_reduccion_predicha(
-    gradiente,
-    hessiana,
-    incremento,
-):
-    """Calcula la reducción del modelo cuadrático de Gauss-Newton."""
-
-    gradiente = validar_vector(gradiente, "gradiente")
-    incremento = validar_vector(
-        incremento,
-        "incremento",
-        longitud=gradiente.size,
-    )
-    hessiana = np.asarray(hessiana, dtype=float)
-
-    reduccion = -float(
-        gradiente @ incremento
-        + 0.5 * incremento @ hessiana @ incremento
-    )
-
-    return reduccion
-```
-
-El modelo cuadrático local predice una reducción:
-
-$$
-\Delta F_{\mathrm{pred}}
-=
--
-\left(
-g^T\Delta\theta
-+
-\frac{1}{2}
-\Delta\theta^TH\Delta\theta
-\right)
-$$
-
-Esta cantidad se compara con la reducción real:
-
-$$
-\Delta F_{\mathrm{real}}
-=
-F(\theta)
--
-F(\theta+\Delta\theta)
-$$
-
----
-
-#### Actualización del damping
-
-```python
-def actualizar_amortiguacion(
-    amortiguacion,
-    rho,
-    aceptado,
-):
-    """Actualiza lambda: disminuye tras un buen paso y aumenta tras un rechazo."""
-
-    amortiguacion = float(amortiguacion)
-    rho = float(rho)
-
-    if aceptado:
-        factor = min(
-            1.0,
-            max(
-                1.0 / 3.0,
-                1.0 - (2.0 * rho - 1.0) ** 3,
-            ),
-        )
-        nueva = amortiguacion * factor
-    else:
-        nueva = amortiguacion * FACTOR_AUMENTO_LAMBDA
-
-    return float(np.clip(nueva, LAMBDA_MINIMA, LAMBDA_MAXIMA))
-```
-
-Se define:
-
-$$
-\rho
-=
-\frac{
-\Delta F_{\mathrm{real}}
-}{
-\Delta F_{\mathrm{pred}}
-}
-$$
-
-Si el paso es aceptado, \(\lambda\) disminuye o se mantiene.
-
-Si el paso es rechazado:
-
-$$
-\lambda_{\mathrm{nueva}}
-=
-10\lambda
-$$
-
-El damping queda limitado al intervalo:
-
-$$
-10^{-12}
-\leq
-\lambda
-\leq
-10^{12}
-$$
-
----
-
-#### Criterios de convergencia
-
-```python
-def comprobar_convergencia(
-    coste_anterior,
-    coste_nuevo,
-    norma_incremento,
-    norma_gradiente,
-):
-    """Evalúa tres criterios de parada independientes."""
-
-    cambio_coste = abs(float(coste_anterior) - float(coste_nuevo))
-
-    return {
-        "step": norma_incremento < TOLERANCIA_PASO,
-        "cost": cambio_coste < TOLERANCIA_COSTE,
-        "gradient": norma_gradiente < TOLERANCIA_GRADIENTE,
-        "converged": (
-            norma_incremento < TOLERANCIA_PASO
-            or cambio_coste < TOLERANCIA_COSTE
-            or norma_gradiente < TOLERANCIA_GRADIENTE
-        ),
-        "cost_change": cambio_coste,
-    }
-```
-
-El algoritmo puede detenerse por cualquiera de estos criterios:
-
-#### Paso pequeño
-
-$$
-\lVert\Delta\theta\rVert
-<
-10^{-7}
-$$
-
-#### Cambio de coste pequeño
-
-$$
-|F_{\mathrm{anterior}}-F_{\mathrm{nuevo}}|
-<
-10^{-10}
-$$
-
-#### Gradiente pequeño
-
-$$
-\lVert g\rVert
-<
-10^{-7}
-$$
-
-La función devuelve cada criterio por separado y una marca conjunta de convergencia.
-
----
-
-#### Optimización completa con Levenberg-Marquardt
-
-```python
-def ejecutar_levenberg_marquardt(
-    x,
-    y,
-    sigmas,
-    parametros_iniciales=PARAMETROS_INICIALES,
-    lambda_inicial=LAMBDA_INICIAL,
-    maximo_intentos=MAXIMO_INTENTOS,
-):
-    """Ajusta la curva y conserva cada propuesta aceptada o rechazada."""
-
-    x = validar_vector(x, "x")
-    y = validar_vector(y, "y")
-    sigmas = validar_vector(sigmas, "sigmas")
-    parametros = validar_parametros(parametros_iniciales)
-
-    if x.shape != y.shape or x.shape != sigmas.shape:
-        raise ValueError("x, y y sigmas deben tener la misma longitud.")
-
-    pesos = calcular_pesos(sigmas)
-    amortiguacion = float(lambda_inicial)
-    historial = []
-    costes_aceptados = []
-
-    sistema_inicial = construir_sistema_gauss_newton(
-        x,
-        y,
-        parametros,
-        pesos,
-    )
-    costes_aceptados.append(sistema_inicial["cost"])
-
-    convergencia = {
-        "converged": False,
-        "step": False,
-        "cost": False,
-        "gradient": False,
-        "cost_change": float("inf"),
-    }
-
-    for intento in range(int(maximo_intentos)):
-        sistema = construir_sistema_gauss_newton(
-            x,
-            y,
-            parametros,
-            pesos,
-        )
-        solucion = resolver_actualizacion(
-            sistema["hessian"],
-            sistema["gradient"],
-            amortiguacion,
-        )
-
-        incremento = solucion["delta"]
-        norma_incremento = float(np.linalg.norm(incremento))
-        candidato = aplicar_actualizacion(parametros, incremento)
-
-        coste_actual = sistema["cost"]
-        coste_candidato = float("inf")
-
-        if candidato is not None:
-            residuos_candidato = calcular_residuos(x, y, candidato)
-            coste_candidato = calcular_coste(
-                residuos_candidato,
-                pesos,
-            )
-
-        reduccion_real = coste_actual - coste_candidato
-        reduccion_predicha = calcular_reduccion_predicha(
-            sistema["gradient"],
-            sistema["hessian"],
-            incremento,
-        )
-
-        rho = (
-            reduccion_real / reduccion_predicha
-            if reduccion_predicha > 0.0
-            else float("-inf")
-        )
-
-        aceptado = bool(
-            candidato is not None
-            and np.isfinite(coste_candidato)
-            and reduccion_real > 0.0
-            and rho > 1e-4
-        )
-
-        lambda_siguiente = actualizar_amortiguacion(
-            amortiguacion,
-            rho,
-            aceptado,
-        )
-
-        registro = {
-            "trial": intento,
-            "accepted": aceptado,
-            "parameters": parametros.copy(),
-            "candidate_parameters": (
-                candidato.copy()
-                if candidato is not None
-                else None
-            ),
-            "cost": coste_actual,
-            "candidate_cost": coste_candidato,
-            "lambda": amortiguacion,
-            "next_lambda": lambda_siguiente,
-            "delta": incremento.copy(),
-            "step_norm": norma_incremento,
-            "gradient_norm": sistema["gradient_norm"],
-            "condition_number": sistema["condition_number"],
-            "predicted_reduction": reduccion_predicha,
-            "actual_reduction": reduccion_real,
-            "rho": rho,
-        }
-
-        if aceptado:
-            convergencia = comprobar_convergencia(
-                coste_actual,
-                coste_candidato,
-                norma_incremento,
-                sistema["gradient_norm"],
-            )
-            parametros = candidato
-            costes_aceptados.append(coste_candidato)
-        else:
-            convergencia = {
-                "converged": False,
-                "step": False,
-                "cost": False,
-                "gradient": False,
-                "cost_change": 0.0,
-            }
-
-        registro["convergence"] = dict(convergencia)
-        historial.append(registro)
-        amortiguacion = lambda_siguiente
-
-        if aceptado and convergencia["converged"]:
-            break
-
-    sistema_final = construir_sistema_gauss_newton(
-        x,
-        y,
-        parametros,
-        pesos,
-    )
-
-    return {
-        "initial_parameters": validar_parametros(parametros_iniciales),
-        "final_parameters": parametros,
-        "weights": pesos,
-        "history": historial,
-        "accepted_costs": np.asarray(costes_aceptados, dtype=float),
-        "initial_cost": float(costes_aceptados[0]),
-        "final_cost": sistema_final["cost"],
-        "final_residuals": sistema_final["residuals"],
-        "final_jacobian": sistema_final["jacobian"],
-        "final_hessian": sistema_final["hessian"],
-        "final_gradient": sistema_final["gradient"],
-        "final_gradient_norm": sistema_final["gradient_norm"],
-        "final_condition_number": sistema_final["condition_number"],
-        "final_lambda": amortiguacion,
-        "convergence": convergencia,
-    }
-```
-
-Esta función contiene el bucle iterativo principal.
-
-En cada intento:
-
-1. calcula \(e\), \(J\), \(H\) y \(g\);
-2. resuelve la actualización amortiguada;
-3. construye los parámetros candidatos;
-4. calcula el coste candidato;
-5. calcula la reducción real;
-6. calcula la reducción predicha;
-7. obtiene \(\rho\);
-8. acepta o rechaza el paso;
-9. actualiza \(\lambda\);
-10. registra todas las magnitudes;
-11. comprueba la convergencia.
-
-Un paso se acepta cuando:
-
-```text
-el candidato es válido
-el coste candidato es finito
-la reducción real es positiva
-rho > 1e-4
-```
-
-Cada registro conserva:
-
-```text
-número de intento
-aceptación o rechazo
-parámetros actuales
-parámetros candidatos
-coste actual
-coste candidato
-lambda actual
-lambda siguiente
-incremento
-norma del paso
-norma del gradiente
-número de condición
-reducción predicha
-reducción real
-rho
-criterios de convergencia
-```
-
-La ejecución produce:
-
-
-```text
-intentos totales:
-15
-
-pasos aceptados:
-11
-
-pasos rechazados:
-4
-
-coste inicial:
-2753.255409952
-
-coste final:
-6.925793850
-
-lambda final:
-5.80786899943e-05
-```
-
-Un paso rechazado representativo es:
-
-
-```text
-intento:
-1
-
-coste actual:
-1459.785488793
-
-coste candidato:
-2525.562656312
-
-lambda:
-0.0001
-
-lambda siguiente:
-0.001
-
-rho:
--0.735235463
-
-resultado:
-rechazado
-```
-
-Un paso aceptado representativo es:
-
-
-```text
-intento:
-0
-
-coste actual:
-2753.255409952
-
-coste candidato:
-1459.785488793
-
-lambda:
-0.0001
-
-lambda siguiente:
-0.0001
-
-rho:
-0.491185408
-
-resultado:
-aceptado
-```
-
----
-
-#### Métricas del ajuste
-
-```python
-def calcular_metricas_ajuste(
-    x,
-    y,
-    parametros,
-    parametros_verdaderos,
-):
-    """Calcula RMSE, error máximo y distancia a los parámetros verdaderos."""
-
-    residuos = calcular_residuos(x, y, parametros)
-    parametros = validar_parametros(parametros)
-    parametros_verdaderos = validar_parametros(parametros_verdaderos)
-
-    return {
-        "rmse": float(np.sqrt(np.mean(residuos**2))),
-        "mae": float(np.mean(np.abs(residuos))),
-        "max_abs_error": float(np.max(np.abs(residuos))),
-        "parameter_error": float(
-            np.linalg.norm(parametros - parametros_verdaderos)
-        ),
-    }
-```
-
-La función calcula:
-
-#### RMSE
-
-$$
-\operatorname{RMSE}
-=
-\sqrt{
-\frac{1}{m}
-\sum_k e_k^2
-}
-$$
-
-#### MAE
-
-$$
-\operatorname{MAE}
-=
-\frac{1}{m}
-\sum_k |e_k|
-$$
-
-#### Error máximo
-
-$$
-e_{\max}
-=
-\max_k |e_k|
-$$
-
-#### Error de parámetros
-
-$$
-e_\theta
-=
-\left\lVert
-\theta-\theta_{\mathrm{verdadera}}
-\right\rVert_2
-$$
-
-Los resultados son:
-
-| Métrica | Inicial | Final |
-|---|---:|---:|
-| RMSE | `1.311786809` | `0.065792258` |
-| MAE | `1.152179779` | `0.055155711` |
-| Error máximo | `2.064035002` | `0.139887670` |
-| Error de parámetros | `1.031988372` | `0.039155167` |
-
----
-
-#### Creación de un estado didáctico
-
-```python
-def crear_estado_animacion(
-    *,
-    phase,
-    message,
-    data,
-    optimization,
-    visible_points=None,
-    current_parameters=None,
-    candidate_parameters=None,
-    visible_history_count=0,
-    show_true_curve=False,
-    show_initial_curve=False,
-    show_current_curve=False,
-    show_candidate_curve=False,
-    show_final_curve=False,
-    show_residuals=False,
-    show_cost_history=False,
-    show_linearization=False,
-    show_damping=False,
-    show_connections=False,
-    accepted=None,
-    trial=None,
-):
-    """Crea un fotograma independiente con todos los datos necesarios."""
-
-    if visible_points is None:
-        visible_points = data["x"].size
-    if current_parameters is None:
-        current_parameters = optimization["initial_parameters"]
-
-    current_parameters = validar_parametros(current_parameters)
-    candidate_curve = None
-
-    if candidate_parameters is not None:
-        candidate_parameters = validar_parametros(candidate_parameters)
-        candidate_curve = evaluar_modelo(
-            data["x"],
-            candidate_parameters,
-        )
-
-    current_curve = evaluar_modelo(
-        data["x"],
-        current_parameters,
-    )
-
-    current_residuals = data["y"] - current_curve
-    current_cost = calcular_coste(
-        current_residuals,
-        optimization["weights"],
-    )
-
-    record = None
-    if trial is not None and 0 <= trial < len(optimization["history"]):
-        record = optimization["history"][trial]
-
-    return {
-        "phase": phase,
-        "message": message,
-        "x_values": _serializar_vector(data["x"]),
-        "y_values": _serializar_vector(data["y"]),
-        "true_curve": _serializar_vector(data["true_curve"]),
-        "initial_curve": _serializar_vector(
-            evaluar_modelo(
-                data["x"],
-                optimization["initial_parameters"],
-            )
-        ),
-        "current_curve": _serializar_vector(current_curve),
-        "candidate_curve": (
-            _serializar_vector(candidate_curve)
-            if candidate_curve is not None
-            else None
-        ),
-        "final_curve": _serializar_vector(
-            evaluar_modelo(
-                data["x"],
-                optimization["final_parameters"],
-            )
-        ),
-        "true_parameters": _serializar_vector(PARAMETROS_VERDADEROS),
-        "initial_parameters": _serializar_vector(
-            optimization["initial_parameters"]
-        ),
-        "current_parameters": _serializar_vector(current_parameters),
-        "candidate_parameters": (
-            _serializar_vector(candidate_parameters)
-            if candidate_parameters is not None
-            else None
-        ),
-        "final_parameters": _serializar_vector(
-            optimization["final_parameters"]
-        ),
-        "current_residuals": _serializar_vector(current_residuals),
-        "initial_cost": float(optimization["initial_cost"]),
-        "current_cost": float(current_cost),
-        "final_cost": float(optimization["final_cost"]),
-        "accepted_costs": _serializar_vector(
-            optimization["accepted_costs"]
-        ),
-        "history": _serializar_historial(optimization["history"]),
-        "visible_history_count": int(visible_history_count),
-        "visible_points": int(visible_points),
-        "show_true_curve": bool(show_true_curve),
-        "show_initial_curve": bool(show_initial_curve),
-        "show_current_curve": bool(show_current_curve),
-        "show_candidate_curve": bool(show_candidate_curve),
-        "show_final_curve": bool(show_final_curve),
-        "show_residuals": bool(show_residuals),
-        "show_cost_history": bool(show_cost_history),
-        "show_linearization": bool(show_linearization),
-        "show_damping": bool(show_damping),
-        "show_connections": bool(show_connections),
-        "accepted": accepted,
-        "trial": trial,
-        "lambda": (
-            float(record["lambda"])
-            if record is not None
-            else float(LAMBDA_INICIAL)
-        ),
-        "next_lambda": (
-            float(record["next_lambda"])
-            if record is not None
-            else float(LAMBDA_INICIAL)
-        ),
-        "step_norm": (
-            float(record["step_norm"])
-            if record is not None
-            else 0.0
-        ),
-        "gradient_norm": (
-            float(record["gradient_norm"])
-            if record is not None
-            else 0.0
-        ),
-        "condition_number": (
-            float(record["condition_number"])
-            if record is not None
-            else 0.0
-        ),
-        "rho": (
-            float(record["rho"])
-            if record is not None
-            else 0.0
-        ),
-        "candidate_cost": (
-            float(record["candidate_cost"])
-            if record is not None
-            else float(current_cost)
-        ),
-        "actual_reduction": (
-            float(record["actual_reduction"])
-            if record is not None
-            else 0.0
-        ),
-        "predicted_reduction": (
-            float(record["predicted_reduction"])
-            if record is not None
-            else 0.0
-        ),
-        "final_metrics": calcular_metricas_ajuste(
-            data["x"],
-            data["y"],
-            optimization["final_parameters"],
-            PARAMETROS_VERDADEROS,
-        ),
-        "initial_metrics": calcular_metricas_ajuste(
-            data["x"],
-            data["y"],
-            optimization["initial_parameters"],
-            PARAMETROS_VERDADEROS,
-        ),
-    }
-```
-
-El script principal prepara estados independientes con:
-
-```text
-puntos visibles
-curva verdadera
-curva inicial
-curva actual
-curva candidata
-curva final
-residuos
-historial de costes
-lambda
-norma del paso
-norma del gradiente
-número de condición
-rho
-reducción real y predicha
-métricas iniciales y finales
-```
-
-Esta función únicamente organiza los resultados calculados. No contiene el código encargado de dibujarlos.
-
----
-
-#### Secuencia completa de estados
-
-```python
-def crear_estados_animacion(data, optimization):
-    """Crea una secuencia didáctica completa para el apartado 5.6."""
-
-    states = []
-
-    def add(phase, message, repeat=1, **kwargs):
-        for _ in range(repeat):
-            states.append(
-                crear_estado_animacion(
-                    phase=phase,
-                    message=message,
-                    data=data,
-                    optimization=optimization,
-                    **kwargs,
-                )
-            )
-
-    add(
-        "introduction",
-        "Los modelos no lineales se ajustan mediante aproximaciones locales sucesivas.",
-        repeat=3,
-        visible_points=0,
-    )
-
-    add(
-        "true_model",
-        "La curva verdadera solo se utiliza para generar y validar el ejemplo.",
-        repeat=3,
-        visible_points=0,
-        show_true_curve=True,
-    )
-
-    for count in [4, 8, 12, 18, 24, data["x"].size]:
-        add(
-            "measurements",
-            "Se incorporan mediciones con ruido determinista.",
-            visible_points=count,
-            show_true_curve=True,
-        )
-
-    add(
-        "initial_curve",
-        "La estimación inicial no explica correctamente los puntos medidos.",
-        repeat=3,
-        show_true_curve=True,
-        show_initial_curve=True,
-        show_current_curve=True,
-    )
-
-    add(
-        "initial_residuals",
-        "Los segmentos verticales representan los residuos de la estimación actual.",
-        repeat=3,
-        show_true_curve=True,
-        show_initial_curve=True,
-        show_current_curve=True,
-        show_residuals=True,
-        show_cost_history=True,
-    )
-
-    add(
-        "linearization",
-        "Se linealizan los residuos y se construyen J, H=JᵀWJ y g=JᵀWe.",
-        repeat=3,
-        show_true_curve=True,
-        show_initial_curve=True,
-        show_current_curve=True,
-        show_residuals=True,
-        show_cost_history=True,
-        show_linearization=True,
-    )
-
-    current_parameters = optimization["initial_parameters"].copy()
-    visible_history = 0
-
-    for trial, record in enumerate(optimization["history"]):
-        candidate = record["candidate_parameters"]
-
-        add(
-            "proposal",
-            "Levenberg-Marquardt propone una actualización amortiguada.",
-            current_parameters=current_parameters,
-            candidate_parameters=candidate,
-            visible_history_count=visible_history,
-            show_true_curve=True,
-            show_initial_curve=True,
-            show_current_curve=True,
-            show_candidate_curve=candidate is not None,
-            show_residuals=True,
-            show_cost_history=True,
-            show_linearization=True,
-            show_damping=True,
-            accepted=None,
-            trial=trial,
-        )
-
-        visible_history = trial + 1
-
-        if record["accepted"]:
-            add(
-                "accepted",
-                "El coste disminuye: el paso se acepta y lambda se reduce.",
-                current_parameters=current_parameters,
-                candidate_parameters=candidate,
-                visible_history_count=visible_history,
-                show_true_curve=True,
-                show_initial_curve=True,
-                show_current_curve=True,
-                show_candidate_curve=True,
-                show_residuals=True,
-                show_cost_history=True,
-                show_linearization=True,
-                show_damping=True,
-                accepted=True,
-                trial=trial,
-            )
-
-            current_parameters = candidate.copy()
-
-            add(
-                "updated",
-                "La curva aceptada se convierte en la nueva estimación.",
-                current_parameters=current_parameters,
-                visible_history_count=visible_history,
-                show_true_curve=True,
-                show_initial_curve=True,
-                show_current_curve=True,
-                show_residuals=True,
-                show_cost_history=True,
-                show_linearization=True,
-                show_damping=True,
-                accepted=True,
-                trial=trial,
-            )
-        else:
-            add(
-                "rejected",
-                "El coste aumentaría: el paso se rechaza y lambda se incrementa.",
-                repeat=2,
-                current_parameters=current_parameters,
-                candidate_parameters=candidate,
-                visible_history_count=visible_history,
-                show_true_curve=True,
-                show_initial_curve=True,
-                show_current_curve=True,
-                show_candidate_curve=candidate is not None,
-                show_residuals=True,
-                show_cost_history=True,
-                show_linearization=True,
-                show_damping=True,
-                accepted=False,
-                trial=trial,
-            )
-
-    add(
-        "convergence",
-        "Las actualizaciones ya son pequeñas y el coste se ha estabilizado.",
-        repeat=4,
-        current_parameters=optimization["final_parameters"],
-        visible_history_count=len(optimization["history"]),
-        show_true_curve=True,
-        show_initial_curve=True,
-        show_current_curve=True,
-        show_final_curve=True,
-        show_residuals=True,
-        show_cost_history=True,
-        show_linearization=True,
-        show_damping=True,
-        accepted=True,
-        trial=len(optimization["history"]) - 1,
-    )
-
-    add(
-        "connections",
-        "La misma estructura iterativa aparece en Gauss-Newton, LM y Graph SLAM.",
-        repeat=4,
-        current_parameters=optimization["final_parameters"],
-        visible_history_count=len(optimization["history"]),
-        show_true_curve=True,
-        show_initial_curve=True,
-        show_current_curve=True,
-        show_final_curve=True,
-        show_residuals=True,
-        show_cost_history=True,
-        show_linearization=True,
-        show_damping=True,
-        show_connections=True,
-        accepted=True,
-        trial=len(optimization["history"]) - 1,
-    )
-
-    add(
-        "summary",
-        "Linealizar, resolver, actualizar y repetir transforma el ajuste no lineal.",
-        repeat=4,
-        current_parameters=optimization["final_parameters"],
-        visible_history_count=len(optimization["history"]),
-        show_true_curve=True,
-        show_initial_curve=True,
-        show_current_curve=True,
-        show_final_curve=True,
-        show_residuals=True,
-        show_cost_history=True,
-        show_linearization=True,
-        show_damping=True,
-        show_connections=True,
-        accepted=True,
-        trial=len(optimization["history"]) - 1,
-    )
-
-    for index, state in enumerate(states, start=1):
-        state["step"] = index
-        state["total_steps"] = len(states)
-
-    return states
-```
-
-La secuencia didáctica muestra:
-
-1. introducción al problema no lineal;
-2. curva verdadera;
-3. aparición progresiva de los puntos;
-4. curva inicial;
-5. residuos iniciales;
-6. linealización;
-7. propuesta de cada actualización;
-8. aceptación de pasos útiles;
-9. rechazo de pasos perjudiciales;
-10. actualización del damping;
-11. convergencia;
-12. conexión con Gauss-Newton, Levenberg-Marquardt y Graph SLAM;
-13. resumen final.
-
-El resultado contiene:
-
-
-```text
-78 estados
-```
-
----
-
-#### Validación del descenso del coste
-
-```python
-def validar_descenso_coste(optimization):
-    """Comprueba que los costes aceptados sean monótonos no crecientes."""
-
-    accepted_costs = validar_vector(
-        optimization["accepted_costs"],
-        "costes aceptados",
-    )
-
-    if accepted_costs.size < 2:
-        raise ValueError("Debe existir al menos una actualización aceptada.")
-
-    differences = np.diff(accepted_costs)
-
-    if np.any(differences > 1e-9):
-        raise ValueError("Un paso aceptado aumentó el coste.")
-
-    return differences
-```
-
-Los costes de los pasos aceptados deben cumplir:
-
-$$
-F^{(t+1)}
-\leq
-F^{(t)}
-$$
-
-Los candidatos rechazados pueden tener un coste mayor, pero nunca sustituyen a la estimación actual.
-
----
-
-#### Validación completa
-
-```python
-def validar_resultados(data, optimization, states):
-    """Ejecuta comprobaciones matemáticas, numéricas y didácticas."""
-
-    x = validar_vector(data["x"], "x")
-    y = validar_vector(data["y"], "y")
-    sigmas = validar_vector(data["sigmas"], "sigmas")
-
-    if x.shape != y.shape or x.shape != sigmas.shape:
-        raise ValueError("Los datos del ejemplo no tienen dimensiones coherentes.")
-
-    validar_jacobiano(
-        x,
-        y,
-        optimization["initial_parameters"],
-    )
-    validar_jacobiano(
-        x,
-        y,
-        optimization["final_parameters"],
-    )
-
-    validar_descenso_coste(optimization)
-
-    if optimization["final_cost"] >= optimization["initial_cost"]:
-        raise ValueError("El coste final debe ser menor que el coste inicial.")
-
-    if not np.all(np.isfinite(optimization["final_parameters"])):
-        raise ValueError("Los parámetros finales deben ser finitos.")
-
-    initial_metrics = calcular_metricas_ajuste(
-        x,
-        y,
-        optimization["initial_parameters"],
-        PARAMETROS_VERDADEROS,
-    )
-    final_metrics = calcular_metricas_ajuste(
-        x,
-        y,
-        optimization["final_parameters"],
-        PARAMETROS_VERDADEROS,
-    )
-
-    if final_metrics["rmse"] >= initial_metrics["rmse"]:
-        raise ValueError("El RMSE final debe ser menor que el inicial.")
-    if final_metrics["parameter_error"] >= initial_metrics["parameter_error"]:
-        raise ValueError(
-            "Los parámetros finales deben acercarse a los parámetros verdaderos."
-        )
-
-    rejected = [
-        record
-        for record in optimization["history"]
-        if not record["accepted"]
-    ]
-    accepted = [
-        record
-        for record in optimization["history"]
-        if record["accepted"]
-    ]
-
-    if not rejected:
-        raise ValueError(
-            "La demostración debe contener al menos un paso rechazado."
-        )
-    if not accepted:
-        raise ValueError(
-            "La demostración debe contener al menos un paso aceptado."
-        )
-
-    for record in rejected:
-        if record["next_lambda"] <= record["lambda"]:
-            raise ValueError("lambda debe aumentar tras un rechazo.")
-
-    for record in accepted:
-        if record["next_lambda"] > record["lambda"] * 1.000001:
-            raise ValueError("lambda no debe aumentar tras un paso aceptado.")
-
-    if len(states) < 60:
-        raise ValueError("La demostración debe contener al menos sesenta estados.")
-    if states[-1].get("phase") != "summary":
-        raise ValueError("El último estado debe ser el resumen final.")
-    if not states[-1].get("show_final_curve"):
-        raise ValueError("La imagen final debe mostrar la curva ajustada.")
-    if not states[-1].get("show_cost_history"):
-        raise ValueError("La imagen final debe mostrar el historial de coste.")
-
-    return {
-        "initial_metrics": initial_metrics,
-        "final_metrics": final_metrics,
-        "accepted_steps": len(accepted),
-        "rejected_steps": len(rejected),
-    }
-```
-
-La validación comprueba:
-
-- coherencia de dimensiones;
-- valores finitos;
-- jacobiano analítico frente al numérico;
-- descenso monótono de los costes aceptados;
-- coste final menor que el inicial;
-- parámetros finales finitos;
-- RMSE final menor;
-- parámetros más próximos a los verdaderos;
-- existencia de pasos aceptados;
-- existencia de pasos rechazados;
-- aumento de \(\lambda\) después de un rechazo;
-- no aumento de \(\lambda\) después de un paso aceptado;
-- al menos sesenta estados;
-- presencia de la curva final;
-- presencia del historial de coste.
-
-Los parámetros obtenidos son:
-
-
-$$
-\theta_{\mathrm{final}}
-=
-\begin{bmatrix}
-1.808920\\
-1.241056\\
-0.484508\\
-0.313520
-\end{bmatrix}
-$$
-
-La comparación completa es:
-
-| Parámetro | Verdadero | Inicial | Final |
-|---|---:|---:|---:|
-| $a$ | `1.800000` | `1.000000` | `1.808920` |
-| $b$ | `1.250000` | `1.000000` | `1.241056` |
-| $c$ | `0.450000` | `0.000000` | `0.484508` |
-| $d$ | `0.300000` | `0.700000` | `0.313520` |
-
-La idea central del código es:
-
-```text
-un problema no lineal
-se resuelve mediante aproximaciones locales
-
-cada intento propone una curva candidata
-
-los pasos que reducen el coste se aceptan
-
-los pasos perjudiciales se rechazan
-
-el damping regula la confianza
-en la aproximación de Gauss-Newton
-```
-
----
-
-### 5.6.46. Resultado visual
-
-![Optimización no lineal iterativa](https://raw.githubusercontent.com/IvanCS-Chenfu/M-todos-Matem-ticos/main/Grafos/assets/05_optimizacion/06_optimizacion_iterativa.png)
-
-La imagen final resume todo el ajuste no lineal.
-
-En el panel principal aparecen:
-
-- los 32 puntos con ruido;
-- la curva verdadera utilizada para generar el ejemplo;
-- la curva inicial;
-- la curva final ajustada;
-- los residuos finales;
-- los parámetros verdaderos, iniciales y finales.
-
-La curva inicial no explica correctamente las mediciones:
-
-```text
-coste inicial:
-2753.255409952
-```
-
-Después de la optimización:
-
-```text
-coste final:
-6.925793850
-```
-
-La curva final queda muy próxima a la curva verdadera y atraviesa de forma coherente la nube de puntos.
-
-El panel de coste muestra todos los intentos de Levenberg-Marquardt.
-
-Los pasos aceptados aparecen como reducciones válidas del coste. Los pasos rechazados muestran propuestas que no sustituyeron a la estimación actual.
-
-La demostración contiene:
-
-```text
-15 intentos
-
-11 pasos aceptados
-
-4 pasos rechazados
-```
-
-El panel de diagnóstico muestra la evolución de:
-
-```text
-lambda
-norma del incremento
-norma del gradiente
-número de condición
-rho
-```
-
-La figura refuerza que la solución no se obtiene de una sola vez:
-
-```text
-curva inicial
-→ propuesta
-→ evaluación
-→ aceptación o rechazo
-→ nueva linealización
-→ curva final
-```
-
-La parte final conecta el ajuste de cuatro parámetros con Graph SLAM:
-
-```text
-ajuste de curva:
-pocos parámetros y muchos puntos
-
-Graph SLAM:
-muchas poses, landmarks y restricciones
-
-estructura matemática:
-residuos
-jacobianos
-Hessiana aproximada
-actualizaciones iterativas
-```
-
----
-
-### 5.6.47. Vídeo o demostración visual
-
-[06_optimizacion_iterativa.webm](https://github.com/user-attachments/assets/b33b0ae9-0c56-4b8d-b2fa-64b6da17b31f)
-
-El vídeo recoge la demostración completa desde la generación de los datos hasta la convergencia de Levenberg-Marquardt.
-
-La secuencia comienza mostrando la curva verdadera:
-
-$$
-y
-=
-1.8\sin(1.25x+0.45)+0.30
-$$
-
-Después aparecen progresivamente los 32 puntos con ruido determinista.
-
-A continuación se muestra la estimación inicial:
-
-$$
-y
-=
-1.0\sin(1.0x+0.0)+0.70
-$$
-
-La curva inicial produce residuos grandes y un coste:
-
-$$
-F^{(0)}
-=
-2753.255409952
-$$
-
-La animación muestra entonces:
-
-1. los residuos verticales;
-2. el vector de errores;
-3. el jacobiano;
-4. la Hessiana aproximada;
-5. el gradiente;
-6. la actualización amortiguada;
-7. la curva candidata;
-8. el coste candidato;
-9. la relación \(\rho\);
-10. la decisión de aceptar o rechazar;
-11. la actualización de \(\lambda\);
-12. la siguiente linealización.
-
-Cuando un paso reduce el coste:
-
-```text
-se acepta la curva candidata
-
-la curva candidata se convierte
-en la nueva estimación
-
-lambda disminuye o se mantiene
-```
-
-Cuando un paso empeora el ajuste:
-
-```text
-se rechaza la curva candidata
-
-la estimación anterior se conserva
-
-lambda aumenta
-
-el siguiente paso será más conservador
-```
-
-El vídeo incluye los:
-
-```text
-15 intentos
-11 pasos aceptados
-4 pasos rechazados
-```
-
-Mientras la curva se desplaza, la gráfica del coste se actualiza de forma simultánea.
-
-El proceso matemático repetido es:
-
-$$
-\theta^{(t)}
-\rightarrow
-e^{(t)}
-\rightarrow
-J^{(t)}
-\rightarrow
-H^{(t)},g^{(t)}
-\rightarrow
-\Delta\theta^{(t)}
-\rightarrow
-\theta_{\mathrm{candidata}}
-$$
-
-El paso se acepta solo cuando la reducción real es positiva y la aproximación local resulta suficientemente fiable.
-
-La secuencia termina con:
-
-$$
-\theta_{\mathrm{final}}
-=
-\begin{bmatrix}
-1.808920\\
-1.241056\\
-0.484508\\
-0.313520
-\end{bmatrix}
-$$
-
-y:
-
-$$
-F_{\mathrm{final}}
-=
-6.925793850
-$$
-
-La comparación final es:
-
-```text
-curva inicial:
-residuos grandes
-coste alto
-parámetros alejados
-
-curva final:
-residuos pequeños
-coste bajo
-parámetros próximos a los verdaderos
-```
-
-El vídeo termina conectando la demostración con SLAM:
-
-```text
-en el ajuste de curva
-se actualizan cuatro parámetros
-
-en Graph SLAM
-se actualizan muchas poses y landmarks
-
-en ambos casos:
-linealizar
-resolver
-actualizar
-evaluar
-repetir
-```
-
----
-
-### 5.6.48. Resumen rápido
-
-- Muchos problemas de SLAM son no lineales.
-- Las rotaciones y composiciones de poses introducen no linealidad.
-- Las proyecciones de cámara también son no lineales.
-- Un optimizador parte de una estimación inicial.
-- Cada iteración calcula residuos y coste.
-- El problema se linealiza alrededor de la estimación actual.
-- La linealización utiliza una expansión de Taylor.
-- El jacobiano mide la sensibilidad de los residuos.
-- El coste linealizado es cuadrático en el incremento.
-- Gauss-Newton utiliza \(J^T\Omega J\).
-- El gradiente aproximado es \(J^T\Omega e\).
-- La actualización resuelve un sistema lineal.
-- No debe calcularse la inversa explícita de la Hessiana.
-- Levenberg-Marquardt añade amortiguación.
-- Un damping grande produce pasos conservadores.
-- Un damping pequeño se aproxima a Gauss-Newton.
-- Los pasos deben evaluarse antes de aceptarse.
-- La inicialización influye en la convergencia.
-- Una mala inicialización puede causar divergencia.
-- Los problemas no convexos pueden tener mínimos locales.
-- La convergencia no garantiza un mínimo global.
-- El coste por iteración ayuda a diagnosticar el proceso.
-- Un coste decreciente suele indicar progreso.
-- Las oscilaciones pueden indicar pasos demasiado grandes.
-- Una matriz singular puede indicar falta de observabilidad.
-- Las escalas incoherentes empeoran el condicionamiento.
-- Las poses deben actualizarse respetando su geometría.
-- Las rotaciones requieren normalización o herramientas de Lie.
-- Los priors ayudan a eliminar libertades globales.
-- En Graph SLAM se recalculan residuos y jacobianos.
-- Cada arista aporta bloques al sistema lineal.
-- La solución se obtiene mediante correcciones sucesivas.
-- Los criterios de parada evitan iteraciones innecesarias.
-- Deben controlarse valores `NaN` e infinitos.
-- El ajuste de curvas es una analogía visual de la optimización de grafos.
-
----
-
-### 5.6.49. Conexiones con otras páginas
-
-| Página / apartado | Relación |
-|---|---|
-| [5.2. Variables, mediciones, predicciones y errores](https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos-(3)#52-variables-mediciones-predicciones-y-errores) | Define los residuos que se recalculan en cada iteración |
-| [5.3. Funciones de coste y mínimos cuadrados](https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos-(3)#53-funciones-de-coste-y-mínimos-cuadrados) | Define el objetivo que debe disminuir |
-| [5.4. Incertidumbre, covarianza y matriz de información](https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos-(3)#54-incertidumbre-covarianza-y-matriz-de-información) | Introduce los pesos \(\Omega\) del sistema |
-| [5.5. Priors y anclaje del grafo](https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos-(3)#55-priors-y-anclaje-del-grafo) | Elimina el gauge y evita una Hessiana singular |
-| Descenso por gradiente | Utiliza únicamente la pendiente |
-| Método de Newton | Utiliza gradiente y Hessiana |
-| Gauss-Newton | Aproxima la Hessiana mediante \(J^T\Omega J\) |
-| Levenberg-Marquardt | Añade amortiguación al sistema |
-| Ajuste de curvas | Ejemplo visual de mínimos cuadrados no lineales |
-| Bundle Adjustment | Optimiza poses de cámara y puntos 3D |
-| Odometría visual | Requiere linealizar proyecciones y transformaciones |
-| ICP | Ajusta transformaciones mediante iteraciones |
-| Pose Graph SLAM | Optimiza simultáneamente muchas poses |
-| Landmarks | Añaden variables y residuos no lineales |
-| Cierres de ciclo | Introducen correcciones globales |
-| [Graph SLAM](https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos-(4)#62-graph-slam) | Repite linealización, resolución y actualización |
-
----
-
-### 5.6.50. Siguiente lectura recomendada
-
-Después de comprender la optimización iterativa, la continuidad natural es:
-
-```text
-residuos no lineales
-→ linealización
-→ jacobiano
-→ sistema normal
-→ incremento
-→ actualización
-→ nueva linealización
-```
-
-Las siguientes lecturas recomendadas son:
-
-1. **Jacobianos de restricciones**  
-   Para derivar cómo cambia cada residuo al modificar las variables.
-
-2. **Gauss-Newton**  
-   Para estudiar la construcción completa de \(H\) y \(g\).
-
-3. **Levenberg-Marquardt**  
-   Para controlar pasos inestables mediante amortiguación.
-
-4. **Álgebras de Lie**  
-   Para actualizar poses 2D y 3D respetando la geometría de las rotaciones.
-
-5. [Graph SLAM](https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos-(4)#62-graph-slam)  
-   Para aplicar el ciclo iterativo a un grafo completo de poses y restricciones.
-
-> **Idea de continuidad:**  
-> La optimización no lineal convierte repetidamente un problema complejo en una aproximación lineal local. Cada solución parcial actualiza las variables, reduce el coste y prepara una nueva linealización más cercana al mínimo.
-
----
-
 <a id="continuacion-en-grafos-4"></a>
 
 ## ➡️ Continuación de la hoja
 
 ### [Grafos (4) →](https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos-(4))
-- **5.7. Jacobianos y estructura dispersa.**
-- **6.1–6.4. Introducción a SLAM, Pose Graph SLAM, loop closure y landmarks.**
+- **5.5–5.7. Matemáticas para optimización en grafos.**
+- **6.1–6.2. Introducción a SLAM y Pose Graph SLAM.**
 
 ### [Grafos (5) →](https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos-(5))
-- **6.5–6.8. Error pose-landmark, asociación de datos, funciones robustas y SLAM multi-robot.**
+- **6.3–6.8. Loop closure, landmarks, error pose-landmark, asociación de datos, funciones robustas y SLAM multi-robot.**
+
+### [Grafos (6) →](https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos-(6))
 - **7. Herramientas, ejercicios y proyecto final.**
 - **8. Resumen, códigos y conexiones.**
 
 > **Siguiente lectura recomendada:**  
-> [5.7. Jacobianos y estructura dispersa](https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos-(4)#5-7-jacobianos-y-estructura-dispersa)
+> [5.5. Priors y anclaje del grafo](https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos-(4)#5-5-priors-y-anclaje-del-grafo)
 
 ---
 

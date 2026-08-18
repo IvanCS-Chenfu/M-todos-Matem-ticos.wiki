@@ -2,7 +2,7 @@
 
 # Grafos (5)
 
-> Continuación de la hoja **Grafos** de la subwiki **Métodos Matemáticos**. Esta página comienza en el apartado **6.5** y reúne el resto del temario hasta el apartado **8.4**.
+> Continuación de la hoja **Grafos** de la subwiki **Métodos Matemáticos**. Esta página comienza en el apartado **6.3** y reúne el temario hasta el apartado **6.8**.
 
 ## ⬅️ Páginas anteriores
 
@@ -14,6 +14,10 @@
 
 [Volver a la página 4 de Grafos](https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos-(4))
 
+## ➡️ Página siguiente
+
+[Ir a la página 6 de Grafos](https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos-(6))
+
 ---
 
 <a id="indice-grafos-5"></a>
@@ -21,21 +25,9135 @@
 ## 📑 Índice de esta quinta página
 
 6. **Continuación de Graph SLAM y SLAM basado en grafos**
+   - [6.3. Loop closure o cierre de bucle](#6-3-loop-closure-o-cierre-de-bucle)
+   - [6.4. Landmarks en SLAM](#6-4-landmarks-en-slam)
    - [6.5. Error de observación pose-landmark](#6-5-error-de-observacion-pose-landmark)
    - [6.6. Asociación de datos](#6-6-asociacion-de-datos)
    - [6.7. Funciones robustas](#6-7-funciones-robustas)
    - [6.8. SLAM multi-robot](#6-8-slam-multi-robot)
 
-7. [Herramientas, ejercicios y proyecto final](#7-herramientas-ejercicios-y-proyecto-final)
-   - [7.1. Librerías y herramientas de optimización de grafos](#7-1-librerias-y-herramientas-de-optimizacion-de-grafos)
-   - [7.2. Ejemplos visuales y ejercicios básicos](#7-2-ejemplos-visuales-y-ejercicios-basicos)
-   - [7.3. Proyecto final: Graph SLAM 2D guiado](#7-3-proyecto-final-graph-slam-2d-guiado)
+---
 
-8. [Resumen, códigos y conexiones](#8-resumen-codigos-y-conexiones)
-   - [8.1. Ideas principales](#8-1-ideas-principales)
-   - [8.2. Tabla de códigos y demos](#8-2-tabla-de-codigos-y-demos)
-   - [8.3. Conexiones con otras páginas](#8-3-conexiones-con-otras-paginas)
-   - [8.4. Posibles relaciones con otras disciplinas](#8-4-posibles-relaciones-con-otras-disciplinas)
+<a id="6-3-loop-closure-o-cierre-de-bucle"></a>
+
+## 6.3. Loop closure o cierre de bucle
+
+Un cierre de bucle aparece cuando el robot reconoce que ha regresado a un lugar visitado anteriormente.
+
+En ese momento se añade una nueva restricción entre dos poses alejadas en el tiempo:
+
+$$
+x_i
+\longleftrightarrow
+x_j
+$$
+
+con:
+
+$$
+|i-j|\gg1
+$$
+
+Aunque ambas poses estén separadas por muchos pasos de odometría, pueden corresponder a posiciones cercanas en el espacio.
+
+```text
+separación temporal grande
+
+proximidad espacial pequeña
+```
+
+La nueva arista permite detectar que la trayectoria odométrica acumuló deriva.
+
+Antes del cierre:
+
+```text
+x0 ─ x1 ─ x2 ─ ... ─ xN
+```
+
+Después del cierre:
+
+```text
+x0 ─ x1 ─ x2 ─ ... ─ xN
+╰─────────────────────╯
+       loop closure
+```
+
+La optimización utiliza esa nueva información para redistribuir el error por toda la trayectoria.
+
+$$
+X^*
+=
+\arg\min_X
+\left[
+\sum_{(i,j)\in E_{\mathrm{odom}}}
+e_{ij}^T\Omega_{ij}e_{ij}
++
+\sum_{(i,j)\in E_{\mathrm{loop}}}
+e_{ij}^T\Omega_{ij}e_{ij}
++
+e_0^T\Omega_0e_0
+\right]
+$$
+
+```mermaid
+flowchart LR
+    A["Observación actual"]
+    B["Base de lugares anteriores"]
+    C["Candidato de cierre"]
+    D["Verificación geométrica"]
+    E["Transformación relativa"]
+    F["Arista de loop closure"]
+    G["Optimización del pose graph"]
+    H["Trayectoria corregida"]
+
+    A --> B
+    B --> C
+    C --> D
+    D --> E
+    E --> F
+    F --> G
+    G --> H
+
+    click G "https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos-(4)#62-pose-graph-slam"
+    click H "https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos-(4)#61-introducci%C3%B3n-a-slam"
+```
+
+El cierre de bucle tiene dos partes claramente diferenciadas:
+
+```text
+detección:
+¿hemos estado aquí antes?
+
+estimación geométrica:
+¿qué transformación relaciona ambas poses?
+```
+
+Reconocer visualmente un lugar no es suficiente.
+
+También es necesario comprobar que las observaciones son geométricamente compatibles antes de añadir la nueva arista al grafo.
+
+---
+
+### 6.3.1. Idea central
+
+La odometría proporciona información local entre instantes consecutivos.
+
+El cierre de bucle añade información global entre instantes alejados.
+
+```text
+odometría:
+continuidad local
+
+loop closure:
+coherencia global
+```
+
+La nueva restricción no elimina el ruido de las mediciones.
+
+Permite que el optimizador encuentre una trayectoria más coherente con todas ellas.
+
+---
+
+### 6.3.2. Qué aprenderás en este apartado
+
+Al finalizar este apartado deberías poder:
+
+1. definir un cierre de bucle;
+2. distinguir cierre de bucle y cierre de trayectoria;
+3. explicar por qué la odometría acumula deriva;
+4. identificar poses alejadas temporalmente;
+5. identificar poses próximas espacialmente;
+6. explicar el reconocimiento de lugares;
+7. distinguir detección y verificación;
+8. comprender la generación de candidatos;
+9. interpretar una base de datos de lugares;
+10. reconocer descriptores globales;
+11. reconocer descriptores locales;
+12. comprender un vocabulario visual;
+13. explicar el papel de las características ORB;
+14. interpretar correspondencias entre imágenes;
+15. explicar la asociación de datos;
+16. reconocer el aliasing perceptual;
+17. definir un falso positivo;
+18. definir un falso negativo;
+19. explicar la consistencia temporal;
+20. explicar la verificación geométrica;
+21. estimar conceptualmente una transformación relativa;
+22. interpretar un cierre en \(SE(2)\);
+23. interpretar un cierre en \(SE(3)\);
+24. construir un factor de loop closure;
+25. definir su residuo;
+26. interpretar su covarianza;
+27. interpretar su matriz de información;
+28. explicar cómo cambia la topología del grafo;
+29. comprender la redundancia creada por el ciclo;
+30. explicar la inconsistencia del ciclo;
+31. comprender la redistribución del error;
+32. explicar por qué no se corrige una sola pose;
+33. interpretar múltiples cierres;
+34. detectar cierres incompatibles;
+35. comprender las funciones robustas;
+36. reconocer kernels robustos;
+37. comprender switchable constraints;
+38. comprender dynamic covariance scaling;
+39. distinguir front-end y back-end;
+40. comprender cierres online;
+41. relacionar cierres con keyframes;
+42. conectar el concepto con ORB-SLAM3;
+43. interpretar métricas de detección;
+44. reconocer errores comunes;
+45. preparar la implementación del ejemplo;
+46. interpretar una figura antes/después;
+47. planificar una animación completa;
+48. conectar loop closure con Pose Graph SLAM;
+49. conectar loop closure con asociación de datos;
+50. conectar loop closure con robustez.
+
+---
+
+### 6.3.3. Qué es un cierre de bucle
+
+Un cierre de bucle es una medición que relaciona la pose actual con una pose anterior correspondiente a un lugar ya visitado.
+
+La arista puede escribirse como:
+
+$$
+z_{ij}^{\mathrm{loop}}
+$$
+
+y su predicción es:
+
+$$
+\hat z_{ij}
+=
+x_i^{-1}\oplus x_j
+$$
+
+El residuo compara ambas transformaciones.
+
+---
+
+### 6.3.4. Cierre de bucle y cierre de trayectoria
+
+No son exactamente lo mismo.
+
+#### Cierre de trayectoria
+
+El robot termina físicamente cerca del punto inicial.
+
+#### Cierre de bucle
+
+El sistema detecta esa revisita y añade una restricción.
+
+Puede existir cierre físico sin que el sistema lo reconozca.
+
+También puede existir una detección falsa entre lugares distintos.
+
+---
+
+### 6.3.5. Por qué es necesario
+
+La trayectoria construida solo con odometría puede terminar desplazada:
+
+$$
+\hat x_N
+\neq
+x_N^{\mathrm{real}}
+$$
+
+Si el robot vuelve al inicio:
+
+$$
+x_N^{\mathrm{real}}
+\approx
+x_0^{\mathrm{real}}
+$$
+
+pero la odometría produce:
+
+$$
+\hat x_N
+\neq
+\hat x_0
+$$
+
+la diferencia representa deriva acumulada.
+
+---
+
+### 6.3.6. Distancia temporal y distancia espacial
+
+Dos poses consecutivas tienen poca separación temporal:
+
+$$
+|i-j|\approx1
+$$
+
+Un cierre de bucle conecta poses con:
+
+$$
+|i-j|\gg1
+$$
+
+pero cuya distancia espacial puede ser pequeña:
+
+$$
+\left\|
+p_i-p_j
+\right\|_2
+\approx0
+$$
+
+Esta combinación permite crear una restricción de largo alcance.
+
+---
+
+### 6.3.7. Reconocimiento de lugares
+
+El reconocimiento de lugares intenta responder:
+
+```text
+¿la observación actual corresponde
+a un lugar que ya aparece
+en la base de datos?
+```
+
+La entrada puede ser:
+
+- una imagen;
+- un conjunto de imágenes;
+- un escaneo LiDAR;
+- una nube de puntos;
+- landmarks;
+- una descripción semántica;
+- una combinación de sensores.
+
+---
+
+### 6.3.8. Revisita
+
+Una revisita ocurre cuando el robot observa de nuevo una región del entorno.
+
+La apariencia puede haber cambiado por:
+
+- iluminación;
+- punto de vista;
+- estación;
+- clima;
+- objetos móviles;
+- personas;
+- oclusiones;
+- cambios estructurales.
+
+El sistema debe reconocer el lugar pese a estas variaciones.
+
+---
+
+### 6.3.9. Base de datos de lugares
+
+Los keyframes anteriores pueden almacenarse en una base de datos.
+
+Cada entrada puede contener:
+
+```text
+identificador de keyframe
+
+descriptor global
+
+descriptores locales
+
+landmarks observados
+
+pose estimada
+
+conexiones de covisibilidad
+
+marca temporal
+```
+
+La observación actual se compara con esta base para recuperar candidatos.
+
+---
+
+### 6.3.10. Generación de candidatos
+
+La detección completa no debería comparar exhaustivamente todas las observaciones con todas las anteriores cuando el mapa es grande.
+
+Primero se genera un conjunto pequeño de candidatos:
+
+$$
+\mathcal{C}_t
+=
+\left\{
+k_1,k_2,\ldots,k_m
+\right\}
+$$
+
+Después se verifica cada candidato con pruebas más costosas.
+
+---
+
+### 6.3.11. Descriptor global
+
+Un descriptor global resume una observación completa mediante un vector:
+
+$$
+d_t\in\mathbb{R}^D
+$$
+
+Dos observaciones se comparan mediante una distancia o similitud:
+
+$$
+s(d_t,d_k)
+$$
+
+Una similitud alta indica un posible cierre, pero no demuestra por sí sola que la geometría sea correcta.
+
+---
+
+### 6.3.12. Descriptores locales
+
+Los descriptores locales representan regiones concretas de una imagen o nube de puntos.
+
+Cada característica puede incluir:
+
+```text
+posición en la observación
+
+orientación
+
+escala
+
+descriptor
+
+respuesta
+
+identificador de landmark
+```
+
+Las correspondencias locales permiten verificar la transformación entre dos lugares.
+
+---
+
+### 6.3.13. Características ORB
+
+ORB combina:
+
+```text
+detección de puntos FAST
+
+orientación
+
+descriptor binario BRIEF orientado
+```
+
+Los descriptores binarios pueden compararse mediante distancia de Hamming.
+
+En un sistema visual, las coincidencias ORB pueden utilizarse para:
+
+- reconocimiento de lugares;
+- asociación de landmarks;
+- estimación de pose;
+- verificación geométrica;
+- relocalización.
+
+---
+
+### 6.3.14. Vocabulario visual
+
+Un vocabulario visual agrupa descriptores locales en palabras visuales.
+
+Cada imagen puede representarse mediante un histograma:
+
+$$
+h_t=
+\begin{bmatrix}
+w_1&w_2&\cdots&w_M
+\end{bmatrix}
+$$
+
+Las imágenes con palabras similares se recuperan como candidatos.
+
+La etapa se conoce habitualmente como:
+
+```text
+Bag of Visual Words
+```
+
+---
+
+### 6.3.15. Puntuación de similitud
+
+Para cada candidato se calcula una puntuación:
+
+$$
+s_{t,k}
+$$
+
+Se puede exigir:
+
+$$
+s_{t,k}>\tau_s
+$$
+
+donde:
+
+$$
+\tau_s
+$$
+
+es un umbral.
+
+Un umbral bajo aumenta la sensibilidad, pero también puede aumentar los falsos positivos.
+
+---
+
+### 6.3.16. Asociación de datos
+
+La asociación de datos determina qué elementos de la observación actual corresponden a elementos anteriores.
+
+Por ejemplo:
+
+$$
+f_a^{(t)}
+\longleftrightarrow
+f_b^{(k)}
+$$
+
+La asociación puede realizarse entre:
+
+- puntos visuales;
+- líneas;
+- planos;
+- landmarks;
+- segmentos LiDAR;
+- objetos;
+- lugares completos.
+
+---
+
+### 6.3.17. Alising perceptual
+
+El aliasing perceptual aparece cuando lugares diferentes tienen apariencias similares.
+
+Ejemplos:
+
+- pasillos repetidos;
+- puertas idénticas;
+- fachadas similares;
+- estanterías;
+- aparcamientos;
+- zonas industriales;
+- habitaciones simétricas.
+
+El sistema puede confundir dos lugares y proponer un cierre falso.
+
+---
+
+### 6.3.18. Falso positivo
+
+Un falso positivo ocurre cuando el sistema acepta un cierre entre lugares distintos.
+
+```text
+lugar A
+se interpreta como
+lugar B
+```
+
+Este error es especialmente peligroso porque introduce una restricción global incorrecta.
+
+Una sola arista falsa puede deformar gran parte del mapa.
+
+---
+
+### 6.3.19. Falso negativo
+
+Un falso negativo ocurre cuando el robot revisita un lugar, pero el sistema no detecta el cierre.
+
+La trayectoria conserva deriva, aunque el grafo no queda necesariamente corrompido.
+
+En muchos sistemas es preferible perder algún cierre antes que aceptar uno incorrecto.
+
+---
+
+### 6.3.20. Consistencia temporal
+
+Una detección aislada puede ser débil.
+
+Puede exigirse que varios keyframes consecutivos recuperen candidatos coherentes:
+
+```text
+frame t:
+candidato k
+
+frame t+1:
+candidato k+1
+
+frame t+2:
+candidato k+2
+```
+
+La coherencia temporal reduce coincidencias accidentales.
+
+---
+
+### 6.3.21. Consistencia de covisibilidad
+
+En SLAM visual, los keyframes y landmarks forman una red de covisibilidad.
+
+Un buen candidato de cierre suele estar respaldado por keyframes vecinos que observan landmarks relacionados.
+
+La detección puede reforzarse utilizando:
+
+- vecinos de covisibilidad;
+- grupos de keyframes;
+- landmarks compartidos;
+- consistencia local del mapa.
+
+---
+
+### 6.3.22. Verificación geométrica
+
+Después de recuperar un candidato se comprueba si las correspondencias admiten una transformación geométrica consistente.
+
+El proceso puede incluir:
+
+```text
+establecer correspondencias
+
+estimar una transformación
+
+contar inliers
+
+rechazar outliers
+
+refinar la transformación
+
+comprobar el error
+```
+
+Solo después se añade la arista al grafo.
+
+---
+
+### 6.3.23. RANSAC
+
+RANSAC estima un modelo a partir de subconjuntos pequeños y cuenta cuántas correspondencias son compatibles.
+
+El resultado separa:
+
+```text
+inliers:
+correspondencias coherentes
+
+outliers:
+correspondencias incompatibles
+```
+
+Se puede exigir:
+
+$$
+N_{\mathrm{inliers}}
+\ge
+N_{\min}
+$$
+
+y:
+
+$$
+\frac{N_{\mathrm{inliers}}}{N_{\mathrm{matches}}}
+\ge
+\rho_{\min}
+$$
+
+---
+
+### 6.3.24. Estimación de pose relativa en 2D
+
+En un pose graph 2D, el cierre proporciona:
+
+$$
+z_{ij}^{\mathrm{loop}}
+=
+\begin{bmatrix}
+\Delta x_{ij}\\
+\Delta y_{ij}\\
+\Delta\theta_{ij}
+\end{bmatrix}
+$$
+
+La transformación puede obtenerse mediante:
+
+- alineamiento de escaneos;
+- landmarks 2D;
+- balizas;
+- correspondencias geométricas;
+- información externa.
+
+---
+
+### 6.3.25. Estimación de pose relativa en 3D
+
+En 3D, la medición pertenece a:
+
+$$
+SE(3)
+$$
+
+y contiene:
+
+- tres componentes de traslación;
+- tres grados de libertad de rotación.
+
+La transformación puede estimarse mediante:
+
+- PnP;
+- matriz esencial;
+- alineamiento de nubes;
+- ICP;
+- correspondencias 3D-3D;
+- fusión visual-inercial.
+
+---
+
+### 6.3.26. PnP
+
+Cuando existen puntos 3D conocidos y observaciones 2D actuales, PnP estima la pose de la cámara.
+
+Las correspondencias son:
+
+$$
+P_j^{3D}
+\longleftrightarrow
+p_j^{2D}
+$$
+
+La pose se acepta si existe un número suficiente de inliers y un error de reproyección pequeño.
+
+---
+
+### 6.3.27. Matriz esencial
+
+Con dos cámaras calibradas y correspondencias 2D-2D puede estimarse una matriz esencial:
+
+$$
+E
+$$
+
+que satisface:
+
+$$
+p_j'^TEp_j\approx0
+$$
+
+A partir de ella se recuperan una rotación y una dirección de traslación.
+
+En sistemas monoculares, la escala puede requerir información adicional.
+
+---
+
+### 6.3.28. Alineamiento de escaneos
+
+En SLAM LiDAR, dos observaciones pueden alinearse buscando una transformación:
+
+$$
+T_{ij}
+$$
+
+que minimice la distancia entre puntos o superficies correspondientes.
+
+Un cierre puede verificarse mediante:
+
+- ICP;
+- Generalized ICP;
+- NDT;
+- correspondencias de características;
+- registro sobre submapas.
+
+---
+
+### 6.3.29. Medición de loop closure
+
+Una vez verificada la geometría se obtiene:
+
+$$
+z_{ij}^{\mathrm{loop}}
+$$
+
+La medición debe almacenarse con:
+
+```text
+pose origen
+
+pose destino
+
+transformación relativa
+
+covarianza
+
+matriz de información
+
+calidad
+
+número de inliers
+
+método de verificación
+```
+
+---
+
+### 6.3.30. Factor de cierre de bucle
+
+El factor conecta dos variables:
+
+$$
+x_i
+$$
+
+y:
+
+$$
+x_j
+$$
+
+Su predicción es:
+
+$$
+\hat z_{ij}
+=
+x_i^{-1}\oplus x_j
+$$
+
+El residuo geométrico puede escribirse como:
+
+$$
+e_{ij}^{\mathrm{loop}}
+=
+\operatorname{Log}
+\left[
+\left(
+z_{ij}^{\mathrm{loop}}
+\right)^{-1}
+\oplus
+x_i^{-1}
+\oplus
+x_j
+\right]
+$$
+
+---
+
+### 6.3.31. Incertidumbre del cierre
+
+La medición no debe considerarse exacta.
+
+Se asocia una covarianza:
+
+$$
+\Sigma_{ij}^{\mathrm{loop}}
+$$
+
+La incertidumbre puede depender de:
+
+- número de correspondencias;
+- distribución espacial;
+- error de reproyección;
+- geometría observada;
+- solapamiento de escaneos;
+- degeneración;
+- calidad de calibración.
+
+---
+
+### 6.3.32. Matriz de información del cierre
+
+La información es:
+
+$$
+\Omega_{ij}^{\mathrm{loop}}
+=
+\left(
+\Sigma_{ij}^{\mathrm{loop}}
+\right)^{-1}
+$$
+
+Una información demasiado alta obliga al optimizador a satisfacer el cierre casi exactamente.
+
+Si la medición es incorrecta, esto puede deformar gravemente el grafo.
+
+---
+
+### 6.3.33. Coste del cierre
+
+La contribución cuadrática es:
+
+$$
+F_{ij}^{\mathrm{loop}}
+=
+e_{ij}^T
+\Omega_{ij}
+e_{ij}
+$$
+
+El coste total combina:
+
+$$
+F(X)
+=
+F_{\mathrm{prior}}
++
+F_{\mathrm{odom}}
++
+F_{\mathrm{loop}}
+$$
+
+La solución equilibra todas las restricciones según sus incertidumbres.
+
+---
+
+### 6.3.34. Cambio topológico del grafo
+
+Antes del cierre, una trayectoria odométrica suele formar un árbol.
+
+En una cadena:
+
+$$
+|E|=|V|-1
+$$
+
+Al añadir una arista de cierre:
+
+$$
+|E|=|V|
+$$
+
+aparece al menos un ciclo.
+
+La nueva redundancia permite comparar caminos alternativos entre poses.
+
+---
+
+### 6.3.35. Inconsistencia del ciclo
+
+En un ciclo ideal, la composición de mediciones debería aproximar la identidad:
+
+$$
+z_{01}
+\oplus
+z_{12}
+\oplus
+\cdots
+\oplus
+z_{N0}
+\approx
+I
+$$
+
+La deriva produce:
+
+$$
+z_{01}
+\oplus
+z_{12}
+\oplus
+\cdots
+\oplus
+z_{N0}
+\neq
+I
+$$
+
+La optimización intenta repartir esa inconsistencia.
+
+---
+
+### 6.3.36. Redistribución del error
+
+El cierre no indica qué pose individual es la responsable.
+
+La deriva procede de muchas mediciones.
+
+Por ello, la corrección debe distribuirse.
+
+```text
+antes:
+error concentrado visualmente
+entre final e inicio
+
+después:
+pequeñas modificaciones
+a lo largo de la trayectoria
+```
+
+---
+
+### 6.3.37. Por qué no se mueve solo la última pose
+
+Supongamos:
+
+```text
+xN-2 ─ xN-1 ─ xN
+```
+
+Si únicamente se desplaza $x_N$, la última odometría deja de cumplirse:
+
+$$
+e_{N-1,N}^{\mathrm{odom}}
+$$
+
+aumenta.
+
+Al mover varias poses gradualmente, los residuos odométricos permanecen pequeños y el cierre se satisface mejor.
+
+---
+
+### 6.3.38. Múltiples cierres
+
+Un recorrido largo puede producir:
+
+$$
+E_{\mathrm{loop}}
+=
+\left\{
+(i_1,j_1),
+(i_2,j_2),
+\ldots
+\right\}
+$$
+
+Los cierres compatibles refuerzan la geometría global.
+
+También pueden:
+
+- conectar submapas;
+- reducir incertidumbre;
+- estabilizar orientación;
+- recuperar escala;
+- mejorar relocalización.
+
+---
+
+### 6.3.39. Consistencia entre cierres
+
+Dos cierres pueden ser individualmente plausibles, pero mutuamente incompatibles.
+
+Se pueden comprobar ciclos formados por varias aristas:
+
+$$
+z_{ab}
+\oplus
+z_{bc}
+\oplus
+z_{ca}
+\approx
+I
+$$
+
+Una inconsistencia grande sugiere:
+
+- asociación incorrecta;
+- transformación mal estimada;
+- covarianza inadecuada;
+- calibración incorrecta.
+
+---
+
+### 6.3.40. Funciones de coste robustas
+
+El coste cuadrático crece como:
+
+$$
+s
+=
+e^T\Omega e
+$$
+
+Un outlier grande puede dominar la optimización.
+
+Una función robusta sustituye:
+
+$$
+s
+$$
+
+por:
+
+$$
+\rho(s)
+$$
+
+de modo que los residuos extremos tengan menos influencia.
+
+---
+
+### 6.3.41. Kernels robustos
+
+Algunos kernels habituales son:
+
+- Huber;
+- Cauchy;
+- Tukey;
+- Geman-McClure;
+- DCS.
+
+Con Huber:
+
+$$
+\rho(s)
+=
+\begin{cases}
+s,& \sqrt{s}\le\delta\\
+2\delta\sqrt{s}-\delta^2,& \sqrt{s}>\delta
+\end{cases}
+$$
+
+Los residuos pequeños siguen siendo casi cuadráticos.
+
+Los residuos grandes se penalizan con menor crecimiento.
+
+---
+
+### 6.3.42. Switchable constraints
+
+Una restricción conmutable introduce una variable:
+
+$$
+s_{ij}\in[0,1]
+$$
+
+que controla la influencia del cierre.
+
+El residuo puede escribirse como:
+
+$$
+s_{ij}e_{ij}
+$$
+
+Si el cierre es coherente:
+
+$$
+s_{ij}\approx1
+$$
+
+Si resulta incompatible:
+
+$$
+s_{ij}\approx0
+$$
+
+---
+
+### 6.3.43. Dynamic Covariance Scaling
+
+Dynamic Covariance Scaling reduce dinámicamente el peso de una restricción cuando su residuo es demasiado grande.
+
+Conceptualmente:
+
+$$
+\Omega_{ij}^{\mathrm{efectiva}}
+=
+w_{ij}\Omega_{ij}
+$$
+
+con:
+
+$$
+0\le w_{ij}\le1
+$$
+
+Un cierre coherente mantiene un peso alto.
+
+Un posible outlier recibe un peso menor.
+
+---
+
+### 6.3.44. Errores comunes
+
+#### Añadir una arista solo por similitud visual
+
+La similitud genera candidatos, no una prueba geométrica.
+
+#### No comprobar inliers
+
+Un conjunto pequeño de coincidencias puede ser accidental.
+
+#### Utilizar una covarianza arbitrariamente pequeña
+
+El cierre dominará toda la optimización.
+
+#### No diferenciar detección y estimación
+
+Reconocer el lugar y calcular la transformación son tareas distintas.
+
+#### Aceptar lugares repetitivos
+
+El aliasing perceptual puede producir falsos positivos.
+
+#### No usar separación temporal mínima
+
+Keyframes consecutivos pueden parecerse sin constituir un cierre útil.
+
+#### No comprobar consistencia temporal
+
+Una detección aislada puede ser inestable.
+
+#### No comprobar consistencia de covisibilidad
+
+Los vecinos del candidato también deberían ser razonables.
+
+#### Añadir la arista con el sentido invertido
+
+Debe respetarse la convención origen-destino.
+
+#### Mezclar sistemas de referencia
+
+La medición relativa debe expresarse en el marco esperado.
+
+#### No normalizar ángulos
+
+Pueden aparecer residuos cercanos a \(2\pi\).
+
+#### Optimizar sin prior
+
+El sistema conserva libertad de gauge.
+
+#### Corregir solo la última pose
+
+Se rompen las restricciones de odometría.
+
+#### No utilizar robustez
+
+Un único cierre falso puede corromper el mapa.
+
+#### Evaluar únicamente el coste total
+
+También deben revisarse residuos por tipo de factor.
+
+#### No conservar la trayectoria anterior
+
+La comparación antes/después es necesaria.
+
+#### Confundir cierre real con cierre detectado
+
+El robot puede regresar sin que el sistema lo reconozca.
+
+#### Confiar únicamente en el ground truth
+
+El ground truth sirve para evaluar, no para crear el cierre en una ejecución real.
+
+#### No revisar degeneraciones geométricas
+
+Algunas configuraciones no permiten estimar bien todos los grados de libertad.
+
+#### Aceptar una mejora de cierre que empeore todo el mapa
+
+Deben comprobarse coste, RMSE, odometría y consistencia global.
+
+---
+
+### 6.3.45. Código del apartado
+
+El código principal de este apartado se encuentra en:
+
+[Ver `03_loop_closure.py` en el repositorio](https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/blob/main/Grafos/06_graph_slam/03_loop_closure.py)
+
+El programa simula el proceso completo de cierre de bucle:
+
+```text
+trayectoria real cerrada
+
+odometría con deriva
+
+base de lugares anteriores
+
+generación de candidatos
+
+candidato falso por aliasing perceptual
+
+candidato verdadero
+
+verificación geométrica mediante RANSAC
+
+creación de la arista de loop closure
+
+optimización robusta del pose graph
+```
+
+El ejemplo contiene:
+
+```text
+25 poses
+
+24 restricciones de odometría
+
+1 prior sobre x0
+
+5 candidatos recuperados
+
+1 candidato verdadero aceptado
+
+1 candidato falso destacado
+
+1 arista de loop closure
+
+100 estados didácticos
+```
+
+La estructura antes de aceptar el cierre es:
+
+```text
+prior ─ x0 ─ x1 ─ x2 ─ ... ─ x23 ─ x24
+```
+
+Después de verificar el lugar inicial se añade:
+
+```text
+prior ─ x0 ─ x1 ─ x2 ─ ... ─ x23 ─ x24
+          ╲____________________________╱
+                     loop
+```
+
+Los parámetros deterministas son:
+
+```python
+# ---------------------------------------------------------------------------
+
+NUMERO_POSES = 25
+INDICE_CANDIDATO_FALSO = 8
+SEPARACION_TEMPORAL_MINIMA = 8
+UMBRAL_SIMILITUD = 0.93
+UMBRAL_INLIER = 0.065
+MINIMO_INLIERS = 24
+MINIMA_FRACCION_INLIERS = 0.55
+MAXIMO_RMSE_GEOMETRICO = 0.050
+EPSILON_JACOBIANO = 1e-7
+MAX_ITERACIONES = 35
+TOLERANCIA_INCREMENTO = 1e-9
+TOLERANCIA_COSTE_RELATIVO = 1e-11
+LAMBDA_INICIAL = 1e-3
+DELTA_HUBER_LOOP = 15.0
+
+SIGMAS_PRIOR = np.array([0.015, 0.015, np.deg2rad(0.35)], dtype=float)
+SIGMAS_ODOMETRIA = np.array([0.085, 0.075, np.deg2rad(2.0)], dtype=float)
+SIGMAS_CIERRE = np.array([0.040, 0.040, np.deg2rad(0.9)], dtype=float)
+
+SESGO_ESCALA = 1.010
+SESGO_LATERAL = 0.008
+SESGO_ANGULAR_GRADOS = 0.31
+
+
+```
+
+No se utilizan números aleatorios. Todas las correspondencias, outliers, candidatos, iteraciones y métricas son reproducibles.
+
+---
+
+#### Normalización angular
+
+```python
+def normalizar_angulo(angulo):
+    """Normaliza un ángulo al intervalo [-pi, pi)."""
+
+    angulo = float(angulo)
+    if not np.isfinite(angulo):
+        raise ValueError("El ángulo debe ser finito.")
+    return (angulo + np.pi) % (2.0 * np.pi) - np.pi
+```
+
+La función transforma cualquier ángulo al intervalo:
+
+$$
+[-\pi,\pi)
+$$
+
+Esto evita discontinuidades al comparar orientaciones equivalentes.
+
+---
+
+#### Validación de una pose
+
+```python
+def validar_pose(pose, nombre="pose"):
+    """Valida una pose plana (x, y, theta)."""
+
+    pose = np.asarray(pose, dtype=float)
+    if pose.shape != (3,):
+        raise ValueError(f"{nombre} debe contener tres componentes.")
+    if not np.all(np.isfinite(pose)):
+        raise ValueError(f"{nombre} debe contener valores finitos.")
+
+    resultado = pose.copy()
+    resultado[2] = normalizar_angulo(resultado[2])
+    return resultado
+```
+
+Cada pose 2D se representa mediante:
+
+$$
+x_i=
+\begin{bmatrix}
+p_{x_i}\\
+p_{y_i}\\
+\theta_i
+\end{bmatrix}
+$$
+
+La función exige tres componentes finitas y normaliza la orientación.
+
+---
+
+#### Validación de una trayectoria
+
+```python
+def validar_trayectoria(trayectoria, nombre="trayectoria"):
+    """Valida una colección de poses con forma (N, 3)."""
+
+    trayectoria = np.asarray(trayectoria, dtype=float)
+    if trayectoria.ndim != 2 or trayectoria.shape[1] != 3:
+        raise ValueError(f"{nombre} debe tener forma (N, 3).")
+    if len(trayectoria) < 2:
+        raise ValueError(f"{nombre} debe contener al menos dos poses.")
+    if not np.all(np.isfinite(trayectoria)):
+        raise ValueError(f"{nombre} debe contener valores finitos.")
+
+    resultado = trayectoria.copy()
+    resultado[:, 2] = np.array(
+        [normalizar_angulo(valor) for valor in resultado[:, 2]],
+        dtype=float,
+    )
+    return resultado
+```
+
+Una trayectoria debe tener forma:
+
+$$
+X\in\mathbb{R}^{N\times3}
+$$
+
+Cada fila contiene una pose completa.
+
+---
+
+#### Conversión de pose a matriz de $SE(2)$
+
+```python
+def pose_a_matriz_se2(pose):
+    """Convierte una pose 2D en una matriz homogénea de SE(2)."""
+
+    x, y, theta = validar_pose(pose)
+    c = np.cos(theta)
+    s = np.sin(theta)
+    return np.array(
+        [
+            [c, -s, x],
+            [s, c, y],
+            [0.0, 0.0, 1.0],
+        ],
+        dtype=float,
+    )
+```
+
+La pose se representa mediante:
+
+$$
+T(x)=
+\begin{bmatrix}
+\cos\theta&-\sin\theta&p_x\\
+\sin\theta&\cos\theta&p_y\\
+0&0&1
+\end{bmatrix}
+$$
+
+---
+
+#### Conversión de matriz a pose
+
+```python
+def matriz_a_pose_se2(matriz):
+    """Convierte una matriz homogénea de SE(2) en una pose."""
+
+    matriz = np.asarray(matriz, dtype=float)
+    if matriz.shape != (3, 3):
+        raise ValueError("La matriz de SE(2) debe tener forma 3x3.")
+    if not np.all(np.isfinite(matriz)):
+        raise ValueError("La matriz debe contener valores finitos.")
+    if not np.allclose(matriz[2], [0.0, 0.0, 1.0], atol=1e-12):
+        raise ValueError("La última fila no es homogénea.")
+
+    return validar_pose(
+        np.array(
+            [
+                matriz[0, 2],
+                matriz[1, 2],
+                np.arctan2(matriz[1, 0], matriz[0, 0]),
+            ],
+            dtype=float,
+        )
+    )
+```
+
+La orientación se recupera mediante:
+
+$$
+\theta=
+\operatorname{atan2}(T_{21},T_{11})
+$$
+
+También se valida la estructura homogénea de la matriz.
+
+---
+
+#### Composición de poses
+
+```python
+def componer_poses_se2(pose_a, pose_b):
+    """Calcula pose_a ⊕ pose_b."""
+
+    return matriz_a_pose_se2(
+        pose_a_matriz_se2(pose_a) @ pose_a_matriz_se2(pose_b)
+    )
+```
+
+La composición geométrica es:
+
+$$
+T(x_a\oplus x_b)
+=
+T(x_a)T(x_b)
+$$
+
+---
+
+#### Inversión de una pose
+
+```python
+def invertir_pose_se2(pose):
+    """Calcula la transformación inversa de una pose."""
+
+    matriz = pose_a_matriz_se2(pose)
+    rotacion = matriz[:2, :2]
+    traslacion = matriz[:2, 2]
+
+    inversa = np.eye(3, dtype=float)
+    inversa[:2, :2] = rotacion.T
+    inversa[:2, 2] = -rotacion.T @ traslacion
+    return matriz_a_pose_se2(inversa)
+```
+
+Para:
+
+$$
+T=
+\begin{bmatrix}
+R&t\\
+0&1
+\end{bmatrix}
+$$
+
+se utiliza:
+
+$$
+T^{-1}
+=
+\begin{bmatrix}
+R^T&-R^Tt\\
+0&1
+\end{bmatrix}
+$$
+
+---
+
+#### Movimiento relativo
+
+```python
+def calcular_movimiento_relativo(pose_origen, pose_destino):
+    """Calcula pose_origen⁻¹ ⊕ pose_destino."""
+
+    return componer_poses_se2(
+        invertir_pose_se2(pose_origen),
+        pose_destino,
+    )
+```
+
+La relación entre dos poses es:
+
+$$
+z_{ij}
+=
+x_i^{-1}\oplus x_j
+$$
+
+Esta es la magnitud almacenada por las aristas de odometría y cierre.
+
+---
+
+#### Aplicación de incrementos locales
+
+```python
+def aplicar_incremento_local(pose, incremento):
+    """Aplica una perturbación local por la derecha."""
+
+    return componer_poses_se2(
+        validar_pose(pose),
+        validar_pose(incremento, "incremento"),
+    )
+```
+
+La actualización utilizada por la optimización es:
+
+$$
+x_i^{\mathrm{nuevo}}
+=
+x_i\oplus\Delta x_i
+$$
+
+---
+
+#### Transformación de puntos
+
+```python
+def transformar_puntos_se2(pose, puntos):
+    """Aplica una transformación de SE(2) a puntos 2D."""
+
+    pose = validar_pose(pose)
+    puntos = np.asarray(puntos, dtype=float)
+    if puntos.ndim != 2 or puntos.shape[1] != 2:
+        raise ValueError("Los puntos deben tener forma (N, 2).")
+    if not np.all(np.isfinite(puntos)):
+        raise ValueError("Los puntos deben ser finitos.")
+
+    c = np.cos(pose[2])
+    s = np.sin(pose[2])
+    rotacion = np.array([[c, -s], [s, c]], dtype=float)
+    return puntos @ rotacion.T + pose[:2]
+```
+
+Una correspondencia geométrica utiliza conjuntos de puntos 2D.
+
+Para una pose:
+
+$$
+T=(R,t)
+$$
+
+cada punto se transforma mediante:
+
+$$
+p'=Rp+t
+$$
+
+Esta función se utiliza para evaluar las hipótesis de RANSAC.
+
+---
+
+#### Covarianza diagonal
+
+```python
+def crear_covarianza_diagonal(sigmas):
+    """Crea una covarianza diagonal a partir de desviaciones estándar."""
+
+    sigmas = np.asarray(sigmas, dtype=float)
+    if sigmas.shape != (3,):
+        raise ValueError("Se requieren tres desviaciones estándar.")
+    if not np.all(np.isfinite(sigmas)) or np.any(sigmas <= 0.0):
+        raise ValueError("Los sigmas deben ser positivos y finitos.")
+    return np.diag(sigmas**2)
+```
+
+A partir de:
+
+$$
+\sigma=
+\begin{bmatrix}
+\sigma_x\\
+\sigma_y\\
+\sigma_\theta
+\end{bmatrix}
+$$
+
+se construye:
+
+$$
+\Sigma=
+\operatorname{diag}
+\left(
+\sigma_x^2,
+\sigma_y^2,
+\sigma_\theta^2
+\right)
+$$
+
+---
+
+#### Matriz de información
+
+```python
+def calcular_matriz_informacion(covarianza):
+    """Valida e invierte una covarianza 3x3."""
+
+    covarianza = np.asarray(covarianza, dtype=float)
+    if covarianza.shape != (3, 3):
+        raise ValueError("La covarianza debe tener forma 3x3.")
+    if not np.all(np.isfinite(covarianza)):
+        raise ValueError("La covarianza debe contener valores finitos.")
+    if not np.allclose(covarianza, covarianza.T, atol=1e-12):
+        raise ValueError("La covarianza debe ser simétrica.")
+    if np.min(np.linalg.eigvalsh(covarianza)) <= 0.0:
+        raise ValueError("La covarianza debe ser definida positiva.")
+    return np.linalg.inv(covarianza)
+```
+
+La información es:
+
+$$
+\Omega=\Sigma^{-1}
+$$
+
+La función comprueba que la covarianza sea simétrica y definida positiva.
+
+---
+
+#### Creación de la trayectoria real
+
+```python
+def crear_trayectoria_real(numero_poses=NUMERO_POSES):
+    """Crea una trayectoria cerrada con forma de cuadrado redondeado."""
+
+    numero_poses = int(numero_poses)
+    if numero_poses < 17:
+        raise ValueError("Se requieren al menos diecisiete poses.")
+
+    parametro = np.linspace(0.0, 2.0 * np.pi, numero_poses, dtype=float)
+    coseno = np.cos(parametro)
+    seno = np.sin(parametro)
+
+    # Superelipse con exponente 4: cuadrado suave sin esquinas discontinuas.
+    x = 4.6 * np.sign(coseno) * np.sqrt(np.abs(coseno))
+    y = 3.5 * np.sign(seno) * np.sqrt(np.abs(seno))
+
+    x -= x[0]
+    y -= y[0]
+
+    dx = np.gradient(x)
+    dy = np.gradient(y)
+    theta = np.arctan2(dy, dx)
+
+    trayectoria = np.column_stack((x, y, theta))
+    trayectoria[-1] = trayectoria[0]
+    return validar_trayectoria(trayectoria, "trayectoria real")
+```
+
+La trayectoria utiliza una superelipse con exponente cuatro.
+
+Las posiciones se calculan como:
+
+$$
+x(s)
+=
+4.6\operatorname{sign}(\cos s)
+\sqrt{|\cos s|}
+$$
+
+$$
+y(s)
+=
+3.5\operatorname{sign}(\sin s)
+\sqrt{|\sin s|}
+$$
+
+con:
+
+$$
+s\in[0,2\pi]
+$$
+
+La forma se aproxima a un cuadrado de esquinas redondeadas.
+
+La orientación se obtiene a partir del gradiente de las posiciones.
+
+La última pose se iguala exactamente a la primera:
+
+$$
+x_{24}^{\mathrm{real}}
+=
+x_0^{\mathrm{real}}
+$$
+
+Por tanto, el robot regresa físicamente al inicio.
+
+---
+
+#### Creación de la odometría con deriva
+
+```python
+def crear_mediciones_odometria(trayectoria_real):
+    """Genera odometría determinista con deriva de escala, lateral y angular."""
+
+    trayectoria_real = validar_trayectoria(trayectoria_real, "trayectoria real")
+    ideales = []
+    medidas = []
+
+    for indice in range(1, len(trayectoria_real)):
+        ideal = calcular_movimiento_relativo(
+            trayectoria_real[indice - 1],
+            trayectoria_real[indice],
+        )
+
+        escala = SESGO_ESCALA + 0.0035 * np.sin(0.43 * indice)
+        error_longitudinal = 0.0045 * np.cos(0.29 * indice)
+        error_lateral = SESGO_LATERAL + 0.004 * np.sin(0.61 * indice)
+        error_angular = np.deg2rad(
+            SESGO_ANGULAR_GRADOS
+            + 0.10 * np.sin(0.35 * indice)
+            + 0.04 * np.cos(0.21 * indice)
+        )
+
+        medida = validar_pose(
+            np.array(
+                [
+                    ideal[0] * escala + error_longitudinal,
+                    ideal[1] + error_lateral,
+                    ideal[2] + error_angular,
+                ],
+                dtype=float,
+            ),
+            f"odometría {indice - 1}-{indice}",
+        )
+
+        ideales.append(ideal)
+        medidas.append(medida)
+
+    return {
+        "ideal": np.asarray(ideales, dtype=float),
+        "measured": np.asarray(medidas, dtype=float),
+    }
+```
+
+La medición ideal es:
+
+$$
+z_{i-1,i}^{\mathrm{ideal}}
+=
+\left(
+x_{i-1}^{\mathrm{real}}
+\right)^{-1}
+\oplus
+x_i^{\mathrm{real}}
+$$
+
+La medida incorpora errores deterministas de escala, traslación lateral y orientación.
+
+El factor de escala es:
+
+$$
+s_i
+=
+1.010
++
+0.0035\sin(0.43i)
+$$
+
+El error longitudinal es:
+
+$$
+e_{x,i}
+=
+0.0045\cos(0.29i)
+$$
+
+El error lateral es:
+
+$$
+e_{y,i}
+=
+0.008
++
+0.004\sin(0.61i)
+$$
+
+El error angular es:
+
+$$
+e_{\theta,i}
+=
+\operatorname{rad}
+\left(
+0.31
++
+0.10\sin(0.35i)
++
+0.04\cos(0.21i)
+\right)
+$$
+
+---
+
+#### Integración de la odometría
+
+```python
+def integrar_odometria(pose_inicial, mediciones):
+    """Integra una secuencia de mediciones relativas."""
+
+    pose_inicial = validar_pose(pose_inicial, "pose inicial")
+    mediciones = validar_trayectoria(mediciones, "mediciones")
+
+    poses = [pose_inicial.copy()]
+    for medicion in mediciones:
+        poses.append(componer_poses_se2(poses[-1], medicion))
+    return validar_trayectoria(np.asarray(poses), "trayectoria integrada")
+```
+
+La estimación inicial se obtiene mediante:
+
+$$
+x_i^{(0)}
+=
+x_{i-1}^{(0)}
+\oplus
+\tilde z_{i-1,i}
+$$
+
+La trayectoria conserva continuidad local, pero termina separada del origen.
+
+---
+
+#### Normalización de descriptores
+
+```python
+def _normalizar_vector(vector):
+    """Normaliza un vector y evita divisiones por cero."""
+
+    vector = np.asarray(vector, dtype=float)
+    norma = float(np.linalg.norm(vector))
+    if norma <= 1e-12:
+        raise ValueError("No se puede normalizar un vector nulo.")
+    return vector / norma
+```
+
+Los descriptores se normalizan con norma euclídea:
+
+$$
+\hat d
+=
+\frac{d}{\|d\|_2}
+$$
+
+Así, la similitud puede calcularse mediante producto escalar.
+
+---
+
+#### Descriptor de lugar
+
+```python
+def crear_descriptor_lugar(pose):
+    """Crea un descriptor global determinista a partir de una pose real."""
+
+    x, y, theta = validar_pose(pose)
+    descriptor = np.array(
+        [
+            np.cos(0.31 * x),
+            np.sin(0.27 * y),
+            np.cos(theta),
+            np.sin(theta),
+            np.cos(0.17 * x + 0.23 * y),
+            np.sin(0.21 * x - 0.19 * y),
+            np.cos(0.13 * x * y),
+            1.0,
+        ],
+        dtype=float,
+    )
+    return _normalizar_vector(descriptor)
+```
+
+Cada pose real produce un descriptor global determinista de ocho componentes.
+
+El descriptor combina funciones trigonométricas de:
+
+```text
+posición x
+
+posición y
+
+orientación
+
+combinaciones de posición
+```
+
+No pretende reproducir un descriptor visual real, sino representar de forma controlada una base de reconocimiento de lugares.
+
+---
+
+#### Base de lugares
+
+```python
+def crear_base_lugares(trayectoria_real):
+    """Crea una base de keyframes con un alias visual controlado."""
+
+    trayectoria_real = validar_trayectoria(trayectoria_real, "trayectoria real")
+    descriptores = np.asarray(
+        [crear_descriptor_lugar(pose) for pose in trayectoria_real],
+        dtype=float,
+    )
+
+    # x8 se hace visualmente similar a x0 para simular aliasing perceptual.
+    descriptores[INDICE_CANDIDATO_FALSO] = _normalizar_vector(
+        0.90 * descriptores[0]
+        + 0.10 * descriptores[INDICE_CANDIDATO_FALSO]
+    )
+
+    return [
+        {
+            "index": indice,
+            "name": f"x{indice}",
+            "descriptor": descriptor.copy(),
+            "pose": trayectoria_real[indice].copy(),
+        }
+        for indice, descriptor in enumerate(descriptores)
+    ]
+```
+
+La base contiene una entrada por keyframe:
+
+```text
+name
+
+index
+
+pose
+
+descriptor
+```
+
+El descriptor de `x8` se modifica para hacerlo visualmente parecido a `x0`.
+
+Esto crea un caso de aliasing perceptual:
+
+```text
+x8:
+similitud visual alta
+
+geometría:
+incompatible
+```
+
+---
+
+#### Similitud entre lugares
+
+```python
+def calcular_similitud_lugares(descriptor_a, descriptor_b):
+    """Calcula similitud coseno entre dos descriptores."""
+
+    descriptor_a = _normalizar_vector(descriptor_a)
+    descriptor_b = _normalizar_vector(descriptor_b)
+    return float(np.clip(descriptor_a @ descriptor_b, -1.0, 1.0))
+```
+
+La similitud utiliza el producto escalar entre descriptores normalizados:
+
+$$
+s(d_a,d_b)
+=
+\hat d_a^T\hat d_b
+$$
+
+Los valores cercanos a uno indican apariencia similar.
+
+---
+
+#### Generación de candidatos
+
+```python
+def generar_candidatos_loop(
+    base_lugares,
+    indice_actual,
+    separacion_minima=SEPARACION_TEMPORAL_MINIMA,
+    maximo_candidatos=5,
+):
+    """Recupera candidatos visuales respetando una separación temporal."""
+
+    indice_actual = int(indice_actual)
+    if not 0 <= indice_actual < len(base_lugares):
+        raise ValueError("El índice actual no pertenece a la base.")
+
+    descriptor_actual = base_lugares[indice_actual]["descriptor"]
+    candidatos = []
+
+    for entrada in base_lugares:
+        indice = entrada["index"]
+        separacion = abs(indice_actual - indice)
+        if indice == indice_actual or separacion < separacion_minima:
+            continue
+
+        similitud = calcular_similitud_lugares(
+            descriptor_actual,
+            entrada["descriptor"],
+        )
+        candidatos.append(
+            {
+                "index": indice,
+                "name": entrada["name"],
+                "similarity": similitud,
+                "temporal_separation": separacion,
+                "passes_similarity": similitud >= UMBRAL_SIMILITUD,
+            }
+        )
+
+    candidatos.sort(key=lambda item: (-item["similarity"], item["index"]))
+    return candidatos[: int(maximo_candidatos)]
+```
+
+La observación actual se compara con las entradas anteriores.
+
+Un lugar puede convertirse en candidato si cumple:
+
+$$
+s(d_t,d_k)
+\ge
+0.93
+$$
+
+y:
+
+$$
+|t-k|
+\ge
+8
+$$
+
+La separación temporal mínima evita considerar poses cercanas como cierres globales.
+
+---
+
+#### Patrón de puntos para correspondencias
+
+```python
+def crear_puntos_base_correspondencias(numero=44):
+    """Crea un patrón 2D no degenerado para la verificación geométrica."""
+
+    numero = int(numero)
+    if numero < 8:
+        raise ValueError("Se requieren al menos ocho puntos.")
+
+    indices = np.arange(numero, dtype=float)
+    angulos = 2.0 * np.pi * indices / numero
+    radios = 1.1 + 0.38 * np.sin(3.0 * angulos) + 0.17 * np.cos(5.0 * angulos)
+    return np.column_stack(
+        (
+            radios * np.cos(angulos) + 0.18 * np.sin(2.0 * angulos),
+            0.82 * radios * np.sin(angulos) + 0.12 * np.cos(4.0 * angulos),
+        )
+    )
+```
+
+La función crea un patrón determinista de puntos 2D.
+
+Este patrón actúa como un conjunto de características locales observadas en un lugar.
+
+---
+
+#### Correspondencias sintéticas
+
+```python
+def crear_correspondencias_sinteticas(indice_candidato, indice_actual):
+    """Crea correspondencias con inliers para x0 y aliasing para x8."""
+
+    indice_candidato = int(indice_candidato)
+    indice_actual = int(indice_actual)
+    puntos_actuales = crear_puntos_base_correspondencias(44)
+    indices = np.arange(len(puntos_actuales), dtype=float)
+
+    ruido_actual = 0.004 * np.column_stack(
+        (np.sin(0.73 * indices), np.cos(0.51 * indices))
+    )
+    puntos_actuales = puntos_actuales + ruido_actual
+
+    if indice_candidato == 0 and indice_actual == NUMERO_POSES - 1:
+        transformacion_real = np.array(
+            [0.018, -0.012, np.deg2rad(0.18)],
+            dtype=float,
+        )
+        puntos_candidato = transformar_puntos_se2(
+            transformacion_real,
+            puntos_actuales,
+        )
+        puntos_candidato += 0.0045 * np.column_stack(
+            (np.cos(0.47 * indices), np.sin(0.59 * indices))
+        )
+
+        # Ocho correspondencias se convierten en outliers deterministas.
+        outlier_indices = np.array([3, 8, 13, 18, 24, 29, 35, 40], dtype=int)
+        puntos_candidato[outlier_indices] += np.column_stack(
+            (
+                0.55 + 0.08 * np.sin(outlier_indices),
+                -0.48 + 0.07 * np.cos(outlier_indices),
+            )
+        )
+    else:
+        # Un lugar visualmente parecido, pero geométricamente incompatible.
+        angulo = 0.83
+        puntos_candidato = np.column_stack(
+            (
+                1.25 * np.sin(1.71 * indices + angulo),
+                0.95 * np.cos(1.29 * indices - 0.4),
+            )
+        )
+        puntos_candidato += 0.18 * np.column_stack(
+            (np.sin(0.37 * indices), np.cos(0.43 * indices))
+        )
+
+    return {
+        "source_points": puntos_actuales,
+        "target_points": puntos_candidato,
+    }
+```
+
+Para el candidato verdadero se generan:
+
+```text
+44 correspondencias
+
+36 inliers
+
+8 outliers deterministas
+```
+
+Los outliers se desplazan de forma controlada.
+
+Para el falso candidato se crea una geometría incompatible aunque su descriptor global sea muy parecido.
+
+---
+
+#### Estimación rígida 2D
+
+```python
+def estimar_transformacion_rigida_2d(puntos_origen, puntos_destino):
+    """Estima la transformación rígida 2D por SVD."""
+
+    puntos_origen = np.asarray(puntos_origen, dtype=float)
+    puntos_destino = np.asarray(puntos_destino, dtype=float)
+    if puntos_origen.shape != puntos_destino.shape:
+        raise ValueError("Los conjuntos de puntos deben tener la misma forma.")
+    if puntos_origen.ndim != 2 or puntos_origen.shape[1] != 2:
+        raise ValueError("Los puntos deben tener forma (N, 2).")
+    if len(puntos_origen) < 2:
+        raise ValueError("Se requieren al menos dos correspondencias.")
+
+    centro_origen = np.mean(puntos_origen, axis=0)
+    centro_destino = np.mean(puntos_destino, axis=0)
+    origen_centrado = puntos_origen - centro_origen
+    destino_centrado = puntos_destino - centro_destino
+
+    matriz = origen_centrado.T @ destino_centrado
+    u, _, vt = np.linalg.svd(matriz)
+    rotacion = vt.T @ u.T
+    if np.linalg.det(rotacion) < 0.0:
+        vt[-1] *= -1.0
+        rotacion = vt.T @ u.T
+
+    traslacion = centro_destino - rotacion @ centro_origen
+    theta = np.arctan2(rotacion[1, 0], rotacion[0, 0])
+    return validar_pose(np.array([traslacion[0], traslacion[1], theta]))
+```
+
+La transformación se estima mediante SVD.
+
+Primero se calculan los centroides:
+
+$$
+\bar p
+=
+\frac{1}{N}
+\sum_i p_i
+$$
+
+$$
+\bar q
+=
+\frac{1}{N}
+\sum_i q_i
+$$
+
+Después:
+
+$$
+M
+=
+\sum_i
+(p_i-\bar p)
+(q_i-\bar q)^T
+$$
+
+La SVD permite obtener una rotación rígida.
+
+La traslación es:
+
+$$
+t
+=
+\bar q-R\bar p
+$$
+
+---
+
+#### Error de correspondencias
+
+```python
+def calcular_errores_correspondencias(transformacion, origen, destino):
+    """Calcula errores euclídeos por correspondencia."""
+
+    predichos = transformar_puntos_se2(transformacion, origen)
+    destino = np.asarray(destino, dtype=float)
+    return np.linalg.norm(predichos - destino, axis=1)
+```
+
+Para cada correspondencia:
+
+$$
+p_i
+\longleftrightarrow
+q_i
+$$
+
+se calcula:
+
+$$
+e_i
+=
+\left\|
+T p_i-q_i
+\right\|_2
+$$
+
+Una correspondencia es inlier si:
+
+$$
+e_i\le0.065\ \text{m}
+$$
+
+---
+
+#### Verificación geométrica mediante RANSAC
+
+```python
+def verificar_candidato_geometricamente(
+    indice_candidato,
+    indice_actual,
+    umbral_inlier=UMBRAL_INLIER,
+):
+    """Ejecuta un RANSAC determinista para aceptar o rechazar un candidato."""
+
+    correspondencias = crear_correspondencias_sinteticas(
+        indice_candidato,
+        indice_actual,
+    )
+    origen = correspondencias["source_points"]
+    destino = correspondencias["target_points"]
+
+    mejor_mascara = None
+    mejor_transformacion = None
+    mejor_numero = -1
+    mejor_rmse = float("inf")
+
+    # Dos correspondencias bastan para proponer una transformación rígida 2D.
+    for i in range(len(origen) - 1):
+        for j in range(i + 1, len(origen)):
+            if np.linalg.norm(origen[i] - origen[j]) < 0.25:
+                continue
+            if np.linalg.norm(destino[i] - destino[j]) < 0.25:
+                continue
+
+            propuesta = estimar_transformacion_rigida_2d(
+                origen[[i, j]],
+                destino[[i, j]],
+            )
+            errores = calcular_errores_correspondencias(
+                propuesta,
+                origen,
+                destino,
+            )
+            mascara = errores <= float(umbral_inlier)
+            numero = int(np.count_nonzero(mascara))
+            rmse = (
+                float(np.sqrt(np.mean(errores[mascara] ** 2)))
+                if numero > 0
+                else float("inf")
+            )
+
+            if numero > mejor_numero or (
+                numero == mejor_numero and rmse < mejor_rmse
+            ):
+                mejor_numero = numero
+                mejor_rmse = rmse
+                mejor_mascara = mascara
+                mejor_transformacion = propuesta
+
+    if mejor_mascara is None or mejor_numero < 2:
+        raise RuntimeError("No se pudo estimar ninguna transformación candidata.")
+
+    refinada = estimar_transformacion_rigida_2d(
+        origen[mejor_mascara],
+        destino[mejor_mascara],
+    )
+    errores = calcular_errores_correspondencias(refinada, origen, destino)
+    mascara = errores <= float(umbral_inlier)
+    numero_inliers = int(np.count_nonzero(mascara))
+    fraccion = numero_inliers / len(origen)
+    rmse = (
+        float(np.sqrt(np.mean(errores[mascara] ** 2)))
+        if numero_inliers > 0
+        else float("inf")
+    )
+
+    aceptado = (
+        numero_inliers >= MINIMO_INLIERS
+        and fraccion >= MINIMA_FRACCION_INLIERS
+        and rmse <= MAXIMO_RMSE_GEOMETRICO
+    )
+
+    return {
+        "candidate_index": int(indice_candidato),
+        "current_index": int(indice_actual),
+        "measurement": refinada,
+        "errors": errores,
+        "inlier_mask": mascara,
+        "inliers": numero_inliers,
+        "outliers": int(len(origen) - numero_inliers),
+        "inlier_ratio": float(fraccion),
+        "rmse": rmse,
+        "accepted_geometry": bool(aceptado),
+        "source_points": origen,
+        "target_points": destino,
+    }
+```
+
+El procedimiento prueba pares de correspondencias.
+
+Cada par genera una transformación candidata.
+
+Después se cuentan los inliers de todo el conjunto.
+
+La mejor hipótesis maximiza:
+
+$$
+N_{\mathrm{inliers}}
+$$
+
+y, en caso de empate, minimiza el RMSE.
+
+La transformación se refina utilizando todos los inliers.
+
+El candidato se acepta si cumple simultáneamente:
+
+$$
+N_{\mathrm{inliers}}
+\ge
+24
+$$
+
+$$
+\frac{N_{\mathrm{inliers}}}{N}
+\ge
+0.55
+$$
+
+$$
+\operatorname{RMSE}_{\mathrm{geom}}
+\le
+0.050\ \text{m}
+$$
+
+---
+
+#### Evaluación completa de candidatos
+
+```python
+def evaluar_candidatos_loop(base_lugares, indice_actual):
+    """Combina similitud visual, separación temporal y geometría."""
+
+    candidatos = generar_candidatos_loop(base_lugares, indice_actual)
+
+    # Se garantiza que el alias visual x8 esté presente en la demostración.
+    indices = {item["index"] for item in candidatos}
+    if INDICE_CANDIDATO_FALSO not in indices:
+        entrada = base_lugares[INDICE_CANDIDATO_FALSO]
+        candidatos.append(
+            {
+                "index": INDICE_CANDIDATO_FALSO,
+                "name": entrada["name"],
+                "similarity": calcular_similitud_lugares(
+                    base_lugares[indice_actual]["descriptor"],
+                    entrada["descriptor"],
+                ),
+                "temporal_separation": abs(
+                    indice_actual - INDICE_CANDIDATO_FALSO
+                ),
+                "passes_similarity": True,
+            }
+        )
+
+    evaluaciones = []
+    for candidato in candidatos:
+        geometria = verificar_candidato_geometricamente(
+            candidato["index"],
+            indice_actual,
+        )
+        evaluacion = dict(candidato)
+        evaluacion.update(geometria)
+        evaluacion["accepted"] = bool(
+            evaluacion["passes_similarity"]
+            and evaluacion["temporal_separation"] >= SEPARACION_TEMPORAL_MINIMA
+            and evaluacion["accepted_geometry"]
+        )
+        evaluaciones.append(evaluacion)
+
+    evaluaciones.sort(
+        key=lambda item: (
+            not item["accepted"],
+            -item["similarity"],
+            -item["inliers"],
+        )
+    )
+
+    aceptados = [item for item in evaluaciones if item["accepted"]]
+    if len(aceptados) != 1:
+        raise ValueError("Debe existir exactamente un cierre verificado.")
+
+    return {
+        "candidates": candidatos,
+        "evaluations": evaluaciones,
+        "accepted": aceptados[0],
+        "false_candidate": next(
+            item
+            for item in evaluaciones
+            if item["candidate_index"] == INDICE_CANDIDATO_FALSO
+        ),
+    }
+```
+
+La decisión final combina:
+
+```text
+similitud visual
+
+separación temporal
+
+verificación geométrica
+```
+
+Un candidato se acepta únicamente si supera las tres pruebas.
+
+Los resultados son:
+
+| Candidato | Similitud | Separación temporal | Inliers | Outliers | Fracción de inliers | RMSE geométrico | Resultado |
+|---:|---:|---:|---:|---:|---:|---:|---|
+| `x0` | `1.000000000` | `24` | `36` | `8` | `0.818182` | `0.004220624 m` | `aceptado` |
+| `x8` | `0.993844783` | `16` | `3` | `41` | `0.068182` | `0.020569913 m` | `rechazado` |
+| `x1` | `0.966024092` | `23` | `3` | `41` | `0.068182` | `0.020569913 m` | `rechazado` |
+| `x2` | `0.916147856` | `22` | `3` | `41` | `0.068182` | `0.020569913 m` | `rechazado` |
+| `x3` | `0.841527583` | `21` | `3` | `41` | `0.068182` | `0.020569913 m` | `rechazado` |
+
+El candidato verdadero es:
+
+
+```text
+pose:
+x0
+
+similitud:
+1.000000000
+
+inliers:
+36 de 44
+
+RMSE geométrico:
+0.004220624 m
+```
+
+El alias perceptual destacado es:
+
+
+```text
+pose:
+x8
+
+similitud:
+0.993844783
+
+inliers:
+3
+
+RMSE geométrico:
+0.020569913 m
+
+decisión:
+rechazado
+```
+
+La comparación demuestra:
+
+```text
+similitud alta
+no implica
+geometría válida
+```
+
+---
+
+#### Creación del pose graph sin cierre
+
+```python
+def crear_pose_graph_base(trayectoria_real, odometria, estimacion_inicial):
+    """Crea un pose graph con prior y odometría, todavía sin loop closure."""
+
+    trayectoria_real = validar_trayectoria(trayectoria_real, "trayectoria real")
+    estimacion_inicial = validar_trayectoria(
+        estimacion_inicial,
+        "estimación inicial",
+    )
+    if trayectoria_real.shape != estimacion_inicial.shape:
+        raise ValueError("Las trayectorias deben tener la misma forma.")
+
+    cov_prior = crear_covarianza_diagonal(SIGMAS_PRIOR)
+    cov_odom = crear_covarianza_diagonal(SIGMAS_ODOMETRIA)
+
+    graph = nx.Graph()
+    for indice, (pose_real, pose_inicial) in enumerate(
+        zip(trayectoria_real, estimacion_inicial)
+    ):
+        graph.add_node(
+            f"x{indice}",
+            index=indice,
+            node_type="pose",
+            dimension=3,
+            true_pose=pose_real.copy(),
+            initial_estimate=pose_inicial.copy(),
+            estimate=pose_inicial.copy(),
+            is_prior=indice == 0,
+        )
+
+    factor_order = []
+    for indice, medicion in enumerate(odometria["measured"], start=1):
+        nombre = f"odom_{indice - 1}_{indice}"
+        graph.add_edge(
+            f"x{indice - 1}",
+            f"x{indice}",
+            factor_name=nombre,
+            factor_type="odometry",
+            variables=(f"x{indice - 1}", f"x{indice}"),
+            measurement=medicion.copy(),
+            true_measurement=odometria["ideal"][indice - 1].copy(),
+            covariance=cov_odom.copy(),
+            information=calcular_matriz_informacion(cov_odom),
+            robust_kernel=None,
+        )
+        factor_order.append(nombre)
+
+    prior = {
+        "factor_name": "prior_x0",
+        "factor_type": "prior",
+        "variables": ("x0",),
+        "measurement": trayectoria_real[0].copy(),
+        "covariance": cov_prior.copy(),
+        "information": calcular_matriz_informacion(cov_prior),
+        "robust_kernel": None,
+    }
+
+    graph.graph.update(
+        {
+            "prior": prior,
+            "variable_order": [f"x{i}" for i in range(len(trayectoria_real))],
+            "factor_order": factor_order,
+            "state_dimension": 3 * len(trayectoria_real),
+            "reference_frame": "x0",
+            "has_loop_closure": False,
+            "description": "Pose graph con prior y odometría, sin cierre",
+        }
+    )
+    return graph
+```
+
+Esta función crea el grafo inicial.
+
+#### Nodos
+
+Cada nodo almacena:
+
+```text
+index
+
+node_type = pose
+
+dimension = 3
+
+true_pose
+
+initial_estimate
+
+estimate
+
+is_prior
+```
+
+#### Odometría
+
+Se crean veinticuatro aristas:
+
+```text
+odom_0_1
+odom_1_2
+...
+odom_23_24
+```
+
+Cada factor contiene:
+
+```text
+variables
+
+measurement
+
+true_measurement
+
+covariance
+
+information
+
+robust_kernel
+```
+
+Las odometrías no utilizan kernel robusto.
+
+#### Prior
+
+El prior fija `x0`.
+
+#### Topología inicial
+
+Antes del loop:
+
+```text
+25 nodos
+
+24 aristas binarias
+
+grafo conectado
+
+estructura de árbol
+
+sin cierre de ciclo
+```
+
+---
+
+#### Incorporación del loop closure
+
+```python
+def añadir_loop_closure(graph, deteccion):
+    """Añade al grafo únicamente el candidato verificado."""
+
+    if graph.graph.get("has_loop_closure"):
+        raise ValueError("El grafo ya contiene un cierre de ciclo.")
+
+    aceptado = deteccion["accepted"]
+    indice_actual = aceptado["current_index"]
+    indice_candidato = aceptado["candidate_index"]
+    if graph.has_edge(f"x{indice_actual}", f"x{indice_candidato}"):
+        raise ValueError("El cierre coincide con una arista ya existente.")
+
+    cov_loop = crear_covarianza_diagonal(SIGMAS_CIERRE)
+    nombre = f"loop_{indice_actual}_{indice_candidato}"
+    graph.add_edge(
+        f"x{indice_actual}",
+        f"x{indice_candidato}",
+        factor_name=nombre,
+        factor_type="loop_closure",
+        variables=(f"x{indice_actual}", f"x{indice_candidato}"),
+        measurement=aceptado["measurement"].copy(),
+        true_measurement=np.zeros(3, dtype=float),
+        covariance=cov_loop.copy(),
+        information=calcular_matriz_informacion(cov_loop),
+        robust_kernel={"type": "huber", "delta": DELTA_HUBER_LOOP},
+        similarity=aceptado["similarity"],
+        inliers=aceptado["inliers"],
+        outliers=aceptado["outliers"],
+        geometric_rmse=aceptado["rmse"],
+    )
+    graph.graph["factor_order"].append(nombre)
+    graph.graph["has_loop_closure"] = True
+    graph.graph["loop_factor_name"] = nombre
+    graph.graph["description"] = "Pose graph con cierre de ciclo verificado"
+    return nombre
+```
+
+Solo se añade el candidato aceptado.
+
+La arista conecta:
+
+$$
+x_{24}
+\longleftrightarrow
+x_0
+$$
+
+El factor almacena:
+
+```text
+factor_name
+
+factor_type = loop_closure
+
+variables
+
+measurement
+
+true_measurement
+
+covariance
+
+information
+
+kernel Huber
+
+similitud
+
+inliers
+
+outliers
+
+RMSE geométrico
+```
+
+El kernel robusto utiliza:
+
+$$
+\delta=15
+$$
+
+Después de añadir la arista:
+
+```text
+25 nodos
+
+25 aristas binarias
+
+1 ciclo
+
+1 loop closure verificado
+```
+
+---
+
+#### Extracción y actualización de estimaciones
+
+```python
+def obtener_estimaciones(graph, atributo="estimate"):
+    """Extrae las poses en el orden global del estado."""
+
+    return np.asarray(
+        [
+            validar_pose(graph.nodes[nombre][atributo], nombre)
+            for nombre in graph.graph["variable_order"]
+        ],
+        dtype=float,
+    )
+```
+
+```python
+def actualizar_estimaciones_grafo(graph, poses):
+    """Copia una trayectoria al atributo estimate de cada nodo."""
+
+    poses = validar_trayectoria(poses, "poses")
+    if len(poses) != len(graph.graph["variable_order"]):
+        raise ValueError("El número de poses no coincide con el grafo.")
+    for nombre, pose in zip(graph.graph["variable_order"], poses):
+        graph.nodes[nombre]["estimate"] = pose.copy()
+```
+
+Estas funciones permiten conservar y recuperar:
+
+```text
+trayectoria real
+
+trayectoria inicial
+
+trayectoria optimizada
+```
+
+---
+
+#### Recuperación de factores
+
+```python
+def obtener_factor(graph, factor_name):
+    """Recupera un factor por su nombre estable."""
+
+    if factor_name == "prior_x0":
+        return dict(graph.graph["prior"])
+    for origen, destino, datos in graph.edges(data=True):
+        if datos.get("factor_name") == factor_name:
+            factor = dict(datos)
+            factor["origin"] = origen
+            factor["target"] = destino
+            return factor
+    raise KeyError(f"No existe el factor {factor_name!r}.")
+```
+
+El prior se obtiene de los metadatos del grafo.
+
+Las restricciones binarias se recuperan mediante su nombre estable.
+
+---
+
+#### Residuos del grafo
+
+```python
+def calcular_residuo_prior(pose, medicion):
+    """Calcula el error geométrico de un prior."""
+
+    return calcular_movimiento_relativo(medicion, pose)
+```
+
+```python
+def calcular_prediccion_relativa(pose_origen, pose_destino):
+    """Predice la medición relativa entre dos poses."""
+
+    return calcular_movimiento_relativo(pose_origen, pose_destino)
+```
+
+```python
+def calcular_residuo_relativo(pose_origen, pose_destino, medicion):
+    """Calcula z⁻¹ ⊕ (x_i⁻¹ ⊕ x_j)."""
+
+    prediccion = calcular_prediccion_relativa(pose_origen, pose_destino)
+    return calcular_movimiento_relativo(medicion, prediccion)
+```
+
+```python
+def calcular_residuo_factor(graph, factor_name, poses):
+    """Calcula el residuo de un prior, odometría o cierre de ciclo."""
+
+    poses = validar_trayectoria(poses, "poses")
+    indices = {
+        nombre: indice
+        for indice, nombre in enumerate(graph.graph["variable_order"])
+    }
+    factor = obtener_factor(graph, factor_name)
+
+    if factor["factor_type"] == "prior":
+        nombre = factor["variables"][0]
+        return calcular_residuo_prior(
+            poses[indices[nombre]],
+            factor["measurement"],
+        )
+
+    origen, destino = factor["variables"]
+    return calcular_residuo_relativo(
+        poses[indices[origen]],
+        poses[indices[destino]],
+        factor["measurement"],
+    )
+```
+
+El prior utiliza:
+
+$$
+e_0
+=
+z_0^{-1}\oplus x_0
+$$
+
+La predicción relativa es:
+
+$$
+\hat z_{ij}
+=
+x_i^{-1}\oplus x_j
+$$
+
+El residuo de odometría o loop es:
+
+$$
+e_{ij}
+=
+z_{ij}^{-1}
+\oplus
+\left(
+x_i^{-1}\oplus x_j
+\right)
+$$
+
+La función general distingue:
+
+```text
+prior
+
+odometry
+
+loop_closure
+```
+
+---
+
+#### Peso robusto de Huber
+
+```python
+def calcular_peso_huber(residuo, informacion, delta=DELTA_HUBER_LOOP):
+    """Calcula el peso IRLS asociado a un kernel de Huber."""
+
+    residuo = np.asarray(residuo, dtype=float)
+    informacion = np.asarray(informacion, dtype=float)
+    delta = float(delta)
+    if delta <= 0.0 or not np.isfinite(delta):
+        raise ValueError("delta debe ser positivo y finito.")
+
+    norma = float(np.sqrt(max(residuo.T @ informacion @ residuo, 0.0)))
+    if norma <= delta or norma <= 1e-12:
+        return 1.0
+    return float(delta / norma)
+```
+
+Primero se calcula el error de Mahalanobis:
+
+$$
+s
+=
+e^T\Omega e
+$$
+
+Si:
+
+$$
+\sqrt{s}\le\delta
+$$
+
+el peso es:
+
+$$
+w=1
+$$
+
+Para residuos mayores:
+
+$$
+w
+=
+\frac{\delta}{\sqrt{s}}
+$$
+
+El candidato falso tendría un peso hipotético de:
+
+
+$$
+w_{\mathrm{falso}}
+=
+0.064204211
+$$
+
+Esto ilustra cómo un kernel robusto reduce la influencia de un factor extremo.
+
+---
+
+#### Coste robusto de Huber
+
+```python
+def calcular_coste_huber(residuo, informacion, delta=DELTA_HUBER_LOOP):
+    """Calcula el coste de Huber a partir de la norma de Mahalanobis."""
+
+    residuo = np.asarray(residuo, dtype=float)
+    informacion = np.asarray(informacion, dtype=float)
+    norma = float(np.sqrt(max(residuo.T @ informacion @ residuo, 0.0)))
+    if norma <= delta:
+        return 0.5 * norma**2
+    return float(delta * (norma - 0.5 * delta))
+```
+
+La contribución del factor es:
+
+$$
+\rho(s)
+=
+\begin{cases}
+\frac{1}{2}s,
+&
+\sqrt{s}\le\delta
+\\
+\delta\sqrt{s}
+-
+\frac{1}{2}\delta^2,
+&
+\sqrt{s}>\delta
+\end{cases}
+$$
+
+---
+
+#### Jacobianos locales numéricos
+
+```python
+def calcular_jacobianos_locales_numericos(
+    graph,
+    factor_name,
+    poses,
+    epsilon=EPSILON_JACOBIANO,
+):
+    """Calcula bloques jacobianos con diferencias centrales."""
+
+    poses = validar_trayectoria(poses, "poses")
+    epsilon = float(epsilon)
+    if not np.isfinite(epsilon) or epsilon <= 0.0:
+        raise ValueError("epsilon debe ser positivo y finito.")
+
+    factor = obtener_factor(graph, factor_name)
+    indices = {
+        nombre: indice
+        for indice, nombre in enumerate(graph.graph["variable_order"])
+    }
+    bloques = {}
+
+    for nombre in factor["variables"]:
+        indice_pose = indices[nombre]
+        bloque = np.zeros((3, 3), dtype=float)
+
+        for componente in range(3):
+            delta = np.zeros(3, dtype=float)
+            delta[componente] = epsilon
+            poses_mas = poses.copy()
+            poses_menos = poses.copy()
+            poses_mas[indice_pose] = aplicar_incremento_local(
+                poses[indice_pose], delta
+            )
+            poses_menos[indice_pose] = aplicar_incremento_local(
+                poses[indice_pose], -delta
+            )
+
+            residuo_mas = calcular_residuo_factor(
+                graph, factor_name, poses_mas
+            )
+            residuo_menos = calcular_residuo_factor(
+                graph, factor_name, poses_menos
+            )
+            diferencia = residuo_mas - residuo_menos
+            diferencia[2] = normalizar_angulo(diferencia[2])
+            bloque[:, componente] = diferencia / (2.0 * epsilon)
+
+        bloques[nombre] = bloque
+
+    return bloques
+```
+
+Los bloques se calculan mediante diferencias centrales:
+
+$$
+\frac{\partial e}
+{\partial\Delta x_{i,k}}
+\approx
+\frac{
+e(x_i\oplus\varepsilon_k)
+-
+e(x_i\oplus(-\varepsilon_k))
+}{
+2\varepsilon
+}
+$$
+
+con:
+
+$$
+\varepsilon=10^{-7}
+$$
+
+---
+
+#### Ensamblaje del sistema global
+
+```python
+def ensamblar_sistema(graph, poses, incluir_prior=True, usar_robustez=True):
+    """Ensambla e, J, Omega efectiva, H, g y el coste global."""
+
+    poses = validar_trayectoria(poses, "poses")
+    orden_variables = graph.graph["variable_order"]
+    factores = list(graph.graph["factor_order"])
+    if incluir_prior:
+        factores = ["prior_x0"] + factores
+
+    numero_filas = 3 * len(factores)
+    numero_columnas = 3 * len(orden_variables)
+    residual = np.zeros(numero_filas, dtype=float)
+    jacobiano = np.zeros((numero_filas, numero_columnas), dtype=float)
+    informacion = np.zeros((numero_filas, numero_filas), dtype=float)
+    indices = {
+        nombre: indice
+        for indice, nombre in enumerate(orden_variables)
+    }
+    factor_slices = {}
+    robust_weights = {}
+    cost_by_type = {"prior": 0.0, "odometry": 0.0, "loop_closure": 0.0}
+
+    for indice_factor, factor_name in enumerate(factores):
+        filas = slice(3 * indice_factor, 3 * indice_factor + 3)
+        factor = obtener_factor(graph, factor_name)
+        residuo = calcular_residuo_factor(graph, factor_name, poses)
+        residual[filas] = residuo
+
+        peso = 1.0
+        kernel = factor.get("robust_kernel")
+        if usar_robustez and kernel and kernel.get("type") == "huber":
+            peso = calcular_peso_huber(
+                residuo,
+                factor["information"],
+                kernel["delta"],
+            )
+            coste_factor = calcular_coste_huber(
+                residuo,
+                factor["information"],
+                kernel["delta"],
+            )
+        else:
+            coste_factor = 0.5 * float(
+                residuo.T @ factor["information"] @ residuo
+            )
+
+        informacion[filas, filas] = peso * factor["information"]
+        robust_weights[factor_name] = peso
+        cost_by_type[factor["factor_type"]] += coste_factor
+
+        bloques = calcular_jacobianos_locales_numericos(
+            graph, factor_name, poses
+        )
+        for variable, bloque in bloques.items():
+            columna = 3 * indices[variable]
+            jacobiano[filas, columna : columna + 3] = bloque
+
+        factor_slices[factor_name] = filas
+
+    hessiana = jacobiano.T @ informacion @ jacobiano
+    gradiente = jacobiano.T @ informacion @ residual
+    coste = float(sum(cost_by_type.values()))
+
+    return {
+        "factor_order": factores,
+        "factor_slices": factor_slices,
+        "residual": residual,
+        "jacobian": jacobiano,
+        "information": informacion,
+        "hessian": hessiana,
+        "gradient": gradiente,
+        "cost": coste,
+        "cost_by_type": cost_by_type,
+        "robust_weights": robust_weights,
+    }
+```
+
+El sistema final tiene:
+
+$$
+X\in\mathbb{R}^{75}
+$$
+
+porque:
+
+$$
+25\cdot3=75
+$$
+
+Los factores son:
+
+```text
+1 prior
+
+24 odometrías
+
+1 loop closure
+```
+
+Por tanto:
+
+$$
+e\in\mathbb{R}^{78}
+$$
+
+y:
+
+$$
+J\in\mathbb{R}^{78\times75}
+$$
+
+La función construye:
+
+$$
+H=J^T\Omega_{\mathrm{efectiva}}J
+$$
+
+$$
+g=J^T\Omega_{\mathrm{efectiva}}e
+$$
+
+El coste se separa por tipo:
+
+```text
+prior
+
+odometry
+
+loop_closure
+```
+
+La información efectiva del loop es:
+
+$$
+\Omega_{\mathrm{loop}}^{\mathrm{efectiva}}
+=
+w_{\mathrm{loop}}
+\Omega_{\mathrm{loop}}
+$$
+
+---
+
+#### Coste total
+
+```python
+def calcular_coste_total(graph, poses):
+    """Calcula el coste robusto ponderado del pose graph."""
+
+    return float(ensamblar_sistema(graph, poses)["cost"])
+```
+
+El coste inicial es:
+
+
+$$
+F_{\mathrm{inicial}}
+=
+142.091399456591
+$$
+
+El coste final es:
+
+
+$$
+F_{\mathrm{final}}
+=
+0.338214553252
+$$
+
+---
+
+#### Aplicación del incremento global
+
+```python
+def aplicar_incremento_estado(poses, incremento):
+    """Aplica un vector de incrementos locales a todas las poses."""
+
+    poses = validar_trayectoria(poses, "poses")
+    incremento = np.asarray(incremento, dtype=float)
+    if incremento.shape != (3 * len(poses),):
+        raise ValueError("La dimensión del incremento no coincide con el estado.")
+    if not np.all(np.isfinite(incremento)):
+        raise ValueError("El incremento debe ser finito.")
+
+    resultado = []
+    for indice, pose in enumerate(poses):
+        delta = incremento[3 * indice : 3 * indice + 3]
+        resultado.append(aplicar_incremento_local(pose, delta))
+    return validar_trayectoria(np.asarray(resultado), "poses actualizadas")
+```
+
+El vector:
+
+$$
+\Delta X
+=
+\begin{bmatrix}
+\Delta x_0\\
+\Delta x_1\\
+\vdots\\
+\Delta x_{24}
+\end{bmatrix}
+$$
+
+se divide en bloques de tres componentes.
+
+Todas las poses se actualizan, no solo la última.
+
+---
+
+#### Error de cierre
+
+```python
+def calcular_error_cierre(graph, poses):
+    """Calcula el residuo y las magnitudes del cierre aceptado."""
+
+    factor_name = graph.graph.get("loop_factor_name")
+    if factor_name is None:
+        pose_final = validar_trayectoria(poses)[-1]
+        pose_inicial = validar_trayectoria(poses)[0]
+        residuo = calcular_movimiento_relativo(pose_final, pose_inicial)
+    else:
+        residuo = calcular_residuo_factor(graph, factor_name, poses)
+
+    return {
+        "residual": residuo,
+        "translation": float(np.linalg.norm(residuo[:2])),
+        "orientation_deg": float(np.rad2deg(abs(residuo[2]))),
+    }
+```
+
+Antes de existir una arista, la función compara directamente la pose final con la inicial.
+
+Después de añadir el factor utiliza su residuo.
+
+La reducción es:
+
+
+```text
+error de cierre inicial:
+0.580529676 m
+
+error de cierre final:
+0.000419975 m
+
+error angular inicial:
+7.920019946°
+
+error angular final:
+0.072837686°
+```
+
+---
+
+#### Métricas respecto al ground truth
+
+```python
+def calcular_metricas_trayectoria(trayectoria_real, trayectoria):
+    """Calcula errores de posición y orientación respecto al ground truth."""
+
+    trayectoria_real = validar_trayectoria(trayectoria_real, "trayectoria real")
+    trayectoria = validar_trayectoria(trayectoria, "trayectoria")
+    if trayectoria_real.shape != trayectoria.shape:
+        raise ValueError("Las trayectorias deben tener la misma forma.")
+
+    errores_posicion = np.linalg.norm(
+        trayectoria[:, :2] - trayectoria_real[:, :2], axis=1
+    )
+    errores_angulo = np.array(
+        [
+            normalizar_angulo(estimada - real)
+            for real, estimada in zip(
+                trayectoria_real[:, 2], trayectoria[:, 2]
+            )
+        ],
+        dtype=float,
+    )
+
+    return {
+        "position_errors": errores_posicion,
+        "orientation_errors": errores_angulo,
+        "position_rmse": float(np.sqrt(np.mean(errores_posicion**2))),
+        "position_mae": float(np.mean(errores_posicion)),
+        "position_max": float(np.max(errores_posicion)),
+        "orientation_rmse_deg": float(
+            np.rad2deg(np.sqrt(np.mean(errores_angulo**2)))
+        ),
+        "orientation_max_deg": float(
+            np.rad2deg(np.max(np.abs(errores_angulo)))
+        ),
+    }
+```
+
+El RMSE de posición es:
+
+$$
+\operatorname{RMSE}_p
+=
+\sqrt{
+\frac{1}{N}
+\sum_i
+\left\|
+p_i-p_i^{\mathrm{real}}
+\right\|_2^2
+}
+$$
+
+La comparación es:
+
+| Métrica | Antes del loop | Después de optimizar |
+|---|---:|---:|
+| RMSE de posición | `0.403562868 m` | `0.096010590 m` |
+| MAE de posición | `0.348693616 m` | `0.087405009 m` |
+| Error máximo de posición | `0.631875688 m` | `0.138950973 m` |
+| RMSE angular | `4.510797919°` | `0.297890121°` |
+| Error angular máximo | `7.719125503°` | `0.544296422°` |
+
+#### Evolución de poses seleccionadas
+
+| Pose | Posición real | Posición inicial | Posición optimizada | Error inicial | Error final |
+|---:|---|---|---|---:|---:|
+| `0` | `(0.0000, 0.0000)` | `(0.0000, 0.0000)` | `(-0.0000, 0.0000)` | `0.000000 m` | `0.000000 m` |
+| `4` | `(-1.3473, 3.2571)` | `(-1.4206, 3.2734)` | `(-1.4094, 3.2974)` | `0.075102 m` | `0.074020 m` |
+| `8` | `(-7.8527, 3.2571)` | `(-7.9849, 2.9948)` | `(-7.9906, 3.2720)` | `0.293734 m` | `0.138761 m` |
+| `12` | `(-9.2000, 0.0000)` | `(-9.0892, -0.3597)` | `(-9.3244, -0.0089)` | `0.376409 m` | `0.124734 m` |
+| `16` | `(-7.8527, -3.2571)` | `(-7.4565, -3.5090)` | `(-7.9578, -3.2850)` | `0.469440 m` | `0.108760 m` |
+| `20` | `(-1.3473, -3.2571)` | `(-0.8866, -2.8847)` | `(-1.3625, -3.3297)` | `0.592362 m` | `0.074189 m` |
+| `24` | `(0.0000, 0.0000)` | `(0.0446, 0.5580)` | `(-0.0108, -0.0189)` | `0.559798 m` | `0.021759 m` |
+
+---
+
+#### Rango y libertad de gauge
+
+```python
+def analizar_rango_y_gauge(graph, poses):
+    """Compara el rango del jacobiano con y sin prior."""
+
+    con_prior = ensamblar_sistema(graph, poses, incluir_prior=True)["jacobian"]
+    sin_prior = ensamblar_sistema(graph, poses, incluir_prior=False)["jacobian"]
+    rango_con = int(np.linalg.matrix_rank(con_prior, tol=1e-7))
+    rango_sin = int(np.linalg.matrix_rank(sin_prior, tol=1e-7))
+    dimension = con_prior.shape[1]
+    return {
+        "with_prior": {
+            "rank": rango_con,
+            "nullity": dimension - rango_con,
+            "shape": con_prior.shape,
+        },
+        "without_prior": {
+            "rank": rango_sin,
+            "nullity": dimension - rango_sin,
+            "shape": sin_prior.shape,
+        },
+    }
+```
+
+Sin prior permanecen tres libertades globales:
+
+```text
+traslación en x
+
+traslación en y
+
+rotación
+```
+
+| Sistema | Forma de $J$ | Rango | Nulidad |
+|---|---:|---:|---:|
+| Sin prior | `(75, 75)` | `72` | `3` |
+| Con prior | `(78, 75)` | `75` | `0` |
+
+---
+
+#### Resolución de Levenberg-Marquardt
+
+```python
+def resolver_incremento_lm(hessiana, gradiente, damping):
+    """Resuelve el sistema amortiguado de Levenberg-Marquardt."""
+
+    hessiana = np.asarray(hessiana, dtype=float)
+    gradiente = np.asarray(gradiente, dtype=float)
+    damping = float(damping)
+    if hessiana.shape[0] != hessiana.shape[1]:
+        raise ValueError("La Hessiana debe ser cuadrada.")
+    if gradiente.shape != (hessiana.shape[0],):
+        raise ValueError("El gradiente tiene una dimensión incorrecta.")
+    if not np.isfinite(damping) or damping <= 0.0:
+        raise ValueError("El damping debe ser positivo y finito.")
+
+    diagonal = np.maximum(np.diag(hessiana), 1.0)
+    sistema = hessiana + damping * np.diag(diagonal)
+    try:
+        incremento = np.linalg.solve(sistema, -gradiente)
+    except np.linalg.LinAlgError:
+        incremento = np.linalg.lstsq(sistema, -gradiente, rcond=None)[0]
+
+    if not np.all(np.isfinite(incremento)):
+        raise ValueError("El incremento calculado no es finito.")
+    return incremento
+```
+
+Se resuelve:
+
+$$
+\left(
+H+\lambda D
+\right)
+\Delta X
+=
+-g
+$$
+
+sin calcular explícitamente la inversa de la Hessiana.
+
+---
+
+#### Optimización robusta
+
+```python
+def optimizar_pose_graph(graph, poses_iniciales, max_iteraciones=MAX_ITERACIONES):
+    """Optimiza el pose graph con Levenberg-Marquardt y Huber en el loop."""
+
+    poses = validar_trayectoria(poses_iniciales, "poses iniciales")
+    damping = LAMBDA_INICIAL
+    history = []
+    converged = False
+
+    for iteration in range(int(max_iteraciones)):
+        sistema = ensamblar_sistema(graph, poses)
+        coste_antes = sistema["cost"]
+        gradiente_norma = float(np.linalg.norm(sistema["gradient"]))
+        aceptado = False
+        mejor_intento = None
+
+        for intento in range(12):
+            incremento = resolver_incremento_lm(
+                sistema["hessian"],
+                sistema["gradient"],
+                damping,
+            )
+            norma_incremento = float(np.linalg.norm(incremento))
+            candidato = aplicar_incremento_estado(poses, incremento)
+            sistema_candidato = ensamblar_sistema(graph, candidato)
+            coste_candidato = sistema_candidato["cost"]
+
+            mejor_intento = {
+                "iteration": iteration,
+                "attempt": intento,
+                "poses_before": poses.copy(),
+                "poses_candidate": candidato.copy(),
+                "cost_before": coste_antes,
+                "cost_candidate": coste_candidato,
+                "damping": damping,
+                "step_norm": norma_incremento,
+                "gradient_norm": gradiente_norma,
+                "accepted": coste_candidato < coste_antes,
+                "loop_weight_before": sistema["robust_weights"].get(
+                    graph.graph.get("loop_factor_name"), 1.0
+                ),
+            }
+
+            if coste_candidato < coste_antes:
+                poses = candidato
+                damping = max(damping * 0.32, 1e-10)
+                aceptado = True
+                break
+
+            damping = min(damping * 8.0, 1e12)
+
+        if mejor_intento is None:
+            raise RuntimeError("No se evaluó ningún paso de optimización.")
+
+        sistema_despues = ensamblar_sistema(graph, poses)
+        metricas = calcular_metricas_trayectoria(
+            obtener_estimaciones(graph, "true_pose"),
+            poses,
+        )
+        cierre = calcular_error_cierre(graph, poses)
+        mejor_intento.update(
+            {
+                "poses_after": poses.copy(),
+                "cost_after": sistema_despues["cost"],
+                "cost_by_type_after": dict(sistema_despues["cost_by_type"]),
+                "accepted": aceptado,
+                "damping_after": damping,
+                "rmse_after": metricas["position_rmse"],
+                "closure_after": cierre["translation"],
+                "closure_angle_after_deg": cierre["orientation_deg"],
+                "loop_weight_after": sistema_despues["robust_weights"].get(
+                    graph.graph.get("loop_factor_name"), 1.0
+                ),
+            }
+        )
+        history.append(mejor_intento)
+
+        if not aceptado:
+            break
+
+        mejora_relativa = (
+            coste_antes - sistema_despues["cost"]
+        ) / max(coste_antes, 1.0)
+        if mejor_intento["step_norm"] < TOLERANCIA_INCREMENTO:
+            converged = True
+            break
+        if mejora_relativa < TOLERANCIA_COSTE_RELATIVO:
+            converged = True
+            break
+
+    return {
+        "initial_poses": validar_trayectoria(poses_iniciales),
+        "optimized_poses": poses,
+        "history": history,
+        "iterations": len(history),
+        "converged": converged,
+        "final_system": ensamblar_sistema(graph, poses),
+    }
+```
+
+Cada iteración:
+
+```text
+ensambla el sistema
+
+calcula el peso robusto del loop
+
+resuelve un incremento
+
+crea una trayectoria candidata
+
+evalúa el coste robusto
+
+acepta si el coste disminuye
+
+actualiza el damping
+
+comprueba convergencia
+```
+
+La historia es:
+
+| Iteración | Coste antes | Coste después | RMSE | Cierre | Peso del loop | $\lambda$ | Norma del paso | Aceptada |
+|---:|---:|---:|---:|---:|---:|---:|---:|:---:|
+| `1` | `142.091399456591` | `2.429965630581` | `0.158127494 m` | `0.080531020 m` | `1.000000000` | `0.001` | `1.79818526629` | `sí` |
+| `2` | `2.429965630581` | `0.342110459980` | `0.099652113 m` | `0.000821290 m` | `1.000000000` | `0.00032` | `0.611613486522` | `sí` |
+| `3` | `0.342110459980` | `0.338233873416` | `0.096142342 m` | `0.000436168 m` | `1.000000000` | `0.0001024` | `0.121445989456` | `sí` |
+| `4` | `0.338233873416` | `0.338214564248` | `0.096012954 m` | `0.000420330 m` | `1.000000000` | `3.2768e-05` | `0.0091006111535` | `sí` |
+| `5` | `0.338214564248` | `0.338214553253` | `0.096010603 m` | `0.000419977 m` | `1.000000000` | `1.048576e-05` | `0.000220754546096` | `sí` |
+| `6` | `0.338214553253` | `0.338214553252` | `0.096010590 m` | `0.000419975 m` | `1.000000000` | `3.3554432e-06` | `1.71437543721e-06` | `sí` |
+
+La primera iteración corrige la mayor parte de la deriva.
+
+Las iteraciones siguientes refinan la trayectoria y llevan el peso del cierre verificado hasta uno.
+
+---
+
+#### Construcción del resultado completo
+
+```python
+def crear_resultado_loop_closure():
+    """Simula detección, verificación, inserción del loop y optimización."""
+
+    trayectoria_real = crear_trayectoria_real()
+    odometria = crear_mediciones_odometria(trayectoria_real)
+    trayectoria_inicial = integrar_odometria(
+        trayectoria_real[0],
+        odometria["measured"],
+    )
+
+    base_lugares = crear_base_lugares(trayectoria_real)
+    deteccion = evaluar_candidatos_loop(base_lugares, len(trayectoria_real) - 1)
+
+    graph = crear_pose_graph_base(
+        trayectoria_real,
+        odometria,
+        trayectoria_inicial,
+    )
+    graph_before_loop = graph.copy()
+    graph_before_loop.graph = dict(graph.graph)
+
+    # Antes de insertar el loop, el coste de la cadena es casi cero.
+    sistema_sin_loop = ensamblar_sistema(graph, trayectoria_inicial)
+    cierre_geometrico_inicial = {
+        "residual": calcular_movimiento_relativo(
+            trayectoria_inicial[-1], trayectoria_inicial[0]
+        )
+    }
+    cierre_geometrico_inicial["translation"] = float(
+        np.linalg.norm(cierre_geometrico_inicial["residual"][:2])
+    )
+    cierre_geometrico_inicial["orientation_deg"] = float(
+        np.rad2deg(abs(cierre_geometrico_inicial["residual"][2]))
+    )
+
+    loop_factor_name = añadir_loop_closure(graph, deteccion)
+    sistema_inicial = ensamblar_sistema(graph, trayectoria_inicial)
+    metricas_iniciales = calcular_metricas_trayectoria(
+        trayectoria_real,
+        trayectoria_inicial,
+    )
+    cierre_inicial = calcular_error_cierre(graph, trayectoria_inicial)
+
+    optimizacion = optimizar_pose_graph(graph, trayectoria_inicial)
+    trayectoria_optimizada = optimizacion["optimized_poses"]
+    actualizar_estimaciones_grafo(graph, trayectoria_optimizada)
+
+    sistema_final = optimizacion["final_system"]
+    metricas_finales = calcular_metricas_trayectoria(
+        trayectoria_real,
+        trayectoria_optimizada,
+    )
+    cierre_final = calcular_error_cierre(graph, trayectoria_optimizada)
+    gauge = analizar_rango_y_gauge(graph, trayectoria_optimizada)
+
+    # Peso que recibiría el candidato falso si se insertara erróneamente.
+    falso = deteccion["false_candidate"]
+    informacion_loop = calcular_matriz_informacion(
+        crear_covarianza_diagonal(SIGMAS_CIERRE)
+    )
+    residuo_falso = calcular_residuo_relativo(
+        trayectoria_inicial[-1],
+        trayectoria_inicial[falso["candidate_index"]],
+        falso["measurement"],
+    )
+    falso["hypothetical_robust_weight"] = calcular_peso_huber(
+        residuo_falso,
+        informacion_loop,
+        DELTA_HUBER_LOOP,
+    )
+
+    return {
+        "graph_before_loop": graph_before_loop,
+        "graph": graph,
+        "true_trajectory": trayectoria_real,
+        "initial_trajectory": trayectoria_inicial,
+        "optimized_trajectory": trayectoria_optimizada,
+        "odometry": odometria,
+        "place_database": base_lugares,
+        "detection": deteccion,
+        "loop_factor_name": loop_factor_name,
+        "system_without_loop": sistema_sin_loop,
+        "initial_system": sistema_inicial,
+        "final_system": sistema_final,
+        "initial_metrics": metricas_iniciales,
+        "final_metrics": metricas_finales,
+        "geometric_initial_closure": cierre_geometrico_inicial,
+        "initial_closure": cierre_inicial,
+        "final_closure": cierre_final,
+        "optimization": optimizacion,
+        "gauge": gauge,
+    }
+```
+
+Esta función coordina:
+
+```text
+trayectoria real
+
+odometría
+
+base de lugares
+
+detección de candidatos
+
+verificación geométrica
+
+pose graph sin loop
+
+incorporación del cierre
+
+sistema inicial
+
+optimización
+
+métricas finales
+
+gauge
+
+peso hipotético del falso candidato
+```
+
+---
+
+#### Estados didácticos
+
+```python
+def crear_estado_animacion(
+    *,
+    phase,
+    message,
+    visible_pose_count=0,
+    visible_odometry_count=0,
+    show_true=True,
+    show_initial=False,
+    show_prior=False,
+    show_database=False,
+    show_candidates=False,
+    active_candidate=None,
+    show_matches=False,
+    show_loop=False,
+    show_current=False,
+    current_poses=None,
+    iteration=None,
+    cost=None,
+    rmse=None,
+    closure_error=None,
+    damping=None,
+    step_norm=None,
+    loop_weight=None,
+    accepted=None,
+    show_history=False,
+    show_connections=False,
+):
+    """Crea un estado autocontenido para el visualizador."""
+
+    return {
+        "phase": str(phase),
+        "message": str(message),
+        "visible_pose_count": int(visible_pose_count),
+        "visible_odometry_count": int(visible_odometry_count),
+        "show_true": bool(show_true),
+        "show_initial": bool(show_initial),
+        "show_prior": bool(show_prior),
+        "show_database": bool(show_database),
+        "show_candidates": bool(show_candidates),
+        "active_candidate": active_candidate,
+        "show_matches": bool(show_matches),
+        "show_loop": bool(show_loop),
+        "show_current": bool(show_current),
+        "current_poses": (
+            None
+            if current_poses is None
+            else np.asarray(current_poses, dtype=float).copy()
+        ),
+        "iteration": None if iteration is None else int(iteration),
+        "cost": None if cost is None else float(cost),
+        "rmse": None if rmse is None else float(rmse),
+        "closure_error": (
+            None if closure_error is None else float(closure_error)
+        ),
+        "damping": None if damping is None else float(damping),
+        "step_norm": None if step_norm is None else float(step_norm),
+        "loop_weight": None if loop_weight is None else float(loop_weight),
+        "accepted": accepted,
+        "show_history": bool(show_history),
+        "show_connections": bool(show_connections),
+    }
+```
+
+```python
+def interpolar_trayectorias(origen, destino, alpha):
+    """Interpola posiciones y orientaciones por el camino angular corto."""
+
+    origen = validar_trayectoria(origen, "origen")
+    destino = validar_trayectoria(destino, "destino")
+    alpha = float(alpha)
+    if origen.shape != destino.shape:
+        raise ValueError("Las trayectorias deben tener la misma forma.")
+    if not 0.0 <= alpha <= 1.0:
+        raise ValueError("alpha debe pertenecer a [0, 1].")
+
+    resultado = (1.0 - alpha) * origen + alpha * destino
+    for indice in range(len(resultado)):
+        diferencia = normalizar_angulo(destino[indice, 2] - origen[indice, 2])
+        resultado[indice, 2] = normalizar_angulo(
+            origen[indice, 2] + alpha * diferencia
+        )
+    return resultado
+```
+
+```python
+def crear_estados_animacion(resultado):
+    """Crea la secuencia completa de detección y corrección del loop."""
+
+    inicial = resultado["initial_trajectory"]
+    optimizada = resultado["optimized_trajectory"]
+    numero_poses = len(inicial)
+    numero_odometrias = numero_poses - 1
+    aceptado = resultado["detection"]["accepted"]
+    falso = resultado["detection"]["false_candidate"]
+    states = []
+
+    def add(phase, message, repeat=1, **kwargs):
+        for _ in range(repeat):
+            states.append(
+                crear_estado_animacion(
+                    phase=phase,
+                    message=message,
+                    **kwargs,
+                )
+            )
+
+    add(
+        "introduction",
+        "Loop closure: reconocer un lugar, verificarlo y añadir una nueva restricción.",
+        repeat=3,
+        show_true=True,
+    )
+
+    for count in range(1, numero_poses + 1):
+        add(
+            "odometry_build",
+            "La odometría construye la trayectoria pose a pose y acumula deriva.",
+            visible_pose_count=count,
+            visible_odometry_count=max(0, count - 1),
+            show_true=True,
+            show_initial=True,
+            show_prior=True,
+        )
+
+    add(
+        "drift",
+        "El robot ha vuelto físicamente al inicio, pero la odometría no cierra.",
+        repeat=5,
+        visible_pose_count=numero_poses,
+        visible_odometry_count=numero_odometrias,
+        show_true=True,
+        show_initial=True,
+        show_prior=True,
+        current_poses=inicial,
+        cost=resultado["initial_system"]["cost"],
+        rmse=resultado["initial_metrics"]["position_rmse"],
+        closure_error=resultado["initial_closure"]["translation"],
+    )
+
+    add(
+        "database",
+        "La observación actual se compara con la base de keyframes anteriores.",
+        repeat=4,
+        visible_pose_count=numero_poses,
+        visible_odometry_count=numero_odometrias,
+        show_true=True,
+        show_initial=True,
+        show_prior=True,
+        show_database=True,
+    )
+
+    add(
+        "candidates",
+        "La similitud visual propone candidatos, pero todavía no crea aristas.",
+        repeat=4,
+        visible_pose_count=numero_poses,
+        visible_odometry_count=numero_odometrias,
+        show_true=True,
+        show_initial=True,
+        show_prior=True,
+        show_database=True,
+        show_candidates=True,
+    )
+
+    add(
+        "false_candidate",
+        "x8 es visualmente parecido, pero sus correspondencias no son coherentes.",
+        repeat=5,
+        visible_pose_count=numero_poses,
+        visible_odometry_count=numero_odometrias,
+        show_true=True,
+        show_initial=True,
+        show_prior=True,
+        show_database=True,
+        show_candidates=True,
+        active_candidate=falso["candidate_index"],
+        show_matches=True,
+        accepted=False,
+    )
+
+    add(
+        "true_candidate",
+        "x0 supera similitud, separación temporal y verificación geométrica.",
+        repeat=5,
+        visible_pose_count=numero_poses,
+        visible_odometry_count=numero_odometrias,
+        show_true=True,
+        show_initial=True,
+        show_prior=True,
+        show_database=True,
+        show_candidates=True,
+        active_candidate=aceptado["candidate_index"],
+        show_matches=True,
+        accepted=True,
+    )
+
+    add(
+        "loop_added",
+        "La transformación verificada se convierte en la arista x24 → x0.",
+        repeat=5,
+        visible_pose_count=numero_poses,
+        visible_odometry_count=numero_odometrias,
+        show_true=True,
+        show_initial=True,
+        show_prior=True,
+        show_candidates=True,
+        active_candidate=aceptado["candidate_index"],
+        show_loop=True,
+        cost=resultado["initial_system"]["cost"],
+        rmse=resultado["initial_metrics"]["position_rmse"],
+        closure_error=resultado["initial_closure"]["translation"],
+        loop_weight=resultado["initial_system"]["robust_weights"][
+            resultado["loop_factor_name"]
+        ],
+    )
+
+    for entry in resultado["optimization"]["history"]:
+        for alpha in (0.0, 0.25, 0.50, 0.75, 1.0):
+            poses_interpoladas = interpolar_trayectorias(
+                entry["poses_before"],
+                entry["poses_after"],
+                alpha,
+            )
+            sistema = ensamblar_sistema(resultado["graph"], poses_interpoladas)
+            metricas = calcular_metricas_trayectoria(
+                resultado["true_trajectory"],
+                poses_interpoladas,
+            )
+            cierre = calcular_error_cierre(resultado["graph"], poses_interpoladas)
+            add(
+                "optimization",
+                "La optimización redistribuye la inconsistencia por todas las poses.",
+                visible_pose_count=numero_poses,
+                visible_odometry_count=numero_odometrias,
+                show_true=True,
+                show_initial=True,
+                show_prior=True,
+                show_candidates=True,
+                active_candidate=aceptado["candidate_index"],
+                show_loop=True,
+                show_current=True,
+                current_poses=poses_interpoladas,
+                iteration=entry["iteration"] + 1,
+                cost=sistema["cost"],
+                rmse=metricas["position_rmse"],
+                closure_error=cierre["translation"],
+                damping=entry["damping"],
+                step_norm=entry["step_norm"],
+                loop_weight=sistema["robust_weights"].get(
+                    resultado["loop_factor_name"], 1.0
+                ),
+                accepted=entry["accepted"],
+                show_history=True,
+            )
+
+    add(
+        "robustness",
+        "Un kernel robusto limita la influencia de un cierre con residuo extremo.",
+        repeat=4,
+        visible_pose_count=numero_poses,
+        visible_odometry_count=numero_odometrias,
+        show_true=True,
+        show_initial=True,
+        show_prior=True,
+        show_candidates=True,
+        active_candidate=falso["candidate_index"],
+        show_matches=True,
+        show_loop=True,
+        show_current=True,
+        current_poses=optimizada,
+        iteration=resultado["optimization"]["iterations"],
+        cost=resultado["final_system"]["cost"],
+        rmse=resultado["final_metrics"]["position_rmse"],
+        closure_error=resultado["final_closure"]["translation"],
+        loop_weight=falso["hypothetical_robust_weight"],
+        accepted=False,
+        show_history=True,
+    )
+
+    add(
+        "comparison",
+        "Antes y después: el cierre reduce deriva, RMSE y error de cierre.",
+        repeat=5,
+        visible_pose_count=numero_poses,
+        visible_odometry_count=numero_odometrias,
+        show_true=True,
+        show_initial=True,
+        show_prior=True,
+        show_candidates=True,
+        active_candidate=aceptado["candidate_index"],
+        show_loop=True,
+        show_current=True,
+        current_poses=optimizada,
+        iteration=resultado["optimization"]["iterations"],
+        cost=resultado["final_system"]["cost"],
+        rmse=resultado["final_metrics"]["position_rmse"],
+        closure_error=resultado["final_closure"]["translation"],
+        loop_weight=resultado["final_system"]["robust_weights"][
+            resultado["loop_factor_name"]
+        ],
+        accepted=True,
+        show_history=True,
+    )
+
+    add(
+        "summary",
+        "Reconocimiento propone; geometría verifica; el loop añade coherencia global.",
+        repeat=5,
+        visible_pose_count=numero_poses,
+        visible_odometry_count=numero_odometrias,
+        show_true=True,
+        show_initial=True,
+        show_prior=True,
+        show_database=True,
+        show_candidates=True,
+        active_candidate=aceptado["candidate_index"],
+        show_matches=True,
+        show_loop=True,
+        show_current=True,
+        current_poses=optimizada,
+        iteration=resultado["optimization"]["iterations"],
+        cost=resultado["final_system"]["cost"],
+        rmse=resultado["final_metrics"]["position_rmse"],
+        closure_error=resultado["final_closure"]["translation"],
+        loop_weight=resultado["final_system"]["robust_weights"][
+            resultado["loop_factor_name"]
+        ],
+        accepted=True,
+        show_history=True,
+        show_connections=True,
+    )
+
+    for step, state in enumerate(states, start=1):
+        state["step"] = step
+        state["total_steps"] = len(states)
+
+    return states
+```
+
+La secuencia contiene:
+
+```text
+introducción
+
+construcción de la odometría
+
+deriva final
+
+consulta de la base
+
+aparición de candidatos
+
+rechazo de x8
+
+aceptación de x0
+
+incorporación de la arista x24–x0
+
+seis iteraciones interpoladas
+
+explicación de robustez
+
+comparación final
+
+resumen
+```
+
+El número total de estados es:
+
+
+```text
+100
+```
+
+Estas funciones preparan los datos de cada paso sin mezclar la lógica matemática del experimento con su representación visual.
+
+---
+
+#### Validación de la detección
+
+```python
+def validar_deteccion_loop(resultado):
+    """Comprueba recuperación, falso candidato y verificación geométrica."""
+
+    deteccion = resultado["detection"]
+    aceptado = deteccion["accepted"]
+    falso = deteccion["false_candidate"]
+
+    if aceptado["candidate_index"] != 0:
+        raise ValueError("El lugar revisitado correcto debe ser x0.")
+    if not aceptado["accepted"]:
+        raise ValueError("El candidato verdadero debe aceptarse.")
+    if aceptado["similarity"] < UMBRAL_SIMILITUD:
+        raise ValueError("El candidato verdadero debe superar la similitud.")
+    if aceptado["inliers"] < MINIMO_INLIERS:
+        raise ValueError("El candidato verdadero necesita suficientes inliers.")
+    if aceptado["rmse"] > MAXIMO_RMSE_GEOMETRICO:
+        raise ValueError("El error geométrico del cierre es excesivo.")
+
+    if falso["candidate_index"] != INDICE_CANDIDATO_FALSO:
+        raise ValueError("No se ha conservado el candidato falso previsto.")
+    if falso["accepted"]:
+        raise ValueError("El candidato falso debe rechazarse.")
+    if falso["similarity"] < UMBRAL_SIMILITUD:
+        raise ValueError("El candidato falso debe ilustrar aliasing visual.")
+    if falso["accepted_geometry"]:
+        raise ValueError("La geometría debe rechazar el alias visual.")
+```
+
+Se comprueba que:
+
+```text
+x0 sea el candidato verdadero
+
+x0 supere el umbral visual
+
+x0 tenga suficientes inliers
+
+x0 tenga RMSE geométrico bajo
+
+x8 conserve similitud visual alta
+
+x8 sea rechazado geométricamente
+```
+
+---
+
+#### Validación del grafo
+
+```python
+def validar_grafo(resultado):
+    """Comprueba la topología antes y después del loop closure."""
+
+    antes = resultado["graph_before_loop"]
+    despues = resultado["graph"]
+    if antes.number_of_nodes() != NUMERO_POSES:
+        raise ValueError("Debe existir un nodo por pose.")
+    if antes.number_of_edges() != NUMERO_POSES - 1:
+        raise ValueError("Antes del loop solo debe existir la cadena odométrica.")
+    if not nx.is_tree(antes):
+        raise ValueError("Antes del loop el grafo debe ser un árbol.")
+    if despues.number_of_edges() != NUMERO_POSES:
+        raise ValueError("Después del loop debe existir una arista adicional.")
+    if nx.is_tree(despues):
+        raise ValueError("Después del loop debe existir un ciclo.")
+    if not despues.graph.get("has_loop_closure"):
+        raise ValueError("El grafo debe marcar la presencia del cierre.")
+
+    tipos = [datos["factor_type"] for _, _, datos in despues.edges(data=True)]
+    if tipos.count("odometry") != NUMERO_POSES - 1:
+        raise ValueError("Falta alguna odometría.")
+    if tipos.count("loop_closure") != 1:
+        raise ValueError("Debe existir exactamente un loop closure.")
+```
+
+Antes del loop debe existir un árbol.
+
+Después debe existir exactamente una arista adicional y un ciclo.
+
+También se comprueba que el único cierre conecte `x24` con `x0`.
+
+---
+
+#### Validación del sistema
+
+```python
+def validar_sistema(resultado):
+    """Valida dimensiones, simetría, ensamblaje y gauge."""
+
+    graph = resultado["graph"]
+    poses = resultado["optimized_trajectory"]
+    sistema = ensamblar_sistema(graph, poses)
+    dimension_estado = 3 * NUMERO_POSES
+    dimension_residuo = 3 * (1 + graph.number_of_edges())
+
+    if sistema["jacobian"].shape != (dimension_residuo, dimension_estado):
+        raise ValueError("El jacobiano tiene una dimensión incorrecta.")
+    if sistema["hessian"].shape != (dimension_estado, dimension_estado):
+        raise ValueError("La Hessiana tiene una dimensión incorrecta.")
+    if not np.allclose(sistema["hessian"], sistema["hessian"].T, atol=1e-8):
+        raise ValueError("La Hessiana debe ser simétrica.")
+    if not np.allclose(
+        sistema["hessian"],
+        sistema["jacobian"].T
+        @ sistema["information"]
+        @ sistema["jacobian"],
+        atol=1e-8,
+    ):
+        raise ValueError("H no coincide con JᵀΩJ.")
+    if not np.allclose(
+        sistema["gradient"],
+        sistema["jacobian"].T
+        @ sistema["information"]
+        @ sistema["residual"],
+        atol=1e-8,
+    ):
+        raise ValueError("g no coincide con JᵀΩe.")
+
+    gauge = resultado["gauge"]
+    if gauge["without_prior"]["nullity"] != 3:
+        raise ValueError("Sin prior deben quedar tres libertades de gauge.")
+    if gauge["with_prior"]["nullity"] != 0:
+        raise ValueError("Con prior el sistema debe tener rango completo.")
+```
+
+Se validan:
+
+$$
+J\in\mathbb{R}^{78\times75}
+$$
+
+$$
+H\in\mathbb{R}^{75\times75}
+$$
+
+$$
+H=H^T
+$$
+
+$$
+H=J^T\Omega J
+$$
+
+$$
+g=J^T\Omega e
+$$
+
+También se confirma:
+
+```text
+sin prior:
+nulidad 3
+
+con prior:
+nulidad 0
+```
+
+---
+
+#### Validación de la optimización
+
+```python
+def validar_optimizacion(resultado):
+    """Comprueba la mejora tras insertar el loop closure."""
+
+    coste_inicial = resultado["initial_system"]["cost"]
+    coste_final = resultado["final_system"]["cost"]
+    rmse_inicial = resultado["initial_metrics"]["position_rmse"]
+    rmse_final = resultado["final_metrics"]["position_rmse"]
+    cierre_inicial = resultado["initial_closure"]["translation"]
+    cierre_final = resultado["final_closure"]["translation"]
+
+    if not coste_final < coste_inicial:
+        raise ValueError("El coste final debe ser menor.")
+    if not rmse_final < rmse_inicial:
+        raise ValueError("El RMSE final debe ser menor.")
+    if not cierre_final < cierre_inicial:
+        raise ValueError("El error de cierre debe reducirse.")
+    if cierre_final > 0.20 * cierre_inicial:
+        raise ValueError("La mejora del cierre debe ser claramente visible.")
+
+    history = resultado["optimization"]["history"]
+    if not history:
+        raise ValueError("Debe existir al menos una iteración.")
+    accepted_costs = [entry["cost_after"] for entry in history if entry["accepted"]]
+    if any(b >= a for a, b in zip(accepted_costs, accepted_costs[1:])):
+        raise ValueError("Los costes aceptados deben disminuir estrictamente.")
+```
+
+La solución debe satisfacer:
+
+$$
+F_{\mathrm{final}}
+<
+F_{\mathrm{inicial}}
+$$
+
+$$
+\operatorname{RMSE}_{\mathrm{final}}
+<
+\operatorname{RMSE}_{\mathrm{inicial}}
+$$
+
+$$
+e_{\mathrm{cierre}}^{\mathrm{final}}
+<
+e_{\mathrm{cierre}}^{\mathrm{inicial}}
+$$
+
+Los costes aceptados deben disminuir estrictamente.
+
+---
+
+#### Validación completa
+
+```python
+def validar_resultados(resultado, states):
+    """Ejecuta todas las validaciones matemáticas y didácticas."""
+
+    validar_deteccion_loop(resultado)
+    validar_grafo(resultado)
+    validar_sistema(resultado)
+    validar_optimizacion(resultado)
+
+    if len(states) < 80:
+        raise ValueError("La animación debe contener al menos ochenta estados.")
+    if states[-1]["phase"] != "summary":
+        raise ValueError("El último estado debe ser el resumen.")
+    if not states[-1]["show_loop"] or not states[-1]["show_current"]:
+        raise ValueError("El estado final debe mostrar loop y trayectoria corregida.")
+    if not any(state["phase"] == "false_candidate" for state in states):
+        raise ValueError("Debe mostrarse el candidato falso rechazado.")
+
+    aceptado = resultado["detection"]["accepted"]
+    falso = resultado["detection"]["false_candidate"]
+    gauge = resultado["gauge"]
+    return {
+        "pose_count": resultado["graph"].number_of_nodes(),
+        "odometry_count": NUMERO_POSES - 1,
+        "loop_count": 1,
+        "candidate_count": len(resultado["detection"]["evaluations"]),
+        "accepted_candidate": aceptado["candidate_index"],
+        "accepted_similarity": aceptado["similarity"],
+        "accepted_inliers": aceptado["inliers"],
+        "accepted_outliers": aceptado["outliers"],
+        "accepted_inlier_ratio": aceptado["inlier_ratio"],
+        "accepted_geometric_rmse": aceptado["rmse"],
+        "false_candidate": falso["candidate_index"],
+        "false_similarity": falso["similarity"],
+        "false_inliers": falso["inliers"],
+        "false_robust_weight": falso["hypothetical_robust_weight"],
+        "state_count": len(states),
+        "iterations": resultado["optimization"]["iterations"],
+        "converged": resultado["optimization"]["converged"],
+        "initial_cost": resultado["initial_system"]["cost"],
+        "final_cost": resultado["final_system"]["cost"],
+        "initial_rmse": resultado["initial_metrics"]["position_rmse"],
+        "final_rmse": resultado["final_metrics"]["position_rmse"],
+        "initial_closure": resultado["initial_closure"]["translation"],
+        "final_closure": resultado["final_closure"]["translation"],
+        "initial_angle_rmse_deg": resultado["initial_metrics"]["orientation_rmse_deg"],
+        "final_angle_rmse_deg": resultado["final_metrics"]["orientation_rmse_deg"],
+        "initial_loop_weight": resultado["initial_system"]["robust_weights"][resultado["loop_factor_name"]],
+        "final_loop_weight": resultado["final_system"]["robust_weights"][resultado["loop_factor_name"]],
+        "rank_without_prior": gauge["without_prior"]["rank"],
+        "nullity_without_prior": gauge["without_prior"]["nullity"],
+        "rank_with_prior": gauge["with_prior"]["rank"],
+        "nullity_with_prior": gauge["with_prior"]["nullity"],
+        "jacobian_shape": resultado["final_system"]["jacobian"].shape,
+        "hessian_shape": resultado["final_system"]["hessian"].shape,
+    }
+```
+
+El resumen validado es:
+
+| Magnitud | Resultado |
+|---|---:|
+| Poses | `25` |
+| Odometrías | `24` |
+| Loops | `1` |
+| Candidatos | `5` |
+| Candidato aceptado | `x0` |
+| Similitud aceptada | `1.000000000` |
+| Inliers aceptados | `36` |
+| Outliers aceptados | `8` |
+| Fracción de inliers | `0.818181818` |
+| RMSE geométrico | `0.004220624 m` |
+| Candidato falso | `x8` |
+| Similitud falsa | `0.993844783` |
+| Inliers falsos | `3` |
+| Peso robusto falso | `0.064204211` |
+| Estados | `100` |
+| Iteraciones | `6` |
+| Convergencia | `sí` |
+| Coste inicial | `142.091399456591` |
+| Coste final | `0.338214553252` |
+| RMSE inicial | `0.403562868 m` |
+| RMSE final | `0.096010590 m` |
+| Cierre inicial | `0.580529676 m` |
+| Cierre final | `0.000419975 m` |
+| RMSE angular inicial | `4.510797919°` |
+| RMSE angular final | `0.297890121°` |
+| Peso inicial del loop | `0.883769053` |
+| Peso final del loop | `1.000000000` |
+| Rango sin prior | `72` |
+| Nulidad sin prior | `3` |
+| Rango con prior | `75` |
+| Nulidad con prior | `0` |
+| Forma de J | `(78, 75)` |
+| Forma de H | `(75, 75)` |
+
+```text
+reducción del coste:
+99.761974 %
+
+reducción del RMSE:
+76.209261 %
+
+reducción del error de cierre:
+99.927657 %
+```
+
+La conclusión es:
+
+```text
+el reconocimiento visual propone candidatos
+
+la geometría rechaza el alias perceptual
+
+el cierre verificado crea una nueva arista
+
+el kernel robusto protege frente a residuos extremos
+
+la optimización redistribuye la deriva
+por todo el pose graph
+```
+
+---
+
+### 6.3.46. Resultado visual
+
+![Loop closure: detección, verificación y corrección de la trayectoria](https://raw.githubusercontent.com/IvanCS-Chenfu/M-todos-Matem-ticos/main/Grafos/assets/06_graph_slam/03_loop_closure.png)
+
+La figura final resume las tres fases principales.
+
+#### Panel izquierdo: trayectoria con deriva
+
+Muestra:
+
+- trayectoria real cerrada;
+- trayectoria odométrica;
+- veinticinco poses;
+- prior sobre `x0`;
+- restricciones consecutivas;
+- separación entre la pose final y el origen.
+
+El robot ha regresado físicamente al inicio, pero la odometría termina con:
+
+
+```text
+error de cierre:
+0.580530 m
+
+RMSE:
+0.403563 m
+```
+
+#### Panel central: detección y verificación
+
+Se comparan:
+
+```text
+x0:
+candidato verdadero
+
+x8:
+alias perceptual
+```
+
+Ambos presentan una similitud visual alta.
+
+La geometría los diferencia:
+
+
+```text
+x0:
+36 inliers
+RMSE 0.004221 m
+aceptado
+
+x8:
+3 inliers
+rechazado
+```
+
+La arista de cierre se crea únicamente para:
+
+$$
+x_{24}
+\longleftrightarrow
+x_0
+$$
+
+#### Panel derecho: trayectoria corregida
+
+Muestra:
+
+- trayectoria inicial atenuada;
+- trayectoria optimizada;
+- prior;
+- arista de loop closure;
+- poses corregidas;
+- cierre prácticamente satisfecho.
+
+Después de optimizar:
+
+
+```text
+coste:
+0.338215
+
+RMSE:
+0.096011 m
+
+error de cierre:
+0.000420 m
+```
+
+La imagen deja claro que la corrección no afecta únicamente a `x24`.
+
+Las poses intermedias se desplazan gradualmente para conservar la coherencia de las odometrías y satisfacer el cierre.
+
+El mensaje visual principal es:
+
+```text
+parecido visual
+→ candidato
+
+geometría coherente
+→ cierre aceptado
+
+nueva arista
+→ optimización global
+```
+
+---
+
+### 6.3.47. Vídeo o demostración visual
+
+[03_loop_closure.webm](https://github.com/user-attachments/assets/2df02f58-a50d-47cd-a19e-c2c7d27bf244)
+
+El vídeo muestra el proceso completo desde la construcción de la trayectoria hasta la corrección final.
+
+Primero aparece la trayectoria real cerrada.
+
+Después se integran las veinticuatro mediciones de odometría.
+
+La estimación crece pose a pose:
+
+```text
+x0
+→ x1
+→ x2
+→ ...
+→ x24
+```
+
+Durante esta fase se observa la acumulación progresiva de deriva.
+
+Al terminar:
+
+```text
+el robot real vuelve al inicio
+
+la odometría no cierra
+```
+
+A continuación se presenta la base de lugares anteriores.
+
+La observación actual se compara con los descriptores almacenados.
+
+Aparecen varios candidatos con su:
+
+```text
+similitud
+
+separación temporal
+
+identificador
+```
+
+El vídeo destaca primero `x8`.
+
+Su similitud es alta:
+
+
+$$
+s(d_{24},d_8)
+=
+0.993844783
+$$
+
+Sin embargo, las correspondencias no admiten una transformación rígida coherente.
+
+Solo aparecen:
+
+
+```text
+3 inliers
+```
+
+Por ello, el candidato se rechaza y no se añade ninguna arista.
+
+Después se analiza `x0`.
+
+La similitud es:
+
+
+$$
+s(d_{24},d_0)
+=
+1.000000000
+$$
+
+RANSAC encuentra:
+
+
+```text
+inliers:
+36
+
+outliers:
+8
+
+fracción de inliers:
+0.818182
+
+RMSE geométrico:
+0.004221 m
+```
+
+El candidato supera:
+
+```text
+similitud
+
+separación temporal
+
+verificación geométrica
+```
+
+Entonces se incorpora:
+
+$$
+\text{loop}_{24,0}
+$$
+
+La nueva arista revela la inconsistencia global de la trayectoria.
+
+Comienza la optimización robusta.
+
+En cada iteración se muestran:
+
+```text
+coste
+
+RMSE
+
+error de cierre
+
+damping
+
+norma del incremento
+
+peso robusto del loop
+
+aceptación del paso
+```
+
+La evolución es:
+
+| Iteración | Coste | RMSE | Cierre | Peso del loop |
+|---:|---:|---:|---:|---:|
+| `0` | `142.091399457` | `0.403562868 m` | `0.580529676 m` | `0.883769053` |
+| `1` | `2.429965631` | `0.158127494 m` | `0.080531020 m` | `1.000000000` |
+| `2` | `0.342110460` | `0.099652113 m` | `0.000821290 m` | `1.000000000` |
+| `3` | `0.338233873` | `0.096142342 m` | `0.000436168 m` | `1.000000000` |
+| `4` | `0.338214564` | `0.096012954 m` | `0.000420330 m` | `1.000000000` |
+| `5` | `0.338214553` | `0.096010603 m` | `0.000419977 m` | `1.000000000` |
+| `6` | `0.338214553` | `0.096010590 m` | `0.000419975 m` | `1.000000000` |
+
+Los estados interpolados permiten observar que todas las poses se desplazan gradualmente.
+
+La primera iteración elimina la mayor parte de la deriva.
+
+Las restantes refinan el equilibrio entre:
+
+```text
+prior
+
+odometría
+
+loop closure
+```
+
+Después se explica la robustez.
+
+El falso candidato tendría un peso pequeño:
+
+
+$$
+w_{\mathrm{falso}}
+=
+0.064204211
+$$
+
+Esto no sustituye la verificación geométrica, pero limita el daño de un factor extremo que llegara al optimizador.
+
+El vídeo termina comparando:
+
+
+```text
+coste:
+142.091399
+→
+0.338215
+
+RMSE:
+0.403563 m
+→
+0.096011 m
+
+error de cierre:
+0.580530 m
+→
+0.000420 m
+```
+
+El mensaje final es:
+
+```text
+el reconocimiento propone
+
+la geometría verifica
+
+el loop closure añade redundancia
+
+la robustez limita outliers
+
+la optimización redistribuye la deriva
+```
+
+---
+
+### 6.3.48. Resumen rápido
+
+- Un loop closure conecta dos poses alejadas temporalmente.
+- Ambas poses corresponden a un lugar revisitado.
+- El cierre físico y el cierre detectado no son lo mismo.
+- La odometría acumula deriva.
+- La trayectoria puede no cerrar aunque el robot regrese.
+- El reconocimiento de lugares genera candidatos.
+- Una base de datos almacena keyframes anteriores.
+- Los descriptores globales permiten recuperar lugares.
+- Los descriptores locales permiten verificar geometría.
+- ORB es útil para características visuales binarias.
+- Un vocabulario visual resume observaciones.
+- La similitud visual no prueba una transformación correcta.
+- La asociación de datos establece correspondencias.
+- El aliasing perceptual produce lugares ambiguos.
+- Un falso positivo introduce una restricción incorrecta.
+- Un falso negativo pierde una oportunidad de corrección.
+- La consistencia temporal reduce detecciones accidentales.
+- La covisibilidad puede reforzar candidatos.
+- RANSAC separa inliers y outliers.
+- PnP estima una pose a partir de correspondencias 3D-2D.
+- La matriz esencial relaciona vistas calibradas.
+- ICP puede verificar cierres LiDAR.
+- El cierre produce una transformación relativa.
+- La medición tiene incertidumbre.
+- La información es la inversa de la covarianza.
+- El factor depende de dos poses.
+- El residuo compara medición y predicción.
+- Añadir la arista crea un ciclo.
+- El ciclo introduce redundancia.
+- La inconsistencia revela deriva.
+- La optimización redistribuye el error.
+- No se corrige únicamente la última pose.
+- Las odometrías limitan cambios bruscos.
+- Varios cierres pueden reforzar el mapa.
+- Los cierres deben ser mutuamente compatibles.
+- Un coste cuadrático es sensible a outliers.
+- Los kernels robustos reducen su influencia.
+- Huber conserva comportamiento cuadrático cerca de cero.
+- Switchable constraints pueden desactivar cierres.
+- DCS reduce dinámicamente la información.
+- El front-end detecta y verifica.
+- El back-end optimiza.
+- Los keyframes reducen el número de comparaciones.
+- Un cierre puede ejecutarse online.
+- El ground truth se utiliza para evaluar.
+- La separación temporal mínima evita cierres triviales.
+- La transformación debe respetar el sentido de la arista.
+- La covarianza debe reflejar la calidad geométrica.
+- ORB-SLAM3 es una conexión con reconocimiento y cierre visual.
+- Loop closure es una pieza central de Graph SLAM.
+
+---
+
+### 6.3.49. Conexiones con otras páginas
+
+| Página o concepto | Relación |
+|---|---|
+| [6.1. Introducción a SLAM](https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos-(4)#61-introducci%C3%B3n-a-slam) | Introduce la deriva de odometría |
+| [6.2. Pose Graph SLAM](https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos-(4)#62-pose-graph-slam) | Explica cómo se optimizan las poses |
+| [5.1. Grafos de restricciones](https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos-(3)#51-de-grafos-normales-a-grafos-de-restricciones) | Interpreta el loop como un factor |
+| [5.2. Mediciones, predicciones y errores](https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos-(3)#52-variables-mediciones-predicciones-y-errores) | Define el residuo de la nueva arista |
+| [5.3. Funciones de coste](https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos-(3)#53-funciones-de-coste-y-mínimos-cuadrados) | Integra el cierre en el objetivo global |
+| [5.4. Incertidumbre](https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos-(3)#54-incertidumbre-covarianza-y-matriz-de-información) | Define el peso del cierre |
+| [5.5. Priors](https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos-(4)#55-priors-y-anclaje-del-grafo) | Fija el sistema de referencia |
+| [5.6. Optimización no lineal](https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos-(4)#56-optimizaci%C3%B3n-no-lineal) | Redistribuye la inconsistencia |
+| [5.7. Jacobianos y estructura dispersa](https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos-(4)#57-jacobianos-y-estructura-dispersa) | Muestra los bloques creados por la arista |
+| ORB-SLAM3 | Conexión con reconocimiento visual, keyframes y cierres |
+| Reconocimiento de lugares | Recupera candidatos anteriores |
+| Asociación de datos | Establece correspondencias |
+| Verificación geométrica | Decide si el candidato es válido |
+| RANSAC | Rechaza correspondencias incompatibles |
+| Bag of Visual Words | Recupera imágenes similares |
+| Covisibilidad | Refuerza la consistencia local |
+| PnP | Estima pose mediante puntos 3D-2D |
+| Matriz esencial | Estima geometría entre dos vistas |
+| ICP | Alinea nubes de puntos |
+| Kernels robustos | Limitan el efecto de cierres falsos |
+| Switchable constraints | Permiten desactivar restricciones |
+| Dynamic Covariance Scaling | Reduce dinámicamente el peso de outliers |
+| Front-end | Detecta y verifica el loop |
+| Back-end | Optimiza el grafo con la nueva arista |
+
+---
+
+### 6.3.50. Siguiente lectura recomendada
+
+Después de comprender el cierre de bucle, la continuidad natural es:
+
+```text
+observación actual
+→ reconocimiento de lugar
+
+candidato
+→ verificación geométrica
+
+transformación relativa
+→ arista de loop closure
+
+nueva arista
+→ optimización global
+
+optimización
+→ trayectoria corregida
+```
+
+Las siguientes lecturas recomendadas son:
+
+1. **Asociación de datos en SLAM**  
+   Para comprender cómo se relacionan observaciones actuales y anteriores.
+
+2. **Reconocimiento de lugares visual**  
+   Para estudiar vocabularios visuales, descriptores y recuperación de keyframes.
+
+3. **Verificación geométrica**  
+   Para estudiar RANSAC, PnP, matriz esencial e ICP.
+
+4. **Funciones robustas**  
+   Para limitar el efecto de cierres incorrectos.
+
+5. **Switchable constraints y DCS**  
+   Para tratar outliers dentro de la optimización.
+
+6. **Relocalización**  
+   Para recuperar la pose cuando se pierde el seguimiento.
+
+7. **SLAM visual con ORB-SLAM3**  
+   Para conectar keyframes, mapa, reconocimiento y optimización.
+
+> **Idea de continuidad:**  
+> El loop closure transforma una revisita en una restricción global. El reconocimiento de lugares propone la correspondencia, la verificación geométrica estima y valida la transformación, y la optimización utiliza la nueva arista para redistribuir la deriva acumulada por toda la trayectoria.
+
+---
+
+<a id="6-4-landmarks-en-slam"></a>
+
+## 6.4. Landmarks en SLAM
+
+Un *landmark* es una referencia del entorno que puede observarse desde una o varias poses del robot.
+
+Puede representar:
+
+- una esquina visual;
+- un punto característico;
+- una baliza;
+- una señal;
+- una etiqueta AprilTag;
+- un reflector LiDAR;
+- un árbol;
+- una puerta;
+- una farola;
+- un objeto semántico;
+- cualquier elemento suficientemente estable y reconocible.
+
+En un grafo de SLAM, los landmarks pueden aparecer de dos formas principales:
+
+```text
+landmark conocido:
+su posición ya está fijada
+
+landmark desconocido:
+su posición es una variable que debe estimarse
+```
+
+Cuando el landmark es conocido, actúa como una referencia absoluta o semiglobal.
+
+Cuando es desconocido, el robot y el landmark se estiman conjuntamente.
+
+```text
+pose del robot
+      │
+      │ observación
+      ▼
+   landmark
+```
+
+Una observación crea una arista entre la pose desde la que se detectó el landmark y la posición del landmark.
+
+$$
+x_i
+\longleftrightarrow
+l_j
+$$
+
+El objetivo del SLAM con landmarks es encontrar las poses y, cuando sea necesario, las posiciones de los landmarks que mejor explican todas las observaciones:
+
+$$
+X^*,L^*
+=
+\arg\min_{X,L}
+\left[
+F_{\mathrm{prior}}
++
+F_{\mathrm{odom}}
++
+F_{\mathrm{landmarks}}
+\right]
+$$
+
+donde:
+
+$$
+X=
+\left\{
+x_0,x_1,\ldots,x_N
+\right\}
+$$
+
+y:
+
+$$
+L=
+\left\{
+l_0,l_1,\ldots,l_M
+\right\}
+$$
+
+```mermaid
+flowchart LR
+    O["Odometría"]
+    P["Poses del robot"]
+    S["Sensor"]
+    D["Detección"]
+    A["Asociación de datos"]
+    L["Landmarks"]
+    F["Factores pose-landmark"]
+    G["Grafo de SLAM"]
+    R["Trayectoria y mapa"]
+
+    O --> P
+    P --> S
+    S --> D
+    D --> A
+    A --> L
+    P --> F
+    L --> F
+    F --> G
+    G --> R
+
+    click P "https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos-(4)#62-pose-graph-slam"
+    click A "https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos-(5)#63-loop-closure-o-cierre-de-bucle"
+    click G "https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos-(3)#51-de-grafos-normales-a-grafos-de-restricciones"
+```
+
+La idea central es:
+
+```text
+las poses explican dónde estaba el robot
+
+los landmarks explican qué referencias había en el entorno
+
+las observaciones relacionan ambas cosas
+
+la optimización ajusta trayectoria y mapa conjuntamente
+```
+
+---
+
+### 6.4.1. Idea central
+
+Un landmark es un elemento del entorno que puede volver a observarse.
+
+Su utilidad no depende solo de que sea visible.
+
+También debe ser:
+
+- suficientemente estable;
+- distinguible;
+- localizable;
+- asociable entre observaciones;
+- útil para restringir la pose.
+
+Un landmark puede ayudar a corregir la trayectoria porque una misma referencia observada desde varias poses introduce redundancia.
+
+---
+
+### 6.4.2. Qué aprenderás en este apartado
+
+Al finalizar este apartado deberías poder:
+
+1. definir qué es un landmark;
+2. distinguir landmark físico y representación matemática;
+3. distinguir landmark conocido y desconocido;
+4. interpretar un landmark como referencia absoluta;
+5. interpretar un landmark como variable;
+6. reconocer una arista pose-landmark;
+7. construir un grafo bipartito de poses y landmarks;
+8. representar landmarks en 2D;
+9. representar landmarks en 3D;
+10. explicar una observación cartesiana relativa;
+11. explicar una observación de rango;
+12. explicar una observación de rumbo;
+13. explicar una observación rango-rumbo;
+14. explicar una observación de píxel;
+15. interpretar una función de medición;
+16. construir una predicción de observación;
+17. definir un residuo pose-landmark;
+18. interpretar la covarianza de observación;
+19. interpretar la matriz de información;
+20. comprender la triangulación;
+21. comprender la inicialización de landmarks;
+22. comprender la asociación de datos;
+23. distinguir correspondencia correcta e incorrecta;
+24. reconocer un landmark observado varias veces;
+25. comprender la reducción de incertidumbre;
+26. interpretar un landmark conocido como prior;
+27. interpretar un landmark desconocido como variable;
+28. explicar el anclaje mediante referencias conocidas;
+29. comprender la libertad de gauge;
+30. entender la estructura del jacobiano;
+31. reconocer bloques pose-landmark;
+32. comprender la estructura dispersa;
+33. interpretar la eliminación de landmarks;
+34. relacionar el problema con Schur complement;
+35. reconocer landmarks visuales;
+36. reconocer AprilTags;
+37. relacionar OpenCV con detección y pose;
+38. reconocer landmarks LiDAR;
+39. reconocer landmarks semánticos;
+40. comprender mapas semánticos;
+41. reconocer landmarks dinámicos;
+42. comprender kernels robustos;
+43. distinguir front-end y back-end;
+44. reconocer errores comunes;
+45. preparar la implementación del ejemplo;
+46. interpretar una figura pose-landmark;
+47. planificar una animación didáctica;
+48. conectar landmarks con Graph SLAM;
+49. conectar landmarks con asociación de datos;
+50. conectar landmarks con aplicaciones reales.
+
+---
+
+### 6.4.3. Qué es un landmark
+
+Un landmark es una entidad del entorno que puede utilizarse como referencia geométrica.
+
+Matemáticamente puede representarse como:
+
+$$
+l_j
+$$
+
+En 2D, un landmark puntual puede ser:
+
+$$
+l_j=
+\begin{bmatrix}
+l_{x_j}\\
+l_{y_j}
+\end{bmatrix}
+$$
+
+En 3D:
+
+$$
+l_j=
+\begin{bmatrix}
+l_{x_j}\\
+l_{y_j}\\
+l_{z_j}
+\end{bmatrix}
+$$
+
+El landmark no tiene por qué coincidir con un objeto completo.
+
+Puede ser simplemente un punto estable de una superficie.
+
+---
+
+### 6.4.4. Landmark físico y landmark matemático
+
+Un mismo objeto físico puede originar varios landmarks matemáticos.
+
+Ejemplo:
+
+```text
+objeto físico:
+una ventana
+
+landmarks posibles:
+cuatro esquinas
+centro
+bordes
+descriptor semántico
+```
+
+También puede ocurrir lo contrario.
+
+Un landmark matemático puede representar una entidad abstracta:
+
+```text
+centro de una puerta
+
+eje de una señal
+
+centro de una etiqueta
+
+posición de un árbol
+```
+
+---
+
+### 6.4.5. Landmark conocido
+
+Un landmark conocido tiene una posición previamente disponible:
+
+$$
+l_j=l_j^{\mathrm{conocido}}
+$$
+
+Puede proceder de:
+
+- un mapa previo;
+- una calibración;
+- topografía;
+- GNSS;
+- balizas;
+- infraestructura instrumentada;
+- etiquetas instaladas;
+- planos del edificio.
+
+En ese caso, el landmark no necesita optimizarse.
+
+La observación restringe directamente la pose del robot.
+
+---
+
+### 6.4.6. Landmark desconocido
+
+Un landmark desconocido no tiene una posición global inicial fiable.
+
+Se añade como variable:
+
+$$
+l_j\in\mathbb{R}^d
+$$
+
+La optimización estima simultáneamente:
+
+$$
+X
+$$
+
+y:
+
+$$
+L
+$$
+
+Por tanto, el estado completo puede ser:
+
+$$
+Y=
+\begin{bmatrix}
+x_0\\
+x_1\\
+\vdots\\
+x_N\\
+l_0\\
+l_1\\
+\vdots\\
+l_M
+\end{bmatrix}
+$$
+
+---
+
+### 6.4.7. Landmark parcialmente conocido
+
+Algunas referencias no son completamente conocidas.
+
+Ejemplos:
+
+- se conoce una línea, pero no el punto exacto;
+- se conoce la altura, pero no la posición horizontal;
+- se conoce la identidad, pero no la pose;
+- se conoce una región aproximada;
+- existe un prior con incertidumbre.
+
+En ese caso se añade un prior débil:
+
+$$
+l_j
+\approx
+\bar l_j
+$$
+
+con covarianza:
+
+$$
+\Sigma_{l_j}
+$$
+
+---
+
+### 6.4.8. Poses y landmarks como nodos
+
+En un grafo de factores aparecen dos tipos de variables:
+
+```text
+poses:
+x0, x1, ..., xN
+
+landmarks:
+l0, l1, ..., lM
+```
+
+Una estructura sencilla es:
+
+```text
+x0 ─ x1 ─ x2 ─ x3
+│    │ ╲  │    │
+l0   l1   l2   l3
+```
+
+Las aristas horizontales pueden representar odometría.
+
+Las aristas pose-landmark representan observaciones.
+
+---
+
+### 6.4.9. Grafo bipartito de observaciones
+
+Si se ignoran temporalmente las aristas pose-pose, la parte de observaciones forma un grafo bipartito.
+
+Un conjunto contiene poses.
+
+El otro contiene landmarks.
+
+Las aristas solo conectan elementos de conjuntos diferentes:
+
+$$
+x_i
+\longleftrightarrow
+l_j
+$$
+
+Esta estructura permite identificar qué poses observan cada landmark.
+
+---
+
+### 6.4.10. Observación de un landmark
+
+Una observación se representa mediante:
+
+$$
+z_{ij}
+$$
+
+donde:
+
+- $i$ identifica la pose;
+- $j$ identifica el landmark.
+
+La medición depende del sensor.
+
+Puede contener:
+
+- posición relativa;
+- distancia;
+- ángulo;
+- rango y rumbo;
+- coordenadas de píxel;
+- descriptor;
+- profundidad;
+- orientación relativa;
+- clase semántica.
+
+---
+
+### 6.4.11. Función de medición
+
+La predicción de una observación se escribe como:
+
+$$
+\hat z_{ij}
+=
+h(x_i,l_j)
+$$
+
+La función:
+
+$$
+h
+$$
+
+modela cómo debería observarse el landmark desde la pose actual.
+
+El residuo es:
+
+$$
+e_{ij}
+=
+z_{ij}
+-
+h(x_i,l_j)
+$$
+
+Cuando la medición pertenece a una geometría no euclídea, el residuo debe construirse con la operación adecuada.
+
+---
+
+### 6.4.12. Observación cartesiana relativa
+
+En 2D, la posición del landmark en el sistema del robot puede expresarse como:
+
+$$
+z_{ij}^{\mathrm{cart}}
+=
+\begin{bmatrix}
+z_x\\
+z_y
+\end{bmatrix}
+$$
+
+La predicción es:
+
+$$
+\hat z_{ij}^{\mathrm{cart}}
+=
+R(\theta_i)^T
+\left(
+l_j-p_i
+\right)
+$$
+
+donde:
+
+$$
+p_i=
+\begin{bmatrix}
+p_{x_i}\\
+p_{y_i}
+\end{bmatrix}
+$$
+
+---
+
+### 6.4.13. Derivación de la predicción cartesiana
+
+La diferencia global es:
+
+$$
+d_{ij}
+=
+l_j-p_i
+$$
+
+Para expresarla en el marco local del robot:
+
+$$
+\hat z_{ij}
+=
+R_i^T d_{ij}
+$$
+
+con:
+
+$$
+R_i=
+\begin{bmatrix}
+\cos\theta_i&-\sin\theta_i\\
+\sin\theta_i&\cos\theta_i
+\end{bmatrix}
+$$
+
+La traspuesta transforma del marco global al marco local.
+
+---
+
+### 6.4.14. Observación de rango
+
+Un sensor puede medir únicamente la distancia:
+
+$$
+z_{ij}^{r}
+=
+r_{ij}
+$$
+
+La predicción es:
+
+$$
+\hat r_{ij}
+=
+\left\|
+l_j-p_i
+\right\|_2
+$$
+
+El residuo es:
+
+$$
+e_{ij}^{r}
+=
+z_{ij}^{r}
+-
+\hat r_{ij}
+$$
+
+Una sola observación de rango restringe al landmark a una circunferencia en 2D.
+
+---
+
+### 6.4.15. Observación de rumbo
+
+Una observación angular mide la dirección del landmark respecto al robot:
+
+$$
+z_{ij}^{\beta}
+=
+\beta_{ij}
+$$
+
+La predicción es:
+
+$$
+\hat\beta_{ij}
+=
+\operatorname{wrap}
+\left[
+\operatorname{atan2}
+\left(
+l_{y_j}-p_{y_i},
+l_{x_j}-p_{x_i}
+\right)
+-
+\theta_i
+\right]
+$$
+
+El error angular debe normalizarse.
+
+---
+
+### 6.4.16. Observación rango-rumbo
+
+En 2D es habitual utilizar:
+
+$$
+z_{ij}
+=
+\begin{bmatrix}
+r_{ij}\\
+\beta_{ij}
+\end{bmatrix}
+$$
+
+La predicción es:
+
+$$
+h(x_i,l_j)
+=
+\begin{bmatrix}
+\sqrt{\Delta x^2+\Delta y^2}\\
+\operatorname{wrap}
+\left[
+\operatorname{atan2}(\Delta y,\Delta x)-\theta_i
+\right]
+\end{bmatrix}
+$$
+
+con:
+
+$$
+\Delta x=l_{x_j}-p_{x_i}
+$$
+
+$$
+\Delta y=l_{y_j}-p_{y_i}
+$$
+
+---
+
+### 6.4.17. Observación mediante cámara
+
+Una cámara no suele medir directamente la posición 3D completa.
+
+Puede observar coordenadas de píxel:
+
+$$
+z_{ij}^{\mathrm{img}}
+=
+\begin{bmatrix}
+u_{ij}\\
+v_{ij}
+\end{bmatrix}
+$$
+
+La predicción se obtiene proyectando el landmark:
+
+$$
+\hat z_{ij}^{\mathrm{img}}
+=
+\pi
+\left(
+T_{CW_i}l_j
+\right)
+$$
+
+donde:
+
+$$
+\pi
+$$
+
+es el modelo de proyección de la cámara.
+
+---
+
+### 6.4.18. Modelo de cámara pinhole
+
+Para un punto en coordenadas de cámara:
+
+$$
+P_C=
+\begin{bmatrix}
+X_C\\
+Y_C\\
+Z_C
+\end{bmatrix}
+$$
+
+la proyección ideal es:
+
+$$
+u
+=
+f_x\frac{X_C}{Z_C}+c_x
+$$
+
+$$
+v
+=
+f_y\frac{Y_C}{Z_C}+c_y
+$$
+
+El residuo visual es la diferencia de reproyección.
+
+---
+
+### 6.4.19. Error de reproyección
+
+Para una observación de píxel:
+
+$$
+z_{ij}
+$$
+
+y su predicción:
+
+$$
+\hat z_{ij}
+$$
+
+el residuo es:
+
+$$
+e_{ij}^{\mathrm{repr}}
+=
+z_{ij}-\hat z_{ij}
+$$
+
+El coste puede ser:
+
+$$
+F_{ij}
+=
+e_{ij}^{T}
+\Omega_{ij}
+e_{ij}
+$$
+
+Este error es central en *bundle adjustment*.
+
+---
+
+### 6.4.20. Landmark con orientación
+
+Algunos landmarks tienen orientación propia.
+
+Una etiqueta AprilTag puede representarse mediante una pose:
+
+$$
+l_j\in SE(3)
+$$
+
+En 2D, una baliza orientada podría ser:
+
+$$
+l_j=
+\begin{bmatrix}
+l_x\\
+l_y\\
+l_\theta
+\end{bmatrix}
+$$
+
+La observación sería entonces una transformación relativa entre dos poses.
+
+---
+
+### 6.4.21. AprilTags como landmarks
+
+Una etiqueta AprilTag contiene una identidad codificada.
+
+Esto facilita:
+
+- detección;
+- identificación;
+- asociación de datos;
+- estimación de pose;
+- reutilización de observaciones.
+
+Si la pose global de la etiqueta es conocida, actúa como referencia.
+
+Si no se conoce, puede añadirse como variable del mapa.
+
+---
+
+### 6.4.22. Landmark visual puntual
+
+Un landmark visual puntual suele estar asociado a:
+
+```text
+posición 3D
+
+descriptor
+
+keyframes que lo observan
+
+nivel de escala
+
+ángulo de visión
+
+calidad
+
+estado válido o inválido
+```
+
+La posición se estima a partir de varias observaciones.
+
+El descriptor ayuda a reconocer el mismo punto en nuevas imágenes.
+
+---
+
+### 6.4.23. Detección de características
+
+Un detector localiza regiones distintivas de una imagen.
+
+Ejemplos conceptuales:
+
+- esquinas;
+- blobs;
+- contornos;
+- puntos de alta variación;
+- regiones repetibles.
+
+El detector decide dónde observar.
+
+El descriptor intenta identificar qué se ha observado.
+
+---
+
+### 6.4.24. Descriptores de características
+
+Cada landmark visual puede asociarse a un descriptor:
+
+$$
+d_j
+$$
+
+Una observación actual tiene descriptor:
+
+$$
+d_{ij}
+$$
+
+La asociación puede basarse en una distancia:
+
+$$
+D(d_{ij},d_j)
+$$
+
+Para descriptores binarios se utiliza habitualmente distancia de Hamming.
+
+---
+
+### 6.4.25. Asociación de datos
+
+La asociación de datos responde:
+
+```text
+¿esta observación corresponde
+a qué landmark del mapa?
+```
+
+Formalmente:
+
+$$
+z_{i,k}
+\longrightarrow
+l_j
+$$
+
+Una asociación correcta añade una restricción útil.
+
+Una asociación incorrecta introduce un outlier.
+
+---
+
+### 6.4.26. Landmark nuevo o ya existente
+
+Ante una observación, el sistema debe decidir:
+
+```text
+caso A:
+corresponde a un landmark conocido
+
+caso B:
+crea un landmark nuevo
+
+caso C:
+la observación es ambigua
+
+caso D:
+la observación se rechaza
+```
+
+Esta decisión pertenece principalmente al front-end.
+
+---
+
+### 6.4.27. Triangulación
+
+Un landmark visual 3D puede estimarse a partir de varias observaciones.
+
+Dos rayos ideales deberían intersectar en el punto:
+
+$$
+l_j
+$$
+
+Con ruido, no se cruzan exactamente.
+
+La triangulación busca una posición compatible con ambas observaciones.
+
+Una línea base pequeña produce alta incertidumbre en profundidad.
+
+---
+
+### 6.4.28. Inicialización de un landmark
+
+La inicialización depende del sensor.
+
+#### Rango-rumbo
+
+Una medición puede transformarse directamente al marco global:
+
+$$
+l_j^{(0)}
+=
+p_i
++
+R_i
+\begin{bmatrix}
+r\cos\beta\\
+r\sin\beta
+\end{bmatrix}
+$$
+
+#### Cámara monocular
+
+Una sola observación no determina la profundidad.
+
+Se necesita:
+
+- otra vista;
+- un prior;
+- un sensor de profundidad;
+- una parametrización inversa.
+
+---
+
+### 6.4.29. Profundidad inversa
+
+Para landmarks visuales lejanos puede utilizarse profundidad inversa:
+
+$$
+\rho
+=
+\frac{1}{d}
+$$
+
+Esta parametrización puede ser más estable cuando la profundidad es grande o inicialmente incierta.
+
+El landmark puede describirse mediante:
+
+```text
+pose de anclaje
+
+dirección del rayo
+
+profundidad inversa
+```
+
+---
+
+### 6.4.30. Landmark observado una vez
+
+Un landmark observado una sola vez aporta poca información.
+
+Puede quedar:
+
+- mal localizado;
+- ambiguo;
+- condicionado por la pose;
+- sensible al ruido;
+- no observable en profundidad.
+
+Muchos sistemas exigen varias observaciones antes de considerarlo estable.
+
+---
+
+### 6.4.31. Landmark observado varias veces
+
+Cuando varias poses observan el mismo landmark:
+
+```text
+x1 ─ l0
+
+x2 ─ l0
+
+x3 ─ l0
+```
+
+se crea redundancia.
+
+El landmark relaciona poses temporalmente diferentes.
+
+Esta estructura puede ayudar a corregir deriva incluso sin una arista pose-pose directa.
+
+---
+
+### 6.4.32. Landmark como cierre indirecto
+
+Supongamos que:
+
+$$
+x_i
+$$
+
+y:
+
+$$
+x_j
+$$
+
+observan el mismo landmark:
+
+$$
+l_k
+$$
+
+Entonces existe el camino:
+
+```text
+xi → lk → xj
+```
+
+La asociación compartida introduce una relación indirecta entre ambas poses.
+
+Por ello, reconocer landmarks antiguos puede tener un efecto parecido a un cierre de ciclo.
+
+---
+
+### 6.4.33. Landmark conocido como referencia absoluta
+
+Si:
+
+$$
+l_j
+$$
+
+es conocido globalmente, una observación aporta información absoluta sobre la pose.
+
+Ejemplo:
+
+```text
+AprilTag calibrado en una pared
+
+baliza de posición conocida
+
+hito topográfico
+
+señal cartografiada
+```
+
+La pose debe situarse de modo que la predicción coincida con la observación.
+
+---
+
+### 6.4.34. Landmark conocido y prior de pose
+
+Un landmark conocido no es exactamente lo mismo que un prior directo sobre la pose.
+
+El prior impone:
+
+$$
+x_i\approx\bar x_i
+$$
+
+La observación de landmark impone:
+
+$$
+h(x_i,l_j^{\mathrm{conocido}})
+\approx
+z_{ij}
+$$
+
+La restricción depende de la geometría y de lo que mida el sensor.
+
+---
+
+### 6.4.35. Landmark desconocido y gauge
+
+Si todas las poses y landmarks son desconocidos y solo existen mediciones relativas, el sistema conserva libertad global.
+
+En 2D puede trasladarse y rotarse todo el conjunto sin cambiar las observaciones.
+
+Por ello se necesita:
+
+- un prior de pose;
+- un landmark conocido;
+- una referencia externa;
+- una convención de anclaje.
+
+---
+
+### 6.4.36. Residuo pose-landmark
+
+Para una observación cartesiana relativa:
+
+$$
+e_{ij}
+=
+z_{ij}
+-
+R_i^T
+\left(
+l_j-p_i
+\right)
+$$
+
+El factor depende de:
+
+```text
+pose xi
+
+landmark lj
+```
+
+Por tanto, produce dos bloques de jacobiano.
+
+---
+
+### 6.4.37. Jacobiano respecto a la pose
+
+Para:
+
+$$
+\hat z_{ij}
+=
+R_i^T(l_j-p_i)
+$$
+
+el jacobiano respecto a la posición de la pose contiene:
+
+$$
+-R_i^T
+$$
+
+La derivada respecto al ángulo depende de la posición relativa del landmark.
+
+Cuanto más lejos esté el landmark, mayor puede ser el efecto de un pequeño error angular.
+
+---
+
+### 6.4.38. Jacobiano respecto al landmark
+
+Para la misma observación:
+
+$$
+\frac{\partial\hat z_{ij}}
+{\partial l_j}
+=
+R_i^T
+$$
+
+El factor añade un bloque en las columnas de la pose y otro en las del landmark.
+
+La fila global tiene el patrón:
+
+$$
+J_{ij}
+=
+\begin{bmatrix}
+0&\cdots&A_{ij}&\cdots&B_{ij}&\cdots&0
+\end{bmatrix}
+$$
+
+---
+
+### 6.4.39. Estructura dispersa
+
+Cada observación depende de pocas variables.
+
+Un factor pose-landmark solo afecta a:
+
+```text
+una pose
+
+un landmark
+```
+
+Por ello, el jacobiano global contiene muchos bloques nulos.
+
+La Hessiana refleja:
+
+- conexiones pose-pose;
+- conexiones pose-landmark;
+- landmarks compartidos;
+- priors.
+
+---
+
+### 6.4.40. Eliminación de landmarks
+
+En problemas visuales puede haber muchas más variables de landmarks que poses.
+
+Una estrategia habitual consiste en eliminar temporalmente los incrementos de landmarks del sistema lineal.
+
+Si el sistema se divide como:
+
+$$
+\begin{bmatrix}
+H_{pp}&H_{pl}\\
+H_{lp}&H_{ll}
+\end{bmatrix}
+\begin{bmatrix}
+\Delta p\\
+\Delta l
+\end{bmatrix}
+=
+-
+\begin{bmatrix}
+g_p\\
+g_l
+\end{bmatrix}
+$$
+
+se puede formar un sistema reducido sobre poses.
+
+---
+
+### 6.4.41. Complemento de Schur
+
+El sistema reducido es:
+
+$$
+\left(
+H_{pp}
+-
+H_{pl}H_{ll}^{-1}H_{lp}
+\right)
+\Delta p
+=
+-
+g_p
++
+H_{pl}H_{ll}^{-1}g_l
+$$
+
+Después se recuperan los incrementos de landmarks.
+
+Esta técnica es fundamental en muchos problemas de *bundle adjustment*.
+
+---
+
+### 6.4.42. Landmarks semánticos
+
+Un landmark semántico representa una entidad con significado:
+
+- puerta;
+- silla;
+- coche;
+- poste;
+- árbol;
+- señal;
+- edificio;
+- habitación.
+
+Puede incluir:
+
+```text
+clase
+
+posición
+
+orientación
+
+tamaño
+
+identidad
+
+confianza
+
+estado dinámico
+```
+
+Esto permite construir mapas más interpretables.
+
+---
+
+### 6.4.43. Mapas semánticos
+
+Un mapa semántico combina geometría y significado.
+
+Puede responder:
+
+```text
+dónde está una puerta
+
+qué objetos hay en una habitación
+
+qué elementos son transitables
+
+qué referencias son permanentes
+
+qué objetos pueden moverse
+```
+
+Los factores pueden relacionar poses con objetos completos, planos o regiones.
+
+---
+
+### 6.4.44. Errores comunes
+
+#### Confundir detección con asociación
+
+Detectar una esquina no indica automáticamente qué landmark es.
+
+#### Crear un landmark por cada observación
+
+Se duplican referencias que deberían representar el mismo elemento.
+
+#### Asociar observaciones diferentes al mismo landmark
+
+Se introduce una restricción falsa.
+
+#### No comprobar visibilidad
+
+Un landmark detrás del sensor no debería producir una observación válida.
+
+#### Ignorar el campo de visión
+
+La geometría debe respetar el sensor.
+
+#### No modelar el alcance máximo
+
+Los landmarks demasiado lejanos pueden no ser observables.
+
+#### Tratar una medición angular como euclídea
+
+Los ángulos deben normalizarse.
+
+#### Utilizar una covarianza arbitraria
+
+La confianza debe reflejar el sensor y la geometría.
+
+#### Inicializar mal la profundidad
+
+Una cámara monocular no determina profundidad con una sola vista.
+
+#### Triangular con línea base pequeña
+
+La estimación puede ser muy incierta.
+
+#### No distinguir landmark conocido y variable
+
+La estructura del estado cambia.
+
+#### Optimizar una referencia que debería estar fija
+
+Se pierde el marco global esperado.
+
+#### Fijar como exacto un landmark incierto
+
+Puede deformarse la trayectoria.
+
+#### No anclar el sistema
+
+Aparece libertad de gauge.
+
+#### No eliminar landmarks inestables
+
+Las referencias dinámicas o poco observadas degradan el mapa.
+
+#### Utilizar objetos móviles como referencias estáticas
+
+El modelo deja de ser válido.
+
+#### No aplicar funciones robustas
+
+Una asociación incorrecta puede influir demasiado.
+
+#### No comprobar jacobianos
+
+Un error de signo puede impedir la convergencia.
+
+#### Mezclar marcos de referencia
+
+La medición y la predicción deben expresarse en el mismo marco.
+
+#### No conservar identificadores
+
+La asociación temporal requiere identidades consistentes.
+
+---
+
+### 6.4.45. Código del apartado
+
+El código principal de este apartado se encuentra en:
+
+[Ver `04_landmarks_slam.py` en el repositorio](https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/blob/main/Grafos/06_graph_slam/04_landmarks_slam.py)
+
+El script construye un ejemplo determinista de SLAM 2D con poses y landmarks.
+
+```text
+14 poses del robot
+
+6 landmarks
+
+2 landmarks conocidos y fijos
+
+4 landmarks desconocidos y optimizables
+
+13 restricciones de odometría
+
+46 observaciones pose-landmark
+
+1 prior sobre x0
+```
+
+La estructura conceptual es:
+
+```text
+x0 ─ x1 ─ x2 ─ ... ─ x13
+│ ╲   │  ╲       ╲   │
+l0  l2  l3  ...   l4  l5
+```
+
+Los nodos se dividen en:
+
+```text
+poses:
+x0, x1, ..., x13
+
+landmarks conocidos:
+l0, l1
+
+landmarks desconocidos:
+l2, l3, l4, l5
+```
+
+Los landmarks conocidos no forman parte del vector de variables porque permanecen fijos.
+
+Los landmarks desconocidos sí se estiman conjuntamente con las poses.
+
+La dimensión del estado es:
+
+$$
+14\cdot3+4\cdot2=50
+$$
+
+El programa calcula:
+
+```text
+trayectoria real
+
+odometría con deriva
+
+campo de visión y alcance
+
+observaciones cartesianas locales
+
+inicialización de landmarks desconocidos
+
+grafo pose-landmark
+
+residuos de prior, odometría y observaciones
+
+jacobianos locales
+
+jacobiano global J
+
+matriz de información efectiva
+
+Hessiana H
+
+gradiente g
+
+kernel robusto de Huber
+
+complemento de Schur
+
+rango y libertad de gauge
+
+optimización con Levenberg-Marquardt
+
+métricas antes y después
+```
+
+Los parámetros del experimento son:
+
+```python
+LANDMARKS_DESCONOCIDOS = ("l2", "l3", "l4", "l5")
+CAMPO_VISION_GRADOS = 250.0
+ALCANCE_MINIMO = 0.35
+ALCANCE_MAXIMO = 5.8
+
+EPSILON_JACOBIANO = 1e-7
+MAX_ITERACIONES = 40
+TOLERANCIA_INCREMENTO = 1e-9
+TOLERANCIA_COSTE_RELATIVO = 1e-11
+LAMBDA_INICIAL = 1e-3
+DELTA_HUBER_OBSERVACION = 6.0
+
+SIGMAS_PRIOR_POSE = np.array(
+    [0.020, 0.020, np.deg2rad(0.45)], dtype=float
+)
+SIGMAS_ODOMETRIA = np.array(
+    [0.085, 0.075, np.deg2rad(1.8)], dtype=float
+)
+SIGMAS_OBSERVACION = np.array([0.075, 0.075], dtype=float)
+
+SESGO_ESCALA = 1.012
+SESGO_LATERAL = 0.008
+SESGO_ANGULAR_GRADOS = 0.24
+
+
+```
+
+No se emplean números aleatorios. La trayectoria, los errores de odometría, las observaciones y las iteraciones son reproducibles.
+
+---
+
+#### Modelo matemático de observación
+
+La posición de un landmark en el sistema local de la pose es:
+
+$$
+\hat z_{ij}
+=
+R(\theta_i)^T
+\left(
+l_j-p_i
+\right)
+$$
+
+La medición utilizada por el factor es:
+
+$$
+z_{ij}
+=
+\hat z_{ij}
++
+n_{ij}
+$$
+
+El residuo cartesiano es:
+
+$$
+e_{ij}
+=
+\hat z_{ij}
+-
+z_{ij}
+$$
+
+Cada factor de observación depende de:
+
+```text
+una pose xi
+
+un landmark lj
+```
+
+Cuando el landmark es conocido, solo la pose aporta columnas al jacobiano.
+
+Cuando el landmark es desconocido, el factor aporta un bloque de pose y otro de landmark.
+
+---
+
+### 6.4.45.1. Validación y geometría básica
+
+Estas funciones fijan las convenciones geométricas utilizadas en todo el ejemplo.
+
+Las poses pertenecen a:
+
+$$
+SE(2)
+$$
+
+Los landmarks son puntos euclídeos:
+
+$$
+l_j\in\mathbb{R}^2
+$$
+
+#### Normalizar angulo
+
+Normaliza un ángulo al intervalo [-pi, pi).
+
+```python
+def normalizar_angulo(angulo):
+    """Normaliza un ángulo al intervalo [-pi, pi)."""
+
+    angulo = float(angulo)
+    if not np.isfinite(angulo):
+        raise ValueError("El ángulo debe ser finito.")
+    return (angulo + np.pi) % (2.0 * np.pi) - np.pi
+```
+
+#### Validar pose
+
+Valida una pose plana (x, y, theta).
+
+```python
+def validar_pose(pose, nombre="pose"):
+    """Valida una pose plana (x, y, theta)."""
+
+    pose = np.asarray(pose, dtype=float)
+    if pose.shape != (3,):
+        raise ValueError(f"{nombre} debe contener tres componentes.")
+    if not np.all(np.isfinite(pose)):
+        raise ValueError(f"{nombre} debe contener valores finitos.")
+
+    resultado = pose.copy()
+    resultado[2] = normalizar_angulo(resultado[2])
+    return resultado
+```
+
+#### Validar landmark
+
+Valida un landmark puntual 2D.
+
+```python
+def validar_landmark(landmark, nombre="landmark"):
+    """Valida un landmark puntual 2D."""
+
+    landmark = np.asarray(landmark, dtype=float)
+    if landmark.shape != (2,):
+        raise ValueError(f"{nombre} debe contener dos componentes.")
+    if not np.all(np.isfinite(landmark)):
+        raise ValueError(f"{nombre} debe contener valores finitos.")
+    return landmark.copy()
+```
+
+#### Validar trayectoria
+
+Valida una colección de poses con forma (N, 3).
+
+```python
+def validar_trayectoria(trayectoria, nombre="trayectoria"):
+    """Valida una colección de poses con forma (N, 3)."""
+
+    trayectoria = np.asarray(trayectoria, dtype=float)
+    if trayectoria.ndim != 2 or trayectoria.shape[1] != 3:
+        raise ValueError(f"{nombre} debe tener forma (N, 3).")
+    if len(trayectoria) < 2:
+        raise ValueError(f"{nombre} debe contener al menos dos poses.")
+    if not np.all(np.isfinite(trayectoria)):
+        raise ValueError(f"{nombre} debe contener valores finitos.")
+
+    resultado = trayectoria.copy()
+    resultado[:, 2] = np.array(
+        [normalizar_angulo(valor) for valor in resultado[:, 2]],
+        dtype=float,
+    )
+    return resultado
+```
+
+#### Validar landmarks
+
+Valida un diccionario nombre -> posición 2D.
+
+```python
+def validar_landmarks(landmarks, nombre="landmarks"):
+    """Valida un diccionario nombre -> posición 2D."""
+
+    if not isinstance(landmarks, dict) or not landmarks:
+        raise ValueError(f"{nombre} debe ser un diccionario no vacío.")
+    return {
+        str(clave): validar_landmark(valor, f"{nombre}[{clave!r}]")
+        for clave, valor in landmarks.items()
+    }
+```
+
+#### Conversión de pose a matriz de SE(2)
+
+Convierte una pose 2D en una matriz homogénea de SE(2).
+
+```python
+def pose_a_matriz_se2(pose):
+    """Convierte una pose 2D en una matriz homogénea de SE(2)."""
+
+    x, y, theta = validar_pose(pose)
+    c = np.cos(theta)
+    s = np.sin(theta)
+    return np.array(
+        [
+            [c, -s, x],
+            [s, c, y],
+            [0.0, 0.0, 1.0],
+        ],
+        dtype=float,
+    )
+```
+
+#### Conversión de matriz de SE(2) a pose
+
+Convierte una matriz homogénea de SE(2) en una pose.
+
+```python
+def matriz_a_pose_se2(matriz):
+    """Convierte una matriz homogénea de SE(2) en una pose."""
+
+    matriz = np.asarray(matriz, dtype=float)
+    if matriz.shape != (3, 3):
+        raise ValueError("La matriz de SE(2) debe tener forma 3x3.")
+    if not np.all(np.isfinite(matriz)):
+        raise ValueError("La matriz debe contener valores finitos.")
+    if not np.allclose(matriz[2], [0.0, 0.0, 1.0], atol=1e-12):
+        raise ValueError("La última fila no es homogénea.")
+
+    return validar_pose(
+        np.array(
+            [
+                matriz[0, 2],
+                matriz[1, 2],
+                np.arctan2(matriz[1, 0], matriz[0, 0]),
+            ],
+            dtype=float,
+        )
+    )
+```
+
+#### Composición de poses en SE(2)
+
+Calcula pose_a ⊕ pose_b.
+
+```python
+def componer_poses_se2(pose_a, pose_b):
+    """Calcula pose_a ⊕ pose_b."""
+
+    return matriz_a_pose_se2(
+        pose_a_matriz_se2(pose_a) @ pose_a_matriz_se2(pose_b)
+    )
+```
+
+#### Inversión de una pose
+
+Calcula la transformación inversa de una pose.
+
+```python
+def invertir_pose_se2(pose):
+    """Calcula la transformación inversa de una pose."""
+
+    matriz = pose_a_matriz_se2(pose)
+    rotacion = matriz[:2, :2]
+    traslacion = matriz[:2, 2]
+
+    inversa = np.eye(3, dtype=float)
+    inversa[:2, :2] = rotacion.T
+    inversa[:2, 2] = -rotacion.T @ traslacion
+    return matriz_a_pose_se2(inversa)
+```
+
+#### Movimiento relativo entre poses
+
+Calcula pose_origen⁻¹ ⊕ pose_destino.
+
+```python
+def calcular_movimiento_relativo(pose_origen, pose_destino):
+    """Calcula pose_origen⁻¹ ⊕ pose_destino."""
+
+    return componer_poses_se2(
+        invertir_pose_se2(pose_origen),
+        pose_destino,
+    )
+```
+
+#### Aplicar incremento pose
+
+Aplica una perturbación local por la derecha a una pose.
+
+```python
+def aplicar_incremento_pose(pose, incremento):
+    """Aplica una perturbación local por la derecha a una pose."""
+
+    return componer_poses_se2(
+        validar_pose(pose),
+        validar_pose(incremento, "incremento de pose"),
+    )
+```
+
+#### Aplicar incremento landmark
+
+Aplica un incremento euclídeo a un landmark 2D.
+
+```python
+def aplicar_incremento_landmark(landmark, incremento):
+    """Aplica un incremento euclídeo a un landmark 2D."""
+
+    landmark = validar_landmark(landmark)
+    incremento = validar_landmark(incremento, "incremento de landmark")
+    return validar_landmark(landmark + incremento)
+```
+
+#### Matriz de rotación 2D
+
+Devuelve una matriz de rotación plana.
+
+```python
+def rotacion_2d(theta):
+    """Devuelve una matriz de rotación plana."""
+
+    theta = normalizar_angulo(theta)
+    c = np.cos(theta)
+    s = np.sin(theta)
+    return np.array([[c, -s], [s, c]], dtype=float)
+```
+
+#### Crear covarianza diagonal
+
+Crea una covarianza diagonal desde desviaciones estándar.
+
+```python
+def crear_covarianza_diagonal(sigmas):
+    """Crea una covarianza diagonal desde desviaciones estándar."""
+
+    sigmas = np.asarray(sigmas, dtype=float)
+    if sigmas.ndim != 1 or len(sigmas) == 0:
+        raise ValueError("Los sigmas deben formar un vector no vacío.")
+    if not np.all(np.isfinite(sigmas)) or np.any(sigmas <= 0.0):
+        raise ValueError("Los sigmas deben ser positivos y finitos.")
+    return np.diag(sigmas**2)
+```
+
+#### Calcular matriz informacion
+
+Valida e invierte una matriz de covarianza.
+
+```python
+def calcular_matriz_informacion(covarianza):
+    """Valida e invierte una matriz de covarianza."""
+
+    covarianza = np.asarray(covarianza, dtype=float)
+    if covarianza.ndim != 2 or covarianza.shape[0] != covarianza.shape[1]:
+        raise ValueError("La covarianza debe ser cuadrada.")
+    if not np.all(np.isfinite(covarianza)):
+        raise ValueError("La covarianza debe contener valores finitos.")
+    if not np.allclose(covarianza, covarianza.T, atol=1e-12):
+        raise ValueError("La covarianza debe ser simétrica.")
+    if np.min(np.linalg.eigvalsh(covarianza)) <= 0.0:
+        raise ValueError("La covarianza debe ser definida positiva.")
+    return np.linalg.inv(covarianza)
+```
+
+### 6.4.45.2. Trayectoria, odometría y landmarks
+
+Este bloque crea el escenario, simula la deriva y genera observaciones solo cuando el landmark está dentro del alcance y del campo de visión.
+
+La trayectoria real es abierta y suave:
+
+$$
+x(t)=-4.4+8.8t
+$$
+
+$$
+y(t)=0.95\sin(2\pi t)+0.28\sin(4\pi t)
+$$
+
+El campo de visión es:
+
+$$
+250^\circ
+$$
+
+y el alcance válido es:
+
+$$
+0.35\ \text{m}
+\le r
+\le
+5.8\ \text{m}
+$$
+
+#### Crear trayectoria real
+
+Crea una trayectoria suave y abierta para el robot.
+
+```python
+def crear_trayectoria_real(numero_poses=NUMERO_POSES):
+    """Crea una trayectoria suave y abierta para el robot."""
+
+    numero_poses = int(numero_poses)
+    if numero_poses < 10:
+        raise ValueError("Se requieren al menos diez poses.")
+
+    t = np.linspace(0.0, 1.0, numero_poses, dtype=float)
+    x = -4.4 + 8.8 * t
+    y = 0.95 * np.sin(2.0 * np.pi * t) + 0.28 * np.sin(4.0 * np.pi * t)
+
+    dx = np.gradient(x)
+    dy = np.gradient(y)
+    theta = np.arctan2(dy, dx)
+
+    return validar_trayectoria(
+        np.column_stack((x, y, theta)),
+        "trayectoria real",
+    )
+```
+
+#### Crear mediciones odometria
+
+Genera odometría determinista con deriva moderada.
+
+```python
+def crear_mediciones_odometria(trayectoria_real):
+    """Genera odometría determinista con deriva moderada."""
+
+    trayectoria_real = validar_trayectoria(trayectoria_real, "trayectoria real")
+    ideales = []
+    medidas = []
+
+    for indice in range(1, len(trayectoria_real)):
+        ideal = calcular_movimiento_relativo(
+            trayectoria_real[indice - 1],
+            trayectoria_real[indice],
+        )
+
+        escala = SESGO_ESCALA + 0.003 * np.sin(0.41 * indice)
+        error_longitudinal = 0.005 * np.cos(0.33 * indice)
+        error_lateral = SESGO_LATERAL + 0.004 * np.sin(0.57 * indice)
+        error_angular = np.deg2rad(
+            SESGO_ANGULAR_GRADOS
+            + 0.09 * np.sin(0.37 * indice)
+            + 0.04 * np.cos(0.23 * indice)
+        )
+
+        medida = validar_pose(
+            np.array(
+                [
+                    ideal[0] * escala + error_longitudinal,
+                    ideal[1] + error_lateral,
+                    ideal[2] + error_angular,
+                ],
+                dtype=float,
+            ),
+            f"odometría {indice - 1}-{indice}",
+        )
+        ideales.append(ideal)
+        medidas.append(medida)
+
+    return {
+        "ideal": np.asarray(ideales, dtype=float),
+        "measured": np.asarray(medidas, dtype=float),
+    }
+```
+
+#### Integrar odometria
+
+Integra una secuencia de mediciones relativas.
+
+```python
+def integrar_odometria(pose_inicial, mediciones):
+    """Integra una secuencia de mediciones relativas."""
+
+    pose_inicial = validar_pose(pose_inicial, "pose inicial")
+    mediciones = validar_trayectoria(mediciones, "mediciones")
+
+    poses = [pose_inicial.copy()]
+    for medicion in mediciones:
+        poses.append(componer_poses_se2(poses[-1], medicion))
+    return validar_trayectoria(np.asarray(poses), "trayectoria integrada")
+```
+
+#### Crear landmarks reales
+
+Crea dos referencias conocidas y cuatro landmarks desconocidos.
+
+```python
+def crear_landmarks_reales():
+    """Crea dos referencias conocidas y cuatro landmarks desconocidos."""
+
+    return validar_landmarks(
+        {
+            "l0": np.array([-3.25, 2.15], dtype=float),
+            "l1": np.array([3.05, -2.05], dtype=float),
+            "l2": np.array([-3.55, -1.75], dtype=float),
+            "l3": np.array([-0.85, 2.35], dtype=float),
+            "l4": np.array([1.35, -2.20], dtype=float),
+            "l5": np.array([3.75, 1.95], dtype=float),
+        },
+        "landmarks reales",
+    )
+```
+
+#### Predecir observacion cartesiana
+
+Predice la posición local 2D de un landmark desde una pose.
+
+```python
+def predecir_observacion_cartesiana(pose, landmark):
+    """Predice la posición local 2D de un landmark desde una pose."""
+
+    pose = validar_pose(pose)
+    landmark = validar_landmark(landmark)
+    return rotacion_2d(pose[2]).T @ (landmark - pose[:2])
+```
+
+#### Calcular rango rumbo
+
+Calcula rango y rumbo de un landmark respecto a una pose.
+
+```python
+def calcular_rango_rumbo(pose, landmark):
+    """Calcula rango y rumbo de un landmark respecto a una pose."""
+
+    local = predecir_observacion_cartesiana(pose, landmark)
+    rango = float(np.linalg.norm(local))
+    rumbo = normalizar_angulo(np.arctan2(local[1], local[0]))
+    return rango, rumbo
+```
+
+#### Landmark visible
+
+Comprueba alcance y campo de visión para una observación.
+
+```python
+def landmark_visible(
+    pose,
+    landmark,
+    campo_vision_grados=CAMPO_VISION_GRADOS,
+    alcance_minimo=ALCANCE_MINIMO,
+    alcance_maximo=ALCANCE_MAXIMO,
+):
+    """Comprueba alcance y campo de visión para una observación."""
+
+    rango, rumbo = calcular_rango_rumbo(pose, landmark)
+    semiangulo = np.deg2rad(float(campo_vision_grados)) / 2.0
+    visible = (
+        float(alcance_minimo) <= rango <= float(alcance_maximo)
+        and abs(rumbo) <= semiangulo
+    )
+    return {
+        "visible": bool(visible),
+        "range": rango,
+        "bearing": rumbo,
+        "bearing_deg": float(np.rad2deg(rumbo)),
+    }
+```
+
+#### Crear observaciones landmarks
+
+Genera observaciones cartesianas locales deterministas.
+
+```python
+def crear_observaciones_landmarks(trayectoria_real, landmarks_reales):
+    """Genera observaciones cartesianas locales deterministas."""
+
+    trayectoria_real = validar_trayectoria(trayectoria_real, "trayectoria real")
+    landmarks_reales = validar_landmarks(landmarks_reales, "landmarks reales")
+    covarianza = crear_covarianza_diagonal(SIGMAS_OBSERVACION)
+    informacion = calcular_matriz_informacion(covarianza)
+
+    observaciones = []
+    for indice_pose, pose in enumerate(trayectoria_real):
+        for nombre_landmark, landmark in landmarks_reales.items():
+            visibilidad = landmark_visible(pose, landmark)
+            if not visibilidad["visible"]:
+                continue
+
+            ideal = predecir_observacion_cartesiana(pose, landmark)
+            indice_landmark = int(nombre_landmark[1:])
+            ruido = np.array(
+                [
+                    0.018 * np.sin(0.47 * (indice_pose + 1) * (indice_landmark + 1))
+                    + 0.006 * np.cos(0.19 * (indice_pose + 2)),
+                    0.016 * np.cos(0.39 * (indice_pose + 1) * (indice_landmark + 2))
+                    - 0.005 * np.sin(0.23 * (indice_pose + 1)),
+                ],
+                dtype=float,
+            )
+            medida = validar_landmark(
+                ideal + ruido,
+                f"observación x{indice_pose}-{nombre_landmark}",
+            )
+
+            observaciones.append(
+                {
+                    "factor_name": f"obs_{indice_pose}_{nombre_landmark}",
+                    "factor_type": "landmark_observation",
+                    "pose_name": f"x{indice_pose}",
+                    "landmark_name": nombre_landmark,
+                    "variables": (f"x{indice_pose}", nombre_landmark),
+                    "measurement": medida,
+                    "true_measurement": ideal,
+                    "covariance": covarianza.copy(),
+                    "information": informacion.copy(),
+                    "range": visibilidad["range"],
+                    "bearing": visibilidad["bearing"],
+                    "robust_kernel": {
+                        "type": "huber",
+                        "delta": DELTA_HUBER_OBSERVACION,
+                    },
+                }
+            )
+
+    observaciones.sort(
+        key=lambda item: (
+            int(item["pose_name"][1:]),
+            int(item["landmark_name"][1:]),
+        )
+    )
+    return observaciones
+```
+
+#### Contar observaciones por landmark
+
+Cuenta cuántas poses observan cada landmark.
+
+```python
+def contar_observaciones_por_landmark(observaciones):
+    """Cuenta cuántas poses observan cada landmark."""
+
+    conteo = {}
+    for observacion in observaciones:
+        nombre = observacion["landmark_name"]
+        conteo[nombre] = conteo.get(nombre, 0) + 1
+    return conteo
+```
+
+#### Inicializar landmark desde observaciones
+
+Inicializa un landmark promediando observaciones transformadas al mundo.
+
+```python
+def inicializar_landmark_desde_observaciones(
+    nombre_landmark,
+    observaciones,
+    trayectoria_inicial,
+):
+    """Inicializa un landmark promediando observaciones transformadas al mundo."""
+
+    trayectoria_inicial = validar_trayectoria(
+        trayectoria_inicial,
+        "trayectoria inicial",
+    )
+    candidatas = []
+    for observacion in observaciones:
+        if observacion["landmark_name"] != nombre_landmark:
+            continue
+        indice_pose = int(observacion["pose_name"][1:])
+        pose = trayectoria_inicial[indice_pose]
+        global_estimada = (
+            pose[:2]
+            + rotacion_2d(pose[2]) @ observacion["measurement"]
+        )
+        candidatas.append(global_estimada)
+
+    if len(candidatas) < 2:
+        raise ValueError(
+            f"{nombre_landmark} necesita al menos dos observaciones para inicializarse."
+        )
+
+    estimacion = np.mean(np.asarray(candidatas, dtype=float), axis=0)
+    indice = int(nombre_landmark[1:])
+    sesgo = np.array(
+        [
+            0.18 * np.sin(0.73 * (indice + 1)),
+            -0.16 * np.cos(0.51 * (indice + 1)),
+        ],
+        dtype=float,
+    )
+    return validar_landmark(estimacion + sesgo, f"inicial {nombre_landmark}")
+```
+
+#### Crear estimaciones iniciales landmarks
+
+Mantiene fijos los conocidos e inicializa los desconocidos.
+
+```python
+def crear_estimaciones_iniciales_landmarks(
+    landmarks_reales,
+    observaciones,
+    trayectoria_inicial,
+):
+    """Mantiene fijos los conocidos e inicializa los desconocidos."""
+
+    landmarks_reales = validar_landmarks(landmarks_reales)
+    resultado = {}
+    for nombre, posicion in landmarks_reales.items():
+        if nombre in LANDMARKS_CONOCIDOS:
+            resultado[nombre] = posicion.copy()
+        else:
+            resultado[nombre] = inicializar_landmark_desde_observaciones(
+                nombre,
+                observaciones,
+                trayectoria_inicial,
+            )
+    return validar_landmarks(resultado, "landmarks iniciales")
+```
+
+### 6.4.45.3. Construcción y gestión del grafo
+
+El grafo contiene veinte nodos:
+
+```text
+14 poses
+
+6 landmarks
+```
+
+Las aristas binarias son:
+
+```text
+13 odometrías
+
+46 observaciones
+```
+
+El prior se almacena como un factor unario sobre `x0`.
+
+Los landmarks `l0` y `l1` están marcados como fijos. Los demás forman parte de `variable_order`.
+
+#### Creación del grafo pose-landmark
+
+Construye un grafo con poses, landmarks, odometría y observaciones.
+
+```python
+def crear_pose_landmark_graph(
+    trayectoria_real,
+    trayectoria_inicial,
+    landmarks_reales,
+    landmarks_iniciales,
+    odometria,
+    observaciones,
+):
+    """Construye un grafo con poses, landmarks, odometría y observaciones."""
+
+    trayectoria_real = validar_trayectoria(trayectoria_real, "trayectoria real")
+    trayectoria_inicial = validar_trayectoria(
+        trayectoria_inicial,
+        "trayectoria inicial",
+    )
+    landmarks_reales = validar_landmarks(landmarks_reales, "landmarks reales")
+    landmarks_iniciales = validar_landmarks(
+        landmarks_iniciales,
+        "landmarks iniciales",
+    )
+    if trayectoria_real.shape != trayectoria_inicial.shape:
+        raise ValueError("Las trayectorias deben tener la misma forma.")
+    if set(landmarks_reales) != set(landmarks_iniciales):
+        raise ValueError("Los diccionarios de landmarks deben coincidir.")
+
+    graph = nx.Graph()
+
+    for indice, (pose_real, pose_inicial) in enumerate(
+        zip(trayectoria_real, trayectoria_inicial)
+    ):
+        graph.add_node(
+            f"x{indice}",
+            index=indice,
+            node_type="pose",
+            dimension=3,
+            fixed=False,
+            true_pose=pose_real.copy(),
+            initial_estimate=pose_inicial.copy(),
+            estimate=pose_inicial.copy(),
+            is_prior=indice == 0,
+        )
+
+    for nombre, posicion_real in landmarks_reales.items():
+        fijo = nombre in LANDMARKS_CONOCIDOS
+        graph.add_node(
+            nombre,
+            index=int(nombre[1:]),
+            node_type="landmark",
+            dimension=2,
+            fixed=fijo,
+            landmark_kind="known" if fijo else "unknown",
+            true_position=posicion_real.copy(),
+            initial_estimate=landmarks_iniciales[nombre].copy(),
+            estimate=landmarks_iniciales[nombre].copy(),
+            observation_count=0,
+        )
+
+    cov_prior = crear_covarianza_diagonal(SIGMAS_PRIOR_POSE)
+    cov_odom = crear_covarianza_diagonal(SIGMAS_ODOMETRIA)
+
+    prior = {
+        "factor_name": "prior_x0",
+        "factor_type": "pose_prior",
+        "variables": ("x0",),
+        "measurement": trayectoria_real[0].copy(),
+        "covariance": cov_prior.copy(),
+        "information": calcular_matriz_informacion(cov_prior),
+        "robust_kernel": None,
+    }
+
+    factor_order = []
+    for indice, medicion in enumerate(odometria["measured"], start=1):
+        nombre = f"odom_{indice - 1}_{indice}"
+        graph.add_edge(
+            f"x{indice - 1}",
+            f"x{indice}",
+            factor_name=nombre,
+            factor_type="odometry",
+            variables=(f"x{indice - 1}", f"x{indice}"),
+            measurement=medicion.copy(),
+            true_measurement=odometria["ideal"][indice - 1].copy(),
+            covariance=cov_odom.copy(),
+            information=calcular_matriz_informacion(cov_odom),
+            robust_kernel=None,
+        )
+        factor_order.append(nombre)
+
+    observation_order = []
+    for observacion in observaciones:
+        datos = dict(observacion)
+        nombre = datos.pop("factor_name")
+        pose_name = datos["pose_name"]
+        landmark_name = datos["landmark_name"]
+        graph.add_edge(
+            pose_name,
+            landmark_name,
+            factor_name=nombre,
+            **datos,
+        )
+        graph.nodes[landmark_name]["observation_count"] += 1
+        factor_order.append(nombre)
+        observation_order.append(nombre)
+
+    variable_order = [f"x{i}" for i in range(len(trayectoria_real))]
+    variable_order.extend(LANDMARKS_DESCONOCIDOS)
+
+    variable_slices = {}
+    cursor = 0
+    for nombre in variable_order:
+        dimension = int(graph.nodes[nombre]["dimension"])
+        variable_slices[nombre] = slice(cursor, cursor + dimension)
+        cursor += dimension
+
+    graph.graph.update(
+        {
+            "prior": prior,
+            "variable_order": variable_order,
+            "variable_slices": variable_slices,
+            "factor_order": factor_order,
+            "observation_order": observation_order,
+            "state_dimension": cursor,
+            "pose_dimension": 3 * len(trayectoria_real),
+            "known_landmarks": list(LANDMARKS_CONOCIDOS),
+            "unknown_landmarks": list(LANDMARKS_DESCONOCIDOS),
+            "reference_frame": "x0",
+            "description": "Grafo SLAM 2D con poses y landmarks",
+        }
+    )
+    return graph
+```
+
+#### Obtener factor
+
+Recupera un factor por su nombre estable.
+
+```python
+def obtener_factor(graph, factor_name):
+    """Recupera un factor por su nombre estable."""
+
+    if factor_name == "prior_x0":
+        return dict(graph.graph["prior"])
+
+    for _, _, data in graph.edges(data=True):
+        if data.get("factor_name") == factor_name:
+            return dict(data)
+    raise KeyError(f"No existe el factor {factor_name!r}.")
+```
+
+#### Obtener estado
+
+Extrae poses y landmarks del grafo.
+
+```python
+def obtener_estado(graph, atributo_pose="estimate", atributo_landmark="estimate"):
+    """Extrae poses y landmarks del grafo."""
+
+    poses = np.asarray(
+        [
+            validar_pose(graph.nodes[f"x{i}"][atributo_pose], f"x{i}")
+            for i in range(NUMERO_POSES)
+        ],
+        dtype=float,
+    )
+    landmarks = {
+        nombre: validar_landmark(graph.nodes[nombre][atributo_landmark], nombre)
+        for nombre in sorted(
+            [n for n, d in graph.nodes(data=True) if d["node_type"] == "landmark"],
+            key=lambda item: int(item[1:]),
+        )
+    }
+    return {"poses": poses, "landmarks": landmarks}
+```
+
+#### Copiar estado
+
+Crea una copia profunda y validada del estado geométrico.
+
+```python
+def copiar_estado(estado):
+    """Crea una copia profunda y validada del estado geométrico."""
+
+    return {
+        "poses": validar_trayectoria(estado["poses"], "poses del estado"),
+        "landmarks": validar_landmarks(
+            estado["landmarks"],
+            "landmarks del estado",
+        ),
+    }
+```
+
+#### Actualizar estimaciones grafo
+
+Copia un estado optimizado a los atributos estimate del grafo.
+
+```python
+def actualizar_estimaciones_grafo(graph, estado):
+    """Copia un estado optimizado a los atributos estimate del grafo."""
+
+    estado = copiar_estado(estado)
+    for indice, pose in enumerate(estado["poses"]):
+        graph.nodes[f"x{indice}"]["estimate"] = pose.copy()
+    for nombre, landmark in estado["landmarks"].items():
+        if graph.nodes[nombre]["fixed"]:
+            if not np.allclose(
+                landmark,
+                graph.nodes[nombre]["true_position"],
+                atol=1e-12,
+            ):
+                raise ValueError("Un landmark conocido no puede desplazarse.")
+        graph.nodes[nombre]["estimate"] = landmark.copy()
+```
+
+### 6.4.45.4. Residuos, robustez y jacobianos
+
+El sistema global se construye a partir de los residuos de todos los factores.
+
+$$
+H=J^T\Omega J
+$$
+
+$$
+g=J^T\Omega e
+$$
+
+Las observaciones utilizan Huber para limitar la influencia de residuos extremos.
+
+Los jacobianos se calculan mediante diferencias centrales con:
+
+$$
+\varepsilon=10^{-7}
+$$
+
+#### Calcular residuo prior pose
+
+Calcula el residuo de un prior de pose.
+
+```python
+def calcular_residuo_prior_pose(medicion, pose):
+    """Calcula el residuo de un prior de pose."""
+
+    return calcular_movimiento_relativo(
+        validar_pose(medicion, "medición prior"),
+        validar_pose(pose, "pose prior"),
+    )
+```
+
+#### Calcular prediccion odometria
+
+Predice una medición odométrica relativa.
+
+```python
+def calcular_prediccion_odometria(pose_origen, pose_destino):
+    """Predice una medición odométrica relativa."""
+
+    return calcular_movimiento_relativo(pose_origen, pose_destino)
+```
+
+#### Calcular residuo odometria
+
+Compara una odometría medida con su predicción.
+
+```python
+def calcular_residuo_odometria(medicion, pose_origen, pose_destino):
+    """Compara una odometría medida con su predicción."""
+
+    prediccion = calcular_prediccion_odometria(pose_origen, pose_destino)
+    return calcular_movimiento_relativo(
+        validar_pose(medicion, "medición odométrica"),
+        prediccion,
+    )
+```
+
+#### Calcular residuo observacion
+
+Calcula el error cartesiano local pose-landmark.
+
+```python
+def calcular_residuo_observacion(medicion, pose, landmark):
+    """Calcula el error cartesiano local pose-landmark."""
+
+    medicion = validar_landmark(medicion, "medición de landmark")
+    prediccion = predecir_observacion_cartesiana(pose, landmark)
+    return validar_landmark(
+        prediccion - medicion,
+        "residuo pose-landmark",
+    )
+```
+
+#### Calcular residuo factor
+
+Calcula el residuo de prior, odometría u observación.
+
+```python
+def calcular_residuo_factor(graph, factor_name, estado):
+    """Calcula el residuo de prior, odometría u observación."""
+
+    estado = copiar_estado(estado)
+    factor = obtener_factor(graph, factor_name)
+    tipo = factor["factor_type"]
+
+    if tipo == "pose_prior":
+        indice = int(factor["variables"][0][1:])
+        return calcular_residuo_prior_pose(
+            factor["measurement"],
+            estado["poses"][indice],
+        )
+
+    if tipo == "odometry":
+        origen, destino = factor["variables"]
+        return calcular_residuo_odometria(
+            factor["measurement"],
+            estado["poses"][int(origen[1:])],
+            estado["poses"][int(destino[1:])],
+        )
+
+    if tipo == "landmark_observation":
+        pose_name, landmark_name = factor["variables"]
+        return calcular_residuo_observacion(
+            factor["measurement"],
+            estado["poses"][int(pose_name[1:])],
+            estado["landmarks"][landmark_name],
+        )
+
+    raise ValueError(f"Tipo de factor desconocido: {tipo!r}")
+```
+
+#### Peso robusto de Huber
+
+Calcula el peso IRLS de Huber desde una norma de Mahalanobis.
+
+```python
+def calcular_peso_huber(residuo, informacion, delta):
+    """Calcula el peso IRLS de Huber desde una norma de Mahalanobis."""
+
+    residuo = np.asarray(residuo, dtype=float)
+    informacion = np.asarray(informacion, dtype=float)
+    delta = float(delta)
+    norma = float(np.sqrt(max(residuo.T @ informacion @ residuo, 0.0)))
+    if norma <= delta or norma <= 1e-12:
+        return 1.0
+    return float(delta / norma)
+```
+
+#### Coste robusto de Huber
+
+Calcula el coste de Huber asociado a un factor.
+
+```python
+def calcular_coste_huber(residuo, informacion, delta):
+    """Calcula el coste de Huber asociado a un factor."""
+
+    residuo = np.asarray(residuo, dtype=float)
+    informacion = np.asarray(informacion, dtype=float)
+    delta = float(delta)
+    norma = float(np.sqrt(max(residuo.T @ informacion @ residuo, 0.0)))
+    if norma <= delta:
+        return 0.5 * norma**2
+    return float(delta * (norma - 0.5 * delta))
+```
+
+#### Aplicar perturbacion variable
+
+Perturba una pose o landmark variable dentro de una copia del estado.
+
+```python
+def aplicar_perturbacion_variable(graph, estado, nombre_variable, incremento):
+    """Perturba una pose o landmark variable dentro de una copia del estado."""
+
+    resultado = copiar_estado(estado)
+    datos = graph.nodes[nombre_variable]
+    if datos["node_type"] == "pose":
+        indice = int(nombre_variable[1:])
+        resultado["poses"][indice] = aplicar_incremento_pose(
+            resultado["poses"][indice],
+            incremento,
+        )
+    elif datos["node_type"] == "landmark":
+        if datos["fixed"]:
+            raise ValueError("No se puede perturbar un landmark conocido.")
+        resultado["landmarks"][nombre_variable] = aplicar_incremento_landmark(
+            resultado["landmarks"][nombre_variable],
+            incremento,
+        )
+    else:
+        raise ValueError("Tipo de variable desconocido.")
+    return resultado
+```
+
+#### Calcular jacobianos locales numericos
+
+Calcula los bloques jacobianos mediante diferencias centrales.
+
+```python
+def calcular_jacobianos_locales_numericos(
+    graph,
+    factor_name,
+    estado,
+    epsilon=EPSILON_JACOBIANO,
+):
+    """Calcula los bloques jacobianos mediante diferencias centrales."""
+
+    estado = copiar_estado(estado)
+    epsilon = float(epsilon)
+    if not np.isfinite(epsilon) or epsilon <= 0.0:
+        raise ValueError("epsilon debe ser positivo y finito.")
+
+    factor = obtener_factor(graph, factor_name)
+    dimension_residuo = len(calcular_residuo_factor(graph, factor_name, estado))
+    bloques = {}
+
+    for nombre in factor["variables"]:
+        datos = graph.nodes[nombre]
+        if datos.get("fixed", False):
+            continue
+        dimension = int(datos["dimension"])
+        bloque = np.zeros((dimension_residuo, dimension), dtype=float)
+
+        for componente in range(dimension):
+            delta = np.zeros(dimension, dtype=float)
+            delta[componente] = epsilon
+            estado_mas = aplicar_perturbacion_variable(
+                graph,
+                estado,
+                nombre,
+                delta,
+            )
+            estado_menos = aplicar_perturbacion_variable(
+                graph,
+                estado,
+                nombre,
+                -delta,
+            )
+            residuo_mas = calcular_residuo_factor(
+                graph,
+                factor_name,
+                estado_mas,
+            )
+            residuo_menos = calcular_residuo_factor(
+                graph,
+                factor_name,
+                estado_menos,
+            )
+            diferencia = residuo_mas - residuo_menos
+            if dimension_residuo == 3:
+                diferencia[2] = normalizar_angulo(diferencia[2])
+            bloque[:, componente] = diferencia / (2.0 * epsilon)
+
+        bloques[nombre] = bloque
+
+    return bloques
+```
+
+#### Seleccionar factores
+
+Selecciona factores para estudiar anclaje y libertad de gauge.
+
+```python
+def seleccionar_factores(
+    graph,
+    incluir_prior=True,
+    incluir_observaciones_conocidas=True,
+):
+    """Selecciona factores para estudiar anclaje y libertad de gauge."""
+
+    factores = list(graph.graph["factor_order"])
+    if not incluir_observaciones_conocidas:
+        filtrados = []
+        for nombre in factores:
+            factor = obtener_factor(graph, nombre)
+            if (
+                factor["factor_type"] == "landmark_observation"
+                and factor["landmark_name"] in graph.graph["known_landmarks"]
+            ):
+                continue
+            filtrados.append(nombre)
+        factores = filtrados
+    if incluir_prior:
+        factores = ["prior_x0"] + factores
+    return factores
+```
+
+#### Ensamblar sistema
+
+Ensambla residuos, J, información efectiva, H, g y costes.
+
+```python
+def ensamblar_sistema(
+    graph,
+    estado,
+    incluir_prior=True,
+    incluir_observaciones_conocidas=True,
+    usar_robustez=True,
+):
+    """Ensambla residuos, J, información efectiva, H, g y costes."""
+
+    estado = copiar_estado(estado)
+    factores = seleccionar_factores(
+        graph,
+        incluir_prior=incluir_prior,
+        incluir_observaciones_conocidas=incluir_observaciones_conocidas,
+    )
+    dimensiones = [
+        len(calcular_residuo_factor(graph, nombre, estado))
+        for nombre in factores
+    ]
+    numero_filas = int(sum(dimensiones))
+    numero_columnas = int(graph.graph["state_dimension"])
+
+    residual = np.zeros(numero_filas, dtype=float)
+    jacobiano = np.zeros((numero_filas, numero_columnas), dtype=float)
+    informacion = np.zeros((numero_filas, numero_filas), dtype=float)
+    factor_slices = {}
+    robust_weights = {}
+    cost_by_type = {
+        "pose_prior": 0.0,
+        "odometry": 0.0,
+        "landmark_observation_known": 0.0,
+        "landmark_observation_unknown": 0.0,
+    }
+
+    fila = 0
+    for factor_name, dimension in zip(factores, dimensiones):
+        filas = slice(fila, fila + dimension)
+        fila += dimension
+        factor = obtener_factor(graph, factor_name)
+        residuo = calcular_residuo_factor(graph, factor_name, estado)
+        residual[filas] = residuo
+
+        peso = 1.0
+        kernel = factor.get("robust_kernel")
+        if usar_robustez and kernel and kernel.get("type") == "huber":
+            peso = calcular_peso_huber(
+                residuo,
+                factor["information"],
+                kernel["delta"],
+            )
+            coste_factor = calcular_coste_huber(
+                residuo,
+                factor["information"],
+                kernel["delta"],
+            )
+        else:
+            coste_factor = 0.5 * float(
+                residuo.T @ factor["information"] @ residuo
+            )
+
+        informacion[filas, filas] = peso * factor["information"]
+        robust_weights[factor_name] = peso
+
+        tipo_coste = factor["factor_type"]
+        if tipo_coste == "landmark_observation":
+            tipo_coste += (
+                "_known"
+                if factor["landmark_name"] in graph.graph["known_landmarks"]
+                else "_unknown"
+            )
+        cost_by_type[tipo_coste] += coste_factor
+
+        bloques = calcular_jacobianos_locales_numericos(
+            graph,
+            factor_name,
+            estado,
+        )
+        for variable, bloque in bloques.items():
+            columnas = graph.graph["variable_slices"][variable]
+            jacobiano[filas, columnas] = bloque
+
+        factor_slices[factor_name] = filas
+
+    hessiana = jacobiano.T @ informacion @ jacobiano
+    gradiente = jacobiano.T @ informacion @ residual
+    coste = float(sum(cost_by_type.values()))
+
+    return {
+        "factor_order": factores,
+        "factor_slices": factor_slices,
+        "residual": residual,
+        "jacobian": jacobiano,
+        "information": informacion,
+        "hessian": hessiana,
+        "gradient": gradiente,
+        "cost": coste,
+        "cost_by_type": cost_by_type,
+        "robust_weights": robust_weights,
+    }
+```
+
+#### Calcular coste total
+
+Calcula el coste robusto del grafo completo.
+
+```python
+def calcular_coste_total(graph, estado):
+    """Calcula el coste robusto del grafo completo."""
+
+    return float(ensamblar_sistema(graph, estado)["cost"])
+```
+
+#### Aplicar incremento estado
+
+Aplica un vector global de incrementos locales.
+
+```python
+def aplicar_incremento_estado(graph, estado, incremento):
+    """Aplica un vector global de incrementos locales."""
+
+    estado = copiar_estado(estado)
+    incremento = np.asarray(incremento, dtype=float)
+    if incremento.shape != (graph.graph["state_dimension"],):
+        raise ValueError("La dimensión del incremento no coincide con el estado.")
+    if not np.all(np.isfinite(incremento)):
+        raise ValueError("El incremento debe ser finito.")
+
+    resultado = copiar_estado(estado)
+    for nombre in graph.graph["variable_order"]:
+        delta = incremento[graph.graph["variable_slices"][nombre]]
+        resultado = aplicar_perturbacion_variable(
+            graph,
+            resultado,
+            nombre,
+            delta,
+        )
+    return resultado
+```
+
+### 6.4.45.5. Métricas, anclaje y estructura algebraica
+
+Las métricas separan:
+
+```text
+error de poses
+
+error angular
+
+error de landmarks desconocidos
+
+error de observaciones
+```
+
+El análisis de anclaje compara tres sistemas:
+
+```text
+solo restricciones relativas
+
+restricciones con landmarks conocidos
+
+sistema completo con prior
+```
+
+El complemento de Schur elimina temporalmente los incrementos de landmarks desconocidos.
+
+#### Calcular metricas poses
+
+Calcula errores de posición y orientación de las poses.
+
+```python
+def calcular_metricas_poses(trayectoria_real, trayectoria):
+    """Calcula errores de posición y orientación de las poses."""
+
+    trayectoria_real = validar_trayectoria(trayectoria_real, "trayectoria real")
+    trayectoria = validar_trayectoria(trayectoria, "trayectoria")
+    if trayectoria_real.shape != trayectoria.shape:
+        raise ValueError("Las trayectorias deben tener la misma forma.")
+
+    errores_posicion = np.linalg.norm(
+        trayectoria[:, :2] - trayectoria_real[:, :2],
+        axis=1,
+    )
+    errores_angulo = np.array(
+        [
+            normalizar_angulo(estimada - real)
+            for real, estimada in zip(
+                trayectoria_real[:, 2],
+                trayectoria[:, 2],
+            )
+        ],
+        dtype=float,
+    )
+
+    return {
+        "position_errors": errores_posicion,
+        "orientation_errors": errores_angulo,
+        "position_rmse": float(np.sqrt(np.mean(errores_posicion**2))),
+        "position_mae": float(np.mean(errores_posicion)),
+        "position_max": float(np.max(errores_posicion)),
+        "orientation_rmse_deg": float(
+            np.rad2deg(np.sqrt(np.mean(errores_angulo**2)))
+        ),
+        "orientation_max_deg": float(
+            np.rad2deg(np.max(np.abs(errores_angulo)))
+        ),
+    }
+```
+
+#### Calcular metricas landmarks
+
+Calcula errores de posición para landmarks seleccionados.
+
+```python
+def calcular_metricas_landmarks(
+    landmarks_reales,
+    landmarks_estimados,
+    nombres=LANDMARKS_DESCONOCIDOS,
+):
+    """Calcula errores de posición para landmarks seleccionados."""
+
+    reales = validar_landmarks(landmarks_reales, "landmarks reales")
+    estimados = validar_landmarks(landmarks_estimados, "landmarks estimados")
+    errores = {
+        nombre: float(np.linalg.norm(estimados[nombre] - reales[nombre]))
+        for nombre in nombres
+    }
+    valores = np.asarray(list(errores.values()), dtype=float)
+    return {
+        "errors": errores,
+        "rmse": float(np.sqrt(np.mean(valores**2))),
+        "mae": float(np.mean(valores)),
+        "max": float(np.max(valores)),
+    }
+```
+
+#### Calcular metricas observaciones
+
+Calcula RMSE cartesiano de todos los factores pose-landmark.
+
+```python
+def calcular_metricas_observaciones(graph, estado):
+    """Calcula RMSE cartesiano de todos los factores pose-landmark."""
+
+    residuos = []
+    conocidos = []
+    desconocidos = []
+    for nombre in graph.graph["observation_order"]:
+        factor = obtener_factor(graph, nombre)
+        residuo = calcular_residuo_factor(graph, nombre, estado)
+        norma = float(np.linalg.norm(residuo))
+        residuos.append(norma)
+        if factor["landmark_name"] in graph.graph["known_landmarks"]:
+            conocidos.append(norma)
+        else:
+            desconocidos.append(norma)
+
+    def rmse(valores):
+        valores = np.asarray(valores, dtype=float)
+        return float(np.sqrt(np.mean(valores**2))) if len(valores) else 0.0
+
+    return {
+        "errors": np.asarray(residuos, dtype=float),
+        "rmse": rmse(residuos),
+        "known_rmse": rmse(conocidos),
+        "unknown_rmse": rmse(desconocidos),
+        "max": float(np.max(residuos)) if residuos else 0.0,
+    }
+```
+
+#### Analizar anclaje
+
+Compara gauge relativo, anclaje por landmarks conocidos y prior.
+
+```python
+def analizar_anclaje(graph, estado):
+    """Compara gauge relativo, anclaje por landmarks conocidos y prior."""
+
+    relativo = ensamblar_sistema(
+        graph,
+        estado,
+        incluir_prior=False,
+        incluir_observaciones_conocidas=False,
+    )["jacobian"]
+    referencias = ensamblar_sistema(
+        graph,
+        estado,
+        incluir_prior=False,
+        incluir_observaciones_conocidas=True,
+    )["jacobian"]
+    completo = ensamblar_sistema(
+        graph,
+        estado,
+        incluir_prior=True,
+        incluir_observaciones_conocidas=True,
+    )["jacobian"]
+
+    def info(matriz):
+        rango = int(np.linalg.matrix_rank(matriz, tol=1e-7))
+        dimension = matriz.shape[1]
+        return {
+            "shape": matriz.shape,
+            "rank": rango,
+            "nullity": dimension - rango,
+        }
+
+    return {
+        "relative_only": info(relativo),
+        "known_landmarks": info(referencias),
+        "full": info(completo),
+    }
+```
+
+#### Complemento de Schur
+
+Elimina los incrementos de landmarks desconocidos del sistema.
+
+```python
+def calcular_complemento_schur(graph, sistema):
+    """Elimina los incrementos de landmarks desconocidos del sistema."""
+
+    hessiana = np.asarray(sistema["hessian"], dtype=float)
+    gradiente = np.asarray(sistema["gradient"], dtype=float)
+    dimension_poses = int(graph.graph["pose_dimension"])
+
+    h_pp = hessiana[:dimension_poses, :dimension_poses]
+    h_pl = hessiana[:dimension_poses, dimension_poses:]
+    h_lp = hessiana[dimension_poses:, :dimension_poses]
+    h_ll = hessiana[dimension_poses:, dimension_poses:]
+    g_p = gradiente[:dimension_poses]
+    g_l = gradiente[dimension_poses:]
+
+    if h_ll.size == 0:
+        raise ValueError("No existen landmarks variables para eliminar.")
+
+    h_ll_regularizada = h_ll + 1e-10 * np.eye(h_ll.shape[0])
+    solucion_hlp = np.linalg.solve(h_ll_regularizada, h_lp)
+    solucion_gl = np.linalg.solve(h_ll_regularizada, g_l)
+
+    h_reducida = h_pp - h_pl @ solucion_hlp
+    g_reducido = g_p - h_pl @ solucion_gl
+    return {
+        "H_pp": h_pp,
+        "H_pl": h_pl,
+        "H_lp": h_lp,
+        "H_ll": h_ll,
+        "g_p": g_p,
+        "g_l": g_l,
+        "reduced_hessian": h_reducida,
+        "reduced_gradient": g_reducido,
+        "pose_dimension": dimension_poses,
+        "landmark_dimension": h_ll.shape[0],
+        "full_dimension": hessiana.shape[0],
+    }
+```
+
+### 6.4.45.6. Optimización y resultado
+
+La optimización resuelve iterativamente:
+
+$$
+\left(
+H+\lambda D
+\right)
+\Delta Y
+=
+-g
+$$
+
+El estado contiene incrementos de poses y landmarks desconocidos.
+
+Los landmarks conocidos no reciben incrementos.
+
+#### Resolución de Levenberg-Marquardt
+
+Resuelve el sistema amortiguado de Levenberg-Marquardt.
+
+```python
+def resolver_incremento_lm(hessiana, gradiente, damping):
+    """Resuelve el sistema amortiguado de Levenberg-Marquardt."""
+
+    hessiana = np.asarray(hessiana, dtype=float)
+    gradiente = np.asarray(gradiente, dtype=float)
+    damping = float(damping)
+    if hessiana.shape[0] != hessiana.shape[1]:
+        raise ValueError("La Hessiana debe ser cuadrada.")
+    if gradiente.shape != (hessiana.shape[0],):
+        raise ValueError("El gradiente tiene una dimensión incorrecta.")
+    if not np.isfinite(damping) or damping <= 0.0:
+        raise ValueError("El damping debe ser positivo y finito.")
+
+    diagonal = np.maximum(np.diag(hessiana), 1.0)
+    sistema = hessiana + damping * np.diag(diagonal)
+    try:
+        incremento = np.linalg.solve(sistema, -gradiente)
+    except np.linalg.LinAlgError:
+        incremento = np.linalg.lstsq(sistema, -gradiente, rcond=None)[0]
+
+    if not np.all(np.isfinite(incremento)):
+        raise ValueError("El incremento calculado no es finito.")
+    return incremento
+```
+
+#### Optimización conjunta
+
+Optimiza poses y landmarks desconocidos con Levenberg-Marquardt.
+
+```python
+def optimizar_grafo_landmarks(graph, estado_inicial, max_iteraciones=MAX_ITERACIONES):
+    """Optimiza poses y landmarks desconocidos con Levenberg-Marquardt."""
+
+    estado = copiar_estado(estado_inicial)
+    damping = LAMBDA_INICIAL
+    history = []
+    converged = False
+    estado_real = obtener_estado(graph, "true_pose", "true_position")
+
+    for iteration in range(int(max_iteraciones)):
+        sistema = ensamblar_sistema(graph, estado)
+        coste_antes = sistema["cost"]
+        gradiente_norma = float(np.linalg.norm(sistema["gradient"]))
+        aceptado = False
+        mejor_intento = None
+
+        for intento in range(12):
+            incremento = resolver_incremento_lm(
+                sistema["hessian"],
+                sistema["gradient"],
+                damping,
+            )
+            norma_incremento = float(np.linalg.norm(incremento))
+            candidato = aplicar_incremento_estado(graph, estado, incremento)
+            sistema_candidato = ensamblar_sistema(graph, candidato)
+            coste_candidato = sistema_candidato["cost"]
+
+            mejor_intento = {
+                "iteration": iteration,
+                "attempt": intento,
+                "state_before": copiar_estado(estado),
+                "state_candidate": copiar_estado(candidato),
+                "cost_before": coste_antes,
+                "cost_candidate": coste_candidato,
+                "damping": damping,
+                "step_norm": norma_incremento,
+                "gradient_norm": gradiente_norma,
+                "accepted": coste_candidato < coste_antes,
+            }
+
+            if coste_candidato < coste_antes:
+                estado = candidato
+                damping = max(damping * 0.32, 1e-10)
+                aceptado = True
+                break
+
+            damping = min(damping * 8.0, 1e12)
+
+        if mejor_intento is None:
+            raise RuntimeError("No se evaluó ningún paso de optimización.")
+
+        sistema_despues = ensamblar_sistema(graph, estado)
+        metricas_poses = calcular_metricas_poses(
+            estado_real["poses"],
+            estado["poses"],
+        )
+        metricas_landmarks = calcular_metricas_landmarks(
+            estado_real["landmarks"],
+            estado["landmarks"],
+        )
+        metricas_observaciones = calcular_metricas_observaciones(graph, estado)
+
+        mejor_intento.update(
+            {
+                "state_after": copiar_estado(estado),
+                "cost_after": sistema_despues["cost"],
+                "cost_by_type_after": dict(sistema_despues["cost_by_type"]),
+                "accepted": aceptado,
+                "damping_after": damping,
+                "pose_rmse_after": metricas_poses["position_rmse"],
+                "angle_rmse_after_deg": metricas_poses["orientation_rmse_deg"],
+                "landmark_rmse_after": metricas_landmarks["rmse"],
+                "observation_rmse_after": metricas_observaciones["rmse"],
+                "minimum_observation_weight": min(
+                    sistema_despues["robust_weights"].values()
+                ),
+            }
+        )
+        history.append(mejor_intento)
+
+        if not aceptado:
+            break
+
+        mejora_relativa = (
+            coste_antes - sistema_despues["cost"]
+        ) / max(coste_antes, 1.0)
+        if mejor_intento["step_norm"] < TOLERANCIA_INCREMENTO:
+            converged = True
+            break
+        if mejora_relativa < TOLERANCIA_COSTE_RELATIVO:
+            converged = True
+            break
+
+    return {
+        "initial_state": copiar_estado(estado_inicial),
+        "optimized_state": copiar_estado(estado),
+        "history": history,
+        "iterations": len(history),
+        "converged": converged,
+        "final_system": ensamblar_sistema(graph, estado),
+    }
+```
+
+#### Construcción del resultado completo
+
+Construye, optimiza y resume el ejemplo completo.
+
+```python
+def crear_resultado_landmarks_slam():
+    """Construye, optimiza y resume el ejemplo completo."""
+
+    trayectoria_real = crear_trayectoria_real()
+    odometria = crear_mediciones_odometria(trayectoria_real)
+    trayectoria_inicial = integrar_odometria(
+        trayectoria_real[0],
+        odometria["measured"],
+    )
+    landmarks_reales = crear_landmarks_reales()
+    observaciones = crear_observaciones_landmarks(
+        trayectoria_real,
+        landmarks_reales,
+    )
+    landmarks_iniciales = crear_estimaciones_iniciales_landmarks(
+        landmarks_reales,
+        observaciones,
+        trayectoria_inicial,
+    )
+    graph = crear_pose_landmark_graph(
+        trayectoria_real,
+        trayectoria_inicial,
+        landmarks_reales,
+        landmarks_iniciales,
+        odometria,
+        observaciones,
+    )
+
+    estado_real = obtener_estado(graph, "true_pose", "true_position")
+    estado_inicial = obtener_estado(graph, "initial_estimate", "initial_estimate")
+    sistema_inicial = ensamblar_sistema(graph, estado_inicial)
+    metricas_poses_iniciales = calcular_metricas_poses(
+        estado_real["poses"],
+        estado_inicial["poses"],
+    )
+    metricas_landmarks_iniciales = calcular_metricas_landmarks(
+        estado_real["landmarks"],
+        estado_inicial["landmarks"],
+    )
+    metricas_observaciones_iniciales = calcular_metricas_observaciones(
+        graph,
+        estado_inicial,
+    )
+
+    optimization = optimizar_grafo_landmarks(graph, estado_inicial)
+    estado_optimizado = optimization["optimized_state"]
+    actualizar_estimaciones_grafo(graph, estado_optimizado)
+    sistema_final = ensamblar_sistema(graph, estado_optimizado)
+    metricas_poses_finales = calcular_metricas_poses(
+        estado_real["poses"],
+        estado_optimizado["poses"],
+    )
+    metricas_landmarks_finales = calcular_metricas_landmarks(
+        estado_real["landmarks"],
+        estado_optimizado["landmarks"],
+    )
+    metricas_observaciones_finales = calcular_metricas_observaciones(
+        graph,
+        estado_optimizado,
+    )
+    anclaje = analizar_anclaje(graph, estado_optimizado)
+    schur = calcular_complemento_schur(graph, sistema_final)
+
+    return {
+        "graph": graph,
+        "true_state": estado_real,
+        "initial_state": estado_inicial,
+        "optimized_state": estado_optimizado,
+        "odometry": odometria,
+        "observations": observaciones,
+        "observation_counts": contar_observaciones_por_landmark(observaciones),
+        "initial_system": sistema_inicial,
+        "final_system": sistema_final,
+        "initial_pose_metrics": metricas_poses_iniciales,
+        "final_pose_metrics": metricas_poses_finales,
+        "initial_landmark_metrics": metricas_landmarks_iniciales,
+        "final_landmark_metrics": metricas_landmarks_finales,
+        "initial_observation_metrics": metricas_observaciones_iniciales,
+        "final_observation_metrics": metricas_observaciones_finales,
+        "optimization": optimization,
+        "anchoring": anclaje,
+        "schur": schur,
+    }
+```
+
+### 6.4.45.7. Validaciones finales
+
+Las validaciones comprueban la geometría, la topología, las dimensiones matriciales, el anclaje y la disminución de los errores.
+
+#### Validar visibilidad
+
+Comprueba visibilidad y redundancia de las observaciones.
+
+```python
+def validar_visibilidad(resultado):
+    """Comprueba visibilidad y redundancia de las observaciones."""
+
+    conteo = resultado["observation_counts"]
+    for nombre in resultado["true_state"]["landmarks"]:
+        if conteo.get(nombre, 0) < 2:
+            raise ValueError(f"{nombre} debe observarse al menos dos veces.")
+
+    for observacion in resultado["observations"]:
+        indice_pose = int(observacion["pose_name"][1:])
+        visibilidad = landmark_visible(
+            resultado["true_state"]["poses"][indice_pose],
+            resultado["true_state"]["landmarks"][observacion["landmark_name"]],
+        )
+        if not visibilidad["visible"]:
+            raise ValueError("Se ha almacenado una observación fuera de visibilidad.")
+```
+
+#### Validar grafo
+
+Comprueba nodos, factores, tipos y conectividad.
+
+```python
+def validar_grafo(resultado):
+    """Comprueba nodos, factores, tipos y conectividad."""
+
+    graph = resultado["graph"]
+    if graph.number_of_nodes() != NUMERO_POSES + 6:
+        raise ValueError("Debe existir un nodo por pose y landmark.")
+    if len(graph.graph["known_landmarks"]) != 2:
+        raise ValueError("Deben existir dos landmarks conocidos.")
+    if len(graph.graph["unknown_landmarks"]) != 4:
+        raise ValueError("Deben existir cuatro landmarks desconocidos.")
+    if graph.graph["state_dimension"] != 3 * NUMERO_POSES + 2 * 4:
+        raise ValueError("La dimensión global del estado es incorrecta.")
+    if not nx.is_connected(graph):
+        raise ValueError("El grafo pose-landmark debe ser conectado.")
+
+    for nombre in graph.graph["known_landmarks"]:
+        datos = graph.nodes[nombre]
+        if not datos["fixed"] or nombre in graph.graph["variable_order"]:
+            raise ValueError("Un landmark conocido debe permanecer fuera del estado.")
+    for nombre in graph.graph["unknown_landmarks"]:
+        datos = graph.nodes[nombre]
+        if datos["fixed"] or nombre not in graph.graph["variable_order"]:
+            raise ValueError("Un landmark desconocido debe ser variable.")
+
+    for factor_name in ["prior_x0"] + graph.graph["factor_order"]:
+        factor = obtener_factor(graph, factor_name)
+        cov = factor["covariance"]
+        info = factor["information"]
+        if not np.allclose(cov @ info, np.eye(len(cov)), atol=1e-9):
+            raise ValueError("Covarianza e información no son inversas.")
+        for variable in factor["variables"]:
+            if variable not in graph:
+                raise ValueError("Un factor referencia una variable inexistente.")
+```
+
+#### Validar sistema
+
+Valida dimensiones, ensamblaje, gauge y complemento de Schur.
+
+```python
+def validar_sistema(resultado):
+    """Valida dimensiones, ensamblaje, gauge y complemento de Schur."""
+
+    graph = resultado["graph"]
+    sistema = resultado["final_system"]
+    j = sistema["jacobian"]
+    h = sistema["hessian"]
+    omega = sistema["information"]
+    e = sistema["residual"]
+    g = sistema["gradient"]
+
+    expected_columns = graph.graph["state_dimension"]
+    expected_rows = 3 + 3 * (NUMERO_POSES - 1) + 2 * len(resultado["observations"])
+    if j.shape != (expected_rows, expected_columns):
+        raise ValueError("La forma del jacobiano global es incorrecta.")
+    if h.shape != (expected_columns, expected_columns):
+        raise ValueError("La forma de la Hessiana es incorrecta.")
+    if not np.allclose(h, h.T, atol=1e-8):
+        raise ValueError("La Hessiana debe ser simétrica.")
+    if not np.allclose(h, j.T @ omega @ j, atol=1e-8):
+        raise ValueError("H no coincide con JᵀΩJ.")
+    if not np.allclose(g, j.T @ omega @ e, atol=1e-8):
+        raise ValueError("g no coincide con JᵀΩe.")
+
+    anclaje = resultado["anchoring"]
+    if anclaje["relative_only"]["nullity"] != 3:
+        raise ValueError("El sistema relativo debe conservar tres grados de gauge.")
+    if anclaje["known_landmarks"]["nullity"] != 0:
+        raise ValueError("Los landmarks conocidos deben eliminar el gauge.")
+    if anclaje["full"]["nullity"] != 0:
+        raise ValueError("El sistema completo debe tener rango total.")
+
+    schur = resultado["schur"]
+    if schur["pose_dimension"] != 3 * NUMERO_POSES:
+        raise ValueError("La dimensión de poses en Schur es incorrecta.")
+    if schur["landmark_dimension"] != 2 * len(LANDMARKS_DESCONOCIDOS):
+        raise ValueError("La dimensión de landmarks en Schur es incorrecta.")
+    if schur["reduced_hessian"].shape != (
+        3 * NUMERO_POSES,
+        3 * NUMERO_POSES,
+    ):
+        raise ValueError("La Hessiana reducida tiene una forma incorrecta.")
+    if not np.allclose(
+        schur["reduced_hessian"],
+        schur["reduced_hessian"].T,
+        atol=1e-7,
+    ):
+        raise ValueError("La Hessiana reducida debe ser simétrica.")
+```
+
+#### Validar optimizacion
+
+Comprueba que el ajuste mejora trayectoria, landmarks y observaciones.
+
+```python
+def validar_optimizacion(resultado):
+    """Comprueba que el ajuste mejora trayectoria, landmarks y observaciones."""
+
+    if resultado["final_system"]["cost"] >= resultado["initial_system"]["cost"]:
+        raise ValueError("El coste final debe ser menor que el inicial.")
+    if (
+        resultado["final_pose_metrics"]["position_rmse"]
+        >= resultado["initial_pose_metrics"]["position_rmse"]
+    ):
+        raise ValueError("El RMSE de poses debe disminuir.")
+    if (
+        resultado["final_landmark_metrics"]["rmse"]
+        >= resultado["initial_landmark_metrics"]["rmse"]
+    ):
+        raise ValueError("El RMSE de landmarks debe disminuir.")
+    if (
+        resultado["final_observation_metrics"]["rmse"]
+        >= resultado["initial_observation_metrics"]["rmse"]
+    ):
+        raise ValueError("El error de observación debe disminuir.")
+
+    for nombre in LANDMARKS_CONOCIDOS:
+        if not np.allclose(
+            resultado["initial_state"]["landmarks"][nombre],
+            resultado["optimized_state"]["landmarks"][nombre],
+            atol=1e-12,
+        ):
+            raise ValueError("Los landmarks conocidos no deben moverse.")
+
+    costes = [
+        entrada["cost_after"]
+        for entrada in resultado["optimization"]["history"]
+        if entrada["accepted"]
+    ]
+    if any(b >= a for a, b in zip(costes[:-1], costes[1:])):
+        raise ValueError("Los costes aceptados deben disminuir estrictamente.")
+```
+
+#### Validar resultados
+
+Ejecuta todas las validaciones y devuelve un resumen.
+
+```python
+def validar_resultados(resultado, states):
+    """Ejecuta todas las validaciones y devuelve un resumen."""
+
+    validar_visibilidad(resultado)
+    validar_grafo(resultado)
+    validar_sistema(resultado)
+    validar_optimizacion(resultado)
+
+    if len(states) < 60:
+        raise ValueError("La demostración necesita suficientes estados didácticos.")
+    if states[-1]["phase"] != "summary":
+        raise ValueError("El último estado debe ser el resumen final.")
+    if states[-1]["current_state"] is None:
+        raise ValueError("El resumen debe contener el estado optimizado.")
+
+    graph = resultado["graph"]
+    return {
+        "pose_count": NUMERO_POSES,
+        "landmark_count": 6,
+        "known_landmark_count": len(LANDMARKS_CONOCIDOS),
+        "unknown_landmark_count": len(LANDMARKS_DESCONOCIDOS),
+        "odometry_count": NUMERO_POSES - 1,
+        "observation_count": len(resultado["observations"]),
+        "observation_counts": dict(resultado["observation_counts"]),
+        "state_dimension": graph.graph["state_dimension"],
+        "factor_count": 1 + len(graph.graph["factor_order"]),
+        "state_count": len(states),
+        "iterations": resultado["optimization"]["iterations"],
+        "converged": resultado["optimization"]["converged"],
+        "initial_cost": resultado["initial_system"]["cost"],
+        "final_cost": resultado["final_system"]["cost"],
+        "initial_pose_rmse": resultado["initial_pose_metrics"]["position_rmse"],
+        "final_pose_rmse": resultado["final_pose_metrics"]["position_rmse"],
+        "initial_angle_rmse_deg": resultado["initial_pose_metrics"]["orientation_rmse_deg"],
+        "final_angle_rmse_deg": resultado["final_pose_metrics"]["orientation_rmse_deg"],
+        "initial_landmark_rmse": resultado["initial_landmark_metrics"]["rmse"],
+        "final_landmark_rmse": resultado["final_landmark_metrics"]["rmse"],
+        "initial_observation_rmse": resultado["initial_observation_metrics"]["rmse"],
+        "final_observation_rmse": resultado["final_observation_metrics"]["rmse"],
+        "relative_rank": resultado["anchoring"]["relative_only"]["rank"],
+        "relative_nullity": resultado["anchoring"]["relative_only"]["nullity"],
+        "known_rank": resultado["anchoring"]["known_landmarks"]["rank"],
+        "known_nullity": resultado["anchoring"]["known_landmarks"]["nullity"],
+        "full_rank": resultado["anchoring"]["full"]["rank"],
+        "full_nullity": resultado["anchoring"]["full"]["nullity"],
+        "jacobian_shape": resultado["final_system"]["jacobian"].shape,
+        "hessian_shape": resultado["final_system"]["hessian"].shape,
+        "schur_shape": resultado["schur"]["reduced_hessian"].shape,
+    }
+```
+
+---
+
+### Resultados del grafo creado
+
+#### Conteo de observaciones
+
+| Landmark | Tipo | Observaciones |
+|---|---|---:|
+| `l0` | conocido y fijo | `3` |
+| `l1` | conocido y fijo | `8` |
+| `l2` | desconocido y variable | `6` |
+| `l3` | desconocido y variable | `10` |
+| `l4` | desconocido y variable | `9` |
+| `l5` | desconocido y variable | `10` |
+
+Los landmarks desconocidos tienen múltiples observaciones, lo que permite estimar su posición con redundancia.
+
+#### Posiciones de los landmarks
+
+| Landmark | Posición real | Estimación inicial | Estimación final | Se optimiza |
+|---|---|---|---|:---:|
+| `l0` | `(-3.250000, 2.150000)` | `(-3.250000, 2.150000)` | `(-3.250000, 2.150000)` | no |
+| `l1` | `(3.050000, -2.050000)` | `(3.050000, -2.050000)` | `(3.050000, -2.050000)` | no |
+| `l2` | `(-3.550000, -1.750000)` | `(-3.339977, -1.731662)` | `(-3.545144, -1.746178)` | sí |
+| `l3` | `(-0.850000, 2.350000)` | `(-0.823025, 2.497561)` | `(-0.844448, 2.353498)` | sí |
+| `l4` | `(1.350000, -2.200000)` | `(1.402983, -1.897574)` | `(1.351877, -2.194922)` | sí |
+| `l5` | `(3.750000, 1.950000)` | `(3.572501, 2.404270)` | `(3.760036, 1.948987)` | sí |
+
+Los landmarks conocidos conservan exactamente su posición.
+
+Los landmarks desconocidos se desplazan desde su inicialización hasta una posición compatible con todas sus observaciones.
+
+#### Coste por tipo de factor
+
+| Tipo de factor | Coste inicial | Coste final |
+|---|---:|---:|
+| `pose_prior` | `0.000000000000` | `0.016973543522` |
+| `odometry` | `0.000000000000` | `0.338377574412` |
+| `landmark_observation_known` | `67.236938581359` | `0.215511208521` |
+| `landmark_observation_unknown` | `94.051539581699` | `0.665890789453` |
+
+La trayectoria inicial se obtiene integrando exactamente las mediciones de odometría.
+
+Por ello, el coste odométrico inicial es prácticamente cero.
+
+La inconsistencia inicial aparece principalmente en las observaciones de landmarks.
+
+La optimización permite pequeños residuos de odometría para reducir de manera global los errores pose-landmark.
+
+#### Métricas antes y después
+
+| Métrica | Inicial | Final |
+|---|---:|---:|
+| Coste total | `161.288478163` | `1.236753116` |
+| RMSE de posición de poses | `0.220038504 m` | `0.011611172 m` |
+| RMSE angular | `2.207686093°` | `0.109460483°` |
+| RMSE de landmarks desconocidos | `0.315865259 m` | `0.007285562 m` |
+| RMSE de observaciones | `0.198609042 m` | `0.014681971 m` |
+
+```text
+reducción del coste:
+99.233204 %
+
+reducción del RMSE de poses:
+94.723118 %
+
+reducción del RMSE de landmarks:
+97.693459 %
+
+reducción del RMSE de observaciones:
+92.607602 %
+```
+
+#### Evolución de la optimización
+
+| Iteración | Coste antes | Coste después | RMSE poses | RMSE landmarks | RMSE observaciones | $\lambda$ | $\lVert\Delta Y\rVert$ | Aceptada |
+|---:|---:|---:|---:|---:|---:|---:|---:|:---:|
+| `1` | `161.288478163057` | `1.508683968452` | `0.016637877 m` | `0.016534681 m` | `0.016841023 m` | `0.001` | `1.02357222135` | `sí` |
+| `2` | `1.508683968452` | `1.236754613418` | `0.011623186 m` | `0.007307279 m` | `0.014681279 m` | `0.00032` | `0.0369515579476` | `sí` |
+| `3` | `1.236754613418` | `1.236753115926` | `0.011611208 m` | `0.007285616 m` | `0.014681970 m` | `0.0001024` | `0.000114021822744` | `sí` |
+| `4` | `1.236753115926` | `1.236753115909` | `0.011611172 m` | `0.007285562 m` | `0.014681971 m` | `3.2768e-05` | `3.27368798014e-07` | `sí` |
+| `5` | `1.236753115909` | `1.236753115909` | `0.011611172 m` | `0.007285562 m` | `0.014681971 m` | `1.048576e-05` | `1.17991223576e-09` | `sí` |
+
+La primera iteración produce la corrección principal.
+
+Las iteraciones posteriores refinan poses y landmarks hasta que la norma del incremento es prácticamente nula.
+
+#### Anclaje y libertad de gauge
+
+| Sistema | Forma de $J$ | Rango | Nulidad |
+|---|---:|---:|---:|
+| Solo restricciones relativas | `(109, 50)` | `47` | `3` |
+| Con landmarks conocidos | `(131, 50)` | `50` | `0` |
+| Sistema completo | `(134, 50)` | `50` | `0` |
+
+Sin prior y sin observaciones hacia landmarks conocidos quedan tres libertades globales:
+
+```text
+traslación en x
+
+traslación en y
+
+rotación
+```
+
+Las observaciones hacia `l0` y `l1` eliminan esa libertad porque ambos landmarks poseen posiciones globales fijas.
+
+#### Dimensiones del sistema
+
+```text
+variables de poses:
+14 × 3 = 42
+
+variables de landmarks desconocidos:
+4 × 2 = 8
+
+estado completo:
+50
+
+filas de prior:
+3
+
+filas de odometría:
+13 × 3 = 39
+
+filas de observaciones:
+46 × 2 = 92
+
+filas totales:
+134
+```
+
+Por tanto:
+
+$$
+J\in\mathbb{R}^{134\times50}
+$$
+
+$$
+H\in\mathbb{R}^{50\times50}
+$$
+
+#### Complemento de Schur
+
+La partición utilizada es:
+
+$$
+H=
+\begin{bmatrix}
+H_{pp}&H_{pl}\\
+H_{lp}&H_{ll}
+\end{bmatrix}
+$$
+
+La Hessiana reducida sobre poses es:
+
+$$
+H_{\mathrm{red}}
+=
+H_{pp}
+-
+H_{pl}H_{ll}^{-1}H_{lp}
+$$
+
+Sus dimensiones son:
+
+```text
+H completa:
+50 × 50
+
+bloque de poses:
+42 × 42
+
+bloque de landmarks:
+8 × 8
+
+H reducida:
+42 × 42
+```
+
+El complemento de Schur muestra cómo los landmarks pueden eliminarse temporalmente del sistema lineal sin perder su efecto sobre las poses.
+
+#### Resumen de la validación
+
+| Magnitud | Resultado |
+|---|---:|
+| Poses | `14` |
+| Landmarks | `6` |
+| Landmarks conocidos | `2` |
+| Landmarks desconocidos | `4` |
+| Odometrías | `13` |
+| Observaciones | `46` |
+| Factores totales | `60` |
+| Dimensión del estado | `50` |
+| Estados didácticos | `71` |
+| Iteraciones | `5` |
+| Convergencia | `sí` |
+| Forma de J | `(134, 50)` |
+| Forma de H | `(50, 50)` |
+| Forma de Schur | `(42, 42)` |
+
+La idea central del código es:
+
+```text
+la odometría crea una trayectoria inicial con deriva
+
+las observaciones conectan poses y landmarks
+
+los landmarks conocidos fijan referencias globales
+
+los landmarks desconocidos amplían el estado
+
+la optimización mueve poses y landmarks variables
+
+los landmarks conocidos permanecen inmóviles
+
+el complemento de Schur reduce el sistema sobre poses
+```
+
+---
+
+### 6.4.46. Resultado visual
+
+![Landmarks en SLAM: geometría real, estimación inicial y resultado optimizado](https://raw.githubusercontent.com/IvanCS-Chenfu/M-todos-Matem-ticos/main/Grafos/assets/06_graph_slam/04_landmarks_slam.png)
+
+La figura resume el experimento en tres paneles.
+
+#### Panel izquierdo: geometría real
+
+Muestra:
+
+- la trayectoria real;
+- las catorce poses;
+- las orientaciones del robot;
+- los seis landmarks;
+- las líneas de observación válidas;
+- la diferencia entre landmarks conocidos y desconocidos.
+
+Las líneas pose-landmark solo aparecen cuando la referencia está dentro del campo de visión y del alcance del sensor.
+
+#### Panel central: estimación inicial
+
+Muestra:
+
+- la trayectoria obtenida por odometría;
+- la deriva acumulada;
+- los landmarks conocidos en su posición exacta;
+- los landmarks desconocidos inicializados desde las observaciones;
+- las inconsistencias entre poses, referencias y mediciones.
+
+Los landmarks `l0` y `l1` ya actúan como referencias globales.
+
+Los landmarks `l2`, `l3`, `l4` y `l5` comienzan desplazados.
+
+#### Panel derecho: resultado optimizado
+
+Muestra:
+
+- la trayectoria corregida;
+- las poses optimizadas;
+- los landmarks desconocidos corregidos;
+- los landmarks conocidos sin movimiento;
+- las observaciones pose-landmark satisfechas de forma coherente.
+
+La optimización reduce:
+
+```text
+RMSE de poses:
+0.220039 m
+→
+0.011611 m
+
+RMSE de landmarks:
+0.315865 m
+→
+0.007286 m
+
+RMSE de observaciones:
+0.198609 m
+→
+0.014682 m
+```
+
+La imagen deja claro que:
+
+```text
+los landmarks conocidos
+permanecen fijos
+
+las poses
+se corrigen
+
+los landmarks desconocidos
+también se corrigen
+```
+
+La gráfica inferior muestra la evolución normalizada del coste y de los errores.
+
+El mayor cambio se produce durante la primera iteración.
+
+---
+
+### 6.4.47. Vídeo o demostración visual
+
+[04_landmarks_slam.webm](https://github.com/user-attachments/assets/892b761a-94d6-4ce1-9662-f10e93900026)
+
+El vídeo graba la demostración completa desde la aparición del entorno hasta el resultado optimizado.
+
+La secuencia comienza presentando:
+
+```text
+poses = estados del robot
+
+landmarks = referencias del entorno
+
+observaciones = aristas pose-landmark
+```
+
+Después aparecen los seis landmarks.
+
+Se distinguen:
+
+```text
+l0 y l1:
+conocidos y fijos
+
+l2, l3, l4 y l5:
+desconocidos y variables
+```
+
+El robot avanza pose a pose.
+
+En cada posición se muestra:
+
+- su orientación;
+- el campo de visión;
+- el alcance;
+- los landmarks visibles;
+- las nuevas líneas de observación;
+- el identificador de cada referencia.
+
+La trayectoria odométrica acumula deriva mientras se incorporan las trece mediciones consecutivas.
+
+Cuando aparece un landmark conocido, la observación relaciona la pose con una posición global fija.
+
+Cuando aparece por primera vez un landmark desconocido, se crea una estimación inicial.
+
+Las observaciones posteriores refinan esa estimación.
+
+El vídeo muestra progresivamente una estructura como:
+
+```text
+x2 ─ l2
+
+x3 ─ l2
+
+x4 ─ l2
+```
+
+Esto deja claro que un mismo landmark conecta varias poses.
+
+Después se presenta el grafo completo:
+
+```text
+14 poses
+
+6 landmarks
+
+13 odometrías
+
+46 observaciones
+
+1 prior
+```
+
+Comienza la optimización conjunta.
+
+En cada iteración se muestran:
+
+```text
+coste total
+
+RMSE de poses
+
+RMSE de landmarks
+
+RMSE de observaciones
+
+damping
+
+norma del incremento
+
+aceptación del paso
+```
+
+La evolución principal es:
+
+| Iteración | Coste | RMSE poses | RMSE landmarks | RMSE observaciones |
+|---:|---:|---:|---:|---:|
+| `0` | `161.288478163` | `0.220038504 m` | `0.315865259 m` | `0.198609042 m` |
+| `1` | `1.508683968` | `0.016637877 m` | `0.016534681 m` | `0.016841023 m` |
+| `2` | `1.236754613` | `0.011623186 m` | `0.007307279 m` | `0.014681279 m` |
+| `3` | `1.236753116` | `0.011611208 m` | `0.007285616 m` | `0.014681970 m` |
+| `4` | `1.236753116` | `0.011611172 m` | `0.007285562 m` | `0.014681971 m` |
+| `5` | `1.236753116` | `0.011611172 m` | `0.007285562 m` | `0.014681971 m` |
+
+Durante la primera iteración se observa un movimiento apreciable de la trayectoria y de los landmarks desconocidos.
+
+Los landmarks conocidos permanecen inmóviles durante toda la animación.
+
+Las iteraciones restantes refinan la solución hasta alcanzar:
+
+```text
+coste:
+1.236753
+
+RMSE de poses:
+0.011611 m
+
+RMSE de landmarks:
+0.007286 m
+
+RMSE de observaciones:
+0.014682 m
+```
+
+El vídeo termina mostrando simultáneamente:
+
+```text
+trayectoria real
+
+trayectoria inicial
+
+trayectoria optimizada
+
+landmarks reales
+
+landmarks iniciales
+
+landmarks optimizados
+
+landmarks conocidos fijos
+
+líneas de observación
+
+curvas de convergencia
+```
+
+El mensaje final es:
+
+```text
+las observaciones conectan
+trayectoria y mapa
+
+los landmarks conocidos
+aportan anclaje global
+
+los landmarks desconocidos
+se estiman junto con las poses
+
+la optimización conjunta
+reduce la deriva y mejora el mapa
+```
+
+---
+
+### 6.4.48. Resumen rápido
+
+- Un landmark es una referencia estable del entorno.
+- Puede ser puntual, geométrico, visual o semántico.
+- Un landmark puede ser conocido.
+- También puede ser una variable desconocida.
+- Las poses y landmarks forman tipos distintos de nodos.
+- Las observaciones crean aristas pose-landmark.
+- El grafo de observaciones es bipartito.
+- La medición depende del sensor.
+- Puede medirse posición relativa.
+- Puede medirse rango.
+- Puede medirse rumbo.
+- Puede medirse rango y rumbo.
+- Una cámara mide normalmente píxeles.
+- La función de medición predice la observación.
+- El residuo compara medida y predicción.
+- La covarianza representa incertidumbre.
+- La información pondera el factor.
+- Un landmark conocido restringe la pose.
+- Un landmark desconocido amplía el estado.
+- Un landmark parcialmente conocido admite un prior.
+- Una observación monocular no determina profundidad.
+- La triangulación utiliza varias vistas.
+- La línea base condiciona la profundidad.
+- La profundidad inversa ayuda con puntos lejanos.
+- Un landmark observado una vez es débil.
+- Varias observaciones crean redundancia.
+- Un landmark compartido conecta poses.
+- Puede actuar como cierre indirecto.
+- La asociación de datos es esencial.
+- Una asociación incorrecta produce un outlier.
+- El detector localiza características.
+- El descriptor ayuda a identificarlas.
+- OpenCV puede participar en detección y geometría.
+- AprilTags aportan identidad explícita.
+- Un AprilTag conocido puede anclar el sistema.
+- Un AprilTag desconocido puede mapearse.
+- Los landmarks visuales pueden ser puntos 3D.
+- Los landmarks semánticos representan objetos.
+- Los mapas semánticos combinan significado y geometría.
+- Los objetos dinámicos no son buenas referencias estáticas.
+- Cada factor depende de una pose y un landmark.
+- El jacobiano contiene dos bloques por observación.
+- La Hessiana conserva estructura dispersa.
+- Puede eliminarse temporalmente el bloque de landmarks.
+- El complemento de Schur reduce el sistema.
+- Sin referencia global existe gauge.
+- Un prior o landmark conocido elimina el gauge.
+- Los kernels robustos limitan asociaciones incorrectas.
+- El front-end detecta y asocia.
+- El back-end optimiza poses y mapa.
+
+---
+
+### 6.4.49. Conexiones con otras páginas
+
+| Página o concepto | Relación |
+|---|---|
+| [6.1. Introducción a SLAM](https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos-(4)#61-introducci%C3%B3n-a-slam) | Introduce trayectoria, sensores y deriva |
+| [6.2. Pose Graph SLAM](https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos-(4)#62-pose-graph-slam) | Compara grafos solo de poses con grafos pose-landmark |
+| [6.3. Loop closure](https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos-(5)#63-loop-closure-o-cierre-de-bucle) | Un landmark compartido puede generar una relación de largo alcance |
+| [5.1. Grafos de restricciones](https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos-(3)#51-de-grafos-normales-a-grafos-de-restricciones) | Interpreta poses, landmarks y factores |
+| [5.2. Mediciones, predicciones y errores](https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos-(3)#52-variables-mediciones-predicciones-y-errores) | Define la función de observación |
+| [5.3. Funciones de coste](https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos-(3)#53-funciones-de-coste-y-mínimos-cuadrados) | Integra observaciones en el objetivo |
+| [5.4. Incertidumbre](https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos-(3)#54-incertidumbre-covarianza-y-matriz-de-información) | Pondera las mediciones |
+| [5.5. Priors](https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos-(4)#55-priors-y-anclaje-del-grafo) | Ancla poses o landmarks conocidos |
+| [5.6. Optimización no lineal](https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos-(4)#56-optimizaci%C3%B3n-no-lineal) | Ajusta trayectoria y mapa |
+| [5.7. Jacobianos y estructura dispersa](https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos-(4)#57-jacobianos-y-estructura-dispersa) | Explica los bloques pose-landmark |
+| OpenCV | Detección, descripción, asociación y geometría visual |
+| AprilTags | Landmarks identificables con pose relativa |
+| Detección de características | Genera observaciones visuales |
+| Descriptores | Permiten reconocer landmarks |
+| Asociación de datos | Relaciona observaciones y variables |
+| Triangulación | Inicializa puntos 3D |
+| Bundle adjustment | Optimiza poses y landmarks visuales |
+| Complemento de Schur | Elimina landmarks del sistema reducido |
+| LiDAR | Detecta puntos, líneas, planos y reflectores |
+| Mapas semánticos | Añaden clases y objetos al mapa |
+| RANSAC | Rechaza correspondencias incorrectas |
+| Kernels robustos | Reducen la influencia de outliers |
+| Sensor de profundidad | Inicializa landmarks 3D directamente |
+| Balizas | Proporcionan referencias identificables |
+| GNSS | Puede complementar referencias globales |
+
+---
+
+### 6.4.50. Siguiente lectura recomendada
+
+Después de comprender los landmarks, la continuidad natural es:
+
+```text
+sensor
+→ detección
+
+detección
+→ descriptor
+
+descriptor
+→ asociación de datos
+
+asociación
+→ factor pose-landmark
+
+factores
+→ optimización conjunta
+
+optimización
+→ trayectoria y mapa
+```
+
+Las siguientes lecturas recomendadas son:
+
+1. **Asociación de datos**  
+   Para estudiar cómo se decide qué observación corresponde a cada landmark.
+
+2. **Triangulación y geometría multivista**  
+   Para inicializar landmarks visuales 3D.
+
+3. **Bundle adjustment**  
+   Para optimizar conjuntamente poses de cámara y puntos 3D.
+
+4. **Complemento de Schur**  
+   Para resolver eficientemente sistemas con muchos landmarks.
+
+5. **AprilTags y marcadores fiduciales**  
+   Para utilizar referencias con identidad explícita.
+
+6. **OpenCV y detección de características**  
+   Para conectar el modelo matemático con imágenes reales.
+
+7. **Mapas semánticos**  
+   Para representar objetos y regiones con significado.
+
+8. **Landmarks dinámicos**  
+   Para distinguir referencias estáticas de objetos móviles.
+
+> **Idea de continuidad:**  
+> Los landmarks permiten que el robot relacione su trayectoria con elementos persistentes del entorno. Cuando la referencia es conocida, aporta anclaje global. Cuando es desconocida, se convierte en una variable del mapa. Las observaciones repetidas conectan poses y landmarks, reducen incertidumbre y permiten estimar conjuntamente dónde está el robot y cómo está organizado el entorno.
 
 ---
 
@@ -165,7 +9283,7 @@ flowchart LR
     O --> L
 
     click X "https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos-(4)#62-pose-graph-slam"
-    click L "https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos-(4)#64-landmarks-en-slam"
+    click L "https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos-(5)#64-landmarks-en-slam"
     click C "https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos-(3)#53-funciones-de-coste-y-m%C3%ADnimos-cuadrados"
 ```
 
@@ -3881,14 +12999,14 @@ los jacobianos permiten corregir el estado
 |---|---|
 | [6.1. Introducción a SLAM](https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos-(4)#61-introducci%C3%B3n-a-slam) | Sitúa las observaciones dentro del problema SLAM |
 | [6.2. Pose Graph SLAM](https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos-(4)#62-pose-graph-slam) | Compara factores pose-pose con factores pose-landmark |
-| [6.3. Loop closure](https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos-(4)#63-loop-closure-o-cierre-de-bucle) | Utiliza la misma idea de medición, predicción y residuo |
-| [6.4. Landmarks en SLAM](https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos-(4)#64-landmarks-en-slam) | Introduce las variables y observaciones pose-landmark |
+| [6.3. Loop closure](https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos-(5)#63-loop-closure-o-cierre-de-bucle) | Utiliza la misma idea de medición, predicción y residuo |
+| [6.4. Landmarks en SLAM](https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos-(5)#64-landmarks-en-slam) | Introduce las variables y observaciones pose-landmark |
 | [5.1. Grafos de restricciones](https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos-(3)#51-de-grafos-normales-a-grafos-de-restricciones) | Interpreta la observación como factor |
 | [5.2. Mediciones, predicciones y errores](https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos-(3)#52-variables-mediciones-predicciones-y-errores) | Define la estructura general del residuo |
 | [5.3. Funciones de coste](https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos-(3)#53-funciones-de-coste-y-m%C3%ADnimos-cuadrados) | Convierte el residuo en objetivo |
 | [5.4. Incertidumbre](https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos-(3)#54-incertidumbre-covarianza-y-matriz-de-informaci%C3%B3n) | Pondera distancia y ángulo |
-| [5.6. Optimización no lineal](https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos-(3)#56-optimizaci%C3%B3n-no-lineal) | Reduce los residuos iterativamente |
-| [5.7. Jacobianos y estructura dispersa](https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos-(3)#57-jacobianos-y-estructura-dispersa) | Explica los bloques pose y landmark |
+| [5.6. Optimización no lineal](https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos-(4)#56-optimizaci%C3%B3n-no-lineal) | Reduce los residuos iterativamente |
+| [5.7. Jacobianos y estructura dispersa](https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos-(4)#57-jacobianos-y-estructura-dispersa) | Explica los bloques pose y landmark |
 | Calibración extrínseca | Relaciona el marco del robot y el sensor |
 | Calibración intrínseca | Afecta a la predicción visual |
 | Geometría 2D | Define rango, rumbo y transformaciones |
@@ -4075,7 +13193,7 @@ flowchart LR
     F --> O
 
     click F "https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos-(3)#51-de-grafos-normales-a-grafos-de-restricciones"
-    click O "https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos-(3)#56-optimizaci%C3%B3n-no-lineal"
+    click O "https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos-(4)#56-optimizaci%C3%B3n-no-lineal"
 ```
 
 La idea central es:
@@ -7821,15 +16939,15 @@ deben convertirse en aristas
 |---|---|
 | [6.1. Introducción a SLAM](https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos-(4)#61-introducci%C3%B3n-a-slam) | Sitúa la asociación dentro del front-end |
 | [6.2. Pose Graph SLAM](https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos-(4)#62-pose-graph-slam) | Las asociaciones verificadas originan restricciones |
-| [6.3. Loop closure](https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos-(4)#63-loop-closure-o-cierre-de-bucle) | Un cierre de ciclo es una asociación global de lugares |
-| [6.4. Landmarks en SLAM](https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos-(4)#64-landmarks-en-slam) | Define las entidades que deben asociarse |
-| [6.5. Error pose-landmark](https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos-(4)#65-error-de-observaci%C3%B3n-pose-landmark) | Proporciona la innovación geométrica |
+| [6.3. Loop closure](https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos-(5)#63-loop-closure-o-cierre-de-bucle) | Un cierre de ciclo es una asociación global de lugares |
+| [6.4. Landmarks en SLAM](https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos-(5)#64-landmarks-en-slam) | Define las entidades que deben asociarse |
+| [6.5. Error pose-landmark](https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos-(5)#65-error-de-observaci%C3%B3n-pose-landmark) | Proporciona la innovación geométrica |
 | [5.1. Grafos de restricciones](https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos-(3)#51-de-grafos-normales-a-grafos-de-restricciones) | Una asociación aceptada crea un factor |
 | [5.2. Mediciones, predicciones y errores](https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos-(3)#52-variables-mediciones-predicciones-y-errores) | Define la compatibilidad medida-predicción |
 | [5.3. Funciones de coste](https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos-(3)#53-funciones-de-coste-y-m%C3%ADnimos-cuadrados) | Convierte residuos en costes |
 | [5.4. Incertidumbre](https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos-(3)#54-incertidumbre-covarianza-y-matriz-de-informaci%C3%B3n) | Permite calcular Mahalanobis y gates |
-| [5.6. Optimización no lineal](https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos-(3)#56-optimizaci%C3%B3n-no-lineal) | Utiliza los factores derivados de asociaciones |
-| [5.7. Jacobianos](https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos-(3)#57-jacobianos-y-estructura-dispersa) | Propaga incertidumbre a la observación |
+| [5.6. Optimización no lineal](https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos-(4)#56-optimizaci%C3%B3n-no-lineal) | Utiliza los factores derivados de asociaciones |
+| [5.7. Jacobianos](https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos-(4)#57-jacobianos-y-estructura-dispersa) | Propaga incertidumbre a la observación |
 | ORB-SLAM3 | Asocia características, keyframes y puntos del mapa |
 | OpenCV | Ofrece detectores, descriptores, matchers, PnP y RANSAC |
 | Matching de descriptores | Genera candidatos visuales |
@@ -8019,8 +17137,8 @@ flowchart LR
     O --> X
 
     click E "https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos-(3)#52-variables-mediciones-predicciones-y-errores"
-    click H "https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos-(3)#57-jacobianos-y-estructura-dispersa"
-    click O "https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos-(3)#56-optimizaci%C3%B3n-no-lineal"
+    click H "https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos-(4)#57-jacobianos-y-estructura-dispersa"
+    click O "https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos-(4)#56-optimizaci%C3%B3n-no-lineal"
 ```
 
 La idea central es:
@@ -11762,16 +20880,16 @@ sigue siendo la primera defensa
 |---|---|
 | [6.1. Introducción a SLAM](https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos-(4)#61-introducci%C3%B3n-a-slam) | Sitúa los outliers dentro del sistema completo |
 | [6.2. Pose Graph SLAM](https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos-(4)#62-pose-graph-slam) | Aplica kernels a restricciones pose-pose |
-| [6.3. Loop closure](https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos-(4)#63-loop-closure-o-cierre-de-bucle) | Los cierres falsos motivan la robustez |
-| [6.4. Landmarks en SLAM](https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos-(4)#64-landmarks-en-slam) | Aplica kernels a factores pose-landmark |
-| [6.5. Error pose-landmark](https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos-(4)#65-error-de-observaci%C3%B3n-pose-landmark) | Proporciona el residuo que será robustificado |
+| [6.3. Loop closure](https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos-(5)#63-loop-closure-o-cierre-de-bucle) | Los cierres falsos motivan la robustez |
+| [6.4. Landmarks en SLAM](https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos-(5)#64-landmarks-en-slam) | Aplica kernels a factores pose-landmark |
+| [6.5. Error pose-landmark](https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos-(5)#65-error-de-observaci%C3%B3n-pose-landmark) | Proporciona el residuo que será robustificado |
 | [6.6. Asociación de datos](https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos-(5)#66-asociaci%C3%B3n-de-datos) | Evita crear factores falsos |
 | [5.1. Grafos de restricciones](https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos-(3)#51-de-grafos-normales-a-grafos-de-restricciones) | Define factores y aristas |
 | [5.2. Mediciones y errores](https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos-(3)#52-variables-mediciones-predicciones-y-errores) | Define los residuos |
 | [5.3. Funciones de coste](https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos-(3)#53-funciones-de-coste-y-m%C3%ADnimos-cuadrados) | Introduce el objetivo cuadrático |
 | [5.4. Incertidumbre](https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos-(3)#54-incertidumbre-covarianza-y-matriz-de-informaci%C3%B3n) | Normaliza los errores |
-| [5.6. Optimización no lineal](https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos-(3)#56-optimizaci%C3%B3n-no-lineal) | Resuelve el objetivo robusto |
-| [5.7. Jacobianos](https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos-(3)#57-jacobianos-y-estructura-dispersa) | Construye Hessiana y gradiente |
+| [5.6. Optimización no lineal](https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos-(4)#56-optimizaci%C3%B3n-no-lineal) | Resuelve el objetivo robusto |
+| [5.7. Jacobianos](https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos-(4)#57-jacobianos-y-estructura-dispersa) | Construye Hessiana y gradiente |
 | Robust kernels | Nombre general de las funciones de pérdida robusta |
 | Huber | Kernel convexo de influencia limitada |
 | Cauchy | Kernel redescendente suave |
@@ -15539,16 +24657,16 @@ crea un mapa global coherente
 |---|---|
 | [6.1. Introducción a SLAM](https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos-(4)#61-introducci%C3%B3n-a-slam) | Extiende SLAM de un robot a varios agentes |
 | [6.2. Pose Graph SLAM](https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos-(4)#62-pose-graph-slam) | Cada robot construye un pose graph local |
-| [6.3. Loop closure](https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos-(4)#63-loop-closure-o-cierre-de-bucle) | Un encuentro inter-robot actúa como cierre entre grafos |
-| [6.4. Landmarks en SLAM](https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos-(4)#64-landmarks-en-slam) | Los landmarks compartidos conectan mapas |
-| [6.5. Error pose-landmark](https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos-(4)#65-error-de-observaci%C3%B3n-pose-landmark) | Permite crear factores compartidos mediante landmarks |
+| [6.3. Loop closure](https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos-(5)#63-loop-closure-o-cierre-de-bucle) | Un encuentro inter-robot actúa como cierre entre grafos |
+| [6.4. Landmarks en SLAM](https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos-(5)#64-landmarks-en-slam) | Los landmarks compartidos conectan mapas |
+| [6.5. Error pose-landmark](https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos-(5)#65-error-de-observaci%C3%B3n-pose-landmark) | Permite crear factores compartidos mediante landmarks |
 | [6.6. Asociación de datos](https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos-(5)#66-asociaci%C3%B3n-de-datos) | Identifica lugares comunes entre robots |
 | [6.7. Funciones robustas](https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos-(5)#67-funciones-robustas) | Atenúa restricciones inter-robot falsas |
 | [5.1. Grafos de restricciones](https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos-(3)#51-de-grafos-normales-a-grafos-de-restricciones) | Define nodos y factores del grafo global |
 | [5.2. Mediciones y errores](https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos-(3)#52-variables-mediciones-predicciones-y-errores) | Define residuos inter-robot |
 | [5.4. Incertidumbre](https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos-(3)#54-incertidumbre-covarianza-y-matriz-de-informaci%C3%B3n) | Pondera transformaciones compartidas |
-| [5.6. Optimización no lineal](https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos-(3)#56-optimizaci%C3%B3n-no-lineal) | Refina el grafo multi-robot |
-| [5.7. Jacobianos](https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos-(3)#57-jacobianos-y-estructura-dispersa) | Construye el sistema global por bloques |
+| [5.6. Optimización no lineal](https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos-(4)#56-optimizaci%C3%B3n-no-lineal) | Refina el grafo multi-robot |
+| [5.7. Jacobianos](https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos-(4)#57-jacobianos-y-estructura-dispersa) | Construye el sistema global por bloques |
 | Fusión de mapas | Alinea representaciones creadas por agentes diferentes |
 | Transformación entre marcos | Relaciona $W_A$ y $W_B$ |
 | $SE(2)$ | Modelo de transformación rígida plana |
@@ -15645,3299 +24763,21 @@ Las siguientes lecturas recomendadas son:
 
 ---
 
-<a id="7-herramientas-ejercicios-y-proyecto-final"></a>
+<a id="continuacion-en-grafos-6"></a>
 
-# 7. Herramientas, ejercicios y proyecto final
+## ➡️ Continuación de la hoja
 
-Las hojas anteriores han construido la base matemática y algorítmica necesaria para comprender la optimización de grafos:
+### [Grafos (6) →](https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos-(6))
+- **7. Herramientas, ejercicios y proyecto final.**
+- **8. Resumen, códigos y conexiones.**
 
-```text
-variables
+> **Siguiente lectura recomendada:**  
+> [7.1. Librerías y herramientas de optimización de grafos](https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos-(6)#7-1-librerias-y-herramientas-de-optimizacion-de-grafos)
 
-mediciones
-
-predicciones
-
-residuos
-
-covarianzas
-
-matrices de información
-
-Jacobianos
-
-mínimos cuadrados
-
-Gauss-Newton
-
-Levenberg-Marquardt
-
-estructura dispersa
-
-loop closures
-
-asociación de datos
-
-funciones robustas
-
-SLAM multi-robot
-```
-
-Este capítulo conecta esos conceptos con herramientas reales de robótica y visión por computador.
-
-El objetivo ya no será únicamente implementar cada operación desde cero.
-
-También se estudiará cómo:
-
-- elegir una librería adecuada;
-- traducir un modelo matemático a su API;
-- instalar dependencias;
-- reproducir experimentos;
-- utilizar conjuntos de datos;
-- comparar resultados;
-- integrar el optimizador con sensores y middleware;
-- preparar ejercicios progresivos;
-- diseñar un proyecto final;
-- documentar correctamente un TFG.
-
-La idea general del capítulo es:
-
-```text
-teoría matemática
-
-→ implementación propia
-
-→ librería de optimización
-
-→ sistema de SLAM completo
-
-→ integración con ROS2 y simulación
-
-→ evaluación experimental
-
-→ proyecto final
-```
-
-```mermaid
-flowchart LR
-    T["Teoría de grafos<br/>y mínimos cuadrados"]
-    I["Implementación propia"]
-    L["Librerías de optimización"]
-    S["Sistemas SLAM completos"]
-    R["ROS2 y sensores"]
-    G["Gazebo y datasets"]
-    E["Evaluación"]
-    P["Proyecto final"]
-
-    T --> I
-    I --> L
-    L --> S
-    S --> R
-    R --> G
-    G --> E
-    E --> P
-```
-
-En este capítulo se distinguirán tres niveles.
-
-| Nivel | Objetivo |
-|---|---|
-| Matemático | Comprender el coste, los residuos, los Jacobianos y la incertidumbre |
-| Algorítmico | Implementar y depurar un optimizador |
-| De sistema | Integrar sensores, front-end, back-end, comunicación y visualización |
-
-> **Idea principal:**  
-> Una librería no sustituye la comprensión matemática. La librería automatiza estructuras, derivadas, sistemas lineales y estrategias numéricas, pero el usuario sigue siendo responsable de definir correctamente las variables, mediciones, marcos, incertidumbres, asociaciones y condiciones de gauge.
-
----
-
-<a id="7-1-librerias-y-herramientas-de-optimizacion-de-grafos"></a>
-
-## 7.1. Librerías y herramientas de optimización de grafos
-
-En robótica existen herramientas con objetivos muy diferentes.
-
-Algunas son optimizadores genéricos.
-
-Otras representan explícitamente grafos de factores.
-
-Otras implementan un sistema de SLAM completo.
-
-```text
-optimizador genérico:
-SciPy
-Ceres Solver
-
-optimizador de grafos:
-g2o
-GTSAM
-
-sistema SLAM completo:
-ORB-SLAM3
-Cartographer
-RTAB-Map
-```
-
-Esta clasificación evita una confusión frecuente.
-
-```text
-Ceres no es ORB-SLAM3
-
-g2o no es un sensor
-
-GTSAM no detecta características por sí solo
-
-SciPy no crea automáticamente un pose graph
-
-Cartographer no es únicamente un optimizador
-
-RTAB-Map no es únicamente detección de loop closure
-```
-
-La cadena completa puede representarse como:
-
-```mermaid
-flowchart LR
-    S["Sensores<br/>cámara · LiDAR · IMU · odometría"]
-    F["Front-end<br/>features · scan matching · tracking"]
-    D["Asociación de datos<br/>correspondencias · loop closure"]
-    G["Grafo<br/>poses · landmarks · submapas"]
-    R["Factores<br/>prior · odometría · observaciones"]
-    O["Optimizador<br/>GN · LM · Dogleg · iSAM2"]
-    C["Trayectoria corregida"]
-    M["Mapa coherente"]
-
-    S --> F
-    F --> D
-    D --> G
-    G --> R
-    R --> O
-    O --> C
-    O --> M
-```
-
-La primera versión de esta hoja no obligará a instalar todas las dependencias complejas.
-
-El orden recomendado será:
-
-```text
-primero:
-SciPy
-
-después:
-GTSAM mediante Python
-
-ampliación:
-g2o y Ceres en C++
-
-sistemas completos:
-ORB-SLAM3, Cartographer y RTAB-Map
-```
-
----
-
-### 7.1.1. Objetivo del apartado
-
-El objetivo es conocer qué herramienta resulta adecuada para cada problema.
-
-No se pretende dominar todas las APIs en una única hoja.
-
-Se pretende poder responder preguntas como:
-
-```text
-¿quiero aprender el algoritmo?
-
-¿quiero resolver un pose graph pequeño?
-
-¿necesito optimización incremental?
-
-¿necesito bundle adjustment?
-
-¿quiero un sistema visual completo?
-
-¿quiero SLAM 2D con LiDAR?
-
-¿quiero RGB-D y ROS2?
-
-¿necesito integrar un proyecto de TFG?
-```
-
----
-
-### 7.1.2. Qué aprenderás
-
-Al finalizar este apartado deberías poder:
-
-1. distinguir optimizador y sistema SLAM;
-2. clasificar g2o, GTSAM, Ceres y SciPy;
-3. clasificar ORB-SLAM3, Cartographer y RTAB-Map;
-4. relacionar cada herramienta con los conceptos matemáticos anteriores;
-5. identificar variables y factores en cada API;
-6. distinguir optimización batch e incremental;
-7. distinguir derivadas analíticas, numéricas y automáticas;
-8. seleccionar Gauss-Newton, Levenberg-Marquardt o Dogleg;
-9. reconocer el papel de la estructura dispersa;
-10. reconocer el complemento de Schur;
-11. utilizar funciones robustas;
-12. comprender los manifolds;
-13. fijar correctamente el gauge;
-14. valorar la facilidad de instalación;
-15. valorar el lenguaje de programación;
-16. valorar la madurez de las bindings de Python;
-17. valorar la integración con ROS2;
-18. distinguir librería mantenida y proyecto con mantenimiento limitado;
-19. reconocer implicaciones de licencia;
-20. conocer las dependencias principales;
-21. crear un entorno Python reproducible;
-22. preparar un proyecto CMake;
-23. interpretar un ejemplo mínimo de SciPy;
-24. interpretar un ejemplo mínimo de GTSAM;
-25. interpretar un ejemplo mínimo de g2o;
-26. interpretar un ejemplo mínimo de Ceres;
-27. interpretar la ejecución de ORB-SLAM3;
-28. interpretar una configuración de Cartographer;
-29. interpretar una ejecución de RTAB-Map;
-30. comparar ventajas y desventajas;
-31. seleccionar una herramienta para un TFG;
-32. separar front-end y back-end;
-33. relacionar OpenCV con el front-end;
-34. relacionar ROS2 con la comunicación;
-35. relacionar TF2 con los marcos;
-36. relacionar Gazebo con la simulación;
-37. utilizar datasets para evaluar;
-38. definir métricas;
-39. registrar versiones;
-40. crear scripts de instalación;
-41. documentar parámetros;
-42. evitar dependencias innecesarias;
-43. planificar ampliaciones futuras;
-44. reconocer errores comunes;
-45. preparar ejemplos por librería;
-46. interpretar el pipeline visual;
-47. decidir si un vídeo aporta valor;
-48. resumir la elección de herramientas;
-49. conectar el apartado con las hojas anteriores;
-50. preparar los ejercicios y el proyecto final.
-
----
-
-### 7.1.3. Tres categorías de herramientas
-
-#### Optimizadores numéricos generales
-
-Reciben un vector de parámetros y una función de coste o de residuos.
-
-Ejemplos:
-
-```text
-SciPy
-
-Ceres Solver
-```
-
-El usuario debe organizar explícitamente:
-
-- índices;
-- variables;
-- bloques de parámetros;
-- conectividad;
-- gauge;
-- residuos;
-- visualización.
-
-#### Optimizadores de grafos o factores
-
-Representan de forma explícita:
-
-```text
-variables
-
-factores
-
-modelos de ruido
-
-valores iniciales
-```
-
-Ejemplos:
-
-```text
-g2o
-
-GTSAM
-```
-
-#### Sistemas completos de SLAM
-
-Incluyen, además del back-end:
-
-- lectura de sensores;
-- tracking;
-- extracción de características;
-- scan matching;
-- place recognition;
-- loop closure;
-- gestión de mapas;
-- visualización;
-- persistencia.
-
-Ejemplos:
-
-```text
-ORB-SLAM3
-
-Cartographer
-
-RTAB-Map
-```
-
----
-
-### 7.1.4. Criterios de selección
-
-Una herramienta debe elegirse por requisitos, no por popularidad.
-
-| Criterio | Pregunta |
-|---|---|
-| Objetivo docente | ¿Se quiere ver cada ecuación? |
-| Tamaño del problema | ¿Decenas, miles o millones de variables? |
-| Tipo de problema | ¿Pose graph, bundle adjustment, sensor fusion o scan matching? |
-| Ejecución | ¿Batch o incremental? |
-| Lenguaje | ¿Python o C++? |
-| Derivadas | ¿Analíticas, numéricas o automáticas? |
-| Estructura | ¿La API representa factores explícitamente? |
-| Robustez | ¿Incluye kernels robustos? |
-| Manifolds | ¿Trabaja correctamente en $SO(3)$ y $SE(3)$? |
-| Sensores | ¿Cámara, LiDAR, IMU, RGB-D? |
-| ROS2 | ¿Existe integración mantenida? |
-| Licencia | ¿Es compatible con el proyecto? |
-| Mantenimiento | ¿La herramienta recibe actualizaciones? |
-| Reproducibilidad | ¿Puede fijarse la versión con facilidad? |
-| Instalación | ¿Compila de forma razonable en el sistema objetivo? |
-
----
-
-### 7.1.5. Núcleo matemático común
-
-Todas las herramientas terminan resolviendo alguna variante de:
-
-```math
-Y^*
-=
-\arg\min_Y
-\sum_i
-\rho_i
-\left(
-e_i(Y)^T
-\Omega_i
-e_i(Y)
-\right)
-```
-
-donde:
-
-- $Y$ contiene las variables;
-- $e_i$ es el residuo;
-- $\Omega_i$ es la información;
-- $\rho_i$ es una pérdida opcionalmente robusta.
-
-La diferencia principal está en quién construye cada elemento.
-
-| Herramienta | Variables | Factores | Jacobianos | Sistema lineal |
-|---|---|---|---|---|
-| Implementación propia | Usuario | Usuario | Usuario | Usuario |
-| SciPy | Usuario | Implícitos en residuos | Usuario o diferencias finitas | SciPy |
-| Ceres | Bloques de parámetros | Bloques residuales | Auto, analítico o numérico | Ceres |
-| g2o | Vértices | Aristas | Tipo de arista | g2o |
-| GTSAM | `Values` | `FactorGraph` | Factor o expresiones | GTSAM |
-| Sistemas SLAM | Internos | Internos | Internos | Back-end integrado |
-
----
-
-### 7.1.6. Variables y estado
-
-En las hojas anteriores se han utilizado:
-
-```text
-pose 2D:
-[x, y, theta]
-
-pose 3D:
-traslación + rotación
-
-landmark:
-[x, y] o [x, y, z]
-
-calibración
-
-bias de IMU
-
-transformación entre mapas
-```
-
-Las librerías representan estas variables de forma diferente.
-
-```text
-g2o:
-VertexSE2, VertexSE3, vertices personalizados
-
-GTSAM:
-Pose2, Pose3, Point2, Point3, imuBias, Values
-
-Ceres:
-arrays o bloques de parámetros
-
-SciPy:
-un único vector NumPy
-
-ORB-SLAM3:
-KeyFrames, MapPoints, Atlas y estados internos
-
-Cartographer:
-trajectory nodes, submaps y estados de sensores
-
-RTAB-Map:
-nodes, links, signatures, poses y mapas
-```
-
----
-
-### 7.1.7. Factores y restricciones
-
-Los factores ya estudiados aparecen con nombres distintos.
-
-| Concepto de la wiki | g2o | GTSAM | Ceres | SciPy |
-|---|---|---|---|---|
-| Prior | Arista unaria o vértice fijo | `PriorFactor` | Residual block o parámetro constante | Residuo añadido |
-| Odometría | `EdgeSE2` o `EdgeSE3` | `BetweenFactor` | Residual block entre dos poses | Bloque de residuos |
-| Pose-landmark | Arista personalizada o tipos SLAM | `BearingRangeFactor`, `ProjectionFactor` | Residual block | Residuo manual |
-| Loop closure | Arista pose-pose | `BetweenFactor` | Residual block | Residuo manual |
-| Kernel robusto | `RobustKernel` | Modelo robusto | `LossFunction` | `loss` en `least_squares` |
-| Gauge | Vértice fijo | Prior | Parámetro constante o prior | Variable eliminada o prior |
-
----
-
-### 7.1.8. Residuos y modelos de ruido
-
-La API no elimina la necesidad de definir correctamente:
-
-```math
-e_i
-=
-z_i-\hat z_i
-```
-
-o, en un grupo de Lie:
-
-```math
-e_i
-=
-\operatorname{Log}
-\left(
-Z_i^{-1}
-\hat Z_i
-\right)
-```
-
-También debe definirse:
-
-```math
-\Omega_i
-=
-\Sigma_i^{-1}
-```
-
-Errores frecuentes:
-
-```text
-usar grados en lugar de radianes
-
-invertir la transformación
-
-intercambiar origen y destino
-
-no normalizar ángulos
-
-usar covarianzas irreales
-
-duplicar el peso
-
-olvidar blanquear el residuo
-```
-
----
-
-### 7.1.9. Jacobianos
-
-Las opciones habituales son:
-
-#### Jacobianos analíticos
-
-El usuario deriva:
-
-```math
-J_i
-=
-\frac{\partial e_i}{\partial Y}
-```
-
-Ventajas:
-
-- control completo;
-- alta eficiencia;
-- estructura conocida.
-
-Inconvenientes:
-
-- mayor probabilidad de errores;
-- mantenimiento más difícil.
-
-#### Diferencias finitas
-
-La librería perturba cada parámetro.
-
-Ventajas:
-
-- implementación rápida.
-
-Inconvenientes:
-
-- más evaluaciones;
-- elección delicada del paso;
-- problemas en manifolds;
-- menor precisión.
-
-#### Diferenciación automática
-
-El usuario escribe el residuo con tipos genéricos.
-
-La librería propaga derivadas exactas mediante el programa.
-
-Ventajas:
-
-- menos derivación manual;
-- precisión;
-- buena productividad.
-
-Inconvenientes:
-
-- coste de compilación;
-- plantillas complejas;
-- necesidad de escribir funciones compatibles.
-
----
-
-### 7.1.10. Estructura dispersa
-
-Un factor solo depende de pocas variables.
-
-Por ello, el Jacobiano global contiene muchos ceros.
-
-```math
-J
-=
-\begin{bmatrix}
-J_{00} & 0 & 0 & \cdots\\
-J_{10} & J_{11} & 0 & \cdots\\
-0 & J_{21} & J_{22} & \cdots
-\end{bmatrix}
-```
-
-Las herramientas especializadas explotan esta estructura.
-
-```text
-g2o:
-solvers por bloques y backends dispersos
-
-GTSAM:
-eliminación de variables, factores gaussianos y Bayes trees
-
-Ceres:
-solvers dispersos y complemento de Schur
-
-SciPy:
-jac_sparsity y solvers de mínimos cuadrados,
-pero sin semántica de grafo
-```
-
----
-
-### 7.1.11. Gauss-Newton
-
-Gauss-Newton aproxima:
-
-```math
-H
-\approx
-J^T\Omega J
-```
-
-y resuelve:
-
-```math
-H\Delta Y
-=
--g
-```
-
-con:
-
-```math
-g
-=
-J^T\Omega e
-```
-
-Aparece de forma directa en:
-
-- g2o;
-- GTSAM;
-- RTAB-Map mediante backends;
-- algunos modos de sistemas SLAM;
-- implementaciones manuales.
-
----
-
-### 7.1.12. Levenberg-Marquardt
-
-Levenberg-Marquardt introduce damping:
-
-```math
-\left(
-H+\lambda D
-\right)
-\Delta Y
-=
--g
-```
-
-Se utiliza en:
-
-- g2o;
-- GTSAM;
-- Ceres;
-- implementaciones propias;
-- optimizadores internos de SLAM.
-
-Es una elección habitual cuando la inicialización no es suficientemente buena para Gauss-Newton puro.
-
----
-
-### 7.1.13. Dogleg y trust region
-
-Dogleg combina:
-
-- dirección de descenso más pronunciado;
-- dirección de Gauss-Newton;
-- una región de confianza.
-
-Está disponible en:
-
-- GTSAM;
-- Ceres;
-- algunas configuraciones de otros backends.
-
-Este método no se ha desarrollado con el mismo detalle en las hojas anteriores.
-
-Debe nombrarse como una ampliación de los métodos de región de confianza.
-
----
-
-### 7.1.14. Optimización batch e incremental
-
-#### Batch
-
-Se reoptimiza el problema completo.
-
-Adecuado para:
-
-- ejercicios;
-- datasets pequeños;
-- bundle adjustment final;
-- evaluación offline.
-
-#### Incremental
-
-Se incorporan factores y variables a medida que llegan.
-
-GTSAM proporciona:
-
-```text
-iSAM2
-```
-
-iSAM2 utiliza estructuras adicionales no explicadas todavía en detalle:
-
-- eliminación de variables;
-- factor graphs gaussianos;
-- Bayes nets;
-- Bayes trees;
-- relinearización parcial;
-- actualización incremental.
-
----
-
-### 7.1.15. g2o
-
-[g2o](https://github.com/RainerKuemmerle/g2o) es un framework C++ para optimizar funciones de error no lineales representadas mediante grafos.
-
-Su modelo principal es:
-
-```text
-Vertex:
-variable
-
-Edge:
-restricción
-
-Measurement:
-medición
-
-Information:
-matriz de información
-
-RobustKernel:
-pérdida robusta
-
-OptimizationAlgorithm:
-método no lineal
-
-LinearSolver:
-solver del sistema lineal
-```
-
-g2o resulta especialmente natural para:
-
-- pose graph SLAM;
-- bundle adjustment;
-- problemas con tipos de vértices y aristas bien definidos;
-- integración C++ de alto rendimiento.
-
----
-
-### 7.1.16. Métodos de las hojas utilizados por g2o
-
-g2o utiliza directamente conceptos ya explicados.
-
-| Método o concepto | Uso |
-|---|---|
-| Grafo de restricciones | Vértices y aristas |
-| Variables | Clases derivadas de vértices |
-| Mediciones | Datos almacenados en aristas |
-| Predicciones | Función de error de la arista |
-| Residuos | `_error` |
-| Covarianza e información | Matriz de información |
-| Jacobianos | Linealización de la arista |
-| Gauss-Newton | Algoritmo disponible |
-| Levenberg-Marquardt | Algoritmo disponible |
-| Estructura dispersa | Solvers por bloques |
-| Loop closure | Arista pose-pose no consecutiva |
-| Pose-landmark | Arista entre tipos distintos |
-| Robust kernels | Huber y otros kernels |
-| Gauge | Vértice fijado o prior |
-
-Conceptos adicionales:
-
-- jerarquía de tipos C++;
-- *factory* de tipos;
-- lectura y escritura de formato `.g2o`;
-- selección de solver lineal;
-- CHOLMOD, CSparse o Eigen;
-- ordenación de variables;
-- bloques de tamaño fijo o dinámico;
-- visor opcional;
-- plugins.
-
----
-
-### 7.1.17. Ventajas y desventajas de g2o
-
-#### Ventajas
-
-- API construida alrededor de vértices y aristas;
-- muy apropiada para pose graph;
-- alta eficiencia en C++;
-- tipos de SLAM ya disponibles;
-- kernels robustos;
-- varios solvers lineales;
-- formato `.g2o` ampliamente utilizado;
-- fácil visualizar la topología del problema;
-- permite tipos personalizados.
-
-#### Desventajas
-
-- instalación más compleja que una librería Python;
-- requiere CMake y toolchain C++;
-- la configuración del solver puede intimidar al principio;
-- las bindings de Python no son el camino principal del repositorio;
-- algunas opciones arrastran dependencias y consideraciones de licencia;
-- la gestión de memoria y API ha cambiado entre versiones;
-- depurar tipos personalizados exige comprender plantillas y herencia;
-- no proporciona por sí solo tracking, sensores o asociación de datos.
-
-#### Recomendación
-
-```text
-muy adecuado:
-pose graph C++
-aprendizaje de una API explícita de grafos
-
-menos adecuado:
-primera práctica de Python
-sistema SLAM completo listo para sensor
-```
-
----
-
-### 7.1.18. GTSAM
-
-[GTSAM](https://gtsam.org/) es una librería C++ con bindings de Python orientada a inferencia y optimización mediante grafos de factores.
-
-Su modelo principal es:
-
-```text
-NonlinearFactorGraph:
-colección de factores
-
-Values:
-asignación de variables
-
-Key:
-identificador de variable
-
-NoiseModel:
-incertidumbre
-
-Factor:
-relación probabilística
-
-Optimizer:
-algoritmo batch o incremental
-```
-
-GTSAM resulta especialmente útil para:
-
-- sensor fusion;
-- pose graph;
-- landmarks;
-- IMU;
-- bundle adjustment;
-- estimación incremental;
-- problemas probabilísticos estructurados.
-
----
-
-### 7.1.19. Métodos de las hojas utilizados por GTSAM
-
-| Método o concepto | Uso |
-|---|---|
-| Factor graph | `NonlinearFactorGraph` |
-| Prior | `PriorFactor` |
-| Odometría y loop closure | `BetweenFactor` |
-| Pose-landmark | Factores bearing/range o proyección |
-| Covarianza | `noiseModel` |
-| Información | Implícita en el modelo de ruido |
-| Gauss-Newton | `GaussNewtonOptimizer` |
-| Levenberg-Marquardt | `LevenbergMarquardtOptimizer` |
-| Dogleg | `DoglegOptimizer` |
-| Robustez | Modelos robustos |
-| Manifolds | Tipos `Pose2`, `Pose3`, rotaciones |
-| Gauge | Prior |
-| Jacobianos | Factores analíticos, expresiones o numéricos |
-| Multi-robot | Claves y factores entre robots |
-
-Conceptos adicionales importantes:
-
-- eliminación de variables;
-- grafo gaussiano linealizado;
-- Bayes net;
-- Bayes tree;
-- iSAM2;
-- relinearización parcial;
-- ordenación;
-- marginales;
-- smoothing;
-- fixed-lag smoothing;
-- preintegración de IMU;
-- factores inteligentes de visión;
-- expresiones y autodiferenciación por bloques.
-
----
-
-### 7.1.20. Ventajas y desventajas de GTSAM
-
-#### Ventajas
-
-- semántica clara de grafo de factores;
-- bindings de Python accesibles;
-- tipos geométricos bien definidos;
-- optimización batch e incremental;
-- iSAM2;
-- modelos de ruido expresivos;
-- factores de robótica ya disponibles;
-- cálculo de marginales;
-- gran valor docente para conectar probabilidad y grafos;
-- adecuada para sensor fusion.
-
-#### Desventajas
-
-- curva de aprendizaje mayor que SciPy;
-- obliga a aprender claves, tipos y convenciones;
-- los factores personalizados avanzados son más difíciles;
-- la instalación desde fuente es más pesada que `pip`;
-- algunas funciones y bindings no tienen la misma comodidad que C++;
-- iSAM2 requiere conceptos adicionales;
-- no proporciona un front-end de SLAM completo;
-- la elección de ordenación y parámetros puede afectar al rendimiento.
-
-#### Recomendación
-
-```text
-muy adecuado:
-primer factor graph real en Python
-sensor fusion
-SLAM incremental
-TFG con backend propio
-
-menos adecuado:
-usuario que solo necesita ajustar una función pequeña
-```
-
----
-
-### 7.1.21. Ceres Solver
-
-[Ceres Solver](https://ceres-solver.readthedocs.io/) es una librería C++ para mínimos cuadrados no lineales.
-
-No exige representar el problema como un grafo explícito.
-
-Utiliza:
-
-```text
-ParameterBlock:
-variable o bloque de variables
-
-ResidualBlock:
-residuo que conecta parámetros
-
-CostFunction:
-modelo del residuo y derivadas
-
-LossFunction:
-kernel robusto
-
-Manifold:
-geometría local del parámetro
-
-Solver:
-algoritmo y solver lineal
-```
-
-El grafo existe de forma implícita porque cada bloque residual depende de ciertos bloques de parámetros.
-
----
-
-### 7.1.22. Métodos de las hojas utilizados por Ceres
-
-| Método o concepto | Uso |
-|---|---|
-| Variables | Parameter blocks |
-| Factores | Residual blocks |
-| Mediciones | Datos capturados por el functor |
-| Residuos | Salida de `CostFunction` |
-| Covarianza | Blanqueado dentro del residuo |
-| Jacobianos | Analíticos, numéricos o automáticos |
-| Levenberg-Marquardt | Trust region |
-| Dogleg | Trust region |
-| Funciones robustas | `LossFunction` |
-| Manifolds | `Manifold`, quaternion y productos |
-| Gauge | Bloque constante o prior |
-| Estructura dispersa | Solvers sparse |
-| Bundle adjustment | Solvers Schur |
-| Pose graph | Ejemplos oficiales 2D y 3D |
-
-Conceptos adicionales:
-
-- diferenciación automática con `Jet`;
-- trust region;
-- line search para otros problemas;
-- límites inferiores y superiores;
-- complementos de Schur;
-- solvers densos, dispersos e iterativos;
-- callbacks;
-- paralelización;
-- selección de backend de álgebra lineal;
-- covarianza;
-- manifolds definidos por `Plus` y `Minus`.
-
----
-
-### 7.1.23. Ventajas y desventajas de Ceres
-
-#### Ventajas
-
-- gran flexibilidad;
-- diferenciación automática muy potente;
-- robust losses;
-- manifolds;
-- varios solvers no lineales;
-- varios solvers lineales;
-- excelente para bundle adjustment;
-- permite explotar Schur;
-- buena documentación;
-- adecuado para problemas no estándar;
-- permite mezclar derivadas analíticas, automáticas y numéricas.
-
-#### Desventajas
-
-- no existe una clase de pose graph de alto nivel;
-- el usuario gestiona identificadores y conectividad;
-- el usuario debe blanquear correctamente los residuos;
-- requiere C++ y CMake;
-- las plantillas pueden producir errores de compilación largos;
-- elegir solver lineal requiere comprender la estructura;
-- no incluye asociación de datos ni front-end;
-- el gauge debe controlarse explícitamente;
-- no resuelve restricciones generales de igualdad;
-- solo ofrece límites simples para restricciones de caja.
-
-#### Recomendación
-
-```text
-muy adecuado:
-bundle adjustment
-residuos personalizados
-autodiferenciación
-problemas de investigación en C++
-
-menos adecuado:
-primera aproximación a un grafo explícito
-```
-
----
-
-### 7.1.24. SciPy
-
-[SciPy](https://docs.scipy.org/doc/scipy/reference/optimize.html) proporciona optimización numérica general en Python.
-
-La función más útil para esta wiki es:
-
-```python
-scipy.optimize.least_squares
-```
-
-El usuario define:
-
-```text
-vector de estado x
-
-función residual f(x)
-
-Jacobiano opcional
-
-límites opcionales
-
-pérdida robusta opcional
-
-patrón de dispersidad opcional
-```
-
-SciPy no sabe que una parte del vector es una pose y otra un landmark.
-
-Esa semántica pertenece al código del usuario.
-
----
-
-### 7.1.25. Métodos de las hojas utilizados por SciPy
-
-| Método o concepto | Uso |
-|---|---|
-| Estado global | Array NumPy |
-| Factores | Segmentos del vector residual |
-| Residuos | Función Python |
-| Jacobianos | Analíticos o diferencias finitas |
-| Robustez | `loss` |
-| Bounds | `bounds` |
-| Levenberg-Marquardt | `method="lm"` con restricciones de API |
-| Trust Region Reflective | `method="trf"` |
-| Dogbox | `method="dogbox"` |
-| Estructura dispersa | `jac_sparsity` |
-| Gauge | Eliminar variables o añadir prior |
-| Covarianza | Blanquear manualmente |
-
-Conceptos adicionales:
-
-- optimización con límites;
-- métodos generales de minimización;
-- root finding;
-- programación lineal;
-- optimización global;
-- aproximación numérica de derivadas;
-- operadores dispersos.
-
----
-
-### 7.1.26. Ventajas y desventajas de SciPy
-
-#### Ventajas
-
-- instalación muy sencilla;
-- Python y NumPy;
-- ideal para ejercicios;
-- inspección fácil de vectores y matrices;
-- permite comparar implementación propia y solver;
-- pérdidas robustas integradas;
-- soporte para límites;
-- permite indicar dispersidad;
-- excelente para prototipos pequeños;
-- fácil integración con Matplotlib y NetworkX.
-
-#### Desventajas
-
-- no representa grafos explícitamente;
-- no incluye tipos $SE(2)$ o $SE(3)$;
-- no incluye factores de SLAM;
-- no incluye optimización incremental tipo iSAM2;
-- la organización del estado depende del usuario;
-- es fácil cometer errores de índices;
-- el gauge no se detecta semánticamente;
-- diferencias finitas pueden ser lentas;
-- no es la opción principal para un SLAM en tiempo real grande;
-- la estructura por bloques no queda tan clara.
-
-#### Recomendación
-
-```text
-primera herramienta obligatoria:
-sí
-
-motivo:
-permite conectar directamente
-las ecuaciones de la wiki con un solver real
-sin introducir una toolchain C++ compleja
-```
-
----
-
-### 7.1.27. ORB-SLAM3
-
-[ORB-SLAM3](https://github.com/UZ-SLAMLab/ORB_SLAM3) es un sistema completo de SLAM visual, visual-inercial y multi-mapa.
-
-No es una librería genérica de optimización.
-
-Incluye:
-
-- tracking;
-- extracción de características ORB;
-- inicialización;
-- mapa local;
-- keyframes;
-- landmarks visuales;
-- place recognition;
-- loop closing;
-- bundle adjustment;
-- pose graph;
-- mapas múltiples;
-- fusión de mapas;
-- soporte visual-inercial;
-- visor.
-
-El repositorio incluye versiones modificadas de:
-
-```text
-DBoW2:
-place recognition
-
-g2o:
-optimización no lineal
-```
-
----
-
-### 7.1.28. Métodos de las hojas utilizados por ORB-SLAM3
-
-| Método o concepto | Uso |
-|---|---|
-| Poses | Keyframes |
-| Landmarks | MapPoints |
-| Observación pose-landmark | Reproyección |
-| Bundle adjustment | Optimización de poses y puntos |
-| Jacobianos | Back-end g2o |
-| Loop closure | Detección y corrección |
-| Asociación de datos | Matching de ORB |
-| Robustez | Rechazo y kernels internos |
-| Pose graph | Corrección global |
-| Multi-robot o multi-map | Atlas y fusión de mapas |
-| Gauge | Fijación de keyframes o referencias |
-| Incertidumbre | Modelos internos y escalas por pirámide |
-
-Conceptos adicionales no desarrollados todavía en detalle:
-
-- detector y descriptor ORB;
-- pirámides de imagen;
-- Bag of Words;
-- árbol de vocabulario;
-- grafo de covisibilidad;
-- essential graph;
-- spanning tree;
-- keyframe culling;
-- local mapping;
-- arquitectura multihilo;
-- Atlas;
-- inertial initialization;
-- preintegración de IMU;
-- scale observability;
-- relocalización.
-
----
-
-### 7.1.29. Ventajas y desventajas de ORB-SLAM3
-
-#### Ventajas
-
-- sistema visual completo;
-- modos monocular, estéreo, RGB-D e inercial;
-- implementación de referencia académica;
-- bundle adjustment y loop closure integrados;
-- fusión de mapas;
-- ejemplos con datasets;
-- permite estudiar una arquitectura real;
-- resultados de trayectoria exportables.
-
-#### Desventajas
-
-- no es un optimizador genérico;
-- instalación y compilación más complejas;
-- requiere calibración correcta;
-- sensible a textura, iluminación y movimiento;
-- configuración específica del sensor;
-- la documentación de instalación oficial se apoya en plataformas antiguas;
-- la integración ROS oficial está orientada a ROS1;
-- migrar a ROS2 requiere trabajo adicional o wrappers externos;
-- licencia GPLv3;
-- modificar el back-end exige conocer gran parte del sistema;
-- difícil aislar un único concepto para una primera práctica.
-
-#### Recomendación
-
-```text
-adecuado:
-demo avanzada
-TFG de SLAM visual
-análisis de una arquitectura completa
-
-no adecuado:
-primer ejemplo de mínimos cuadrados
-```
-
----
-
-### 7.1.30. Cartographer
-
-[Cartographer](https://github.com/cartographer-project/cartographer) es un sistema de SLAM 2D y 3D orientado principalmente a sensores de rango.
-
-Su arquitectura combina:
-
-```text
-local SLAM
-
-scan matching
-
-submapas
-
-detección de restricciones
-
-pose graph
-
-optimización global
-```
-
-El optimizador utiliza Ceres.
-
-La configuración incluye pesos y parámetros para:
-
-- odometría;
-- IMU;
-- poses locales;
-- cierres de bucle;
-- Huber;
-- scan matching;
-- submapas;
-- filtros de puntos.
-
-Debe tenerse en cuenta una situación actual importante:
-
-```text
-repositorio central de Cartographer:
-sin desarrollo activo
-
-integración ROS2:
-mantenida en un fork separado
-con capacidad limitada respecto al desarrollo original
-```
-
----
-
-### 7.1.31. Métodos de las hojas utilizados por Cartographer
-
-| Método o concepto | Uso |
-|---|---|
-| Poses | Trajectory nodes |
-| Submapas | Variables y mapas locales |
-| Odometría | Restricciones consecutivas |
-| IMU | Factores de aceleración y rotación |
-| Loop closure | Restricciones nodo-submapa |
-| Scan matching | Predicción geométrica |
-| Mínimos cuadrados | Ceres |
-| Robustez | Escala Huber |
-| Información | Pesos de traslación y rotación |
-| Pose graph | Optimización global |
-| Multi-trajectory | Varias trayectorias |
-| Gauge | Marco de trayectoria o fixed frame |
-
-Conceptos adicionales:
-
-- submapas;
-- voxel filtering;
-- real-time correlative scan matching;
-- fast correlative scan matching;
-- branch and bound;
-- motion filters;
-- trajectory builders;
-- sensor collator;
-- fixed-frame poses;
-- gravity alignment;
-- configuración mediante Lua;
-- nodo-submapa en lugar de pose-pose puro.
-
----
-
-### 7.1.32. Ventajas y desventajas de Cartographer
-
-#### Ventajas
-
-- sistema completo para LiDAR 2D y 3D;
-- submapas;
-- scan matching local y global;
-- pose graph integrado;
-- uso de Ceres;
-- soporte de IMU y odometría;
-- configuración detallada;
-- integración ROS2 disponible mediante fork;
-- útil para comprender SLAM basado en rango.
-
-#### Desventajas
-
-- gran cantidad de parámetros;
-- instalación más compleja que una práctica Python;
-- el repositorio central no recibe desarrollo activo;
-- documentación distribuida entre proyecto central y fork ROS;
-- depuración difícil;
-- exige entender frames y sincronización;
-- tuning específico para sensor y entorno;
-- no está orientado a visión basada en características;
-- no es una librería de optimización reutilizable de alto nivel;
-- una primera práctica puede ocultar demasiados detalles.
-
-#### Recomendación
-
-```text
-adecuado:
-demo de LiDAR
-submapas
-ROS2 con configuración controlada
-
-precaución:
-mantenimiento del core
-compatibilidad exacta con la distribución ROS
-```
-
----
-
-### 7.1.33. RTAB-Map
-
-[RTAB-Map](https://introlab.github.io/rtabmap/) es un sistema de SLAM y mapeo basado originalmente en reconocimiento de lugares por apariencia.
-
-Actualmente integra múltiples modalidades y herramientas:
-
-- RGB-D;
-- estéreo;
-- LiDAR;
-- odometría visual;
-- odometría de nubes;
-- loop closures;
-- mapas de ocupación;
-- nubes de puntos;
-- landmarks;
-- sesiones múltiples;
-- persistencia en base de datos;
-- ROS y ROS2;
-- distintos backends de optimización.
-
-Su nombre procede de:
-
-```text
-Real-Time Appearance-Based Mapping
-```
-
----
-
-### 7.1.34. Métodos de las hojas utilizados por RTAB-Map
-
-| Método o concepto | Uso |
-|---|---|
-| Grafo de poses | Nodos y links |
-| Odometría | Enlaces vecinos |
-| Loop closure | Enlaces globales |
-| Asociación de datos | Place recognition |
-| Verificación geométrica | Registro visual o geométrico |
-| Funciones robustas | Optimización robusta configurable |
-| g2o, GTSAM o Ceres | Backends disponibles según compilación |
-| Landmarks | Marcadores y observaciones |
-| Fusión de mapas | Sesiones y mapas |
-| Covarianzas | Links y odometría |
-| Multi-map | Bases de datos y map IDs |
-| ROS2 | Paquetes mantenidos |
-
-Conceptos adicionales:
-
-- memoria a corto plazo;
-- memoria de trabajo;
-- memoria a largo plazo;
-- rehearsal;
-- recuperación de lugares;
-- filtro bayesiano para loop closure;
-- base de datos;
-- proximidad por tiempo o espacio;
-- múltiples estrategias de registro;
-- múltiples estrategias de odometría;
-- reducción de grafo;
-- mapas densos;
-- gestión de sesiones;
-- parámetros muy numerosos.
-
----
-
-### 7.1.35. Ventajas y desventajas de RTAB-Map
-
-#### Ventajas
-
-- sistema completo y muy configurable;
-- buen soporte de RGB-D;
-- integración ROS2 mantenida;
-- GUI y herramientas de inspección;
-- base de datos persistente;
-- loop closure por apariencia;
-- fusión de sesiones;
-- diferentes backends de optimización;
-- diferentes fuentes de odometría;
-- exportación de mapas;
-- útil para prototipos con sensores reales.
-
-#### Desventajas
-
-- gran número de parámetros;
-- arquitectura extensa;
-- puede resultar difícil saber qué backend está activo;
-- el resultado depende de sincronización y calibración;
-- el consumo de memoria y base de datos debe gestionarse;
-- más difícil aislar una ecuación concreta;
-- compilar todas las opciones añade dependencias;
-- la GUI puede ocultar decisiones internas;
-- requiere elegir cuidadosamente topics y frames en ROS2;
-- un mal loop closure puede afectar a una sesión completa.
-
-#### Recomendación
-
-```text
-adecuado:
-RGB-D
-ROS2
-mapeo práctico
-sesiones múltiples
-demo con GUI
-
-menos adecuado:
-primera derivación de Jacobianos
-```
-
----
-
-### 7.1.36. Comparación general
-
-| Herramienta | Tipo | Lenguaje principal | Grafo explícito | Incremental | Autodiff | Sistema completo | Dificultad inicial |
-|---|---|---|:---:|:---:|:---:|:---:|---|
-| SciPy | Optimizador general | Python | No | No | No | No | Baja |
-| g2o | Optimizador de grafos | C++ | Sí | Limitado según módulo | Parcial/avanzado | No | Media-alta |
-| GTSAM | Grafo de factores | C++/Python | Sí | Sí, iSAM2 | Expresiones y factores | No | Media |
-| Ceres | Mínimos cuadrados | C++ | Implícito | No como iSAM2 | Sí | No | Alta |
-| ORB-SLAM3 | SLAM visual | C++ | Interno | Sistema online | Interno/g2o | Sí | Alta |
-| Cartographer | SLAM LiDAR | C++/ROS | Interno | Sistema online | Ceres | Sí | Alta |
-| RTAB-Map | SLAM multimodal | C++/ROS | Interno | Sistema online | Depende del backend | Sí | Media-alta |
-
----
-
-### 7.1.37. Elección según el objetivo
-
-| Objetivo | Herramienta recomendada |
-|---|---|
-| Aprender residuos y Jacobianos | Implementación propia + SciPy |
-| Primer pose graph con API real | GTSAM Python |
-| Pose graph C++ explícito | g2o |
-| Residuo personalizado y autodiff | Ceres |
-| Bundle adjustment | Ceres o GTSAM |
-| Optimización incremental | GTSAM iSAM2 |
-| SLAM visual completo | ORB-SLAM3 |
-| SLAM LiDAR con submapas | Cartographer |
-| RGB-D y ROS2 | RTAB-Map |
-| Comparar backends | RTAB-Map o scripts propios |
-| TFG centrado en teoría | SciPy + GTSAM |
-| TFG centrado en sistema | ORB-SLAM3, Cartographer o RTAB-Map |
-
-Una ruta equilibrada es:
-
-```text
-1. implementación propia
-
-2. SciPy
-
-3. GTSAM
-
-4. Ceres o g2o
-
-5. sistema completo
-```
-
----
-
-### 7.1.38. Recomendación para un TFG
-
-Para un TFG no conviene instalar siete herramientas y realizar una comparación superficial.
-
-Es preferible definir una pregunta concreta.
-
-Ejemplos:
-
-```text
-comparar Gauss-Newton y Levenberg-Marquardt
-en un pose graph 2D
-
-comparar SciPy y GTSAM
-sobre el mismo dataset
-
-estudiar funciones robustas
-ante loop closures falsos
-
-integrar RTAB-Map en ROS2
-con una cámara RGB-D
-
-evaluar Cartographer
-en un entorno simulado de Gazebo
-
-analizar el back-end de ORB-SLAM3
-en secuencias con pérdida de tracking
-```
-
-Una estructura recomendable es:
-
-```text
-modelo matemático
-
-implementación de referencia
-
-herramienta seleccionada
-
-dataset
-
-métricas
-
-experimentos
-
-análisis de errores
-
-reproducibilidad
-```
-
----
-
-### 7.1.39. ROS2, OpenCV, TF2 y Gazebo
-
-Estas herramientas no realizan todas la misma función.
-
-#### ROS2
-
-Se encarga de:
-
-- comunicación;
-- nodos;
-- topics;
-- servicios;
-- acciones;
-- parámetros;
-- grabación de rosbag;
-- ejecución distribuida.
-
-#### TF2
-
-Gestiona transformaciones entre marcos:
-
-```text
-map
-
-odom
-
-base_link
-
-camera_link
-
-lidar_link
-```
-
-#### OpenCV
-
-Se utiliza en el front-end visual:
-
-- lectura de imágenes;
-- calibración;
-- keypoints;
-- descriptores;
-- matching;
-- geometría epipolar;
-- PnP;
-- RANSAC.
-
-#### Gazebo
-
-Permite simular:
-
-- movimiento del robot;
-- cámaras;
-- LiDAR;
-- IMU;
-- odometría;
-- ruido;
-- escenarios repetibles.
-
-La conexión es:
-
-```mermaid
-flowchart LR
-    Z["Gazebo"]
-    ROS["ROS2 topics"]
-    CV["OpenCV<br/>front-end visual"]
-    TF["TF2<br/>marcos"]
-    SLAM["SLAM"]
-    OPT["Optimizador"]
-    RVIZ["RViz2"]
-
-    Z --> ROS
-    ROS --> CV
-    ROS --> SLAM
-    TF --> SLAM
-    CV --> SLAM
-    SLAM --> OPT
-    OPT --> ROS
-    ROS --> RVIZ
-```
-
----
-
-### 7.1.40. Reproducibilidad
-
-Cada experimento debe registrar:
-
-```text
-sistema operativo
-
-arquitectura
-
-compilador
-
-versión de CMake
-
-versión de Python
-
-versión de la librería
-
-commit de Git
-
-opciones de compilación
-
-dependencias
-
-dataset
-
-parámetros
-
-semilla aleatoria
-
-comando de ejecución
-```
-
-Para Python:
-
-```text
-requirements.txt
-
-pyproject.toml
-
-uv.lock, poetry.lock o equivalente
-
-entorno virtual
-```
-
-Para C++:
-
-```text
-CMakeLists.txt
-
-commit o tag
-
-toolchain
-
-opciones CMake
-
-Dockerfile opcional
-```
-
----
-
-### 7.1.41. Datasets y métricas
-
-Una comparación debe utilizar el mismo problema.
-
-Posibles fuentes:
-
-- datasets sintéticos;
-- archivos `.g2o`;
-- KITTI;
-- EuRoC;
-- TUM RGB-D;
-- rosbag propio;
-- simulación de Gazebo.
-
-Métricas:
-
-```text
-coste inicial y final
-
-iteraciones
-
-tiempo
-
-memoria
-
-RMSE de posición
-
-RMSE angular
-
-ATE
-
-RPE
-
-precision de loop closures
-
-recall de loop closures
-
-número de variables
-
-número de factores
-
-densidad del Jacobiano
-
-peso de outliers
-```
-
----
-
-### 7.1.42. Dependencias y aislamiento
-
-No conviene instalar todas las herramientas directamente sobre el sistema principal.
-
-Opciones:
-
-#### Entorno virtual de Python
-
-```bash
-python3 -m venv .venv
-source .venv/bin/activate
-python -m pip install --upgrade pip
-```
-
-#### Contenedor
-
-Un contenedor puede fijar:
-
-- Ubuntu;
-- compilador;
-- CMake;
-- dependencias;
-- ROS2;
-- datasets montados.
-
-#### Workspace de ROS2
-
-```text
-workspace/
-├── src/
-├── build/
-├── install/
-└── log/
-```
-
-#### Build C++ fuera del árbol
-
-```text
-proyecto/
-├── CMakeLists.txt
-├── src/
-├── include/
-└── build/
-```
-
----
-
-### 7.1.43. Ruta de aprendizaje recomendada
-
-#### Nivel 1: SciPy
-
-Objetivo:
-
-```text
-reutilizar los residuos ya implementados
-```
-
-#### Nivel 2: GTSAM Python
-
-Objetivo:
-
-```text
-traducir poses y aristas a factores
-```
-
-#### Nivel 3: g2o o Ceres
-
-Objetivo:
-
-```text
-comprender una toolchain C++
-y la estructura dispersa real
-```
-
-#### Nivel 4: sistema completo
-
-Objetivo:
-
-```text
-conectar sensores, front-end,
-back-end, visualización y evaluación
-```
-
-#### Nivel 5: proyecto final
-
-Objetivo:
-
-```text
-formular una hipótesis
-y evaluarla experimentalmente
-```
-
----
-
-### 7.1.44. Errores comunes
-
-#### Instalar antes de definir el objetivo
-
-Se acumulan dependencias sin una pregunta de investigación.
-
-#### Confundir optimizador y SLAM
-
-Una librería numérica no proporciona tracking.
-
-#### Comparar APIs en lugar de resultados
-
-La evaluación debe usar el mismo problema y las mismas métricas.
-
-#### No fijar versiones
-
-El experimento deja de ser reproducible.
-
-#### Copiar comandos antiguos
-
-Los paquetes y compiladores cambian.
-
-#### Mezclar ROS1 y ROS2
-
-Los launch files, paquetes y herramientas no son intercambiables directamente.
-
-#### Ignorar la licencia
-
-Puede afectar a distribución y uso comercial.
-
-#### No fijar el gauge
-
-El sistema queda singular.
-
-#### Usar covarianzas distintas en cada herramienta
-
-La comparación deja de ser justa.
-
-#### Usar diferentes inicializaciones
-
-El resultado mezcla calidad del solver y calidad del punto inicial.
-
-#### No normalizar ángulos
-
-Aparecen discontinuidades.
-
-#### No utilizar manifolds en 3D
-
-Las rotaciones pueden abandonar su espacio válido.
-
-#### Utilizar diferencias finitas sin comprobarlas
-
-Los Jacobianos pueden ser imprecisos.
-
-#### No verificar Jacobianos
-
-Conviene comparar analítico, automático y numérico.
-
-#### Elegir un solver lineal sin considerar la estructura
-
-Se desperdicia memoria y tiempo.
-
-#### No explotar Schur en bundle adjustment
-
-El problema puede ser mucho más lento.
-
-#### Activar kernels robustos sin ajustar escala
-
-Los inliers pueden perder peso.
-
-#### Confiar en robustez para corregir asociaciones
-
-El factor falso sigue siendo falso.
-
-#### No verificar loop closures
-
-Una única arista puede deformar el mapa.
-
-#### No distinguir frame de sensor y base
-
-Las mediciones quedan mal transformadas.
-
-#### No sincronizar sensores
-
-Se crean residuos sistemáticos.
-
-#### Usar un sistema completo para enseñar una sola ecuación
-
-La arquitectura oculta el concepto.
-
-#### Modificar ORB-SLAM3 antes de reproducir un ejemplo oficial
-
-La depuración se vuelve innecesariamente difícil.
-
-#### Elegir Cartographer sin revisar su estado de mantenimiento
-
-El core y la integración ROS2 tienen ciclos diferentes.
-
-#### Ejecutar RTAB-Map sin registrar parámetros
-
-La configuración no puede reproducirse.
-
-#### Medir solo el coste
-
-Un coste bajo no garantiza una trayectoria correcta.
-
-#### No guardar trayectorias
-
-No puede calcularse ATE o RPE.
-
-#### No separar front-end y back-end
-
-No se sabe de dónde procede el error.
-
-#### Comparar Python y C++ solo por tiempo total
-
-Deben separarse carga, construcción y optimización.
-
-#### No utilizar un entorno limpio
-
-Las dependencias del sistema contaminan la prueba.
-
-#### No comprobar el commit exacto
-
-El nombre de una versión puede no identificar cambios locales.
-
----
-
-### 7.1.45. Código, instalación y ejemplos mínimos
-
-Los scripts completos y validados se realizarán más adelante.
-
-```text
-<36_scipy_pose_graph.py>:
-se hará más adelante cuando se cree el código del apartado.
-
-<37_gtsam_pose_graph.py>:
-se hará más adelante cuando se cree el código del apartado.
-
-<38_g2o_pose_graph.cpp>:
-se hará más adelante cuando se cree el código del apartado.
-
-<39_ceres_pose_graph.cpp>:
-se hará más adelante cuando se cree el código del apartado.
-
-<40_orb_slam3_demo.sh>:
-se hará más adelante cuando se prepare el entorno del sistema completo.
-
-<41_cartographer_demo.sh>:
-se hará más adelante cuando se prepare el workspace de ROS2.
-
-<42_rtabmap_demo.sh>:
-se hará más adelante cuando se prepare el workspace de ROS2.
-```
-
-Los siguientes fragmentos son ejemplos documentales mínimos.
-
-No sustituyen a los futuros scripts reproducibles del repositorio.
-
-Las instrucciones oficiales deben revisarse antes de instalar, especialmente en sistemas operativos o distribuciones ROS diferentes.
-
----
-
-#### 7.1.45.1. Entorno mínimo para SciPy
-
-Instalación:
-
-```bash
-python3 -m venv .venv
-source .venv/bin/activate
-
-python -m pip install --upgrade pip
-python -m pip install numpy scipy matplotlib networkx
-```
-
-Ejemplo de una cadena 1D con un prior y odometrías:
-
-```python
-import numpy as np
-from scipy.optimize import least_squares
-
-
-MEDICIONES = np.array([1.0, 1.0, 1.0])
-SIGMA_PRIOR = 0.05
-SIGMA_ODOM = 0.10
-
-
-def residuos(variables):
-    # x0 queda fijada en cero para eliminar el gauge.
-    # variables contiene [x1, x2, x3].
-    x = np.concatenate(([0.0], np.asarray(variables, dtype=float)))
-
-    r = []
-    r.append((x[0] - 0.0) / SIGMA_PRIOR)
-
-    for i, z in enumerate(MEDICIONES):
-        prediccion = x[i + 1] - x[i]
-        r.append((prediccion - z) / SIGMA_ODOM)
-
-    return np.asarray(r, dtype=float)
-
-
-x0 = np.array([0.8, 2.2, 2.7])
-
-resultado = least_squares(
-    residuos,
-    x0,
-    method="trf",
-    loss="huber",
-    f_scale=1.0,
-)
-
-print(resultado.x)
-print(resultado.cost)
-```
-
-Este ejemplo utiliza:
-
-```text
-estado global
-
-prior
-
-mediciones relativas
-
-residuos normalizados
-
-gauge fijado
-
-mínimos cuadrados robustos
-```
-
-Para un pose graph 2D real deben añadirse:
-
-- composición en $SE(2)$;
-- normalización angular;
-- bloques de tres variables;
-- Jacobiano;
-- patrón disperso;
-- métricas;
-- visualización.
-
-Documentación oficial:
-
-- [SciPy optimize](https://docs.scipy.org/doc/scipy/reference/optimize.html)
-- [SciPy least_squares](https://docs.scipy.org/doc/scipy/reference/generated/scipy.optimize.least_squares.html)
-
----
-
-#### 7.1.45.2. Entorno mínimo para GTSAM
-
-La forma más sencilla de probar GTSAM en Python es:
-
-```bash
-python3 -m venv .venv
-source .venv/bin/activate
-
-python -m pip install --upgrade pip
-python -m pip install gtsam numpy matplotlib
-```
-
-La documentación oficial también permite compilar desde fuente:
-
-```bash
-git clone https://github.com/borglab/gtsam.git
-cd gtsam
-
-cmake -S . -B build
-cmake --build build --target check
-cmake --build build --target install
-```
-
-Ejemplo mínimo en Python:
-
-```python
-import gtsam
-from gtsam.symbol_shorthand import X
-
-
-grafo = gtsam.NonlinearFactorGraph()
-
-ruido_prior = gtsam.noiseModel.Diagonal.Sigmas(
-    gtsam.Point3(0.05, 0.05, 0.02)
-)
-ruido_odom = gtsam.noiseModel.Diagonal.Sigmas(
-    gtsam.Point3(0.10, 0.10, 0.05)
-)
-
-grafo.add(
-    gtsam.PriorFactorPose2(
-        X(0),
-        gtsam.Pose2(0.0, 0.0, 0.0),
-        ruido_prior,
-    )
-)
-
-medicion = gtsam.Pose2(1.0, 0.0, 0.0)
-
-grafo.add(gtsam.BetweenFactorPose2(X(0), X(1), medicion, ruido_odom))
-grafo.add(gtsam.BetweenFactorPose2(X(1), X(2), medicion, ruido_odom))
-
-inicial = gtsam.Values()
-inicial.insert(X(0), gtsam.Pose2(0.0, 0.0, 0.0))
-inicial.insert(X(1), gtsam.Pose2(0.8, 0.1, 0.04))
-inicial.insert(X(2), gtsam.Pose2(2.2, -0.1, -0.03))
-
-optimizador = gtsam.LevenbergMarquardtOptimizer(grafo, inicial)
-resultado = optimizador.optimize()
-
-for i in range(3):
-    print(X(i), resultado.atPose2(X(i)))
-```
-
-Para un kernel robusto:
-
-```python
-base = gtsam.noiseModel.Diagonal.Sigmas(
-    gtsam.Point3(0.10, 0.10, 0.05)
-)
-
-huber = gtsam.noiseModel.mEstimator.Huber.Create(1.345)
-robusto = gtsam.noiseModel.Robust.Create(huber, base)
-```
-
-Para optimización incremental se utilizará:
-
-```python
-isam = gtsam.ISAM2()
-isam.update(nuevos_factores, nuevos_valores)
-estimacion = isam.calculateEstimate()
-```
-
-Documentación oficial:
-
-- [GTSAM Get Started](https://gtsam.org/get_started/)
-- [Tutorial de factor graphs](https://gtsam.org/tutorials/intro.html)
-- [Documentación de iSAM2](https://gtsam.org/doxygen/a04947.html)
-
----
-
-#### 7.1.45.3. Entorno mínimo para g2o
-
-Dependencias básicas en Ubuntu o Debian:
-
-```bash
-sudo apt update
-sudo apt install \
-    build-essential \
-    cmake \
-    git \
-    libeigen3-dev
-```
-
-Dependencias opcionales habituales:
-
-```bash
-sudo apt install \
-    libspdlog-dev \
-    libsuitesparse-dev \
-    qtdeclarative5-dev \
-    qt5-qmake \
-    libqglviewer-dev-qt5
-```
-
-Compilación:
-
-```bash
-git clone https://github.com/RainerKuemmerle/g2o.git
-cd g2o
-
-cmake -S . -B build \
-    -DCMAKE_BUILD_TYPE=Release \
-    -DG2O_BUILD_APPS=ON \
-    -DG2O_BUILD_EXAMPLES=ON
-
-cmake --build build -j
-```
-
-Instalación opcional:
-
-```bash
-sudo cmake --install build
-```
-
-Esqueleto C++ orientativo:
-
-```cpp
-#include <memory>
-
-#include <g2o/core/block_solver.h>
-#include <g2o/core/optimization_algorithm_levenberg.h>
-#include <g2o/core/robust_kernel_impl.h>
-#include <g2o/core/sparse_optimizer.h>
-#include <g2o/solvers/eigen/linear_solver_eigen.h>
-#include <g2o/types/slam2d/types_slam2d.h>
-
-
-int main() {
-    g2o::SparseOptimizer optimizer;
-
-    using BlockSolver =
-        g2o::BlockSolver<g2o::BlockSolverTraits<-1, -1>>;
-    using LinearSolver =
-        g2o::LinearSolverEigen<BlockSolver::PoseMatrixType>;
-
-    auto linear_solver = std::make_unique<LinearSolver>();
-    auto block_solver =
-        std::make_unique<BlockSolver>(std::move(linear_solver));
-
-    optimizer.setAlgorithm(
-        new g2o::OptimizationAlgorithmLevenberg(
-            std::move(block_solver)
-        )
-    );
-
-    auto* x0 = new g2o::VertexSE2();
-    x0->setId(0);
-    x0->setEstimate(g2o::SE2(0.0, 0.0, 0.0));
-    x0->setFixed(true);
-    optimizer.addVertex(x0);
-
-    auto* x1 = new g2o::VertexSE2();
-    x1->setId(1);
-    x1->setEstimate(g2o::SE2(0.8, 0.1, 0.03));
-    optimizer.addVertex(x1);
-
-    auto* edge = new g2o::EdgeSE2();
-    edge->setVertex(0, x0);
-    edge->setVertex(1, x1);
-    edge->setMeasurement(g2o::SE2(1.0, 0.0, 0.0));
-    edge->setInformation(Eigen::Matrix3d::Identity());
-
-    auto* huber = new g2o::RobustKernelHuber();
-    huber->setDelta(1.0);
-    edge->setRobustKernel(huber);
-
-    optimizer.addEdge(edge);
-
-    optimizer.initializeOptimization();
-    optimizer.optimize(20);
-}
-```
-
-Este fragmento muestra:
-
-```text
-vértices
-
-arista pose-pose
-
-medición
-
-información
-
-gauge
-
-Huber
-
-Levenberg-Marquardt
-```
-
-Los nombres de includes y solvers deben comprobarse contra la versión concreta.
-
-Documentación oficial:
-
-- [Repositorio oficial de g2o](https://github.com/RainerKuemmerle/g2o)
-- [Documento de arquitectura incluido en g2o](https://github.com/RainerKuemmerle/g2o/tree/master/doc)
-
----
-
-#### 7.1.45.4. Entorno mínimo para Ceres Solver
-
-Ceres requiere una toolchain C++ moderna.
-
-Dependencias habituales en Ubuntu:
-
-```bash
-sudo apt update
-sudo apt install \
-    build-essential \
-    cmake \
-    git \
-    libeigen3-dev \
-    libgoogle-glog-dev \
-    libgflags-dev \
-    libatlas-base-dev \
-    libsuitesparse-dev
-```
-
-Clonado y compilación:
-
-```bash
-git clone --recurse-submodules \
-    https://github.com/ceres-solver/ceres-solver.git
-
-cd ceres-solver
-
-cmake -S . -B build \
-    -DCMAKE_BUILD_TYPE=Release \
-    -DBUILD_TESTING=ON
-
-cmake --build build -j
-ctest --test-dir build
-sudo cmake --install build
-```
-
-`CMakeLists.txt` mínimo:
-
-```cmake
-cmake_minimum_required(VERSION 3.16)
-project(ceres_pose_graph LANGUAGES CXX)
-
-set(CMAKE_CXX_STANDARD 17)
-set(CMAKE_CXX_STANDARD_REQUIRED ON)
-
-find_package(Ceres REQUIRED)
-
-add_executable(ceres_pose_graph main.cpp)
-target_link_libraries(ceres_pose_graph PRIVATE Ceres::ceres)
-```
-
-Residuo relativo 2D orientativo:
-
-```cpp
-#include <ceres/ceres.h>
-
-
-struct RelativePose2D {
-    RelativePose2D(
-        double dx,
-        double dy,
-        double dtheta,
-        double sx,
-        double sy,
-        double stheta
-    )
-        : dx_(dx),
-          dy_(dy),
-          dtheta_(dtheta),
-          sx_(sx),
-          sy_(sy),
-          stheta_(stheta) {}
-
-    template <typename T>
-    bool operator()(
-        const T* const pose_i,
-        const T* const pose_j,
-        T* residuals
-    ) const {
-        const T c = ceres::cos(pose_i[2]);
-        const T s = ceres::sin(pose_i[2]);
-
-        const T wx = pose_j[0] - pose_i[0];
-        const T wy = pose_j[1] - pose_i[1];
-
-        const T pred_x =  c * wx + s * wy;
-        const T pred_y = -s * wx + c * wy;
-        const T pred_theta = pose_j[2] - pose_i[2];
-
-        residuals[0] = (pred_x - T(dx_)) / T(sx_);
-        residuals[1] = (pred_y - T(dy_)) / T(sy_);
-
-        const T angle_error = pred_theta - T(dtheta_);
-        residuals[2] =
-            ceres::atan2(ceres::sin(angle_error),
-                         ceres::cos(angle_error))
-            / T(stheta_);
-
-        return true;
-    }
-
-    double dx_;
-    double dy_;
-    double dtheta_;
-    double sx_;
-    double sy_;
-    double stheta_;
-};
-```
-
-Creación del bloque residual:
-
-```cpp
-double pose_i[3] = {0.0, 0.0, 0.0};
-double pose_j[3] = {0.8, 0.1, 0.03};
-
-ceres::Problem problem;
-
-auto* cost =
-    new ceres::AutoDiffCostFunction<RelativePose2D, 3, 3, 3>(
-        new RelativePose2D(
-            1.0,
-            0.0,
-            0.0,
-            0.10,
-            0.10,
-            0.05
-        )
-    );
-
-problem.AddResidualBlock(
-    cost,
-    new ceres::HuberLoss(1.0),
-    pose_i,
-    pose_j
-);
-
-problem.SetParameterBlockConstant(pose_i);
-
-ceres::Solver::Options options;
-options.minimizer_progress_to_stdout = true;
-options.linear_solver_type = ceres::SPARSE_NORMAL_CHOLESKY;
-
-ceres::Solver::Summary summary;
-ceres::Solve(options, &problem, &summary);
-```
-
-En un pose graph completo deben añadirse:
-
-- un bloque por pose;
-- un residual por arista;
-- un manifold angular o de $SE(2)$;
-- una estrategia de almacenamiento;
-- validación de Jacobianos;
-- exportación de trayectorias.
-
-Documentación oficial:
-
-- [Instalación de Ceres](https://ceres-solver.readthedocs.io/latest/installation.html)
-- [Tutorial de mínimos cuadrados](https://ceres-solver.readthedocs.io/latest/nnls_tutorial.html)
-- [Manifolds](https://ceres-solver.readthedocs.io/latest/nnls_modeling.html)
-- [Selección de solver](https://ceres-solver.readthedocs.io/latest/solving_faqs.html)
-
----
-
-#### 7.1.45.5. Preparación de ORB-SLAM3
-
-ORB-SLAM3 requiere, según su documentación oficial:
-
-- compilador C++11;
-- Pangolin;
-- OpenCV;
-- Eigen3;
-- Python y NumPy para algunas herramientas;
-- dependencias incluidas de DBoW2 y g2o.
-
-Clonado:
-
-```bash
-git clone https://github.com/UZ-SLAMLab/ORB_SLAM3.git
-cd ORB_SLAM3
-
-chmod +x build.sh
-./build.sh
-```
-
-La instalación real depende de que Pangolin, OpenCV y Eigen sean compatibles con el sistema.
-
-El README oficial fue probado originalmente en versiones antiguas de Ubuntu.
-
-Por ello, en una práctica moderna conviene:
-
-```text
-usar contenedor
-
-o documentar un sistema concreto
-
-o preparar parches reproducibles
-
-o utilizar una imagen conocida
-```
-
-Uso conceptual desde C++:
-
-```cpp
-#include "System.h"
-
-int main() {
-    const std::string vocabulario = "Vocabulary/ORBvoc.txt";
-    const std::string configuracion = "camera.yaml";
-
-    ORB_SLAM3::System slam(
-        vocabulario,
-        configuracion,
-        ORB_SLAM3::System::MONOCULAR,
-        true
-    );
-
-    while (hay_imagenes()) {
-        cv::Mat imagen = siguiente_imagen();
-        double timestamp = siguiente_timestamp();
-
-        slam.TrackMonocular(imagen, timestamp);
-    }
-
-    slam.Shutdown();
-    slam.SaveTrajectoryTUM("trayectoria.txt");
-}
-```
-
-Para estéreo, RGB-D o modos inerciales cambia el método de tracking y la configuración.
-
-Antes de utilizar una cámara real deben prepararse:
-
-```text
-calibración intrínseca
-
-distorsión
-
-transformación cámara-IMU
-
-frecuencia
-
-timestamps
-
-vocabulario
-
-resolución
-
-modelo de cámara
-```
-
-Documentación oficial:
-
-- [Repositorio ORB-SLAM3](https://github.com/UZ-SLAMLab/ORB_SLAM3)
-
----
-
-#### 7.1.45.6. Preparación de Cartographer
-
-El core original de Cartographer no recibe desarrollo activo.
-
-La integración ROS2 se mantiene en un repositorio separado.
-
-Antes de instalar debe comprobarse que el paquete existe para:
-
-```bash
-echo "$ROS_DISTRO"
-```
-
-Instalación binaria cuando esté disponible:
-
-```bash
-sudo apt update
-sudo apt install ros-$ROS_DISTRO-cartographer-ros
-```
-
-En un workspace desde fuente:
-
-```bash
-mkdir -p ~/cartographer_ws/src
-cd ~/cartographer_ws/src
-
-git clone -b ros2 \
-    https://github.com/ros2/cartographer_ros.git
-
-cd ~/cartographer_ws
-rosdep install --from-paths src --ignore-src -r -y
-colcon build --symlink-install
-source install/setup.bash
-```
-
-La rama y las dependencias exactas deben corresponder a la distribución ROS2 utilizada.
-
-Configuración Lua orientativa:
-
-```lua
-include "map_builder.lua"
-include "trajectory_builder.lua"
-
-options = {
-  map_builder = MAP_BUILDER,
-  trajectory_builder = TRAJECTORY_BUILDER,
-
-  map_frame = "map",
-  tracking_frame = "base_link",
-  published_frame = "base_link",
-  odom_frame = "odom",
-
-  provide_odom_frame = true,
-  use_odometry = true,
-  use_nav_sat = false,
-  use_landmarks = false,
-
-  num_laser_scans = 1,
-  num_multi_echo_laser_scans = 0,
-  num_subdivisions_per_laser_scan = 1,
-  num_point_clouds = 0,
-}
-
-MAP_BUILDER.use_trajectory_builder_2d = true
-
-POSE_GRAPH.optimization_problem.huber_scale = 1e1
-POSE_GRAPH.optimize_every_n_nodes = 90
-
-return options
-```
-
-Este ejemplo muestra:
-
-```text
-frames
-
-sensor de rango
-
-odometría
-
-trajectory builder 2D
-
-pose graph
-
-Huber
-
-frecuencia de optimización
-```
-
-El lanzamiento exacto depende del paquete, launch file, topics y dataset.
-
-Fuentes oficiales:
-
-- [Repositorio central de Cartographer](https://github.com/cartographer-project/cartographer)
-- [Configuración de Cartographer](https://google-cartographer.readthedocs.io/en/latest/configuration.html)
-- [Paquete cartographer_ros en ROS Index](https://index.ros.org/p/cartographer_ros/)
-
----
-
-#### 7.1.45.7. Preparación de RTAB-Map
-
-Instalación de ROS2 cuando exista el binario para la distribución:
-
-```bash
-sudo apt update
-sudo apt install ros-$ROS_DISTRO-rtabmap-ros
-```
-
-El paquete incluye varios componentes:
-
-```text
-rtabmap_slam
-
-rtabmap_odom
-
-rtabmap_sync
-
-rtabmap_viz
-
-rtabmap_launch
-
-rtabmap_msgs
-
-rtabmap_util
-```
-
-Compilación del standalone desde fuente:
-
-```bash
-git clone https://github.com/introlab/rtabmap.git
-cd rtabmap
-
-cmake -S . -B build \
-    -DCMAKE_BUILD_TYPE=Release
-
-cmake --build build -j
-sudo cmake --install build
-```
-
-La compilación detectará qué backends y sensores están disponibles.
-
-Ejemplo conceptual de lanzamiento ROS2:
-
-```bash
-ros2 launch rtabmap_launch rtabmap.launch.py \
-    frame_id:=base_link \
-    rgb_topic:=/camera/color/image_raw \
-    depth_topic:=/camera/depth/image_raw \
-    camera_info_topic:=/camera/color/camera_info \
-    approx_sync:=true \
-    rtabmap_args:="--delete_db_on_start"
-```
-
-Los nombres exactos de topics dependen del driver.
-
-Ejemplo conceptual C++ de detección de loop closure:
-
-```cpp
-rtabmap::Rtabmap rtabmap;
-
-rtabmap::ParametersMap parametros;
-parametros.insert(
-    rtabmap::ParametersPair(
-        rtabmap::Parameters::kRtabmapWorkingDirectory(),
-        "."
-    )
-);
-
-rtabmap.init(parametros);
-
-while (hay_datos()) {
-    rtabmap::SensorData data = siguiente_dato();
-    rtabmap.process(data);
-
-    if (rtabmap.getLoopClosureId() > 0) {
-        std::cout
-            << "Loop closure con nodo "
-            << rtabmap.getLoopClosureId()
-            << std::endl;
-    }
-}
-
-rtabmap.close();
-```
-
-Fuentes oficiales:
-
-- [Página oficial de RTAB-Map](https://introlab.github.io/rtabmap/)
-- [Repositorio de RTAB-Map](https://github.com/introlab/rtabmap)
-- [Instalación](https://github.com/introlab/rtabmap/wiki/installation)
-- [Paquete rtabmap_ros en ROS Index](https://index.ros.org/p/rtabmap_ros/)
-
----
-
-#### 7.1.45.8. Organización futura de los ejemplos
-
-Una estructura recomendable será:
-
-```text
-Grafos/
-└── 07_herramientas/
-    ├── README.md
-    ├── requirements.txt
-    ├── scipy/
-    │   └── 01_pose_graph_scipy.py
-    ├── gtsam/
-    │   └── 02_pose_graph_gtsam.py
-    ├── g2o/
-    │   ├── CMakeLists.txt
-    │   └── 03_pose_graph_g2o.cpp
-    ├── ceres/
-    │   ├── CMakeLists.txt
-    │   └── 04_pose_graph_ceres.cpp
-    ├── orb_slam3/
-    │   └── run_demo.sh
-    ├── cartographer/
-    │   ├── config.lua
-    │   └── run_demo.sh
-    └── rtabmap/
-        └── run_demo.sh
-```
-
-Todos los optimizadores de pose graph deberían compartir:
-
-```text
-mismas poses reales
-
-mismas mediciones
-
-mismas covarianzas
-
-misma inicialización
-
-mismo loop closure
-
-mismo outlier
-
-mismas métricas
-```
-
-Esto permitirá una comparación justa.
-
----
-
-### 7.1.46. Resultado visual
-
-La primera versión utiliza un pipeline Mermaid y no necesita una GUI ejecutable.
-
-```mermaid
-flowchart LR
-    A["Sensores"]
-    B["Front-end"]
-    C["Asociación de datos"]
-    D["Grafo"]
-    E["Factores"]
-    F["Optimizador"]
-    G["Trayectoria corregida"]
-    H["Mapa"]
-
-    A --> B
-    B --> C
-    C --> D
-    D --> E
-    E --> F
-    F --> G
-    F --> H
-
-    S["SciPy"] -. optimización general .-> F
-    G2["g2o"] -. vértices y aristas .-> F
-    GT["GTSAM"] -. grafos de factores .-> F
-    CE["Ceres"] -. residual blocks .-> F
-
-    ORB["ORB-SLAM3"] -. visión completa .-> B
-    CAR["Cartographer"] -. LiDAR y submapas .-> B
-    RT["RTAB-Map"] -. RGB-D, LiDAR y memoria .-> B
-```
-
-El pipeline separa:
-
-```text
-entrada sensorial
-
-estimación de mediciones
-
-construcción del grafo
-
-optimización
-
-salida corregida
-```
-
-La posición de cada herramienta es importante.
-
-```text
-SciPy, g2o, GTSAM y Ceres:
-se concentran principalmente en el optimizador
-
-ORB-SLAM3, Cartographer y RTAB-Map:
-cubren varias fases del sistema
-```
-
-La futura imagen estática podrá utilizar:
-
-```text
-<71_pipeline_herramientas.png>:
-se hará más adelante si se desea una versión
-exportada para presentaciones o documentación externa.
-```
-
-La figura debería distinguir mediante bloques:
-
-| Bloque | Ejemplos |
-|---|---|
-| Sensores | Cámara, LiDAR, IMU, odometría |
-| Front-end | OpenCV, ORB, scan matching |
-| Asociación | Matching, BoW, RANSAC |
-| Representación | Pose graph, factor graph, submapas |
-| Optimización | SciPy, g2o, GTSAM, Ceres |
-| Sistema completo | ORB-SLAM3, Cartographer, RTAB-Map |
-| Middleware | ROS2, TF2 |
-| Simulación | Gazebo |
-| Visualización | RViz2, Pangolin, GUI de RTAB-Map |
-
-El mensaje visual es:
-
-```text
-los sensores no producen
-directamente una trayectoria corregida
-
-primero se generan mediciones
-
-las mediciones crean factores
-
-los factores forman un grafo
-
-el optimizador corrige el estado
-```
-
----
-
-### 7.1.47. Vídeo o demostración visual
-
-No es necesario crear un vídeo en la primera versión.
-
-El contenido principal es comparativo y se comprende con:
-
-- tablas;
-- ejemplos de API;
-- comandos de instalación;
-- el pipeline Mermaid;
-- futuros scripts reproducibles.
-
-```text
-<Vídeo de herramientas de optimización>:
-no previsto para la primera versión.
-```
-
-Una ampliación futura podría mostrar:
-
-```text
-mismo pose graph
-
-→ implementación propia
-
-→ SciPy
-
-→ GTSAM
-
-→ g2o
-
-→ Ceres
-
-→ comparación de trayectorias
-
-→ comparación de tiempos
-
-→ comparación de iteraciones
-```
-
-El vídeo solo aportaría valor cuando existan todos los ejemplos ejecutables.
-
----
-
-### 7.1.48. Resumen rápido
-
-- Una librería de optimización no es un sistema de SLAM completo.
-- SciPy es un optimizador general en Python.
-- g2o representa vértices y aristas.
-- GTSAM representa variables y factores.
-- Ceres representa bloques de parámetros y residuos.
-- ORB-SLAM3 es un sistema visual completo.
-- Cartographer es un sistema de SLAM con sensores de rango y submapas.
-- RTAB-Map es un sistema multimodal con loop closure y memoria.
-- Todas las herramientas minimizan residuos ponderados.
-- Las covarianzas siguen siendo responsabilidad del modelado.
-- El gauge debe fijarse.
-- Los ángulos deben normalizarse.
-- Las transformaciones deben utilizar el sentido correcto.
-- Gauss-Newton aparece en optimizadores de grafos.
-- Levenberg-Marquardt aparece en g2o, GTSAM y Ceres.
-- Dogleg aparece en GTSAM y Ceres.
-- SciPy ofrece `trf`, `dogbox` y `lm`.
-- Los kernels robustos reducen la influencia de outliers.
-- Los kernels no corrigen asociaciones falsas.
-- GTSAM añade iSAM2.
-- iSAM2 requiere aprender eliminación y Bayes trees.
-- Ceres añade autodiferenciación.
-- Ceres añade manifolds.
-- Ceres explota Schur en bundle adjustment.
-- g2o ofrece una API muy natural para pose graph.
-- SciPy es la opción más sencilla para empezar.
-- GTSAM Python es la siguiente ampliación recomendada.
-- g2o y Ceres requieren toolchain C++.
-- ORB-SLAM3 incluye g2o modificado.
-- ORB-SLAM3 usa DBoW2 para place recognition.
-- Cartographer utiliza Ceres.
-- Cartographer utiliza submapas y scan matching.
-- El core de Cartographer no tiene desarrollo activo.
-- La integración ROS2 de Cartographer vive en un fork separado.
-- RTAB-Map puede utilizar distintos backends.
-- RTAB-Map dispone de integración ROS2 mantenida.
-- ROS2 comunica componentes.
-- TF2 gestiona marcos.
-- OpenCV implementa parte del front-end visual.
-- Gazebo permite simulación reproducible.
-- Los datasets permiten comparar herramientas.
-- Las métricas deben ser comunes.
-- La inicialización debe ser la misma.
-- Las covarianzas deben ser las mismas.
-- Deben fijarse versiones y commits.
-- Deben registrarse opciones de compilación.
-- Un contenedor puede mejorar la reproducibilidad.
-- No conviene instalar todas las herramientas al principio.
-- El primer ejemplo obligatorio debería utilizar SciPy.
-- La primera ampliación debería utilizar GTSAM.
-- Los sistemas completos deben reservarse para demos avanzadas.
-
----
-
-### 7.1.49. Conexiones con otras páginas
-
-| Página o concepto | Relación |
-|---|---|
-| [5.1. Grafos de restricciones](https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos-(3)#51-de-grafos-normales-a-grafos-de-restricciones) | Base de vértices, variables, aristas y factores |
-| [5.2. Mediciones y errores](https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos-(3)#52-variables-mediciones-predicciones-y-errores) | Define los residuos que reciben las librerías |
-| [5.3. Funciones de coste](https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos-(3)#53-funciones-de-coste-y-m%C3%ADnimos-cuadrados) | Objetivo de SciPy, g2o, GTSAM y Ceres |
-| [5.4. Incertidumbre](https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos-(3)#54-incertidumbre-covarianza-y-matriz-de-informaci%C3%B3n) | Modelos de ruido y blanqueado |
-| [5.5. Linealización](https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos-(3)#55-linealizaci%C3%B3n) | Convierte factores no lineales en sistemas locales |
-| [5.6. Optimización no lineal](https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos-(3)#56-optimizaci%C3%B3n-no-lineal) | Gauss-Newton, LM y regiones de confianza |
-| [5.7. Jacobianos](https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos-(3)#57-jacobianos-y-estructura-dispersa) | Analíticos, numéricos y automáticos |
-| [6.2. Pose Graph SLAM](https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos-(4)#62-pose-graph-slam) | Ejemplo principal para g2o y GTSAM |
-| [6.3. Loop closure](https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos-(4)#63-loop-closure-o-cierre-de-bucle) | ORB-SLAM3, Cartographer y RTAB-Map |
-| [6.4. Landmarks](https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos-(4)#64-landmarks-en-slam) | GTSAM, g2o, Ceres y bundle adjustment |
-| [6.6. Asociación de datos](https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos-(5)#66-asociaci%C3%B3n-de-datos) | Front-end de los sistemas completos |
-| [6.7. Funciones robustas](https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos-(5)#67-funciones-robustas) | Robust kernels y loss functions |
-| [6.8. SLAM multi-robot](https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos-(5)#68-slam-multi-robot) | Multi-map, Atlas y fusión de mapas |
-| SciPy | Prototipado numérico |
-| g2o | Pose graph y bundle adjustment C++ |
-| GTSAM | Factor graphs e iSAM2 |
-| Ceres | Autodiff, manifolds y Schur |
-| ORB-SLAM3 | SLAM visual e inercial |
-| Cartographer | SLAM LiDAR y submapas |
-| RTAB-Map | RGB-D, LiDAR, loop closure y ROS2 |
-| OpenCV | Características y geometría visual |
-| ROS2 | Integración de nodos y sensores |
-| TF2 | Sistemas de coordenadas |
-| Gazebo | Simulación |
-| RViz2 | Visualización |
-| Pangolin | Visor de ORB-SLAM3 |
-| CMake | Construcción C++ |
-| Eigen | Álgebra lineal |
-| SuiteSparse | Solvers dispersos |
-| CHOLMOD | Factorización sparse |
-| DBoW2 | Place recognition |
-| iSAM2 | Optimización incremental |
-| Bayes tree | Estructura incremental de GTSAM |
-| Schur complement | Bundle adjustment |
-| Manifold | Actualizaciones en espacios geométricos |
-| AutoDiff | Jacobianos automáticos |
-| Rosbag | Reproducción de sensores |
-| Docker | Reproducibilidad |
-| TFG | Aplicación y evaluación experimental |
-
----
-
-### 7.1.50. Siguiente lectura recomendada
-
-Después de este apartado, la ruta recomendada es:
-
-```text
-ejemplo propio
-
-→ SciPy
-
-→ GTSAM
-
-→ g2o o Ceres
-
-→ sistema SLAM completo
-
-→ ROS2
-
-→ dataset o Gazebo
-
-→ métricas
-
-→ proyecto final
-```
-
-Las siguientes actividades deberían ser:
-
-1. **Ejercicio con SciPy**  
-   Reutilizar el pose graph 2D ya implementado y resolverlo con `least_squares`.
-
-2. **Ejercicio con GTSAM**  
-   Traducir el mismo grafo a `PriorFactorPose2` y `BetweenFactorPose2`.
-
-3. **Comparación de optimizadores**  
-   Mantener mediciones, covarianzas e inicialización idénticas.
-
-4. **Robustez**  
-   Introducir una arista falsa y comparar pérdidas.
-
-5. **Dataset `.g2o`**  
-   Leer un problema real y exportar la trayectoria optimizada.
-
-6. **Ceres o g2o**  
-   Crear una primera práctica C++ reproducible.
-
-7. **Sistema completo**  
-   Ejecutar ORB-SLAM3, Cartographer o RTAB-Map sobre un dataset.
-
-8. **ROS2 y Gazebo**  
-   Generar una rosbag y repetir exactamente el experimento.
-
-9. **Proyecto final**  
-   Formular una hipótesis, medirla y documentarla.
-
-> **Idea de continuidad:**  
-> Las librerías reales automatizan una parte importante de la optimización, pero todas necesitan un modelo correcto. Las variables deben pertenecer al espacio adecuado, las mediciones deben usar marcos coherentes, las covarianzas deben representar la incertidumbre, las asociaciones deben verificarse y el gauge debe fijarse. El aprendizaje más sólido consiste en resolver primero un problema pequeño desde cero, repetirlo con SciPy, traducirlo después a GTSAM o g2o y, finalmente, observar cómo esos mismos conceptos aparecen dentro de un sistema completo como ORB-SLAM3, Cartographer o RTAB-Map.
-
 ---
-
-## Fuentes oficiales de herramientas
-
-- [Repositorio de g2o](https://github.com/RainerKuemmerle/g2o)
-- [GTSAM: Get Started](https://gtsam.org/get_started/)
-- [GTSAM: tutorial de grafos de factores](https://gtsam.org/tutorials/intro.html)
-- [GTSAM: documentación de iSAM2](https://gtsam.org/doxygen/a04947.html)
-- [Ceres Solver: instalación](https://ceres-solver.readthedocs.io/latest/installation.html)
-- [Ceres Solver: tutorial](https://ceres-solver.readthedocs.io/latest/tutorial.html)
-- [Ceres Solver: manifolds](https://ceres-solver.readthedocs.io/latest/nnls_modeling.html)
-- [SciPy optimize](https://docs.scipy.org/doc/scipy/reference/optimize.html)
-- [ORB-SLAM3](https://github.com/UZ-SLAMLab/ORB_SLAM3)
-- [Cartographer](https://github.com/cartographer-project/cartographer)
-- [Configuración de Cartographer](https://google-cartographer.readthedocs.io/en/latest/configuration.html)
-- [Cartographer ROS2](https://index.ros.org/p/cartographer_ros/)
-- [RTAB-Map](https://introlab.github.io/rtabmap/)
-- [Repositorio de RTAB-Map](https://github.com/introlab/rtabmap)
-- [RTAB-Map ROS2](https://index.ros.org/p/rtabmap_ros/)
-
----
-
-<a id="7-2-ejemplos-visuales-y-ejercicios-basicos"></a>
-
-## 7.2. Ejemplos visuales y ejercicios básicos
-
-> **Estado:** apartado preparado para su desarrollo.
-
-Incluirá ejercicios progresivos, figuras, animaciones y comprobaciones de resultados.
-
-[⬆️ Volver al índice de Grafos (5)](#indice-grafos-5)
-
----
-
-<a id="7-3-proyecto-final-graph-slam-2d-guiado"></a>
-
-## 7.3. Proyecto final: Graph SLAM 2D guiado
-
-> **Estado:** apartado preparado para su desarrollo.
-
-Integrará representación, errores, optimización y visualización en una práctica completa.
-
-[⬆️ Volver al índice de Grafos (5)](#indice-grafos-5)
-
----
-
-<a id="8-resumen-codigos-y-conexiones"></a>
-
-# 8. Resumen, códigos y conexiones
-
-> **Estado:** apartado preparado para su desarrollo.
-
-Cierre de la hoja con ideas principales, recursos desarrollados y relaciones con otras disciplinas.
-
-[⬆️ Volver al índice de Grafos (5)](#indice-grafos-5)
-
----
-
-<a id="8-1-ideas-principales"></a>
-
-## 8.1. Ideas principales
-
-> **Estado:** apartado preparado para su desarrollo.
-
-Sintetizará los conceptos matemáticos, algorítmicos y robóticos más importantes de la hoja.
-
-[⬆️ Volver al índice de Grafos (5)](#indice-grafos-5)
-
----
-
-<a id="8-2-tabla-de-codigos-y-demos"></a>
-
-## 8.2. Tabla de códigos y demos
-
-> **Estado:** apartado preparado para su desarrollo.
-
-Reunirá los scripts, imágenes, vídeos y demostraciones asociados a cada apartado.
-
-[⬆️ Volver al índice de Grafos (5)](#indice-grafos-5)
-
----
-
-<a id="8-3-conexiones-con-otras-paginas"></a>
-
-## 8.3. Conexiones con otras páginas
-
-> **Estado:** apartado preparado para su desarrollo.
-
-Enlazará esta hoja con matrices, optimización, ROS2, Gazebo, OpenCV, SLAM y otras páginas relacionadas.
-
-[⬆️ Volver al índice de Grafos (5)](#indice-grafos-5)
-
----
-
-<a id="8-4-posibles-relaciones-con-otras-disciplinas"></a>
-
-## 8.4. Posibles relaciones con otras disciplinas
-
-> **Estado:** apartado preparado para su desarrollo.
-
-Señalará conexiones con informática, control, visión, inteligencia artificial, redes y sistemas distribuidos.
-
-[⬆️ Volver al índice de Grafos (5)](#indice-grafos-5)
-
----
-
----
-
----
-
----
-
-## ⬅️ Volver a las páginas anteriores
-
-[Volver a la página 4 de Grafos](https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos-(4))
-
-[Volver a la página 3 de Grafos](https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos-(3))
-
-[Volver a la página 2 de Grafos](https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos-(2))
-
-[Volver a la página 1 de Grafos](https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos)
-
-También puedes regresar directamente a:
 
-- [Índice de Grafos (5)](#indice-grafos-5)
-- [Índice de Grafos (4)](https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos-(4)#indice-grafos-4)
-- [Índice de Grafos (3)](https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos-(3)#indice-grafos-3)
-- [Índice de Grafos (2)](https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos-(2)#indice-grafos-2)
-- [Índice general de Grafos](https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos#indice-grafos)
+[⬆️ Volver al índice de Grafos (5)](#indice-grafos-5)  
+[⬅️ Volver a la página 4 de Grafos](https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos-(4))  
+[⬅️ Volver a la página 3 de Grafos](https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos-(3))  
+[⬅️ Volver a la página 2 de Grafos](https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos-(2))  
+[⬅️ Volver a la página 1 de Grafos](https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos)
