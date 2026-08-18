@@ -2475,6 +2475,14 @@ Después de estudiar cómo un robot representa objetos, lugares, personas y rela
 
 # 5. Matemáticas para optimización en grafos
 
+## Bibliografía y enlaces de interés
+
+- [GTSAM — Factor Graphs and GTSAM](https://gtsam.org/tutorials/intro.html) — Introducción a grafos de factores, variables, mediciones, modelos de ruido, priors y optimización no lineal.
+- [Ceres Solver — Non-linear Least Squares](https://ceres-solver.org/nnls_tutorial.html) — Tutorial sobre formulación y resolución de problemas de mínimos cuadrados no lineales.
+- [Ceres Solver — Covariance Estimation](https://ceres-solver.readthedocs.io/latest/nnls_covariance.html) — Explicación de covarianza, Jacobianos, incertidumbre y su relación con mínimos cuadrados.
+- [g2o — General Graph Optimization, documentación matemática](https://github.com/RainerKuemmerle/g2o/blob/master/doc/g2o.tex) — Documentación sobre optimización de grafos, Gauss-Newton, Levenberg-Marquardt y problemas SLAM.
+
+
 Hasta ahora, los grafos se han utilizado principalmente para representar:
 
 - conexiones entre elementos;

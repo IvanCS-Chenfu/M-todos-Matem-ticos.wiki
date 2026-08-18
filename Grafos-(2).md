@@ -12445,6 +12445,15 @@ Después de estudiar centralidad, PageRank y comunidades, las siguientes lectura
 
 # 4. Grafos aplicados a robótica
 
+## Bibliografía y enlaces de interés
+
+- [Steven M. LaValle — Planning Algorithms](https://lavalle.pl/planning/) — Referencia general sobre planificación discreta, planificación de movimiento y algoritmos empleados en robótica.
+- [Nav2 — Selecting a Planning Algorithm](https://docs.nav2.org/setup_guides/algorithm/select_algorithm.html) — Documentación de ROS 2/Nav2 sobre planificadores basados en Dijkstra, A*, Theta* y otras técnicas.
+- [Semantic Mapping for Mobile Robotics Tasks: A Survey](https://doi.org/10.1016/j.robot.2014.12.006) — Revisión sobre mapas semánticos, mapas topológicos, navegación y representación de conocimiento.
+- [A Survey of Semantic Reasoning Frameworks for Robotic Systems](https://doi.org/10.1016/j.robot.2022.104294) — Revisión sobre representación y razonamiento de conocimiento en sistemas robóticos.
+- [Semantics for Robotic Mapping, Perception and Interaction: A Survey](https://arxiv.org/abs/2101.00443) — Visión general del uso de información semántica en percepción, mapas, navegación e interacción robótica.
+
+
 Los grafos son una herramienta especialmente útil en robótica porque permiten representar sistemas formados por muchas entidades relacionadas.
 
 Un robot no trabaja únicamente con valores aislados. Trabaja con relaciones como:

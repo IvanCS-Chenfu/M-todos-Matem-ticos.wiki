@@ -331,6 +331,14 @@ flowchart LR
 
 # 1. Fundamentos de grafos
 
+## Bibliografía y enlaces de interés
+
+- [Reinhard Diestel — Graph Theory](https://diestel-graph-theory.com/basic.html) — Referencia general de teoría de grafos, conectividad, árboles, flujos y otros temas avanzados.
+- [MIT OpenCourseWare — Graphs: Handshaking, Connectivity & Trees](https://ocw.mit.edu/courses/6-042j-mathematics-for-computer-science-fall-2005/resources/slides5m/) — Apuntes sobre caminos, conectividad, ciclos, componentes conexas y árboles.
+- [Discrete Mathematics: An Open Introduction](https://open.umn.edu/opentextbooks/textbooks/discrete-mathematics-an-open-introduction) — Libro abierto de matemáticas discretas con contenido dedicado a teoría de grafos.
+- [NetworkX — Tutorial](https://networkx.org/documentation/stable/tutorial.html) — Introducción práctica a la creación y manipulación de grafos mediante Python.
+
+
 Base conceptual de la hoja: qué es un grafo, qué elementos lo componen, qué tipos existen y cómo leer caminos, ciclos, conectividad y árboles.
 
 ## Mapa del apartado
@@ -3765,6 +3773,14 @@ Estas lecturas continúan directamente desde los conceptos de caminos, ciclos y 
 
 # 2. Representación computacional de grafos
 
+## Bibliografía y enlaces de interés
+
+- [NetworkX — Introduction](https://networkx.org/documentation/stable/reference/introduction.html) — Introducción a la representación interna de grafos y a las estructuras de datos empleadas por NetworkX.
+- [NetworkX — Adjacency Lists](https://networkx.org/documentation/stable/reference/readwrite/adjlist.html) — Documentación sobre representación de grafos mediante listas de adyacencia.
+- [NetworkX — Adjacency Matrix](https://networkx.org/documentation/stable/reference/generated/networkx.linalg.graphmatrix.adjacency_matrix.html) — Representación de un grafo mediante matrices de adyacencia.
+- [SciPy — Compressed Sparse Graph Routines](https://docs.scipy.org/doc/scipy/reference/sparse.csgraph.html) — Representación matricial dispersa de grafos y algoritmos asociados.
+
+
 Cómo pasar del dibujo conceptual de un grafo a estructuras de datos que pueda procesar un algoritmo.
 
 ## Mapa del apartado
@@ -4770,6 +4786,14 @@ Estos apartados usan directamente las representaciones computacionales vistas aq
 <a id="3-algoritmos-fundamentales-en-grafos"></a>
 
 # 3. Algoritmos fundamentales en grafos
+
+## Bibliografía y enlaces de interés
+
+- [MIT OpenCourseWare — Introduction to Algorithms, Lecture Notes](https://ocw.mit.edu/courses/6-006-introduction-to-algorithms-fall-2011/pages/lecture-notes/) — Material universitario sobre BFS, DFS, ordenamiento topológico, Dijkstra, Bellman-Ford y caminos mínimos.
+- [NetworkX — Algorithms](https://networkx.org/documentation/stable/reference/algorithms/index.html) — Documentación de algoritmos sobre conectividad, ciclos, árboles, flujos, centralidad, comunidades y otros problemas de grafos.
+- [NetworkX — Shortest Paths](https://networkx.org/documentation/stable/reference/algorithms/shortest_paths.html) — Referencia práctica para algoritmos de caminos mínimos.
+- [Steven M. LaValle — Planning Algorithms](https://lavalle.pl/planning/) — Libro abierto que conecta búsqueda en grafos, Dijkstra y A* con problemas de planificación.
+
 
 Algoritmos clásicos para recorrer grafos, encontrar caminos, conectar nodos, analizar dependencias, calcular flujos y medir importancia dentro de redes.
 

@@ -4199,6 +4199,15 @@ Las siguientes lecturas recomendadas son:
 
 # 6. Graph SLAM y SLAM basado en grafos
 
+## Bibliografía y enlaces de interés
+
+- [Grisetti et al. — A Tutorial on Graph-Based SLAM](https://doi.org/10.1109/MITS.2010.939925) — Referencia clásica sobre formulación y optimización de SLAM mediante grafos de poses y restricciones.
+- [GTSAM — Factor Graphs and GTSAM](https://gtsam.org/tutorials/intro.html) — Tutorial práctico sobre PoseSLAM, cierres de bucle, landmarks, factores y optimización.
+- [GTSAM by Example — Pose2 SLAM](https://gtbook.github.io/gtsam-examples/Pose2SLAMExample.html) — Ejemplo completo de construcción y optimización de un Pose Graph SLAM 2D.
+- [g2o — General Graph Optimization](https://github.com/RainerKuemmerle/g2o) — Biblioteca de optimización de grafos utilizada en problemas de SLAM y estimación.
+- [Ceres Solver — Non-linear Least Squares](https://ceres-solver.org/nnls_tutorial.html) — Referencia adicional para optimización no lineal y funciones robustas.
+
+
 SLAM es el problema de construir una representación del entorno mientras se estima simultáneamente el movimiento del robot dentro de ese entorno.
 
 Las dos preguntas principales son:
