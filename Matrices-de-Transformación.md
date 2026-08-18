@@ -44,8 +44,8 @@ Para evitar uno de los errores más comunes en geometría y robótica, se fijan 
 - Se usan **vectores columna**.
 - Los sistemas 3D son **dextrógiros** (regla de la mano derecha).
 - Una matriz de rotación activa elemental usa la convención habitual de ángulo positivo antihorario en 2D.
-- La notación `${}^{A}R_{B}` describe la orientación del frame `{B}` expresada respecto a `{A}`.
-- La notación `${}^{A}T_{B}` describe la pose de `{B}` respecto a `{A}` y transforma coordenadas expresadas en `{B}` a coordenadas expresadas en `{A}`.
+- La notación ${}^{A}R_{B}$ describe la orientación del frame `{B}` expresada respecto a `{A}`.
+- La notación ${}^{A}T_{B}$ describe la pose de `{B}` respecto a `{A}` y transforma coordenadas expresadas en `{B}` a coordenadas expresadas en `{A}`.
 - La composición sigue la regla de cancelación de frames:
 
 ```math
@@ -141,17 +141,17 @@ Para evitar uno de los errores más comunes en geometría y robótica, se fijan 
 ```mermaid
 %%{init: {"flowchart": {"nodeSpacing": 35, "rankSpacing": 55}, "theme": "base"}}%%
 flowchart LR
-    M[Matrices de Transformación]
-    A[1. Fundamentos]
-    B[2. Transformaciones 2D]
-    C[3. Transformaciones 3D]
-    D[4. Coordenadas homogéneas]
-    E[5. Frames y pose]
-    F[6. Composición e inversa]
-    G[7. Representaciones 3D]
-    H[8. Familias geométricas]
-    I[9. Robótica y TF2]
-    J[10. Resumen]
+    M["Matrices de Transformación"]
+    A["1. Fundamentos"]
+    B["2. Transformaciones 2D"]
+    C["3. Transformaciones 3D"]
+    D["4. Coordenadas homogéneas"]
+    E["5. Frames y pose"]
+    F["6. Composición e inversa"]
+    G["7. Representaciones 3D"]
+    H["8. Familias geométricas"]
+    I["9. Robótica y TF2"]
+    J["10. Resumen"]
 
     M --> A --> B --> C --> D --> E --> F --> G
     G --> H
@@ -189,10 +189,10 @@ Antes de utilizar una matriz para describir la pose de un robot hay que entender
 
 ```mermaid
 flowchart LR
-    A[1. Fundamentos] --> B[1.1. Puntos y vectores]
-    A --> C[1.2. Producto matriz-vector]
-    A --> D[1.3. Linealidad]
-    A --> E[1.4. Columnas y cambio de base]
+    A["1. Fundamentos"] --> B["1.1. Puntos y vectores"]
+    A --> C["1.2. Producto matriz-vector"]
+    A --> D["1.3. Linealidad"]
+    A --> E["1.4. Columnas y cambio de base"]
 
     click B "https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Matrices-de-Transformaci%C3%B3n#1-1-puntos-vectores-y-transformaciones-geometricas" "Ir a 1.1"
     click C "https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Matrices-de-Transformaci%C3%B3n#1-2-producto-matriz-vector" "Ir a 1.2"
@@ -518,11 +518,11 @@ En 2D se pueden visualizar con claridad las ideas que después se reutilizarán 
 
 ```mermaid
 flowchart LR
-    A[2. Transformaciones 2D] --> B[2.1. Traslación]
-    A --> C[2.2. Rotación]
-    A --> D[2.3. Escalado]
-    A --> E[2.4. Reflexión y cizalla]
-    A --> F[2.5. Composición y orden]
+    A["2. Transformaciones 2D"] --> B["2.1. Traslación"]
+    A --> C["2.2. Rotación"]
+    A --> D["2.3. Escalado"]
+    A --> E["2.4. Reflexión y cizalla"]
+    A --> F["2.5. Composición y orden"]
 
     click B "https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Matrices-de-Transformaci%C3%B3n#2-1-traslacion-en-2d" "Ir a 2.1"
     click C "https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Matrices-de-Transformaci%C3%B3n#2-2-rotacion-en-2d" "Ir a 2.2"
@@ -900,11 +900,11 @@ El paso a 3D introduce una dificultad nueva: una orientación ya no se describe 
 
 ```mermaid
 flowchart LR
-    A[3. Transformaciones 3D] --> B[3.1. Traslación]
-    A --> C[3.2. Rotaciones X Y Z]
-    A --> D[3.3. Propiedades de R]
-    A --> E[3.4. Escalado]
-    A --> F[3.5. Composición de rotaciones]
+    A["3. Transformaciones 3D"] --> B["3.1. Traslación"]
+    A --> C["3.2. Rotaciones X Y Z"]
+    A --> D["3.3. Propiedades de R"]
+    A --> E["3.4. Escalado"]
+    A --> F["3.5. Composición de rotaciones"]
 
     click B "https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Matrices-de-Transformaci%C3%B3n#3-1-traslacion-en-3d" "Ir a 3.1"
     click C "https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Matrices-de-Transformaci%C3%B3n#3-2-rotaciones-elementales-alrededor-de-x-y-z" "Ir a 3.2"
@@ -1223,12 +1223,12 @@ Este apartado mantiene una de las explicaciones más importantes de la versión 
 
 ```mermaid
 flowchart LR
-    A[4. De afín a homogéneas] --> B[4.1. Traslación no lineal]
-    A --> C[4.2. Ap + t]
-    A --> D[4.3. Homogéneas 2D]
-    A --> E[4.4. Homogéneas 3D]
-    A --> F[4.5. Punto y dirección]
-    A --> G[4.6. Normalización e infinito]
+    A["4. De afín a homogéneas"] --> B["4.1. Traslación no lineal"]
+    A --> C["4.2. Ap + t"]
+    A --> D["4.3. Homogéneas 2D"]
+    A --> E["4.4. Homogéneas 3D"]
+    A --> F["4.5. Punto y dirección"]
+    A --> G["4.6. Normalización e infinito"]
 
     click B "https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Matrices-de-Transformaci%C3%B3n#4-1-por-que-la-traslacion-no-es-lineal" "Ir a 4.1"
     click C "https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Matrices-de-Transformaci%C3%B3n#4-2-transformacion-afin-p-ap-t" "Ir a 4.2"
@@ -1624,12 +1624,12 @@ Hasta aquí hemos utilizado matrices para transformar coordenadas. En robótica 
 
 ```mermaid
 flowchart LR
-    A[5. Frames y pose] --> B[5.1. Estructura homogénea]
-    A --> C[5.2. Qué es un frame]
-    A --> D[5.3. Notación entre frames]
-    A --> E[5.4. Activa vs pasiva]
-    A --> F[5.5. Pose]
-    A --> G[5.6. Leer una matriz]
+    A["5. Frames y pose"] --> B["5.1. Estructura homogénea"]
+    A --> C["5.2. Qué es un frame"]
+    A --> D["5.3. Notación entre frames"]
+    A --> E["5.4. Activa vs pasiva"]
+    A --> F["5.5. Pose"]
+    A --> G["5.6. Leer una matriz"]
 
     click B "https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Matrices-de-Transformaci%C3%B3n#5-1-estructura-de-una-matriz-homogenea-2d-y-3d" "Ir a 5.1"
     click C "https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Matrices-de-Transformaci%C3%B3n#5-2-que-es-un-sistema-de-referencia-o-frame" "Ir a 5.2"
@@ -1838,7 +1838,7 @@ significa “coordenadas del punto $p$ expresadas en `{B}`”. Entonces:
 {}^{A}R_{B}\;{}^{B}p+{}^{A}t_{B}.
 ```
 
-> 🧪 **Código pendiente (Python):** crear una demo con frames A y B que calcule `${}^{A}T_{B}`, transforme varios puntos desde B a A y etiquete las variables con la notación de frames.
+> 🧪 **Código pendiente (Python):** crear una demo con frames A y B que calcule ${}^{A}T_{B}$, transforme varios puntos desde B a A y etiquete las variables con la notación de frames.
 
 <a id="5-4-rotacion-activa-frente-a-cambio-pasivo-de-coordenadas"></a>
 
@@ -1860,7 +1860,7 @@ El resultado $p'$ es un vector físicamente rotado, todavía expresado en `{A}`.
 
 ### 5.4.2. Cambio pasivo de coordenadas
 
-En un cambio pasivo, el vector físico permanece fijo y cambiamos el frame desde el que lo describimos. Si `${}^{A}R_{B}` expresa los ejes de B en A:
+En un cambio pasivo, el vector físico permanece fijo y cambiamos el frame desde el que lo describimos. Si ${}^{A}R_{B}$ expresa los ejes de B en A:
 
 ```math
 {}^{A}p
@@ -1922,8 +1922,8 @@ En 3D una pose rígida tiene 6 grados de libertad: 3 de posición y 3 de orienta
 \end{bmatrix}.
 ```
 
-- `${}^{A}R_{B}`: orientación de B respecto a A.
-- `${}^{A}t_{B}`: posición del origen de B expresada en A.
+- ${}^{A}R_{B}$: orientación de B respecto a A.
+- ${}^{A}t_{B}$: posición del origen de B expresada en A.
 
 La matriz no almacena “la posición de A y la de B por separado”; almacena una **relación relativa** entre frames.
 
@@ -1931,9 +1931,9 @@ La matriz no almacena “la posición de A y la de B por separado”; almacena u
 
 ### 5.5.3. Ejemplo conceptual: cámara sobre el robot
 
-Supongamos que `camera_link` está $0.30$ m delante y $0.20$ m por encima de `base_link`, y además tiene una orientación fija. Entonces `${}^{base}T_{camera}` describe exactamente esa instalación física.
+Supongamos que `camera_link` está $0.30$ m delante y $0.20$ m por encima de `base_link`, y además tiene una orientación fija. Entonces ${}^{base}T_{camera}$ describe exactamente esa instalación física.
 
-Si la cámara detecta un punto `${}^{camera}p`, podemos obtener sus coordenadas en el robot mediante:
+Si la cámara detecta un punto ${}^{camera}p$, podemos obtener sus coordenadas en el robot mediante:
 
 ```math
 {}^{base}p
@@ -1951,7 +1951,7 @@ Si la cámara detecta un punto `${}^{camera}p`, podemos obtener sus coordenadas 
 
 ### 5.6.1. Las columnas de R son los ejes del frame hijo
 
-Si `${}^{A}R_{B}` es una matriz de rotación, sus columnas son los ejes unitarios de `{B}` expresados en coordenadas de `{A}`:
+Si ${}^{A}R_{B}$ es una matriz de rotación, sus columnas son los ejes unitarios de `{B}` expresados en coordenadas de `{A}`:
 
 ```math
 {}^{A}R_{B}
@@ -1969,7 +1969,7 @@ Esta lectura permite inspeccionar una matriz y entender hacia dónde apunta cada
 
 ### 5.6.2. La columna de traslación es el origen del frame hijo
 
-El vector `${}^{A}t_{B}` indica dónde está el origen de B medido con los ejes y unidades de A.
+El vector ${}^{A}t_{B}$ indica dónde está el origen de B medido con los ejes y unidades de A.
 
 Por tanto, una matriz homogénea puede leerse como: **tres columnas de orientación + una columna de posición**.
 
@@ -2010,12 +2010,12 @@ Una de las principales razones para utilizar matrices homogéneas es que permite
 
 ```mermaid
 flowchart LR
-    A[6. Composición e inversión] --> B[6.1. Composición]
-    A --> C[6.2. Orden]
-    A --> D[6.3. Inversa]
-    A --> E[6.4. Transformación relativa]
-    A --> F[6.5. Cadenas de frames]
-    A --> G[6.6. Ejemplo numérico]
+    A["6. Composición e inversión"] --> B["6.1. Composición"]
+    A --> C["6.2. Orden"]
+    A --> D["6.3. Inversa"]
+    A --> E["6.4. Transformación relativa"]
+    A --> F["6.5. Cadenas de frames"]
+    A --> G["6.6. Ejemplo numérico"]
 
     click B "https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Matrices-de-Transformaci%C3%B3n#6-1-composicion-de-transformaciones-homogeneas" "Ir a 6.1"
     click C "https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Matrices-de-Transformaci%C3%B3n#6-2-el-orden-de-multiplicacion-importa" "Ir a 6.2"
@@ -2033,7 +2033,7 @@ flowchart LR
 
 ### 6.1.1. Regla básica
 
-Si conocemos `${}^{A}T_{B}` y `${}^{B}T_{C}`, la pose de C respecto a A es:
+Si conocemos ${}^{A}T_{B}$ y ${}^{B}T_{C}$, la pose de C respecto a A es:
 
 ```math
 {}^{A}T_{C}
@@ -2125,7 +2125,7 @@ Si un punto se encuentra a un metro del origen en $x$, una rotación de $90^\cir
 
 ### 6.3.1. Significado geométrico
 
-Si `${}^{A}T_{B}` transforma coordenadas de B a A, su inversa transforma de A a B:
+Si ${}^{A}T_{B}$ transforma coordenadas de B a A, su inversa transforma de A a B:
 
 ```math
 {}^{B}T_{A}
@@ -2202,7 +2202,7 @@ La aproximación aparece por errores de punto flotante.
 
 > 🧪 **Código pendiente (Python):** construir una transformación rígida aleatoria válida, calcular la inversa con la fórmula por bloques y compararla con `numpy.linalg.inv`.
 
-> 🖼️ **Imagen pendiente:** insertar dos frames A y B con flechas `${}^{A}T_{B}` y `${}^{B}T_{A}` en sentidos opuestos.
+> 🖼️ **Imagen pendiente:** insertar dos frames A y B con flechas ${}^{A}T_{B}$ y ${}^{B}T_{A}$ en sentidos opuestos.
 
 <a id="6-4-transformacion-relativa-entre-dos-frames"></a>
 
@@ -2242,7 +2242,7 @@ Los índices muestran claramente el razonamiento.
 
 Esta operación aparece al convertir una detección de una cámara al frame de un LiDAR, o al comparar las poses de dos cámaras calibradas respecto al mismo robot.
 
-> 🧪 **Código pendiente (Python):** crear tres frames A, B y C; definir B y C respecto a A y calcular automáticamente `${}^{B}T_{C}`.
+> 🧪 **Código pendiente (Python):** crear tres frames A, B y C; definir B y C respecto a A y calcular automáticamente ${}^{B}T_{C}$.
 
 <a id="6-5-cadenas-world-robot-sensor-objeto"></a>
 
@@ -2282,7 +2282,7 @@ entonces:
 
 ### 6.5.2. Transformar un punto detectado
 
-Si la cámara mide un punto `${}^{camera}p`, no necesitamos necesariamente una pose completa del objeto. Para expresarlo en world:
+Si la cámara mide un punto ${}^{camera}p$, no necesitamos necesariamente una pose completa del objeto. Para expresarlo en world:
 
 ```math
 {}^{world}p
@@ -2367,7 +2367,7 @@ La inversa es:
 \end{bmatrix}.
 ```
 
-Aplicando `${}^{B}T_{A}` a `[0,2,1]^T` recuperamos `[1,2,1]^T`.
+Aplicando ${}^{B}T_{A}$ a `[0,2,1]^T` recuperamos `[1,2,1]^T`.
 
 > 🧪 **Código pendiente (Python):** recrear este ejemplo y extenderlo a 3D con tres frames; imprimir todas las matrices y verificar ida/vuelta.
 
@@ -2400,14 +2400,14 @@ Una matriz de rotación es robusta y geométricamente clara, pero utiliza nueve 
 
 ```mermaid
 flowchart LR
-    A[7. Representaciones] --> B[7.1. Euler / RPY]
-    A --> C[7.2. Eje-ángulo / Rodrigues]
-    A --> D[7.3. Cuaterniones]
-    A --> E[7.4. SO(3)]
-    A --> F[7.5. SE(3)]
-    A --> G[7.6. so(3) y se(3)]
-    A --> H[7.7. Exp y Log]
-    A --> I[7.8. Comparación]
+    A["7. Representaciones"] --> B["7.1. Euler / RPY"]
+    A --> C["7.2. Eje-ángulo / Rodrigues"]
+    A --> D["7.3. Cuaterniones"]
+    A --> E["7.4. SO(3)"]
+    A --> F["7.5. SE(3)"]
+    A --> G["7.6. so(3) y se(3)"]
+    A --> H["7.7. Exp y Log"]
+    A --> I["7.8. Comparación"]
 
     click B "https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Matrices-de-Transformaci%C3%B3n#7-1-angulos-de-euler-y-roll-pitch-yaw" "Ir a 7.1"
     click C "https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Matrices-de-Transformaci%C3%B3n#7-2-eje-angulo-y-formula-de-rodrigues" "Ir a 7.2"
@@ -2794,7 +2794,7 @@ Las álgebras de Lie permiten trabajar con errores y pequeños incrementos usand
 El mapa exponencial lleva una coordenada local de rotación a una matriz de rotación:
 
 ```math
-R=\operatorname{Exp}(\phi)
+R=\mathrm{Exp}(\phi)
 =
 \exp(\phi^\wedge).
 ```
@@ -2819,7 +2819,7 @@ Para $\theta$ muy pequeño se utilizan aproximaciones o funciones numéricamente
 El mapa logarítmico realiza la operación inversa local:
 
 ```math
-\phi=\operatorname{Log}(R)^\vee.
+\phi=\mathrm{Log}(R)^\vee.
 ```
 
 Convierte una orientación en un vector de rotación útil para expresar errores angulares o incrementos.
@@ -2831,10 +2831,10 @@ Convierte una orientación en un vector de rotación útil para expresar errores
 Para una pose:
 
 ```math
-T=\operatorname{Exp}(\xi)=\exp(\xi^\wedge).
+T=\mathrm{Exp}(\xi)=\exp(\xi^\wedge).
 ```
 
-El bloque de rotación depende de $\operatorname{Exp}(\phi)$ y la traslación no es, en general, simplemente $\rho$ cuando hay rotación simultánea; aparece una matriz Jacobiana asociada a $SO(3)$. En esta hoja es suficiente entender la estructura y su utilidad, dejando las derivaciones avanzadas para materias de estimación/SLAM.
+El bloque de rotación depende de $\mathrm{Exp}(\phi)$ y la traslación no es, en general, simplemente $\rho$ cuando hay rotación simultánea; aparece una matriz Jacobiana asociada a $SO(3)$. En esta hoja es suficiente entender la estructura y su utilidad, dejando las derivaciones avanzadas para materias de estimación/SLAM.
 
 <a id="7-7-4-log-se3"></a>
 
@@ -2845,7 +2845,7 @@ El logaritmo permite convertir una diferencia de poses en un vector local de sei
 ```math
 \xi
 =
-\operatorname{Log}(T_{error})^\vee.
+\mathrm{Log}(T_{error})^\vee.
 ```
 
 Esto hace posible minimizar errores de pose con algoritmos de optimización que operan sobre vectores.
@@ -2928,12 +2928,12 @@ La versión original terminaba comparando transformaciones euclídeas, similitud
 
 ```mermaid
 flowchart LR
-    A[8. Familias geométricas] --> B[8.1. Euclídea]
-    A --> C[8.2. Similitud]
-    A --> D[8.3. Afín]
-    A --> E[8.4. Proyectiva / homografía]
-    A --> F[8.5. DoF e invariantes]
-    A --> G[8.6. Visión por computador]
+    A["8. Familias geométricas"] --> B["8.1. Euclídea"]
+    A --> C["8.2. Similitud"]
+    A --> D["8.3. Afín"]
+    A --> E["8.4. Proyectiva / homografía"]
+    A --> F["8.5. DoF e invariantes"]
+    A --> G["8.6. Visión por computador"]
 
     click B "https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Matrices-de-Transformaci%C3%B3n#8-1-transformacion-euclidea-o-rigida" "Ir a 8.1"
     click C "https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Matrices-de-Transformaci%C3%B3n#8-2-transformacion-de-similitud" "Ir a 8.2"
@@ -3314,14 +3314,14 @@ Las matrices anteriores dejan de ser un ejercicio abstracto cuando un sistema ro
 
 ```mermaid
 flowchart LR
-    A[9. Robótica y TF2] --> B[9.1. Necesidad de frames]
-    A --> C[9.2. Árbol TF]
-    A --> D[9.3. Estáticas]
-    A --> E[9.4. Dinámicas]
-    A --> F[9.5. Listener y lookup]
-    A --> G[9.6. T ↔ TransformStamped]
-    A --> H[9.7. Cadena completa]
-    A --> I[9.8. Errores y depuración]
+    A["9. Robótica y TF2"] --> B["9.1. Necesidad de frames"]
+    A --> C["9.2. Árbol TF"]
+    A --> D["9.3. Estáticas"]
+    A --> E["9.4. Dinámicas"]
+    A --> F["9.5. Listener y lookup"]
+    A --> G["9.6. T ↔ TransformStamped"]
+    A --> H["9.7. Cadena completa"]
+    A --> I["9.8. Errores y depuración"]
 
     click B "https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Matrices-de-Transformaci%C3%B3n#9-1-por-que-un-robot-necesita-muchos-frames" "Ir a 9.1"
     click C "https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Matrices-de-Transformaci%C3%B3n#9-2-arbol-de-transformaciones-de-tf2" "Ir a 9.2"
@@ -3362,7 +3362,7 @@ TF2 compone estas relaciones cuando otro nodo pregunta por una transformación l
 
 ### 9.1.3. Ejemplo de una detección
 
-Si una cámara detecta un objeto en `${}^{camera}p`, un nodo de navegación puede necesitar `${}^{map}p`. No debería recalcular manualmente cada montaje del robot: consulta la transformación entre `camera_link` y `map` en TF2 y transforma la medida.
+Si una cámara detecta un objeto en ${}^{camera}p$, un nodo de navegación puede necesitar ${}^{map}p$. No debería recalcular manualmente cada montaje del robot: consulta la transformación entre `camera_link` y `map` en TF2 y transforma la medida.
 
 > 🖼️ **Imagen pendiente:** insertar una arquitectura de robot con sensores y flechas de frames locales hacia un árbol TF.
 
@@ -3399,7 +3399,7 @@ Un `TransformStamped` contiene, entre otros datos:
 - orientación del hijo respecto al padre;
 - timestamp.
 
-Geométricamente puede interpretarse como `${}^{parent}T_{child}`.
+Geométricamente puede interpretarse como ${}^{parent}T_{child}$.
 
 <a id="9-2-3-tiempo"></a>
 
@@ -3463,7 +3463,7 @@ los tres valores de $t$ se publican como traslación y $R$ se convierte normalme
 
 ### 9.4.1. Transformación en función del tiempo
 
-Si un robot móvil avanza, `${}^{odom}T_{base}(t)` cambia. Un broadcaster dinámico publica nuevas muestras con timestamps para que TF2 pueda mantener un historial limitado y responder consultas temporales.
+Si un robot móvil avanza, ${}^{odom}T_{base}(t)$ cambia. Un broadcaster dinámico publica nuevas muestras con timestamps para que TF2 pueda mantener un historial limitado y responder consultas temporales.
 
 <a id="9-4-2-transformbroadcaster"></a>
 
@@ -3513,7 +3513,7 @@ Esta relación ayuda a recordar el orden de los argumentos sin depender de memor
 
 ### 9.5.3. Demo prevista
 
-> 🧪 **Código pendiente (C++ / ROS 2 Iron):** crear un listener que consulte `${}^{world}T_{camera}` aunque ningún nodo la publique directamente; TF2 deberá obtenerla componiendo `world → base_link → camera_link`.
+> 🧪 **Código pendiente (C++ / ROS 2 Iron):** crear un listener que consulte ${}^{world}T_{camera}$ aunque ningún nodo la publique directamente; TF2 deberá obtenerla componiendo `world → base_link → camera_link`.
 
 > 🎥 **Vídeo pendiente:** mostrar en terminal la transformación compuesta mientras se mueve `base_link`.
 
@@ -3591,7 +3591,7 @@ Queremos representar un objeto detectado por una cámara en coordenadas globales
 {}^{camera}p_{obj}.
 ```
 
-Si además conocemos una orientación completa del objeto en cámara, podemos utilizar `${}^{camera}T_{obj}` y obtener:
+Si además conocemos una orientación completa del objeto en cámara, podemos utilizar ${}^{camera}T_{obj}$ y obtener:
 
 ```math
 {}^{world}T_{obj}
@@ -3623,7 +3623,7 @@ En ROS 2 no es necesario multiplicar manualmente toda la cadena si TF2 conoce lo
 
 | Error | Causa habitual | Comprobación |
 |---|---|---|
-| Transformación “al revés” | Confundir target/source o parent/child | Escribir `${}^{target}T_{source}` antes del código |
+| Transformación “al revés” | Confundir target/source o parent/child | Escribir ${}^{target}T_{source}$ antes del código |
 | Cámara desplazada correctamente pero orientada mal | Convención RPY/cuaternión incorrecta | Visualizar ejes en RViz y comprobar $R$ |
 | Saltos o extrapolation errors | Timestamp incorrecto | Revisar tiempos y disponibilidad en buffer |
 | Frame inexistente | Nombre inconsistente | Inspeccionar árbol TF |
@@ -3676,11 +3676,11 @@ El objetivo final no es memorizar decenas de matrices, sino adquirir un método 
 
 ```mermaid
 flowchart LR
-    A[10. Resumen] --> B[10.1. Tabla resumen]
-    A --> C[10.2. Errores conceptuales]
-    A --> D[10.3. Procedimiento]
-    A --> E[10.4. Conexiones]
-    A --> F[10.5. Resumen final]
+    A["10. Resumen"] --> B["10.1. Tabla resumen"]
+    A --> C["10.2. Errores conceptuales"]
+    A --> D["10.3. Procedimiento"]
+    A --> E["10.4. Conexiones"]
+    A --> F["10.5. Resumen final"]
 
     click B "https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Matrices-de-Transformaci%C3%B3n#10-1-tabla-resumen-de-matrices-y-representaciones" "Ir a 10.1"
     click C "https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Matrices-de-Transformaci%C3%B3n#10-2-errores-conceptuales-frecuentes" "Ir a 10.2"
@@ -3746,7 +3746,7 @@ Un punto físico no “cambia” porque sus coordenadas sean distintas en dos fr
 
 ### 10.2.2. Invertir la dirección de una transformación
 
-Si `${}^{A}T_{B}` transforma B → A, no puede utilizarse directamente para transformar A → B. Para ello hace falta:
+Si ${}^{A}T_{B}$ transforma B → A, no puede utilizarse directamente para transformar A → B. Para ello hace falta:
 
 ```math
 {}^{B}T_{A}=({}^{A}T_{B})^{-1}.
@@ -3868,15 +3868,15 @@ TF2 convierte la teoría de frames en una infraestructura distribuida: distintos
 
 ```mermaid
 flowchart LR
-    M[Matrices de transformación]
-    M --> A[Manipuladores]
-    M --> B[SLAM]
-    M --> C[Visión 3D]
-    M --> D[ROS 2 TF2]
-    M --> E[Navegación]
-    B --> F[SO(3) / SE(3) / Lie]
-    C --> G[Homografías y cámaras]
-    D --> H[Árbol de frames]
+    M["Matrices de transformación"]
+    M --> A["Manipuladores"]
+    M --> B["SLAM"]
+    M --> C["Visión 3D"]
+    M --> D["ROS 2 TF2"]
+    M --> E["Navegación"]
+    B --> F["SO(3) / SE(3) / Lie"]
+    C --> G["Homografías y cámaras"]
+    D --> H["Árbol de frames"]
 ```
 
 <a id="10-5-resumen-final"></a>
@@ -3891,7 +3891,7 @@ flowchart LR
 - Una transformación lineal mantiene el origen fijo; una traslación no es lineal.
 - Las coordenadas homogéneas permiten integrar la traslación en una multiplicación matricial.
 - Una matriz rígida $4\times4$ combina orientación y posición.
-- `${}^{A}T_{B}` debe interpretarse con frames explícitos: transforma coordenadas de B a A.
+- ${}^{A}T_{B}$ debe interpretarse con frames explícitos: transforma coordenadas de B a A.
 - La composición sigue el orden de los frames y no es conmutativa.
 - La inversa de $[R,t]$ usa $R^T$ y $-R^Tt$.
 - Euler, Rodrigues, cuaterniones y matrices son representaciones distintas de orientación con ventajas y limitaciones diferentes.
