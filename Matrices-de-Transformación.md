@@ -1402,7 +1402,17 @@ A\begin{bmatrix}0\\0\end{bmatrix}
 
 No existe una matriz $2\times2$ capaz de representar una traslación pura de todos los puntos 2D mediante $p'=Ap$. En 3D ocurre exactamente lo mismo con matrices $3\times3$.
 
-> 🖼️ **Imagen pendiente:** insertar una comparación del origen antes/después de una rotación lineal y de una traslación.
+**Código del apartado:**
+
+- [01_traslacion_no_lineal.py](https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/blob/main/Matrices%20de%20Transformaci%C3%B3n/04_coordenadas_homogeneas/01_traslacion_no_lineal.py) — El programa compara directamente una transformación lineal de la forma $p\mapsto Ap$ con una traslación $p\mapsto p+t$. Primero hace girar una figura mediante una matriz $A$ y muestra que, aunque cambien sus puntos y los vectores de la base, el origen sigue cumpliendo $A0=0$. Después aplica el ejemplo $t=[2,3]^T$ y hace visible que el origen se desplaza hasta $t$, demostrando geométricamente por qué una traslación pura no puede representarse con una matriz $2\times2$.
+
+![Resultado del apartado 4.1: por qué la traslación no es lineal](https://raw.githubusercontent.com/IvanCS-Chenfu/M-todos-Matem-ticos/main/Matrices%20de%20Transformaci%C3%B3n/assets/04_coordenadas_homogeneas/01_traslacion_no_lineal.png)
+
+> La imagen final compara los dos comportamientos decisivos: la transformación lineal mantiene fijo el origen, mientras que la traslación lleva $0$ hasta $t=[2,3]^T$. Esa diferencia es suficiente para demostrar que la traslación no es lineal.
+
+[01_traslacion_no_lineal.webm](https://github.com/user-attachments/assets/4d88705d-7bfe-4861-81b3-766da99808c7)
+
+> El vídeo muestra primero cómo una matriz puede rotar una figura sin mover el origen. Después introduce progresivamente la traslación $t=[2,3]^T$ y se observa cómo el origen se desplaza junto con el resto de puntos. La escena final coloca ambos casos juntos para comparar $A0=0$ con $0+t=t$.
 
 <a id="4-2-transformacion-afin-p-ap-t"></a>
 
@@ -1462,7 +1472,17 @@ Buscamos una representación en la que una transformación completa se escriba c
 
 sin una suma externa. Así la composición volverá a ser simplemente un producto de matrices.
 
-> 🧪 **Código pendiente (Python):** comparar la composición afín usando pares $(A,t)$ con la composición equivalente usando matrices homogéneas, comprobando que ambos métodos producen el mismo resultado.
+**Código del apartado:**
+
+- [02_transformacion_afin.py](https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/blob/main/Matrices%20de%20Transformaci%C3%B3n/04_coordenadas_homogeneas/02_transformacion_afin.py) — El programa aplica dos transformaciones afines consecutivas, cada una descrita mediante su pareja $(A,t)$. Primero muestra $p_2=A_1p_1+t_1$ y después $p_3=A_2p_2+t_2$. Finalmente calcula $A_3=A_2A_1$ y $t_3=A_2t_1+t_2$ y comprueba que aplicar la transformación compuesta $A_3p_1+t_3$ produce exactamente el mismo resultado que aplicar las dos transformaciones secuencialmente. El objetivo es hacer visible que la composición funciona, pero obliga a seguir transportando por separado una matriz y un vector.
+
+![Resultado del apartado 4.2: composición de transformaciones afines](https://raw.githubusercontent.com/IvanCS-Chenfu/M-todos-Matem-ticos/main/Matrices%20de%20Transformaci%C3%B3n/assets/04_coordenadas_homogeneas/02_transformacion_afin.png)
+
+> La imagen final superpone el resultado obtenido mediante las dos transformaciones sucesivas y el obtenido mediante la pareja compuesta $(A_3,t_3)$. Ambos coinciden, pero la representación sigue necesitando dos objetos distintos: la matriz $A_3$ y el vector $t_3$.
+
+[02_transformacion_afin.webm](https://github.com/user-attachments/assets/a612c01e-2d26-4b2a-b40e-253def7faa9f)
+
+> El vídeo muestra la primera transformación afín, después la segunda y finalmente la sustitución algebraica que conduce a $A_3=A_2A_1$ y $t_3=A_2t_1+t_2$. La animación termina superponiendo el resultado secuencial y el compuesto para comprobar que son equivalentes y motivar la búsqueda de una única matriz homogénea.
 
 <a id="4-3-coordenadas-homogeneas-en-2d"></a>
 
@@ -1532,9 +1552,17 @@ x\\y\\1
 
 La última componente igual a $1$ hace que $t_x$ y $t_y$ entren en la multiplicación.
 
-> 🧪 **Código pendiente (Python):** crear código que muestre lado a lado el cálculo `Ap+t` y el cálculo homogéneo `H p_h`, incluyendo rotación y traslación.
+**Código del apartado:**
 
-> 🖼️ **Imagen pendiente:** insertar un esquema que destaque el bloque $A$, el vector $t$ y la última fila de la matriz $3\times3$.
+- [03_coordenadas_homogeneas_2d.py](https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/blob/main/Matrices%20de%20Transformaci%C3%B3n/04_coordenadas_homogeneas/03_coordenadas_homogeneas_2d.py) — El programa introduce primero la representación $[x,y,1]^T$ y utiliza el punto $[2,3]^T$ para mostrar que $[2,3,1]^T$, $[4,6,2]^T$ y $[10,15,5]^T$ representan el mismo punto tras normalizar. Después construye una transformación con una rotación de $35^\circ$ y una traslación $t=[2,-1]^T$, comparando en todo momento el cálculo cartesiano $Ap+t$ con el producto homogéneo $H\tilde p$. El estado final muestra la estructura de la matriz $3\times3$: bloque $A$, columna de traslación $t$ y última fila $[0,0,1]$.
+
+![Resultado del apartado 4.3: coordenadas homogéneas en 2D](https://raw.githubusercontent.com/IvanCS-Chenfu/M-todos-Matem-ticos/main/Matrices%20de%20Transformaci%C3%B3n/assets/04_coordenadas_homogeneas/03_coordenadas_homogeneas_2d.png)
+
+> La imagen final muestra la transformación completa ya agrupada en una matriz homogénea $H$. Se distinguen la parte lineal $A$, la traslación $t$ y la última fila, y se comprueba que $H\tilde p$ produce el mismo punto que $Ap+t$.
+
+[03_coordenadas_homogeneas_2d.webm](https://github.com/user-attachments/assets/633df686-dbbb-4e1a-b371-14c6e3d5857f)
+
+> El vídeo comienza añadiendo $w=1$ a un punto 2D y mostrando varias representaciones homogéneas equivalentes. Después aparecen progresivamente la parte lineal y la traslación dentro de $H$, mientras se comparan $Ap+t$ y $H\tilde p$. Al final ambos cálculos coinciden exactamente.
 
 <a id="4-4-coordenadas-homogeneas-en-3d"></a>
 
@@ -1612,9 +1640,17 @@ T\begin{bmatrix}1\\2\\3\\1\end{bmatrix}
 \begin{bmatrix}2\\1\\2\\1\end{bmatrix}.
 ```
 
-> 🧪 **Código pendiente (Python):** crear una demo 3D de rotación + traslación con matriz $4\times4$, mostrando la matriz y el frame resultante.
+**Código del apartado:**
 
-> 🎥 **Vídeo pendiente:** insertar una animación que aplique primero la rotación y después la traslación, comparándola con la aplicación de la matriz homogénea total.
+- [04_coordenadas_homogeneas_3d.py](https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/blob/main/Matrices%20de%20Transformaci%C3%B3n/04_coordenadas_homogeneas/04_coordenadas_homogeneas_3d.py) — El programa reproduce exactamente el ejemplo numérico de este subapartado. Parte de $P=[1,2,3]^T$, aplica una rotación activa $R_z(90^\circ)$ para obtener $[-2,1,3]^T$ y después suma $t=[4,0,-1]^T$ hasta llegar a $[2,1,2]^T$. Finalmente construye la matriz homogénea $4\times4$ completa y verifica que multiplicar directamente $T\tilde P$ produce el mismo resultado que realizar rotación y traslación de forma secuencial.
+
+![Resultado del apartado 4.4: coordenadas homogéneas en 3D](https://raw.githubusercontent.com/IvanCS-Chenfu/M-todos-Matem-ticos/main/Matrices%20de%20Transformaci%C3%B3n/assets/04_coordenadas_homogeneas/04_coordenadas_homogeneas_3d.png)
+
+> La imagen final muestra el frame resultante y el punto transformado junto con la matriz homogénea $T$. El resultado $[2,1,2,1]^T$ coincide con el obtenido aplicando primero $R_z(90^\circ)$ y después la traslación.
+
+[04_coordenadas_homogeneas_3d.webm](https://github.com/user-attachments/assets/c6c3847a-25ac-4a25-b02a-2b73cee3e9c8)
+
+> El vídeo parte del punto $P=[1,2,3]^T$, realiza primero la rotación de $90^\circ$ alrededor de $Z$ y después desplaza el frame y el punto mediante $t=[4,0,-1]^T$. La última fase compara esa secuencia con la aplicación directa de la matriz homogénea $4\times4$, mostrando que ambos procedimientos conducen al mismo resultado.
 
 <a id="4-5-puntos-direcciones-y-la-coordenada-w"></a>
 
@@ -1671,7 +1707,17 @@ La traslación desaparece, como debe ocurrir con una dirección.
 
 Esta distinción es útil para normales, velocidades lineales idealizadas, rayos y direcciones de sensores. Un punto tiene ubicación; una dirección no depende de dónde esté el origen.
 
-> 🧪 **Código pendiente (Python):** transformar simultáneamente un punto y una dirección con la misma $T$ y mostrar que solo el punto recibe la traslación.
+**Código del apartado:**
+
+- [05_puntos_direcciones_w.py](https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/blob/main/Matrices%20de%20Transformaci%C3%B3n/04_coordenadas_homogeneas/05_puntos_direcciones_w.py) — El programa aplica la misma transformación homogénea a un punto codificado como $[p,1]^T$ y a una dirección codificada como $[v,0]^T$. Primero hace crecer únicamente la traslación y muestra que el punto se desplaza mientras la dirección permanece inalterada. Después añade progresivamente una rotación alrededor de $Z$: ambos objetos rotan, pero solo el punto conserva además el término de traslación. El resultado final compara explícitamente $T[p,1]^T=[Rp+t,1]^T$ con $T[v,0]^T=[Rv,0]^T$.
+
+![Resultado del apartado 4.5: puntos, direcciones y coordenada w](https://raw.githubusercontent.com/IvanCS-Chenfu/M-todos-Matem-ticos/main/Matrices%20de%20Transformaci%C3%B3n/assets/04_coordenadas_homogeneas/05_puntos_direcciones_w.png)
+
+> La imagen final permite distinguir el comportamiento de $w=1$ y $w=0$ bajo una misma matriz $T$: el punto queda afectado por rotación y traslación, mientras que la dirección únicamente queda afectada por la rotación.
+
+[05_puntos_direcciones_w.webm](https://github.com/user-attachments/assets/4279b1a3-3478-4c71-9ea0-56c707ff90d2)
+
+> El vídeo comienza comparando las representaciones $[p,1]^T$ y $[v,0]^T$. Al introducir la traslación solo se mueve el punto; después, al añadir la rotación, tanto el punto como la dirección cambian de orientación. La fase final muestra numéricamente que el término $t$ desaparece cuando $w=0$.
 
 <a id="4-6-normalizacion-homogenea-y-puntos-en-el-infinito"></a>
 
@@ -1710,7 +1756,17 @@ Esto explica por qué las coordenadas homogéneas son más generales que una sim
 
 En una transformación afín normalizada, la última fila 2D suele ser $[0,0,1]$, por lo que $w'=1$. En una homografía general, $w'$ puede depender de $x$ e $y$, y la división final produce el efecto de perspectiva. Se desarrollará en el apartado 8.
 
-> 🖼️ **Imagen pendiente:** insertar un esquema que muestre puntos finitos, direcciones paralelas y su interpretación mediante puntos en el infinito.
+**Código del apartado:**
+
+- [06_normalizacion_infinito.py](https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/blob/main/Matrices%20de%20Transformaci%C3%B3n/04_coordenadas_homogeneas/06_normalizacion_infinito.py) — El programa comienza con el punto $[2,3]^T$ y muestra distintas representaciones homogéneas obtenidas al multiplicar por un escalar, comprobando que todas regresan al mismo punto al dividir entre $w$. Después mantiene las componentes homogéneas $[2,3]$ y reduce progresivamente $w$, por lo que el punto cartesiano $[2/w,3/w]^T$ se aleja cada vez más siguiendo una dirección fija. Finalmente establece $w=0$, donde ya no es posible normalizar y la representación $[2,3,0]^T$ pasa a interpretarse como una dirección o punto en el infinito.
+
+![Resultado del apartado 4.6: normalización homogénea y punto en el infinito](https://raw.githubusercontent.com/IvanCS-Chenfu/M-todos-Matem-ticos/main/Matrices%20de%20Transformaci%C3%B3n/assets/04_coordenadas_homogeneas/06_normalizacion_infinito.png)
+
+> La imagen final representa la dirección asociada a $[2,3,0]^T$. Resume la transición conceptual entre un punto finito con $w\neq0$, que puede normalizarse, y un elemento con $w=0$, que no corresponde a ninguna posición cartesiana finita.
+
+[06_normalizacion_infinito.webm](https://github.com/user-attachments/assets/b0df9a92-028e-408e-a2c1-c86fcae3b66e)
+
+> El vídeo muestra primero varias representaciones homogéneas equivalentes del punto $[2,3]^T$. A continuación $w$ disminuye y el punto cartesiano se desplaza cada vez más lejos en la misma dirección. Al llegar a $w=0$ desaparece la posibilidad de dividir y la representación se interpreta como un punto en el infinito, enlazando con las homografías del apartado 8.
 
 ---
 
