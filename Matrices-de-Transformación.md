@@ -1891,7 +1891,17 @@ Al desarrollar el bloque superior:
 
 Esta ecuación es una de las expresiones centrales de toda la hoja.
 
-> 🖼️ **Imagen pendiente:** insertar una matriz $4\times4$ coloreando de forma distinta el bloque de rotación, la traslación y la fila homogénea.
+**Código del apartado:**
+
+- [01_estructura_matriz_homogenea.py](https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/blob/main/Matrices%20de%20Transformaci%C3%B3n/05_frames_pose/01_estructura_matriz_homogenea.py) — El programa construye primero una transformación homogénea 2D y después extiende la misma idea a 3D. En ambos casos separa conceptualmente el bloque de rotación $R$, el vector de traslación $t$ y la fila homogénea, y aplica la transformación a un punto expresado en el frame {B}. La animación termina verificando visual y numéricamente la ecuación central ${}^{A}p={}^{A}R_{B}\,{}^{B}p+{}^{A}t_{B}$ dentro de una única matriz homogénea.
+
+![Resultado del apartado 5.1: estructura de una matriz homogénea](https://raw.githubusercontent.com/IvanCS-Chenfu/M-todos-Matem-ticos/main/Matrices%20de%20Transformaci%C3%B3n/assets/05_frames_pose/01_estructura_matriz_homogenea.png)
+
+> La imagen final muestra los frames {A} y {B}, el vector de traslación y el punto transformado junto a la matriz $4\times4$. Permite identificar directamente dónde se encuentran el bloque $R$, la columna $t$ y la fila homogénea.
+
+[01_estructura_matriz_homogenea.webm](https://github.com/user-attachments/assets/cafb400c-2e09-4e94-a776-f357ff22ea05)
+
+> El vídeo comienza con la estructura homogénea $3\times3$ en 2D y muestra cómo orientación y posición quedan agrupadas en una sola matriz. Después extiende la construcción a 3D hasta obtener una matriz $4\times4$, mientras se transforma un punto de {B} hacia {A} y se comprueba que el bloque superior reproduce $Rp+t$.
 
 <a id="5-2-que-es-un-sistema-de-referencia-o-frame"></a>
 
@@ -1942,9 +1952,17 @@ map
 
 Cada uno existe porque ciertos datos son más naturales en una referencia concreta. Un láser mide puntos en su propio frame; un planificador quiere posiciones en `map`; la odometría suele relacionar `odom` con `base_link`.
 
-> 🖼️ **Imagen pendiente:** insertar un robot móvil con los frames `map`, `odom`, `base_link`, `camera_link` y `laser_frame` dibujados sobre la escena.
+**Código del apartado:**
 
-> 🎥 **Vídeo pendiente:** insertar una animación donde el robot se mueva y se observe qué frames se desplazan con él y cuáles permanecen globales.
+- [02_sistemas_referencia_frames.py](https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/blob/main/Matrices%20de%20Transformaci%C3%B3n/05_frames_pose/02_sistemas_referencia_frames.py) — El programa representa una jerarquía formada por `map`, `odom`, `base_link`, `camera` y `laser`. Durante el movimiento del robot, `base_link` cambia su pose respecto a `odom`, mientras que los frames de cámara y láser conservan su montaje relativo y se desplazan solidarios con el robot. Además mantiene fijo un mismo punto físico $P$ y calcula sus coordenadas respecto a `map`, `base_link` y `camera`, mostrando que los números cambian aunque el punto real sea el mismo.
+
+![Resultado del apartado 5.2: sistemas de referencia de un robot](https://raw.githubusercontent.com/IvanCS-Chenfu/M-todos-Matem-ticos/main/Matrices%20de%20Transformaci%C3%B3n/assets/05_frames_pose/02_sistemas_referencia_frames.png)
+
+> La imagen muestra simultáneamente los frames globales y los frames unidos al robot. También aparece un mismo punto físico expresado desde distintas referencias, reforzando que un frame define el origen y la orientación utilizados para asignar coordenadas.
+
+[02_sistemas_referencia_frames.webm](https://github.com/user-attachments/assets/32d02a07-e71b-44fc-833e-596a05ee0783)
+
+> El vídeo muestra cómo `base_link` se desplaza respecto a `odom` y cómo `camera` y `laser` viajan con el robot sin cambiar su montaje relativo. `map` y `odom` permanecen como referencias globales de la escena, mientras el panel numérico muestra las diferentes coordenadas del mismo punto físico según el frame utilizado.
 
 <a id="5-3-notacion-de-transformaciones-entre-frames"></a>
 
@@ -2002,7 +2020,17 @@ significa “coordenadas del punto $p$ expresadas en `{B}`”. Entonces:
 {}^{A}R_{B}\;{}^{B}p+{}^{A}t_{B}.
 ```
 
-> 🧪 **Código pendiente (Python):** crear una demo con frames A y B que calcule ${}^{A}T_{B}$, transforme varios puntos desde B a A y etiquete las variables con la notación de frames.
+**Código del apartado:**
+
+- [03_notacion_transformaciones_frames.py](https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/blob/main/Matrices%20de%20Transformaci%C3%B3n/05_frames_pose/03_notacion_transformaciones_frames.py) — El programa construye tres frames {A}, {B} y {C}. Primero sitúa {B} respecto a {A} mediante ${}^{A}T_{B}$ y después sitúa {C} respecto a {B} mediante ${}^{B}T_{C}$. A continuación compone ambas matrices para obtener ${}^{A}T_{C}={}^{A}T_{B}\,{}^{B}T_{C}$ y transforma el mismo punto desde {C} hasta {B} y después hasta {A}. Finalmente comprueba que ese resultado coincide con transformarlo directamente de {C} a {A}, haciendo visible la regla de cancelación de frames.
+
+![Resultado del apartado 5.3: notación y composición entre frames](https://raw.githubusercontent.com/IvanCS-Chenfu/M-todos-Matem-ticos/main/Matrices%20de%20Transformaci%C3%B3n/assets/05_frames_pose/03_notacion_transformaciones_frames.png)
+
+> La imagen final muestra los tres sistemas de referencia conectados y el punto expresado a lo largo de la cadena {C} → {B} → {A}. La disposición geométrica permite leer el orden de las matrices de la misma forma que la notación ${}^{A}T_{B}\,{}^{B}T_{C}$.
+
+[03_notacion_transformaciones_frames.webm](https://github.com/user-attachments/assets/b1cf88df-dfcb-4820-a8a9-6d7dea38a42b)
+
+> El vídeo introduce primero ${}^{A}T_{B}$, después añade ${}^{B}T_{C}$ y termina mostrando la transformación completa ${}^{A}T_{C}$. El mismo punto se convierte paso a paso de coordenadas de {C} a {B} y de {B} a {A}, comparándose al final con la transformación directa.
 
 <a id="5-4-rotacion-activa-frente-a-cambio-pasivo-de-coordenadas"></a>
 
@@ -2057,9 +2085,17 @@ Antes de multiplicar una matriz, responder siempre:
 
 Si se puede escribir la notación de frames en la ecuación, la mayoría de errores de transposición desaparecen.
 
-> 🧪 **Código pendiente (Python):** crear una demo que muestre simultáneamente una rotación activa y el cambio pasivo equivalente, explicando por qué aparecen $R$ y $R^T$.
+**Código del apartado:**
 
-> 🎥 **Vídeo pendiente:** insertar una animación comparativa: a la izquierda rota el vector con ejes fijos; a la derecha rotan los ejes con el vector físico fijo.
+- [04_rotacion_activa_pasiva.py](https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/blob/main/Matrices%20de%20Transformaci%C3%B3n/05_frames_pose/04_rotacion_activa_pasiva.py) — El programa coloca dos escenas equivalentes lado a lado. En la izquierda mantiene fijo el frame {A} y rota activamente el vector mediante $p'=Rp$. En la derecha mantiene fijo el vector físico y rota el frame {B} con la misma matriz $R$, por lo que sus nuevas coordenadas se calculan mediante ${}^{B}p=R^T{}^{A}p$. Así se muestra que $R$ y $R^T$ aparecen porque responden a preguntas geométricas distintas, no porque exista una contradicción entre convenciones.
+
+![Resultado del apartado 5.4: rotación activa frente a cambio pasivo](https://raw.githubusercontent.com/IvanCS-Chenfu/M-todos-Matem-ticos/main/Matrices%20de%20Transformaci%C3%B3n/assets/05_frames_pose/04_rotacion_activa_pasiva.png)
+
+> La imagen final compara directamente ambos casos: a la izquierda el vector ha cambiado físicamente con los ejes fijos; a la derecha el vector permanece fijo y son los ejes del frame {B} los que han rotado. El panel muestra simultáneamente $Rp$ y $R^Tp$.
+
+[04_rotacion_activa_pasiva.webm](https://github.com/user-attachments/assets/4d947c50-1b33-4ef3-85be-433cc073eece)
+
+> El vídeo parte de dos configuraciones idénticas y aumenta progresivamente el mismo ángulo. En la escena activa se mueve el vector, mientras que en la pasiva se mueve el frame y cambian las coordenadas del vector fijo. Al final se comparan las expresiones $p'=Rp$ y ${}^{B}p=R^T{}^{A}p$.
 
 <a id="5-5-pose-posicion-y-orientacion-en-una-sola-matriz"></a>
 
@@ -2105,7 +2141,17 @@ Si la cámara detecta un punto ${}^{camera}p$, podemos obtener sus coordenadas e
 {}^{base}T_{camera}\;{}^{camera}p.
 ```
 
-> 🖼️ **Imagen pendiente:** insertar un robot con `base_link` y `camera_link`, el vector de traslación entre orígenes y la orientación relativa.
+**Código del apartado:**
+
+- [05_pose_posicion_orientacion.py](https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/blob/main/Matrices%20de%20Transformaci%C3%B3n/05_frames_pose/05_pose_posicion_orientacion.py) — El programa utiliza `base_link` y `camera_link` para construir una pose realista de cámara respecto al robot. La cámara adquiere progresivamente una posición $t=[0.30,0,0.20]^T$ y una orientación definida mediante roll, pitch y yaw, quedando ambas agrupadas en ${}^{base}T_{camera}$. Después transforma un punto detectado en coordenadas de `camera_link` hacia `base_link`, mostrando que una pose es precisamente la relación de posición y orientación entre dos frames.
+
+![Resultado del apartado 5.5: pose de camera_link respecto a base_link](https://raw.githubusercontent.com/IvanCS-Chenfu/M-todos-Matem-ticos/main/Matrices%20de%20Transformaci%C3%B3n/assets/05_frames_pose/05_pose_posicion_orientacion.png)
+
+> La imagen muestra el frame `camera_link` desplazado y orientado respecto a `base_link`, junto con el vector de traslación y un punto detectado por la cámara ya expresado en el frame del robot. Se visualizan simultáneamente las dos partes que forman una pose: posición y orientación.
+
+[05_pose_posicion_orientacion.webm](https://github.com/user-attachments/assets/04a5df0b-232c-4072-a186-852b84212880)
+
+> El vídeo comienza con `camera_link` coincidiendo con `base_link` y modifica progresivamente su posición y orientación hasta alcanzar la instalación final. En la última fase se utiliza ${}^{base}T_{camera}$ para convertir un punto medido por la cámara a coordenadas de `base_link`.
 
 <a id="5-6-como-leer-geometricamente-una-matriz-homogenea"></a>
 
@@ -2148,9 +2194,17 @@ Para una pose rígida 3D válida:
 - $\det(R)=1$;
 - la última fila debe ser $[0,0,0,1]$.
 
-> 🧪 **Código pendiente (Python):** crear una función que reciba una matriz $4\times4$, compruebe si es una transformación rígida válida y muestre sus ejes y origen en 3D.
+**Código del apartado:**
 
-> 🖼️ **Imagen pendiente:** insertar una matriz real con flechas que conecten cada columna de $R$ con el eje correspondiente de un frame dibujado.
+- [06_leer_matriz_homogenea.py](https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/blob/main/Matrices%20de%20Transformaci%C3%B3n/05_frames_pose/06_leer_matriz_homogenea.py) — El programa parte de una matriz homogénea $4\times4$ concreta y la interpreta columna por columna. Primero identifica la cuarta columna como la posición del origen de {B} expresada en {A}; después dibuja sucesivamente la primera, segunda y tercera columna de $R$ como los ejes $x_B$, $y_B$ y $z_B$. Finalmente reconstruye el frame {B} completo y verifica que $R^TR=I$, que sus columnas tienen norma unitaria, que $\det(R)=1$ y que la última fila es $[0,0,0,1]$.
+
+![Resultado del apartado 5.6: lectura geométrica de una matriz homogénea](https://raw.githubusercontent.com/IvanCS-Chenfu/M-todos-Matem-ticos/main/Matrices%20de%20Transformaci%C3%B3n/assets/05_frames_pose/06_leer_matriz_homogenea.png)
+
+> La imagen final conecta directamente los números de una matriz con la geometría del frame que representa: las tres primeras columnas determinan las direcciones de sus ejes y la cuarta columna fija la posición de su origen.
+
+[06_leer_matriz_homogenea.webm](https://github.com/user-attachments/assets/c40cf179-7874-4e67-b343-5dd985b7e339)
+
+> El vídeo parte únicamente de la matriz numérica y va revelando su significado geométrico por etapas: primero la traslación, después los ejes $x_B$, $y_B$ y $z_B$, y finalmente el frame completo. La última fase muestra las comprobaciones que permiten confirmar que la matriz representa una pose rígida válida.
 
 ---
 
