@@ -2294,7 +2294,17 @@ Aparece exactamente la fórmula que antes obteníamos al componer transformacion
 
 Ya no necesitamos transportar una matriz y un vector como objetos separados. Una única matriz contiene toda la transformación y puede almacenarse, invertirse y concatenarse de forma uniforme.
 
-> 🧪 **Código pendiente (Python):** crear una demo que multiplique varias matrices $4\times4$, imprima el bloque resultante y visualice todos los frames intermedios.
+**Código del apartado:**
+
+- [01_composicion_homogeneas.py](https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/blob/main/Matrices%20de%20Transformaci%C3%B3n/06_composicion_inversion/01_composicion_homogeneas.py) — El programa construye los frames {A}, {B} y {C} mediante las transformaciones ${}^{A}T_{B}$ y ${}^{B}T_{C}$, y calcula directamente ${}^{A}T_{C}={}^{A}T_{B}\,{}^{B}T_{C}$. Además descompone el resultado para comprobar numéricamente que el bloque de rotación cumple $R_2R_1$ y que la traslación compuesta cumple $R_2t_1+t_2$. Finalmente transforma un punto definido en {C} hasta {A} usando la matriz homogénea compuesta.
+
+![Resultado del apartado 6.1: composición de transformaciones homogéneas](https://raw.githubusercontent.com/IvanCS-Chenfu/M-todos-Matem-ticos/main/Matrices%20de%20Transformaci%C3%B3n/assets/06_composicion_inversion/01_composicion_homogeneas.png)
+
+> La imagen final muestra los tres frames de la cadena y las dos relaciones locales que, al componerse, determinan directamente la pose de {C} respecto a {A}. El panel numérico confirma que la multiplicación de matrices reproduce exactamente la composición por bloques.
+
+[01_composicion_homogeneas.webm](https://github.com/user-attachments/assets/56141784-2b02-4792-ae6d-dd1cae467af6)
+
+> El vídeo parte únicamente del frame {A}, construye progresivamente ${}^{A}T_{B}$ y después añade ${}^{B}T_{C}$. La última fase muestra la transformación compuesta ${}^{A}T_{C}$ y compara sus bloques de rotación y traslación con las fórmulas $R_2R_1$ y $R_2t_1+t_2$.
 
 <a id="6-2-el-orden-de-multiplicacion-importa"></a>
 
@@ -2333,7 +2343,17 @@ Este detalle debe leerse siempre junto a la notación de frames, ya que una cade
 
 Si un punto se encuentra a un metro del origen en $x$, una rotación de $90^\circ$ alrededor del origen lo mueve al eje $y$. Si primero trasladamos el punto lejos del origen y luego rotamos todo alrededor del origen, su trayectoria es un arco mucho mayor. El orden cambia el centro efectivo alrededor del que se observa la operación.
 
-> 🎥 **Vídeo pendiente:** insertar una animación comparando `R·T` y `T·R` sobre un frame y un punto, mostrando las matrices en pantalla.
+**Código del apartado:**
+
+- [02_orden_multiplicacion.py](https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/blob/main/Matrices%20de%20Transformaci%C3%B3n/06_composicion_inversion/02_orden_multiplicacion.py) — El programa utiliza el mismo punto, una rotación de $90^\circ$ y una misma traslación para comparar los productos $T\cdot R$ y $R\cdot T$. En $T\cdot R$ la rotación actúa primero y después se traslada el resultado; en $R\cdot T$ la traslación actúa primero y después todo gira alrededor del origen. El código registra ambas trayectorias y calcula la diferencia entre las posiciones finales, haciendo visible la no conmutatividad y la regla de que, con vectores columna, la matriz situada a la derecha actúa primero.
+
+![Resultado del apartado 6.2: el orden de multiplicación importa](https://raw.githubusercontent.com/IvanCS-Chenfu/M-todos-Matem-ticos/main/Matrices%20de%20Transformaci%C3%B3n/assets/06_composicion_inversion/02_orden_multiplicacion.png)
+
+> La imagen final superpone las dos trayectorias y los dos resultados finales. Aunque las transformaciones utilizadas son exactamente las mismas, cambiar su orden produce posiciones distintas porque también cambia el camino geométrico seguido por el punto.
+
+[02_orden_multiplicacion.webm](https://github.com/user-attachments/assets/58f1d37f-075f-4386-b119-5d472da336a7)
+
+> El vídeo ejecuta primero $T\cdot R$: rota el punto alrededor del origen y luego lo traslada. Después ejecuta $R\cdot T$: primero lo desplaza y después rota el punto ya trasladado alrededor del origen. Al final se muestran simultáneamente las dos trayectorias y sus posiciones finales.
 
 <a id="6-3-inversa-de-una-transformacion-rigida"></a>
 
@@ -2418,9 +2438,17 @@ T^{-1}T\approx I.
 
 La aproximación aparece por errores de punto flotante.
 
-> 🧪 **Código pendiente (Python):** construir una transformación rígida aleatoria válida, calcular la inversa con la fórmula por bloques y compararla con `numpy.linalg.inv`.
+**Código del apartado:**
 
-> 🖼️ **Imagen pendiente:** insertar dos frames A y B con flechas ${}^{A}T_{B}$ y ${}^{B}T_{A}$ en sentidos opuestos.
+- [03_inversa_transformacion_rigida.py](https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/blob/main/Matrices%20de%20Transformaci%C3%B3n/06_composicion_inversion/03_inversa_transformacion_rigida.py) — El programa genera de forma reproducible una transformación rígida válida entre los frames {A} y {B}. Calcula su inversa mediante la fórmula por bloques $R^T$ y $-R^Tt$, la compara con `numpy.linalg.inv` y verifica numéricamente tanto $TT^{-1}\approx I$ como $T^{-1}T\approx I$. La visualización utiliza la misma relación geométrica en los dos sentidos para reforzar que invertir una transformación equivale a recorrer la conexión entre frames al revés.
+
+![Resultado del apartado 6.3: inversa de una transformación rígida](https://raw.githubusercontent.com/IvanCS-Chenfu/M-todos-Matem-ticos/main/Matrices%20de%20Transformaci%C3%B3n/assets/06_composicion_inversion/03_inversa_transformacion_rigida.png)
+
+> La imagen final muestra los frames {A} y {B} y el recorrido inverso desde {B} hacia {A}. En el panel se observa que la traslación inversa no es simplemente $-t$, sino $-R^Tt$, y que la fórmula cerrada coincide con la inversión numérica general.
+
+[03_inversa_transformacion_rigida.webm](https://github.com/user-attachments/assets/787a696f-b2f1-4800-a848-044442858584)
+
+> El vídeo recorre primero la relación asociada a ${}^{A}T_{B}$ desde {A} hacia {B}. Después construye $T^{-1}$ mediante $R^T$ y $-R^Tt$ y recorre la misma relación en sentido contrario. La fase final muestra los errores numéricos de las comprobaciones con la identidad.
 
 <a id="6-4-transformacion-relativa-entre-dos-frames"></a>
 
@@ -2460,7 +2488,17 @@ Los índices muestran claramente el razonamiento.
 
 Esta operación aparece al convertir una detección de una cámara al frame de un LiDAR, o al comparar las poses de dos cámaras calibradas respecto al mismo robot.
 
-> 🧪 **Código pendiente (Python):** crear tres frames A, B y C; definir B y C respecto a A y calcular automáticamente ${}^{B}T_{C}$.
+**Código del apartado:**
+
+- [04_transformacion_relativa.py](https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/blob/main/Matrices%20de%20Transformaci%C3%B3n/06_composicion_inversion/04_transformacion_relativa.py) — El programa define las poses de {B} y {C} respecto a un frame común {A} y calcula la relación directa ${}^{B}T_{C}=({}^{A}T_{B})^{-1}{}^{A}T_{C}$. La animación hace visible el razonamiento {B} → {A} → {C} y dibuja progresivamente la relación relativa entre {B} y {C}. Además transforma un punto definido en {C} hacia {B} y comprueba que, al llevarlo después a {A}, coincide con la transformación directa {C} → {A}.
+
+![Resultado del apartado 6.4: transformación relativa entre dos frames](https://raw.githubusercontent.com/IvanCS-Chenfu/M-todos-Matem-ticos/main/Matrices%20de%20Transformaci%C3%B3n/assets/06_composicion_inversion/04_transformacion_relativa.png)
+
+> La imagen final muestra los frames {B} y {C} conocidos respecto a {A} y la nueva relación directa entre ellos. El frame común {A} sirve para calcular la transformación relativa, pero desaparece de la expresión final al componerse los índices.
+
+[04_transformacion_relativa.webm](https://github.com/user-attachments/assets/f5908ff4-37d9-4a67-81a4-cc037d911a56)
+
+> El vídeo comienza mostrando por separado ${}^{A}T_{B}$ y ${}^{A}T_{C}$. Después se invierte la primera relación para recorrer {B} → {A} y se compone con {A} → {C}. La línea directa entre {B} y {C} aparece progresivamente hasta representar ${}^{B}T_{C}$.
 
 <a id="6-5-cadenas-world-robot-sensor-objeto"></a>
 
@@ -2516,9 +2554,17 @@ Si la cámara mide un punto ${}^{camera}p$, no necesitamos necesariamente una po
 
 Cada dispositivo o parte del robot solo necesita publicar su relación local con otro frame. El sistema puede componer automáticamente relaciones largas sin que cada nodo conozca toda la geometría del robot. Esta idea es exactamente la que aprovecha TF2.
 
-> 🖼️ **Imagen pendiente:** insertar un diagrama de un robot, una cámara y un objeto, mostrando la cadena de matrices entre sus frames.
+**Código del apartado:**
 
-> 🎥 **Vídeo pendiente:** insertar una animación donde el robot y la cámara se mueven y se actualiza la pose global del objeto mediante la cadena.
+- [05_cadena_frames.py](https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/blob/main/Matrices%20de%20Transformaci%C3%B3n/06_composicion_inversion/05_cadena_frames.py) — El programa representa la cadena `world → base_link → camera_link → objeto`. Construye ${}^{world}T_{base}$, ${}^{base}T_{camera}$ y ${}^{camera}T_{obj}$, y las compone para obtener continuamente ${}^{world}T_{obj}$. Durante la animación el robot se desplaza y gira y la cámara modifica su orientación relativa, por lo que la pose global del objeto se actualiza automáticamente. También transforma un punto medido en `camera_link` hasta `world` utilizando únicamente la cadena necesaria para ese punto.
+
+![Resultado del apartado 6.5: cadena world, robot, sensor y objeto](https://raw.githubusercontent.com/IvanCS-Chenfu/M-todos-Matem-ticos/main/Matrices%20de%20Transformaci%C3%B3n/assets/06_composicion_inversion/05_cadena_frames.png)
+
+> La imagen final muestra la jerarquía completa de frames y las relaciones locales entre elementos consecutivos. La pose del objeto en `world` no se define de forma independiente: aparece como resultado de multiplicar todas las transformaciones de la cadena.
+
+[05_cadena_frames.webm](https://github.com/user-attachments/assets/ad579e48-e191-4328-9852-337d12a85ea1)
+
+> El vídeo parte de la cadena inicial y mueve progresivamente `base_link` mientras también cambia la orientación de `camera_link`. Cada cambio local modifica automáticamente la posición y orientación globales del objeto. El panel muestra simultáneamente la composición de la pose del objeto y la transformación de un punto detectado por la cámara hasta `world`.
 
 <a id="6-6-ejemplo-numerico-completo-con-varios-frames"></a>
 
@@ -2587,9 +2633,17 @@ La inversa es:
 
 Aplicando ${}^{B}T_{A}$ a `[0,2,1]^T` recuperamos `[1,2,1]^T`.
 
-> 🧪 **Código pendiente (Python):** recrear este ejemplo y extenderlo a 3D con tres frames; imprimir todas las matrices y verificar ida/vuelta.
+**Código del apartado:**
 
-> 🖼️ **Imagen pendiente:** insertar la escena 2D del ejemplo con los frames A y B, el punto y sus coordenadas en ambos sistemas.
+- [06_ejemplo_numerico_frames.py](https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/blob/main/Matrices%20de%20Transformaci%C3%B3n/06_composicion_inversion/06_ejemplo_numerico_frames.py) — El programa reproduce exactamente el ejemplo 2D de este subapartado con ${}^{A}T_{B}$, ${}^{B}\tilde p=[1,2,1]^T$ y el resultado ${}^{A}\tilde p=[0,2,1]^T$. Después calcula ${}^{B}T_{A}$ y comprueba que la transformación inversa recupera el punto original. En una segunda parte extiende el mismo procedimiento a 3D mediante tres frames {A}, {B} y {C}, compone dos matrices $4\times4$, transforma un punto de {C} hasta {A} y verifica la ida y vuelta con la inversa de la transformación compuesta.
+
+![Resultado del apartado 6.6: ejemplo numérico completo con varios frames](https://raw.githubusercontent.com/IvanCS-Chenfu/M-todos-Matem-ticos/main/Matrices%20de%20Transformaci%C3%B3n/assets/06_composicion_inversion/06_ejemplo_numerico_frames.png)
+
+> La imagen final corresponde a la extensión 3D y muestra la cadena {A} → {B} → {C} junto con el punto transformado. El panel confirma que el punto puede llevarse desde {C} hasta {A} mediante la composición y recuperarse después con la inversa, reproduciendo en 3D la misma lógica demostrada previamente a mano en 2D.
+
+[06_ejemplo_numerico_frames.webm](https://github.com/user-attachments/assets/99a6772e-cb07-48ad-9b39-1d6a8f3970a7)
+
+> El vídeo comienza reproduciendo el ejemplo 2D de la Wiki: sitúa el frame {B} con una rotación de $90^\circ$ y origen $(2,1)$, transforma $[1,2,1]^T$ hasta $[0,2,1]^T$ y verifica la vuelta con la inversa. Después la escena pasa a 3D, añade un tercer frame {C} y repite la composición, transformación e inversión sobre una cadena de matrices $4\times4$.
 
 ---
 
