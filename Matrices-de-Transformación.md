@@ -2734,11 +2734,17 @@ Por eso los ángulos de Euler son muy cómodos para interfaz humana, pero no sie
 
 Una composición típica puede escribirse, según la convención elegida, como producto de matrices elementales. Lo importante es mantener la convención fija desde el enunciado hasta el código.
 
-> 🧪 **Código pendiente (Python):** crear una demo que convierta una tripleta RPY a matriz, recupere ángulos cuando sea posible y muestre visualmente una configuración cercana al gimbal lock.
+**Código del apartado:**
 
-> 🖼️ **Imagen pendiente:** insertar tres frames sucesivos mostrando roll, pitch y yaw.
+- [01_euler_rpy.py](https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/blob/main/Matrices%20de%20Transformaci%C3%B3n/07_representaciones/01_euler_rpy.py) — El programa fija explícitamente la convención $R=R_z(yaw)R_y(pitch)R_x(roll)$, construye la orientación a partir de una tripleta RPY y recupera después los tres ángulos desde la matriz cuando la configuración lo permite. La última parte acerca progresivamente `pitch` a $90^\circ$ y calcula la alineación entre los ejes efectivos asociados a roll y yaw, mostrando que el gimbal lock es una singularidad de la parametrización y no de la orientación física.
 
-> 🎥 **Vídeo pendiente:** insertar una animación en la que el pitch se acerque a $90^\circ$ y se observe la pérdida de independencia entre dos ejes.
+![Resultado del apartado 7.1: ángulos de Euler, RPY y gimbal lock](https://raw.githubusercontent.com/IvanCS-Chenfu/M-todos-Matem-ticos/main/Matrices%20de%20Transformaci%C3%B3n/assets/07_representaciones/01_euler_rpy.png)
+
+> La imagen final corresponde a una configuración con `pitch` muy próximo a $90^\circ$. Los ejes efectivos de roll y yaw aparecen prácticamente alineados, mientras la matriz de rotación sigue representando una orientación perfectamente válida.
+
+[01_euler_rpy.webm](https://github.com/user-attachments/assets/c2664df2-558e-4aa8-932b-1e5739c813f9)
+
+> El vídeo aplica sucesivamente roll, pitch y yaw con la convención documentada, mostrando los frames intermedios y la recuperación numérica de RPY desde la matriz. En la fase final el pitch se acerca a $90^\circ$ y se observa cómo dos ejes pierden independencia local hasta llegar a la situación de gimbal lock.
 
 <a id="7-2-eje-angulo-y-formula-de-rodrigues"></a>
 
@@ -2825,11 +2831,17 @@ Podemos combinar eje y ángulo en:
 
 La dirección de $\phi$ es el eje y su norma es el ángulo. Esta representación compacta conecta directamente con las coordenadas exponenciales de $SO(3)$.
 
-> 🧪 **Código pendiente (Python):** implementar Rodrigues manualmente y comparar el resultado con `cv2.Rodrigues` para varios ejes y ángulos.
+**Código del apartado:**
 
-> 🖼️ **Imagen pendiente:** insertar un eje unitario, un vector original y su arco de rotación alrededor del eje.
+- [02_eje_angulo_rodrigues.py](https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/blob/main/Matrices%20de%20Transformaci%C3%B3n/07_representaciones/02_eje_angulo_rodrigues.py) — El programa define un eje unitario 3D arbitrario $\hat u$, construye su matriz antisimétrica mediante el operador `hat` y calcula $R$ implementando directamente la fórmula de Rodrigues. A medida que crece $\theta$, transforma un vector alrededor del eje y construye simultáneamente el vector de rotación $\phi=\theta\hat u$. Cuando OpenCV está disponible, compara además la matriz obtenida manualmente con `cv2.Rodrigues`.
 
-> 🎥 **Vídeo pendiente:** animar una rotación alrededor de un eje 3D arbitrario y mostrar en pantalla el vector $\phi=\theta\hat u$.
+![Resultado del apartado 7.2: eje-ángulo y fórmula de Rodrigues](https://raw.githubusercontent.com/IvanCS-Chenfu/M-todos-Matem-ticos/main/Matrices%20de%20Transformaci%C3%B3n/assets/07_representaciones/02_eje_angulo_rodrigues.png)
+
+> La imagen final muestra el eje unitario, el vector original, el vector rotado y el arco seguido durante la rotación. También aparece $\phi=\theta\hat u$, cuya dirección coincide con el eje y cuya norma contiene el ángulo.
+
+[02_eje_angulo_rodrigues.webm](https://github.com/user-attachments/assets/fd367879-1fa4-4c4a-947a-05a3bc51f82b)
+
+> El vídeo mantiene fijo un eje 3D arbitrario mientras incrementa progresivamente el ángulo $\theta$. El vector recorre un arco alrededor de ese eje y, al mismo tiempo, crece el vector de rotación $\phi$. El panel verifica ortogonalidad, determinante y, cuando es posible, la coincidencia con `cv2.Rodrigues`.
 
 <a id="7-3-cuaterniones"></a>
 
@@ -2906,11 +2918,17 @@ Los cuaterniones:
 - deben mantenerse normalizados;
 - no son tan intuitivos para una persona como roll-pitch-yaw.
 
-> 🧪 **Código pendiente (Python):** crear conversiones matriz ↔ cuaternión ↔ eje-ángulo y verificar que $q$ y $-q$ generan la misma matriz.
+**Código del apartado:**
 
-> 🖼️ **Imagen pendiente:** insertar un esquema de conversión eje-ángulo → cuaternión → matriz de rotación.
+- [03_cuaterniones.py](https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/blob/main/Matrices%20de%20Transformaci%C3%B3n/07_representaciones/03_cuaterniones.py) — El programa trabaja con cuaterniones unitarios en orden `[x,y,z,w]`, implementa las conversiones matriz ↔ cuaternión y la construcción desde eje-ángulo, y comprueba que $q$ y $-q$ producen exactamente la misma matriz de rotación. Para mostrar su utilidad en interpolación, compara una trayectoria obtenida con SLERP entre dos cuaterniones con otra construida interpolando directamente las componentes RPY.
 
-> 🎥 **Vídeo pendiente:** mostrar una interpolación suave entre dos orientaciones usando SLERP y compararla visualmente con una interpolación ingenua de ángulos de Euler.
+![Resultado del apartado 7.3: cuaterniones y SLERP](https://raw.githubusercontent.com/IvanCS-Chenfu/M-todos-Matem-ticos/main/Matrices%20de%20Transformaci%C3%B3n/assets/07_representaciones/03_cuaterniones.png)
+
+> La imagen final compara dos formas de llegar a la misma orientación objetivo: SLERP mediante cuaterniones y una interpolación directa de RPY. El panel también verifica la normalización del cuaternión y la equivalencia geométrica entre $q$ y $-q$.
+
+[03_cuaterniones.webm](https://github.com/user-attachments/assets/fd96fbd1-1bcf-4770-ab6e-bab491c1037f)
+
+> El vídeo parte de dos orientaciones y las convierte a cuaterniones unitarios. A la izquierda se interpola con SLERP y a la derecha se interpolan directamente los ángulos RPY. La fase final muestra que cambiar todos los signos del cuaternión no modifica la matriz de rotación representada.
 
 <a id="7-4-el-grupo-so3"></a>
 
@@ -2944,7 +2962,17 @@ Esta es la razón profunda por la que una matriz de rotación no debe optimizars
 
 La suma de dos matrices de rotación no tiene por qué ser una matriz de rotación. Multiplicar una matriz de rotación por un escalar tampoco conserva la pertenencia a $SO(3)$. Por tanto, las herramientas de álgebra lineal euclídea no se pueden aplicar de forma directa a todos los problemas de orientación.
 
-> 🧪 **Código pendiente (Python):** generar dos matrices de $SO(3)$, mostrar que su producto permanece en $SO(3)$ y que su suma generalmente no.
+**Código del apartado:**
+
+- [04_grupo_so3.py](https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/blob/main/Matrices%20de%20Transformaci%C3%B3n/07_representaciones/04_grupo_so3.py) — El programa construye dos matrices válidas $R_1,R_2\in SO(3)$ y utiliza una función `is_so3` para comprobar sus restricciones. Después verifica el cierre mediante $R_1R_2$, comprueba que la identidad y $R_1^T=R_1^{-1}$ también pertenecen al grupo y, por contraste, muestra que $R_1+R_2$ y $2R_1$ dejan de ser rotaciones válidas.
+
+![Resultado del apartado 7.4: estructura del grupo SO(3)](https://raw.githubusercontent.com/IvanCS-Chenfu/M-todos-Matem-ticos/main/Matrices%20de%20Transformaci%C3%B3n/assets/07_representaciones/04_grupo_so3.png)
+
+> La imagen final contrapone elementos válidos de $SO(3)$ con operaciones que rompen sus restricciones. Visualmente se aprecia que el producto conserva frames ortonormales, mientras la suma o el escalado deforman las direcciones de los ejes.
+
+[04_grupo_so3.webm](https://github.com/user-attachments/assets/e1def609-6411-4f2c-9d77-fdeee68dfbbb)
+
+> El vídeo construye primero dos orientaciones válidas, comprueba su producto, la identidad y la inversa, y termina mostrando ejemplos obtenidos mediante suma y escalado. El panel indica en cada caso si la matriz continúa perteneciendo a $SO(3)$.
 
 <a id="7-5-el-grupo-se3"></a>
 
@@ -2987,7 +3015,17 @@ La matriz tiene 16 entradas, pero la estructura rígida reduce la dimensión rea
 
 La multiplicación de dos transformaciones de $SE(3)$ produce otra transformación de $SE(3)$, la identidad pertenece al conjunto y cada transformación tiene una inversa rígida. La matemática de frames que hemos utilizado en el apartado 6 es precisamente la operación de grupo de $SE(3)$.
 
-> 🧪 **Código pendiente (Python):** crear funciones `is_so3` e `is_se3`, generar ejemplos válidos e inválidos y comprobar cierre e inversa.
+**Código del apartado:**
+
+- [05_grupo_se3.py](https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/blob/main/Matrices%20de%20Transformaci%C3%B3n/07_representaciones/05_grupo_se3.py) — El programa implementa `is_so3` e `is_se3` y construye dos poses rígidas válidas. Comprueba que su composición vuelve a pertenecer a $SE(3)$, que la inversa de una pose sigue dentro del grupo y que la composición con dicha inversa recupera la identidad. También introduce deliberadamente una deformación en el bloque de rotación para mostrar que no toda matriz $4\times4$ pertenece a $SE(3)$.
+
+![Resultado del apartado 7.5: estructura del grupo SE(3)](https://raw.githubusercontent.com/IvanCS-Chenfu/M-todos-Matem-ticos/main/Matrices%20de%20Transformaci%C3%B3n/assets/07_representaciones/05_grupo_se3.png)
+
+> La imagen final muestra la identidad, una primera pose y la pose resultante de componer dos transformaciones rígidas. El panel resume los seis grados de libertad y verifica automáticamente las condiciones que distinguen una matriz de $SE(3)$ de una matriz $4\times4$ cualquiera.
+
+[05_grupo_se3.webm](https://github.com/user-attachments/assets/a18eb46f-3cdc-4f06-ad4a-ff5de075cf59)
+
+> El vídeo construye progresivamente una pose con orientación y traslación, añade una segunda transformación y muestra que la composición permanece en $SE(3)$. Después comprueba la inversa y termina comparando las poses válidas con una matriz cuyo bloque de rotación ha sido deformado.
 
 <a id="7-6-algebras-de-lie-so3-y-se3"></a>
 
@@ -3053,7 +3091,17 @@ La convención de orden puede variar entre textos y librerías; siempre debe doc
 
 Las álgebras de Lie permiten trabajar con errores y pequeños incrementos usando vectores ordinarios, mientras la pose global sigue respetando la geometría de $SO(3)$ o $SE(3)$. Son muy utilizadas en SLAM, odometría visual, fusión sensorial y optimización de poses.
 
-> 🖼️ **Imagen pendiente:** insertar un esquema conceptual `vector local → hat → álgebra → exp → grupo` para $SO(3)$ y $SE(3)$.
+**Código del apartado:**
+
+- [06_algebras_lie.py](https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/blob/main/Matrices%20de%20Transformaci%C3%B3n/07_representaciones/06_algebras_lie.py) — El programa parte de un vector local $\phi\in\mathbb{R}^3$ y muestra cómo el operador `hat` lo convierte en la matriz antisimétrica $\phi^\wedge\in so(3)$, verificando la operación inversa `vee`. Después añade una parte traslacional $\rho$ para formar $\xi=[\rho,\phi]\in\mathbb{R}^6$ y construye su representación matricial $\xi^\wedge\in se(3)$. El objetivo se limita al paso entre vectores locales y álgebra, sin aplicar todavía `Exp`.
+
+![Resultado del apartado 7.6: álgebras de Lie so(3) y se(3)](https://raw.githubusercontent.com/IvanCS-Chenfu/M-todos-Matem-ticos/main/Matrices%20de%20Transformaci%C3%B3n/assets/07_representaciones/06_algebras_lie.png)
+
+> La imagen final representa simultáneamente la parte rotacional $\phi$ y la parte traslacional $\rho$ de un incremento local. El panel muestra sus representaciones mediante `hat` y comprueba que `vee` recupera exactamente las componentes originales.
+
+[06_algebras_lie.webm](https://github.com/user-attachments/assets/8b2268ec-5319-4b61-a6ae-24698128ef3b)
+
+> El vídeo comienza haciendo crecer un vector local $\phi$ y construyendo $\phi^\wedge$ en $so(3)$. Después incorpora $\rho$ para formar el twist $\xi=[\rho,\phi]$ y su matriz en $se(3)$. La animación termina destacando la diferencia entre estas coordenadas lineales locales y una orientación o pose global.
 
 <a id="7-7-mapas-exponencial-y-logaritmico"></a>
 
@@ -3122,9 +3170,17 @@ El logaritmo permite convertir una diferencia de poses en un vector local de sei
 
 Esto hace posible minimizar errores de pose con algoritmos de optimización que operan sobre vectores.
 
-> 🧪 **Código pendiente (Python):** implementar o utilizar una librería para visualizar `Exp` y `Log` en $SO(3)$ y $SE(3)$, verificando `Exp(Log(T)) ≈ T`.
+**Código del apartado:**
 
-> 🎥 **Vídeo pendiente:** animar pequeños incrementos de `se(3)` acumulándose sobre una pose y mostrar la trayectoria resultante.
+- [07_exp_log.py](https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/blob/main/Matrices%20de%20Transformaci%C3%B3n/07_representaciones/07_exp_log.py) — El programa implementa `Exp` y `Log` para $SO(3)$ y $SE(3)$, incluyendo la Jacobiana de $SO(3)$ necesaria para relacionar $\rho$ con la traslación durante un movimiento combinado. Divide un incremento $\xi\in se(3)$ en pasos pequeños, acumula sucesivamente $\mathrm{Exp}(\delta\xi)$ sobre la pose y, al finalizar, recupera sus coordenadas locales mediante `Log`. Se comprueba numéricamente tanto $\mathrm{Exp}(\mathrm{Log}(T))\approx T$ como el caso equivalente para $R$.
+
+![Resultado del apartado 7.7: mapas exponencial y logarítmico](https://raw.githubusercontent.com/IvanCS-Chenfu/M-todos-Matem-ticos/main/Matrices%20de%20Transformaci%C3%B3n/assets/07_representaciones/07_exp_log.png)
+
+> La imagen final muestra la pose obtenida después de acumular pequeños incrementos y la trayectoria recorrida por su origen. El vector asociado a `Log(R)` resume localmente la rotación de la orientación final.
+
+[07_exp_log.webm](https://github.com/user-attachments/assets/a1808c61-6ae7-48f5-8b96-750ef01c1652)
+
+> El vídeo parte de la identidad y aplica repetidamente pequeños incrementos $\mathrm{Exp}(\delta\xi)$. La pose va avanzando y rotando mientras deja una trayectoria continua. En la última fase `Log` recupera un vector local de la pose final y se verifica que volver a aplicar `Exp` reconstruye la misma transformación.
 
 <a id="7-8-comparacion-y-conversiones-entre-representaciones"></a>
 
@@ -3175,7 +3231,17 @@ Y para pose:
 - **Para optimización y estimación:** coordenadas locales en Lie son frecuentes.
 - **Para visión con OpenCV:** vectores de Rodrigues aparecen en calibración y `solvePnP`.
 
-> 🧪 **Código pendiente (Python):** crear una herramienta que reciba una orientación en una representación y muestre todas las conversiones, comprobando la reconstrucción de la misma matriz $R$.
+**Código del apartado:**
+
+- [08_conversiones_representaciones.py](https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/blob/main/Matrices%20de%20Transformaci%C3%B3n/07_representaciones/08_conversiones_representaciones.py) — El programa utiliza una única orientación de referencia y la expresa sucesivamente como RPY, matriz $R$, cuaternión `[x,y,z,w]`, eje-ángulo y vector de rotación $\phi=\mathrm{Log}(R)$. Cada representación reconstruye la misma matriz y el código calcula los errores numéricos correspondientes. Finalmente añade una traslación para formar una pose $T\in SE(3)$ y obtiene su coordenada local $\xi=[\rho,\phi]$, comprobando la relación $t=J(\phi)\rho$.
+
+![Resultado del apartado 7.8: conversiones entre representaciones](https://raw.githubusercontent.com/IvanCS-Chenfu/M-todos-Matem-ticos/main/Matrices%20de%20Transformaci%C3%B3n/assets/07_representaciones/08_conversiones_representaciones.png)
+
+> La imagen final reúne varias representaciones de una misma orientación y una pose completa. Los diferentes frames dibujados coinciden geométricamente aunque sus parámetros almacenados sean distintos, reforzando que son formas diferentes de describir el mismo objeto matemático.
+
+[08_conversiones_representaciones.webm](https://github.com/user-attachments/assets/b636767b-1d75-47e7-a549-ada209b65e57)
+
+> El vídeo parte de RPY, construye la matriz de rotación y añade progresivamente el cuaternión y la representación eje-ángulo/rotvec. Después extiende la orientación con una traslación para formar $T\in SE(3)$ y muestra su coordenada local $\xi\in se(3)$, verificando que todas las conversiones reconstruyen la misma orientación o pose.
 
 ---
 
