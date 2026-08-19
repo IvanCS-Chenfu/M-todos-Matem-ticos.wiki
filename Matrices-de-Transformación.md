@@ -3342,7 +3342,17 @@ H=
 
 Aplicada a un punto, la figura cambia de pose pero no se deforma.
 
-> 🖼️ **Imagen pendiente:** insertar una figura antes y después de una transformación rígida, marcando que distancias y ángulos se conservan.
+**Código del apartado:**
+
+- [01_transformacion_rigida.py](https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/blob/main/Matrices%20de%20Transformaci%C3%B3n/08_familias_geometricas/01_transformacion_rigida.py) — El programa reproduce el ejemplo de este subapartado aplicando progresivamente una rotación activa de $-90^\circ$ y una traslación $t=[3,2]^T$ a una figura 2D. Durante todo el movimiento calcula dos longitudes y un ángulo interno antes y después de transformar la figura, verificando que una transformación rígida modifica la pose pero conserva distancias, longitudes y ángulos.
+
+![Resultado del apartado 8.1: transformación euclídea o rígida](https://raw.githubusercontent.com/IvanCS-Chenfu/M-todos-Matem-ticos/main/Matrices%20de%20Transformaci%C3%B3n/assets/08_familias_geometricas/01_transformacion_rigida.png)
+
+> La imagen final superpone la figura original y la figura transformada junto con los frames inicial y final. El panel numérico muestra que las longitudes y el ángulo seleccionados mantienen exactamente sus valores después de aplicar la transformación rígida.
+
+[01_transformacion_rigida.webm](https://github.com/user-attachments/assets/35f9634f-a646-4d48-b93b-709350d01163)
+
+> El vídeo parte de la configuración inicial y aplica gradualmente la rotación de $-90^\circ$ y la traslación $[3,2]^T$. La figura cambia de posición y orientación sin deformarse, mientras las comprobaciones de longitudes, ángulo y determinante permanecen consistentes con una transformación rígida.
 
 <a id="8-2-transformacion-de-similitud"></a>
 
@@ -3386,7 +3396,17 @@ No conserva las distancias absolutas cuando $s\neq1$.
 
 Si $s=2$, una figura duplica todas sus longitudes, puede rotarse y trasladarse, pero sus ángulos internos no cambian. Esta familia aparece cuando dos reconstrucciones o mapas tienen la misma geometría salvo una escala global.
 
-> 🧪 **Código pendiente (Python):** comparar sobre la misma figura una transformación rígida y una similitud con $s\neq1$.
+**Código del apartado:**
+
+- [02_similitud.py](https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/blob/main/Matrices%20de%20Transformaci%C3%B3n/08_familias_geometricas/02_similitud.py) — El programa compara simultáneamente una transformación rígida y una similitud aplicadas a dos copias de la misma figura. En ambas se utiliza la misma idea de rotación y traslación, pero en la similitud el factor uniforme $s$ aumenta progresivamente desde $1$ hasta $2$. El código mide un lado y un ángulo interno para mostrar que las longitudes absolutas cambian con $s$, mientras los ángulos y la forma se conservan.
+
+![Resultado del apartado 8.2: transformación de similitud](https://raw.githubusercontent.com/IvanCS-Chenfu/M-todos-Matem-ticos/main/Matrices%20de%20Transformaci%C3%B3n/assets/08_familias_geometricas/02_similitud.png)
+
+> La imagen final muestra una copia sometida a una transformación rígida y otra a una similitud con $s=2$. La segunda conserva la misma forma y los mismos ángulos, pero sus longitudes aparecen duplicadas.
+
+[02_similitud.webm](https://github.com/user-attachments/assets/5d7e8ba9-f99b-4c30-85ab-c22c562ba231)
+
+> El vídeo parte de dos figuras iguales y aumenta de forma progresiva la rotación y el factor de escala. La comparación permite observar que la transformación rígida mantiene el tamaño, mientras la similitud escala todas las direcciones por igual sin alterar los ángulos ni las proporciones de la figura.
 
 <a id="8-3-transformacion-afin"></a>
 
@@ -3454,9 +3474,17 @@ x'=x+ky,
 
 Para $k=2$ y $p=[1,3,1]^T$ obtenemos $[7,3,1]^T$.
 
-> 🧪 **Código pendiente (Python):** crear una cuadrícula 2D y aplicar varias matrices afines, mostrando qué propiedades se conservan y cuáles no.
+**Código del apartado:**
 
-> 🎥 **Vídeo pendiente:** animar una transición desde identidad hasta una afinidad general con rotación, escalado y cizalla.
+- [03_transformacion_afin.py](https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/blob/main/Matrices%20de%20Transformaci%C3%B3n/08_familias_geometricas/03_transformacion_afin.py) — El programa comienza con una cuadrícula cartesiana y anima una cizalla horizontal hasta $k=2$, reproduciendo exactamente el ejemplo $[1,3]^T\rightarrow[7,3]^T$. Después amplía la transformación a una afinidad general que combina cizalla, escalado no uniforme y rotación. Durante la demo se comprueba que las rectas y el paralelismo se conservan, mientras el ángulo entre dos direcciones inicialmente perpendiculares y sus longitudes pueden cambiar.
+
+![Resultado del apartado 8.3: transformación afín](https://raw.githubusercontent.com/IvanCS-Chenfu/M-todos-Matem-ticos/main/Matrices%20de%20Transformaci%C3%B3n/assets/08_familias_geometricas/03_transformacion_afin.png)
+
+> La imagen final muestra una cuadrícula transformada por una afinidad general. Las familias de líneas continúan siendo rectas y paralelas entre sí, aunque la cuadrícula ya no conserva la geometría métrica original.
+
+[03_transformacion_afin.webm](https://github.com/user-attachments/assets/ec8f6cb5-1b60-4ddb-9471-34bfd23e0767)
+
+> El vídeo parte de la identidad, introduce progresivamente la cizalla $x'=x+ky$ hasta $k=2$ y verifica el punto del ejemplo. Después añade escalado no uniforme y rotación, mostrando cómo la cuadrícula se deforma sin perder rectas ni paralelismo.
 
 <a id="8-4-transformacion-proyectiva-y-homografia"></a>
 
@@ -3543,11 +3571,17 @@ p'=
 \begin{bmatrix}5\\2.5\end{bmatrix}.
 ```
 
-> 🧪 **Código pendiente (Python/OpenCV):** aplicar una homografía a un conjunto de puntos y a una imagen plana, mostrando el valor de $w'$ antes de normalizar.
+**Código del apartado:**
 
-> 🖼️ **Imagen pendiente:** insertar una cuadrícula antes y después de una homografía con perspectiva.
+- [04_homografia.py](https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/blob/main/Matrices%20de%20Transformaci%C3%B3n/08_familias_geometricas/04_homografia.py) — El programa aplica a una cuadrícula una homografía cuya componente proyectiva aumenta progresivamente desde $h_{31}=0$ hasta $0.1$. Para cada punto calcula primero $H\tilde p$, conserva explícitamente el valor intermedio $w'$ y solo después realiza la división homogénea. También reproduce exactamente el ejemplo $[10,5,1]^T\rightarrow[10,5,2]^T\rightarrow[5,2.5]^T$ y muestra cómo el paralelismo puede perderse al aparecer un punto de fuga.
 
-> 🎥 **Vídeo pendiente:** interpolar parámetros proyectivos y mostrar cómo líneas paralelas pueden converger visualmente.
+![Resultado del apartado 8.4: transformación proyectiva y homografía](https://raw.githubusercontent.com/IvanCS-Chenfu/M-todos-Matem-ticos/main/Matrices%20de%20Transformaci%C3%B3n/assets/08_familias_geometricas/04_homografia.png)
+
+> La imagen final muestra la cuadrícula después de introducir perspectiva. Las rectas se mantienen como rectas, pero una familia que originalmente era paralela converge visualmente hacia un punto de fuga; el panel muestra además el valor de $w'$ y la normalización del ejemplo numérico.
+
+[04_homografia.webm](https://github.com/user-attachments/assets/b4b1ab13-cfc9-491c-9cae-b0b7609aaa22)
+
+> El vídeo comienza con $h_{31}=0$, donde $w'=1$ y no aparece perspectiva. A medida que aumenta la componente proyectiva, $w'$ pasa a depender de la posición y la división final comprime de forma diferente cada punto, haciendo converger visualmente líneas antes paralelas.
 
 <a id="8-5-grados-de-libertad-e-invariantes-geometricos"></a>
 
@@ -3584,7 +3618,17 @@ Cada familia más general puede representar más deformaciones, pero conserva me
 
 Si un robot rígido cambia de pose, una homografía es innecesariamente general. Si queremos corregir la perspectiva de una superficie plana en una imagen, una transformación rígida 2D no será suficiente. Elegir la familia correcta reduce ambigüedad y mantiene interpretables los parámetros.
 
-> 🖼️ **Imagen pendiente:** insertar una misma figura sometida a rígida, similitud, afín y proyectiva para comparar visualmente las invariantes.
+**Código del apartado:**
+
+- [05_dof_invariantes.py](https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/blob/main/Matrices%20de%20Transformaci%C3%B3n/08_familias_geometricas/05_dof_invariantes.py) — El programa coloca cuatro copias de una misma figura y aplica simultáneamente una transformación rígida, una similitud, una afinidad y una homografía. Junto a cada caso muestra sus grados de libertad típicos en 2D —$3$, $4$, $6$ y $8$— y resume qué invariantes conserva. La comparación termina haciendo visible la jerarquía `Rígida ⊂ Similitud ⊂ Afín ⊂ Proyectiva`.
+
+![Resultado del apartado 8.5: grados de libertad e invariantes geométricos](https://raw.githubusercontent.com/IvanCS-Chenfu/M-todos-Matem-ticos/main/Matrices%20de%20Transformaci%C3%B3n/assets/08_familias_geometricas/05_dof_invariantes.png)
+
+> La imagen final permite comparar de un vistazo las cuatro familias sobre la misma geometría inicial. Al aumentar los grados de libertad aparecen deformaciones más generales y, al mismo tiempo, se conservan menos propiedades geométricas.
+
+[05_dof_invariantes.webm](https://github.com/user-attachments/assets/a9eb0bc3-da3a-4f52-8d6e-168b3f141c91)
+
+> El vídeo parte de cuatro figuras idénticas y aumenta simultáneamente la transformación de cada familia. La rígida conserva la geometría completa, la similitud añade escala uniforme, la afinidad introduce deformación no métrica y la proyectiva añade perspectiva, reforzando la elección del modelo mínimo suficiente.
 
 <a id="8-6-relacion-con-vision-por-computador"></a>
 
@@ -3621,9 +3665,17 @@ Ambas pueden ser matrices homogéneas, pero representan objetos diferentes:
 - una pose rígida 3D pertenece a $SE(3)$ y conserva distancias del cuerpo rígido;
 - una homografía 2D es una transformación proyectiva definida salvo escala y puede modelar perspectiva.
 
-> 🧪 **Código pendiente (Python/OpenCV):** crear una demo con un tablero plano: aplicar una pose de cámara, proyectar puntos y estimar/usar una homografía para rectificar la vista.
+**Código del apartado:**
 
-> 🖼️ **Imagen pendiente:** insertar un diagrama `punto 3D → pose extrínseca → cámara → proyección → píxel` y, en paralelo, `plano → homografía → plano imagen`.
+- [06_vision_computador.py](https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/blob/main/Matrices%20de%20Transformaci%C3%B3n/08_familias_geometricas/06_vision_computador.py) — El programa utiliza un tablero plano para separar claramente dos operaciones. Primero transforma puntos 3D desde `world` al frame de cámara mediante una pose rígida $[R\mid t]$ y los proyecta a píxeles mediante una matriz intrínseca $K$. Después aprovecha que todos los puntos pertenecen a un mismo plano para construir una homografía 2D a partir de sus esquinas y rectificar la perspectiva. Si OpenCV está disponible utiliza `cv2.getPerspectiveTransform`; en caso contrario calcula la homografía mediante DLT.
+
+![Resultado del apartado 8.6: pose, proyección y homografía en visión por computador](https://raw.githubusercontent.com/IvanCS-Chenfu/M-todos-Matem-ticos/main/Matrices%20de%20Transformaci%C3%B3n/assets/08_familias_geometricas/06_vision_computador.png)
+
+> La imagen final presenta en paralelo la vista del tablero proyectada por la cámara y su versión rectificada mediante una homografía. El panel separa explícitamente la pose rígida $[R,t]\in SE(3)$, la matriz intrínseca $K$ y la homografía proyectiva 2D.
+
+[06_vision_computador.webm](https://github.com/user-attachments/assets/61d9123b-0fa7-4620-b331-24895fafc10f)
+
+> El vídeo comienza con una cámara casi frontal y después modifica su pose para generar una vista en perspectiva del tablero. A continuación se construye una homografía entre las cuatro esquinas proyectadas y un rectángulo objetivo, y la cuadrícula se rectifica progresivamente hasta recuperar una vista frontal. La animación termina destacando que una pose $SE(3)$ y una homografía no representan el mismo objeto geométrico.
 
 ---
 
