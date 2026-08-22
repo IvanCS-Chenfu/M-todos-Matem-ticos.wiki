@@ -54,24 +54,24 @@ Ambas convergen de forma natural en robótica: una pose necesita una representac
 
 ```mermaid
 flowchart LR
-    MM[Métodos Matemáticos]
+    MM["Métodos Matemáticos"]
 
-    MM --> MT[Matrices de Transformación]
-    MM --> G[Grafos]
+    MM --> MT["Matrices de Transformación"]
+    MM --> G["Grafos"]
 
-    MT --> F[Frames y poses]
-    MT --> SE[SO(3) y SE(3)]
+    MT --> F["Frames y poses"]
+    MT --> SE["SO(3) y SE(3)"]
 
-    G --> ALG[Algoritmos y planificación]
-    G --> OPT[Optimización sobre grafos]
+    G --> ALG["Algoritmos y planificación"]
+    G --> OPT["Optimización sobre grafos"]
 
-    F --> SLAM[Graph SLAM]
+    F --> SLAM["Graph SLAM"]
     SE --> SLAM
     OPT --> SLAM
-    ALG --> ROB[Robótica]
+    ALG --> ROB["Robótica"]
     SLAM --> ROB
 
-    ROB --> PF[Proyecto Final futuro]
+    ROB --> PF["Proyecto Final futuro"]
 
     click MT "https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Matrices-de-Transformación"
     click G "https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos"
