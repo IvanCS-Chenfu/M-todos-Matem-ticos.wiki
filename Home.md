@@ -1,124 +1,121 @@
 # 📐 Métodos Matemáticos
 
-> Esta wiki reúne herramientas matemáticas explicadas de forma progresiva y aplicadas a problemas de robótica, planificación, representación espacial y estimación. Actualmente se articula alrededor de dos grandes hojas: **Matrices de Transformación** y **Grafos**.
+> Esta wiki reúne herramientas matemáticas que se reutilizan en robótica, visión por computador, control, planificación y SLAM. La idea no es estudiar fórmulas aisladas, sino disponer de hojas profundas y conectadas que sirvan de base para proyectos reales.
 
-El objetivo no es presentar fórmulas de forma aislada, sino conectar intuición, teoría, representación computacional, código y aplicaciones reales.
-
-<table>
-<tr>
-<td width="50%" align="center">
-<img src="https://raw.githubusercontent.com/IvanCS-Chenfu/M-todos-Matem-ticos/main/Matrices%20de%20Transformaci%C3%B3n/assets/05_frames_pose/05_pose_posicion_orientacion.png" alt="Pose, posición y orientación" width="95%"><br>
-<b>Matrices de Transformación</b><br>
-Representación de puntos, vectores, frames, poses y transformaciones espaciales.
-</td>
-<td width="50%" align="center">
-<img src="https://raw.githubusercontent.com/IvanCS-Chenfu/M-todos-Matem-ticos/main/Grafos/assets/06_graph_slam/04_landmarks_slam.png" alt="Graph SLAM con landmarks" width="95%"><br>
-<b>Grafos</b><br>
-Relaciones, algoritmos, planificación, optimización y Graph SLAM.
-</td>
-</tr>
-</table>
+> **TODO:** añadir una imagen o GIF representativo del Proyecto Final de Grafos cuando la implementación de Graph SLAM 2D esté disponible.
 
 ---
 
 ## 🧭 Qué encontrarás en esta wiki
 
-La documentación está organizada en dos grandes áreas complementarias:
+Actualmente la wiki se organiza en dos grandes líneas complementarias:
 
-- 📐 **Geometría y representación espacial**, desarrollada en **Matrices de Transformación**.
-- 🕸️ **Estructuras discretas, planificación y optimización**, desarrollada en **Grafos**.
-
-Ambas convergen de forma natural en robótica: una pose necesita una representación geométrica, mientras que las relaciones entre poses, observaciones y restricciones pueden modelarse mediante grafos.
+- 📐 **Transformaciones y geometría** — sistemas de referencia, matrices homogéneas y composición de transformaciones.
+- 🕸️ **Matemática discreta, grafos y optimización** — estructuras de grafos, algoritmos, planificación, optimización y Graph SLAM.
 
 ---
 
 ## 📚 Explorar la wiki
 
-### 📐 Geometría y representación espacial
+### 📐 Transformaciones y geometría
 
-| Hoja | Qué encontrarás |
-|---|---|
-| [**Matrices de Transformación**](https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Matrices-de-Transformación) | Puntos y vectores, transformaciones lineales, transformaciones 2D y 3D, coordenadas homogéneas, frames, poses, composición e inversión, Euler/RPY, eje-ángulo, cuaterniones, SO(3), SE(3), álgebras de Lie y familias geométricas. |
+| Hoja | Qué encontrarás | Nivel | Enlace |
+|---|---|---|---|
+| Matrices de Transformación | Herramientas para describir rotaciones, traslaciones y cambios entre sistemas de referencia. | Básico → Avanzado | [Abrir →](https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Matrices-de-Transformación) |
 
-### 🕸️ Estructuras discretas, planificación y optimización
+### 🕸️ Grafos, planificación y optimización
 
-| Hoja | Qué encontrarás |
-|---|---|
-| [**Grafos**](https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos) | Fundamentos de grafos, representaciones computacionales, BFS, DFS, caminos mínimos, árboles, flujos, centralidad, aplicaciones robóticas, optimización sobre grafos y Graph SLAM. |
-
-> Las páginas `Grafos-(2)`, `Grafos-(3)`, etc. son continuaciones físicas de una misma hoja lógica y por eso no aparecen como temas independientes.
+| Hoja | Qué encontrarás | Nivel | Enlace |
+|---|---|---|---|
+| Grafos | Fundamentos, representación, BFS/DFS, caminos, MST, robótica, optimización, Graph SLAM y Proyecto Final. | Básico → Avanzado | [Abrir →](https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos) |
 
 ---
 
-## 🗺️ Mapa global
+## 🧠 Mapa de la wiki
 
 ```mermaid
 flowchart LR
     MM["Métodos Matemáticos"]
-
     MM --> MT["Matrices de Transformación"]
     MM --> G["Grafos"]
 
-    MT --> F["Frames y poses"]
-    MT --> SE["SO(3) y SE(3)"]
+    MT --> ROB["Robótica"]
+    MT --> CV["Visión por Computador"]
+    G --> PLAN["Planificación"]
+    G --> OPT["Optimización"]
+    OPT --> SLAM["Graph SLAM"]
+    MT --> SLAM
+    SLAM --> PF["Proyecto Final: Graph SLAM 2D"]
 
-    G --> ALG["Algoritmos y planificación"]
-    G --> OPT["Optimización sobre grafos"]
-
-    F --> SLAM["Graph SLAM"]
-    SE --> SLAM
-    OPT --> SLAM
-    ALG --> ROB["Robótica"]
-    SLAM --> ROB
-
-    ROB --> PF["Proyecto Final futuro"]
-
-    click MT "https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Matrices-de-Transformación"
-    click G "https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos"
+    click MT "https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Matrices-de-Transformación" "Abrir Matrices de Transformación"
+    click G "https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos" "Abrir Grafos"
+    click PF "https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos-(7)#8-proyecto-final-graph-slam-2d-integrado" "Abrir Proyecto Final"
 ```
 
-La relación central es importante: las matrices permiten expresar **dónde** está un objeto o un robot y cómo se relacionan distintos sistemas de referencia; los grafos permiten expresar **qué relaciones o restricciones existen** entre múltiples estados, poses, observaciones o tareas.
+---
+
+## 🚀 Proyecto Final destacado
+
+### Graph SLAM 2D integrado
+
+El Proyecto Final de la hoja **Grafos** construye un backend SLAM 2D didáctico y reproducible. Combina representación de grafos, conectividad, ciclos, pesos, priors, incertidumbre, mínimos cuadrados, Jacobianos, loop closure y robustez.
+
+Además utiliza conceptos de programación y testing y está preparado para ampliarse con datos procedentes de ROS2, Gazebo o Visión por Computador.
+
+> **TODO:** añadir aquí la imagen/GIF principal y el vídeo cuando el proyecto esté implementado.
+
+[📘 Ver Proyecto Final →](https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos-(7)#8-proyecto-final-graph-slam-2d-integrado)
 
 ---
 
-## 🎓 Cómo recorrer esta wiki
+## 🛣️ Cómo recorrer esta wiki
 
-Una ruta recomendada depende del objetivo:
+```mermaid
+flowchart LR
+    A["Matrices de Transformación"]
+    B["Grafos: fundamentos"]
+    C["Algoritmos"]
+    D["Grafos en robótica"]
+    E["Optimización"]
+    F["Graph SLAM"]
+    G["Proyecto Final"]
 
-1. **Para geometría, cinemática, visión o robótica espacial:** comienza por [Matrices de Transformación](https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Matrices-de-Transformación) y avanza desde fundamentos hasta frames, poses y SE(3).
-2. **Para algoritmos, planificación o estructuras discretas:** comienza por [Grafos](https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos) y avanza desde fundamentos hasta algoritmos y aplicaciones robóticas.
-3. **Para optimización y SLAM:** combina ambas rutas. Las transformaciones relativas, las poses y los sistemas de referencia de la primera hoja se conectan directamente con las restricciones, errores y optimización de la segunda.
+    A --> E
+    B --> C --> D --> E --> F --> G
 
----
-
-## 🧪 Código, imágenes y animaciones
-
-El repositorio asociado contiene los scripts y recursos visuales utilizados para apoyar las explicaciones:
-
-- 💻 [Código y recursos de Grafos](https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/tree/main/Grafos)
-- 💻 [Código y recursos de Matrices de Transformación](https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/tree/main/Matrices%20de%20Transformaci%C3%B3n)
-
-Las hojas explicativas enlazan el código completo cuando aporta valor y muestran únicamente los fragmentos necesarios para comprender el concepto estudiado.
-
----
-
-## 🚧 Proyecto Final
-
-> **TODO:** añadir aquí el Proyecto Final integrador cuando exista contenido real, código y recursos asociados.
-
-Una futura integración natural podría combinar representación de poses, transformaciones relativas, restricciones y optimización, pero esta sección no debe presentar como existente un proyecto que todavía no se haya desarrollado.
+    click A "https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Matrices-de-Transformación" "Abrir Matrices"
+    click B "https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos#1-fundamentos-de-grafos" "Abrir Fundamentos"
+    click C "https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos#3-algoritmos-fundamentales-en-grafos" "Abrir Algoritmos"
+    click D "https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos-(2)#4-grafos-aplicados-a-robotica" "Abrir Robótica"
+    click E "https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos-(3)#5-matematicas-para-optimizacion-en-grafos" "Abrir Optimización"
+    click F "https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos-(4)#6-graph-slam-y-slam-basado-en-grafos" "Abrir Graph SLAM"
+    click G "https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos-(7)#8-proyecto-final-graph-slam-2d-integrado" "Abrir Proyecto Final"
+```
 
 ---
 
-## 🔗 Conexiones con el resto del ecosistema
+## 🌐 Conexiones con otras wikis
 
-Los conceptos de esta wiki aparecen de forma recurrente en robótica, visión por computador, navegación, SLAM, simulación y control.
+```mermaid
+flowchart LR
+    MM["Métodos Matemáticos"]
+    MM --> ROS["ROS2"]
+    MM --> GZ["Gazebo"]
+    MM --> CV["Visión por Computador"]
+    MM --> MR["Manipulator Robot"]
+    MM --> CTRL["Controladores"]
+    MM --> PROG["Programación"]
+```
 
-Para mantener una única fuente de verdad, los enlaces concretos a otras hojas del ecosistema se incorporarán en los conceptos donde la relación sea realmente útil, evitando duplicar explicaciones completas.
+| Wiki | Relación |
+|---|---|
+| [ROS2](https://github.com/IvanCS-Chenfu/ROS2/wiki) | Lleva algoritmos matemáticos a nodos, planners y sistemas distribuidos. |
+| [Gazebo](https://github.com/IvanCS-Chenfu/Gazebo/wiki) | Permite validar geometría, navegación y SLAM en simulación. |
+| [Visión por Computador](https://github.com/IvanCS-Chenfu/Vision-por-Computador/wiki) | Utiliza transformaciones, optimización, landmarks y grafos en reconstrucción/SLAM. |
+| [Manipulator Robot](https://github.com/IvanCS-Chenfu/Manipulator-Robot/wiki) | Reutiliza transformaciones y planificación en espacios de configuración. |
+| [Controladores](https://github.com/IvanCS-Chenfu/Controladores/wiki) | Complementa planificación y estimación con seguimiento y control. |
+| [Programación](https://github.com/IvanCS-Chenfu/Programacion/wiki) | Aporta Python, estructuras, testing y herramientas para implementar los métodos. |
 
 ---
 
-## 🏠 Accesos
-
-- 📚 [Wiki principal del ecosistema IvanCS-Chenfu](https://github.com/IvanCS-Chenfu/IvanCS-Chenfu/wiki)
-- 💻 [Repositorio de Métodos Matemáticos](https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos)
+[🏠 Volver a la Wiki Principal](https://github.com/IvanCS-Chenfu/IvanCS-Chenfu/wiki)

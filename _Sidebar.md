@@ -1,12 +1,12 @@
-### 🧭 Métodos Matemáticos
+### Métodos Matemáticos
 
-- 🧭 [Métodos Matemáticos](https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki)
+- 📐 [Métodos Matemáticos](https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki)
 
-### 📐 Geometría y representación espacial
+### Transformaciones y geometría
 
-- 📐 [Matrices de Transformación](https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Matrices-de-Transformación)
+- 🧭 [Matrices de Transformación](https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Matrices-de-Transformación)
 
-### 🕸️ Estructuras discretas y optimización
+### Grafos, planificación y optimización
 
 - 🕸️ [Grafos](https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos)
 
