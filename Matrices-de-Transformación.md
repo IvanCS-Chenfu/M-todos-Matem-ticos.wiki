@@ -2,7 +2,7 @@
 
 # Matrices de Transformación
 
-> Las matrices de transformación permiten describir de forma compacta cómo se relacionan puntos, vectores y sistemas de referencia. Esta hoja parte de las transformaciones lineales de 2D y 3D, explica por qué la traslación exige coordenadas homogéneas y llega hasta las representaciones de orientación y pose utilizadas en robótica, visión por computador y ROS 2 TF2.
+> Hoja explicativa de la subwiki **Métodos Matemáticos** dedicada a las matrices de transformación. Parte de las transformaciones lineales en 2D y 3D, explica por qué la traslación exige coordenadas homogéneas y llega hasta las representaciones de orientación y pose utilizadas en robótica, visión por computador y ROS 2 TF2.
 
 ---
 
@@ -14,8 +14,8 @@
 | Tema | Matrices de Transformación |
 | Nivel | Básico → Intermedio → Avanzado |
 | Requisitos | Vectores, matrices, trigonometría y multiplicación matricial |
-| Herramientas previstas | NumPy, Matplotlib, OpenCV, ROS 2 Iron y TF2 |
-| Lenguajes previstos | Python para demos matemáticas; C++ para ROS 2 / TF2 |
+| Herramientas | NumPy, Matplotlib y OpenCV; ROS 2 Iron y TF2 en los apartados prácticos correspondientes |
+| Lenguajes | Python para las demos matemáticas; C++ previsto para las demos pendientes de ROS 2 / TF2 |
 | Aplicaciones | Cambio de sistema de referencia, pose, sensores, visión 3D, navegación y SLAM |
 | Proyecto relacionado | Robótica móvil, percepción y geometría 3D |
 
@@ -1305,7 +1305,7 @@ Esta distinción será imprescindible para entender ángulos de Euler y RPY sin 
 
 > La imagen final coloca lado a lado los resultados extrínseco e intrínseco obtenidos con los mismos tres ángulos. Los frames y los objetos terminan con orientaciones diferentes porque en un caso los giros se realizan respecto a ejes globales fijos y en el otro respecto a ejes locales móviles.
 
-[05_intrinsecas_extrinsecas.png.webm](https://github.com/user-attachments/assets/f0f735f7-cdaf-4421-99a6-138e68103fb1)
+[05_intrinsecas_extrinsecas.webm](https://github.com/user-attachments/assets/f0f735f7-cdaf-4421-99a6-138e68103fb1)
 
 > El vídeo ejecuta simultáneamente las dos secuencias. El primer giro coincide porque los ejes global y local todavía son iguales; a partir de los siguientes giros se observa cómo el eje local se mueve con el frame mientras el eje global permanece fijo, haciendo que las orientaciones finales diverjan.
 
@@ -4228,33 +4228,27 @@ Si el resultado no coincide con la intuición, probablemente existe un error de 
 
 ### 10.4.1. Robótica de manipuladores
 
-Las matrices homogéneas son la base para describir la pose relativa entre eslabones. En una futura wiki de manipuladores se desarrollarán:
+Las matrices homogéneas son la base para describir la pose relativa entre eslabones. Esta teoría se aplica directamente en la wiki de [**Robot Manipulador**](https://github.com/IvanCS-Chenfu/Manipulator-Robot/wiki), donde se desarrollan la cadena de frames y la cinemática del robot. En particular, pueden consultarse [Transformaciones](https://github.com/IvanCS-Chenfu/Manipulator-Robot/wiki/Transformaciones), [Modelo Cinemático Directo](https://github.com/IvanCS-Chenfu/Manipulator-Robot/wiki/Modelo-Cinem%C3%A1tico-Directo) y [Modelo Cinemático Inverso](https://github.com/IvanCS-Chenfu/Manipulator-Robot/wiki/Modelo-Cinem%C3%A1tico-Inverso).
 
-- parámetros Denavit–Hartenberg;
-- cinemática directa;
-- cinemática inversa;
-- Jacobianos;
-- singularidades cinemáticas.
-
-Aquí solo se establece la geometría de transformación necesaria para comprender esas herramientas.
+Aquí se mantiene la base matemática general para evitar duplicar la misma teoría en la wiki del manipulador.
 
 <a id="10-4-2-slam-y-estimacion"></a>
 
 ### 10.4.2. SLAM y estimación de estado
 
-En SLAM y odometría se estiman poses y transformaciones relativas. $SO(3)$, $SE(3)$ y sus álgebras permiten expresar errores locales, componer estados y formular optimizaciones sobre poses.
+En SLAM y odometría se estiman poses y transformaciones relativas. $SO(3)$, $SE(3)$ y sus álgebras permiten expresar errores locales, componer estados y formular optimizaciones sobre poses. La aplicación de estas ideas a restricciones, errores y optimización se desarrolla en [**Grafos → Graph SLAM**](https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos-(4)#6-graph-slam-y-slam-basado-en-grafos) y sus páginas de continuación.
 
 <a id="10-4-3-vision"></a>
 
 ### 10.4.3. Visión por computador
 
-La pose de cámara transforma puntos entre mundo y cámara, mientras la geometría proyectiva lleva esos puntos al plano imagen. Homografías, calibración y reconstrucción 3D reutilizan continuamente coordenadas homogéneas y transformaciones de frame.
+La pose de cámara transforma puntos entre mundo y cámara, mientras la geometría proyectiva lleva esos puntos al plano imagen. Homografías, calibración y reconstrucción 3D reutilizan continuamente coordenadas homogéneas y transformaciones de frame. La aplicación completa a cámaras y reconstrucción se desarrolla en la wiki de [**OpenCV / Imágenes por Computador**](https://github.com/IvanCS-Chenfu/OpenCV/wiki), especialmente en [Formación de Imágenes](https://github.com/IvanCS-Chenfu/OpenCV/wiki/Formaci%C3%B3n-de-Im%C3%A1genes), [Calibración de la Cámara](https://github.com/IvanCS-Chenfu/OpenCV/wiki/Calibraci%C3%B3n-de-la-C%C3%A1mara) y [Reconstrucción 3D](https://github.com/IvanCS-Chenfu/OpenCV/wiki/Reconstrucci%C3%B3n-3D).
 
 <a id="10-4-4-ros2"></a>
 
 ### 10.4.4. ROS 2
 
-TF2 convierte la teoría de frames en una infraestructura distribuida: distintos nodos publican relaciones locales y otros nodos consultan transformaciones compuestas sin conocer toda la cadena.
+TF2 convierte la teoría de frames en una infraestructura distribuida: distintos nodos publican relaciones locales y otros nodos consultan transformaciones compuestas sin conocer toda la cadena. Los fundamentos generales de nodos, mensajes, parámetros y launch files se mantienen en la wiki de [**ROS 2**](https://github.com/IvanCS-Chenfu/ROS2/wiki), mientras que esta hoja se centra en la matemática que da significado a las transformaciones de TF2.
 
 ```mermaid
 flowchart LR
@@ -4304,6 +4298,13 @@ Después escribe los índices de frames y deja que el álgebra determine el orde
 ### 10.5.3. Cierre
 
 Las matrices de transformación conectan álgebra lineal, geometría, visión y robótica. La habilidad más importante no es memorizar fórmulas, sino interpretar correctamente qué representa cada matriz. Una vez dominada esa lectura, conceptos posteriores como TF2, calibración extrínseca, SLAM o cinemática se convierten en aplicaciones de las mismas reglas fundamentales.
+
+**Siguientes lecturas recomendadas:**
+
+- [Grafos](https://github.com/IvanCS-Chenfu/M-todos-Matem-ticos/wiki/Grafos), especialmente la parte de optimización y Graph SLAM.
+- [Robot Manipulador](https://github.com/IvanCS-Chenfu/Manipulator-Robot/wiki), para aplicar las transformaciones a cadenas cinemáticas.
+- [OpenCV / Imágenes por Computador](https://github.com/IvanCS-Chenfu/OpenCV/wiki), para pose de cámara, homografías, calibración y reconstrucción 3D.
+- [ROS 2](https://github.com/IvanCS-Chenfu/ROS2/wiki), para integrar los frames en nodos y sistemas robóticos.
 
 ---
 
